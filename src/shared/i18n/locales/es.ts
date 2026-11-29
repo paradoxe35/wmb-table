@@ -611,6 +611,18 @@ const es: Record<string, string> = {
         'Su búsqueda debe contener al menos tres caracteres',
     'Erreur lors de la recherche': 'Error durante la búsqueda',
 
+    // ── Search corpus ──
+    Livres: 'Libros',
+    Livre: 'Libro',
+    'Chercher dans': 'Buscar en',
+    'Mode de recherche': 'Modo de búsqueda',
+    'Trouvé dans {{count}} chapitre': 'Encontrado en {{count}} capítulo',
+    'Trouvé dans {{count}} chapitres': 'Encontrado en {{count}} capítulos',
+    'Texte des livres non téléchargé : {{languages}}':
+        'Texto de los libros no descargado: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Descárguelo desde la pestaña Libros de la barra lateral para buscar en estos libros.',
+
     // ── Subject ──
     'Créer un sujet': 'Crear un tema',
     'Nom sujet': 'Nombre del tema',

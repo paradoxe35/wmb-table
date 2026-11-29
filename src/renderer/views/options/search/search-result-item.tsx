@@ -7,6 +7,7 @@ import SermonDocumentLink from '@renderer/components/viewer/sermon-document-link
 import HighlightedText from '@renderer/components/highlighted-text';
 import { useSearchStore } from '@renderer/stores';
 import { useDocumentPresentation } from '@renderer/hooks';
+import { useFocusSearchMatch } from './use-focus-search-match';
 
 const { Text } = Typography;
 
@@ -56,15 +57,11 @@ function SnippetRow({
 
 function SearchResultItem({ hit, query }: { hit: TantivySearchHit; query: string }) {
     const { t } = useTranslation();
-    const setDocumentViewQuery = useSearchStore((s) => s.setDocumentViewQuery);
-    const setCurrentMatchIndex = useSearchStore((s) => s.setCurrentMatchIndex);
-    const setCurrentParagraphIndex = useSearchStore((s) => s.setCurrentParagraphIndex);
-    const requestScrollToMatch = useSearchStore((s) => s.requestScrollToMatch);
+    const focusSearchMatch = useFocusSearchMatch();
     const { resolveTitle } = useDocumentPresentation();
     const [expanded, setExpanded] = useState(false);
 
     const searchMode = useSearchStore((s) => s.searchMode);
-    const openSearchBar = useSearchStore((s) => s.openSearchBar);
     const documentIdentity = buildSermonDocumentIdentity(
         hit.sermonId,
         hit.translationId,
@@ -90,31 +87,17 @@ function SearchResultItem({ hit, query }: { hit: TantivySearchHit; query: string
                 languageCode: hit.languageCode,
             });
 
-            setDocumentViewQuery(tabKey, {
+            focusSearchMatch({
+                tabKey,
                 documentTitle: displayTitle,
-                textContentLength: 0,
-                matches: [],
-                matchedParagraphs,
                 term: query,
                 mode: searchMode,
+                matchedParagraphs,
+                paragraphIndex,
+                matchIndex,
             });
-            openSearchBar(tabKey, true);
-            setCurrentMatchIndex(tabKey, matchIndex);
-            setCurrentParagraphIndex(tabKey, paragraphIndex);
-            requestScrollToMatch(tabKey, matchIndex, paragraphIndex);
         },
-        [
-            displayTitle,
-            hit,
-            openSearchBar,
-            requestScrollToMatch,
-            setCurrentMatchIndex,
-            setCurrentParagraphIndex,
-            setDocumentViewQuery,
-            query,
-            searchMode,
-            matchedParagraphs,
-        ],
+        [displayTitle, hit, focusSearchMatch, query, searchMode, matchedParagraphs],
     );
 
     const handleTitleClick = useCallback(() => {

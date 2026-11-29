@@ -611,6 +611,18 @@ const sw: Record<string, string> = {
         'Utafutaji wako lazima uwe na angalau herufi tatu',
     'Erreur lors de la recherche': 'Hitilafu wakati wa kutafuta',
 
+    // ── Search corpus ──
+    Livres: 'Vitabu',
+    Livre: 'Kitabu',
+    'Chercher dans': 'Tafuta katika',
+    'Mode de recherche': 'Hali ya utafutaji',
+    'Trouvé dans {{count}} chapitre': 'Imepatikana katika sura {{count}}',
+    'Trouvé dans {{count}} chapitres': 'Imepatikana katika sura {{count}}',
+    'Texte des livres non téléchargé : {{languages}}':
+        'Maandishi ya vitabu hayajapakuliwa: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Yapakue kutoka kichupo cha Vitabu kwenye upau wa pembeni ili kutafuta katika vitabu hivi.',
+
     // ── Subject ──
     'Créer un sujet': 'Unda mada',
     'Nom sujet': 'Jina la mada',

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { debounce } from '@renderer/utils/functions';
 import { searchList } from '@renderer/utils/searchable';
 import { useSearchStore } from '@renderer/stores';
+import type { SearchCorpus } from '@renderer/stores/search.store';
+import { SEARCH_CORPUS_LABELS } from './search-corpus';
 import type { Suggestions, SearchMode } from '@shared/types';
 
 const { Text } = Typography;
@@ -37,12 +39,18 @@ export default function SearchInput({
     const searchValue = useRef<string | null>(null);
     const searchMode = useSearchStore((s) => s.searchMode);
     const setSearchMode = useSearchStore((s) => s.setSearchMode);
+    const searchCorpus = useSearchStore((s) => s.searchCorpus);
+    const setSearchCorpus = useSearchStore((s) => s.setSearchCorpus);
 
     const searchModeOptions: { value: SearchMode; label: string }[] = [
         { value: 'any', label: t('Au moins un mot') },
         { value: 'all', label: t('Tous les mots') },
         { value: 'exact', label: t('Phrase exacte') },
     ];
+
+    const searchCorpusOptions = (Object.keys(SEARCH_CORPUS_LABELS) as SearchCorpus[]).map(
+        (corpus) => ({ value: corpus, label: t(SEARCH_CORPUS_LABELS[corpus]) }),
+    );
 
     const handleSearchAutoComplete = (value: string) => {
         setOptions(value ? buildSuggestionOptions(value, suggestions.current) : []);
@@ -66,7 +74,7 @@ export default function SearchInput({
         <div className="search-input-container">
             <AutoComplete
                 popupMatchSelectWidth={252}
-                style={{ flex: 1 }}
+                style={{ flex: '1 1 240px' }}
                 options={options}
                 onSelect={onSelect}
                 onSearch={handleSearchAutoComplete}
@@ -81,13 +89,25 @@ export default function SearchInput({
                     onSearch={debounce(handleSearch, 100)}
                 />
             </AutoComplete>
-            <Select
-                size="large"
-                value={searchMode}
-                onChange={setSearchMode}
-                options={searchModeOptions}
-                className="search-mode-select"
-            />
+            <div className="search-select-row">
+                <Select
+                    size="large"
+                    value={searchCorpus}
+                    onChange={setSearchCorpus}
+                    options={searchCorpusOptions}
+                    className="search-corpus-select"
+                    aria-label={t('Chercher dans')}
+                    data-testid="search-corpus-select"
+                />
+                <Select
+                    size="large"
+                    value={searchMode}
+                    onChange={setSearchMode}
+                    options={searchModeOptions}
+                    className="search-mode-select"
+                    aria-label={t('Mode de recherche')}
+                />
+            </div>
         </div>
     );
 }
