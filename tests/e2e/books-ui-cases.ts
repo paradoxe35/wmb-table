@@ -1,7 +1,8 @@
 import type { CaseContext, E2eCase } from './case-runner';
 
 const BOOK_TAG = `[...document.querySelectorAll('.ai-reference-tag')].find((tag) => tag.dataset.href?.startsWith('wmb://book/'))`;
-const BOOKS_SIDEBAR_TAB = `[...document.querySelectorAll('.panel__group .tab')][2]`;
+const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
+const BOOKS_SIDEBAR_TAB = `${SIDEBAR_TABS}[2]`;
 const CHAPTER_HEADER = `document.querySelector('.book-content-header')`;
 
 async function waitFor(ctx: CaseContext, expression: string, label: string, timeoutMs = 15_000) {
@@ -11,6 +12,21 @@ async function waitFor(ctx: CaseContext, expression: string, label: string, time
         if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}`);
         await new Promise((resolve) => setTimeout(resolve, 150));
     }
+}
+
+/** Clicks until the element has focus: the first click can land while the picker still slides in. */
+async function focusByClick(ctx: CaseContext, element: string, label: string): Promise<void> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        await ctx.page.clickElement(element, label);
+        const focused = await waitFor(
+            ctx,
+            `document.activeElement === ${element}`,
+            label,
+            600,
+        ).catch(() => false);
+        if (focused) return;
+    }
+    throw new Error(`Could not focus ${label}`);
 }
 
 /** True when the line's top sits in the visible part of the document. */
@@ -60,7 +76,8 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
 
     await ctx.page.clickElement(`document.querySelector('[data-book-id="1"]')`, 'the first book');
     await waitFor(ctx, `document.querySelectorAll('.book-chapter-row').length > 5`, 'the chapters');
-    await ctx.page.clickElement(
+    await focusByClick(
+        ctx,
         `document.querySelector('.book-chapters__search input')`,
         'the chapter search',
     );
@@ -101,13 +118,54 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
     );
 }
 
+interface AppState {
+    sidebarTab: number;
+    documentTabs: string[];
+}
+
+const readAppState = (ctx: CaseContext) =>
+    ctx.page.evaluate<AppState>(`({
+        sidebarTab: Math.max(0, ${SIDEBAR_TABS}.findIndex((tab) => tab.classList.contains('active'))),
+        documentTabs: [...document.querySelectorAll('.chrome-tab')].map((tab) => tab.title),
+    })`);
+
+/** Closes the tabs the case opened, reselects the sidebar tab and brings the chat back. */
+async function restoreAppState(ctx: CaseContext, before: AppState): Promise<void> {
+    const openedTab = `[...document.querySelectorAll('.chrome-tab')].find((tab) => !${JSON.stringify(before.documentTabs)}.includes(tab.title))`;
+    const tabCount = `document.querySelectorAll('.chrome-tab').length`;
+    while (await ctx.page.evaluate<boolean>(`Boolean(${openedTab})`)) {
+        const count = await ctx.page.evaluate<number>(tabCount);
+        await ctx.page.clickElement(
+            `${openedTab}?.querySelector('.chrome-tab-close')`,
+            'the close button of a tab the case opened',
+        );
+        await waitFor(ctx, `${tabCount} < ${count}`, 'the tab to close');
+    }
+    await ctx.page.clickElement(
+        `${SIDEBAR_TABS}[${before.sidebarTab}]`,
+        'the sidebar tab the case started on',
+    );
+    await ctx.page.open();
+}
+
 const booksUi: E2eCase = {
     name: 'books-ui',
     description:
         'A chat book link opens the chapter at its line; the Livres tab lists, filters and opens chapters',
     async run(ctx) {
-        await openLinkFromChat(ctx);
-        await browseBooks(ctx);
+        const before = await readAppState(ctx);
+        try {
+            await openLinkFromChat(ctx);
+            await browseBooks(ctx);
+        } finally {
+            await restoreAppState(ctx, before);
+        }
+        const after = await readAppState(ctx);
+        ctx.check(
+            'the case leaves the tabs and sidebar as it found them',
+            JSON.stringify(after) === JSON.stringify(before),
+            { before, after },
+        );
     },
 };
 

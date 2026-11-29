@@ -169,6 +169,8 @@ const settingsTabs: E2eCase = {
                 );
             }
         } finally {
+            await ctx.page.resetViewport();
+            await openSettingsTab(ctx, 0);
             await backToChat(ctx);
         }
     },

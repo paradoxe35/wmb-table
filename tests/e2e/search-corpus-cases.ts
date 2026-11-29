@@ -121,6 +121,8 @@ const searchCorpus: E2eCase = {
                 await chosenCorpus(ctx),
             );
         } finally {
+            await openMenu(ctx, 'search');
+            await chooseCorpus(ctx, 'Prédications');
             await ctx.page.open();
         }
     },
