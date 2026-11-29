@@ -58,6 +58,18 @@ describe('book tab', () => {
         expect(document.querySelector('.chrome-tab-favicon')).toBeNull();
     });
 
+    it('marks the active tab with the stronger neutral marker, an inactive one without', async () => {
+        const view = renderTab(bookTab());
+        await waitFor(() => expect(marker()?.textContent).toBe('3'));
+        expect(marker()?.classList.contains('book-chapter-marker')).toBe(true);
+        expect(marker()?.classList.contains('book-chapter-marker--active')).toBe(true);
+
+        view.unmount();
+        renderTab(bookTab({ active: false }));
+        await waitFor(() => expect(marker()?.textContent).toBe('3'));
+        expect(marker()?.classList.contains('book-chapter-marker--active')).toBe(false);
+    });
+
     it('marks the Introduction with the picker bullet', async () => {
         renderTab(bookTab({ bookChapter: 0, documentId: '1:0', title: 'Introduction' }));
         await waitFor(() => expect(marker()?.textContent).toBe('•'));

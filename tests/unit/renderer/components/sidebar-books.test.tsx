@@ -200,6 +200,9 @@ describe('SidebarBooks chapter picker', () => {
             ]),
         );
         expect(document.querySelector('.book-chapter-row--active')?.textContent).toContain('3');
+        const activeMarkers = [...document.querySelectorAll('.book-chapter-marker--active')];
+        expect(activeMarkers.map((el) => el.textContent)).toEqual(['3']);
+        expect(activeMarkers[0].classList.contains('book-chapter-row__marker')).toBe(true);
     });
 
     it('flashes the book the reader came from after going back', async () => {

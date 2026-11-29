@@ -163,11 +163,6 @@
     line-height: 1;
 }
 
-.chrome-tabs .chrome-tab[data-active='true'] .chrome-tab-book-marker {
-    background: var(--ant-color-primary, #1990ff);
-    color: #fff;
-}
-
 .chrome-tabs .chrome-tab .chrome-tab-title {
     flex: 1;
     vertical-align: top;
