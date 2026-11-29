@@ -45,7 +45,7 @@ export interface SearchSermonsResult {
 // Public
 // ---------------------------------------------------------------------------
 
-function mergeOverlappingRanges(
+export function mergeOverlappingRanges(
     ranges: Array<{ start: number; end: number }>,
 ): Array<{ start: number; end: number }> {
     if (ranges.length === 0) return [];
