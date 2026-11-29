@@ -4,7 +4,7 @@
 
 ## Opening search
 
-In the left menu, click `Search`. By default, it searches the sermons.
+In the left menu, click `Search`. The first time, it searches the sermons. After that, it keeps your last choice (sermons, Bible or books, and the search mode), even after you close the app.
 
 <ScreenshotPlaceholder
   file="en-search-main-page.png"
