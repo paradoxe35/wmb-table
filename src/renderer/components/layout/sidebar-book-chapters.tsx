@@ -8,7 +8,7 @@ import { useBookChapters } from '@renderer/hooks/use-book-chapters';
 import { useDocumentTabsStore, selectActiveBookTab } from '@renderer/stores';
 import {
     bookChapterMarker,
-    buildBookTabTitle,
+    buildBookChapterTabTitle,
     filterBookChapters,
 } from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
@@ -83,7 +83,7 @@ export default function SidebarBookChapters({
 
     const openChapter = (chapter: BookChapterSummary) => {
         void openDocumentRequest({
-            title: buildBookTabTitle(chapter),
+            title: buildBookChapterTabTitle(book, chapter),
             documentType: 'book',
             bookId: book.bookId,
             bookChapter: chapter.chapter,

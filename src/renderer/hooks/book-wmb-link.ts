@@ -6,6 +6,7 @@ import {
     type DocumentReference,
 } from '@shared/types';
 import type { BookWmbRef } from '@shared/wmb-link';
+import { buildBookTabTitle, formatBookChapterShortLabel } from '@renderer/lib/book-display';
 
 export interface BookChapterHeading {
     bookTitle: string;
@@ -29,9 +30,7 @@ export function formatBookChapterHeading(
     book: Pick<BookInfo, 'chapterName' | 'shortChapterName'> | undefined,
     chapter: Pick<BookChapterSummary, 'label' | 'title'>,
 ): string {
-    const chapterName = book?.shortChapterName || book?.chapterName;
-    if (!chapter.label || !chapterName) return chapter.label || chapter.title;
-    return `${chapterName} ${chapter.label}`;
+    return formatBookChapterShortLabel(book, chapter);
 }
 
 /** Null when the book or chapter is unknown in that language, or the catalogue cannot be read. */
@@ -58,15 +57,15 @@ export async function fetchBookChapterHeading(ref: BookWmbRef): Promise<BookChap
     }
 }
 
-function buildBookTabTitle(ref: BookWmbRef, heading: BookChapterHeading | null): string {
+function buildLinkTabTitle(ref: BookWmbRef, heading: BookChapterHeading | null): string {
     if (!heading) return `${ref.bookId}:${ref.chapter}`;
-    return [heading.bookTitle, heading.chapterHeading].filter(Boolean).join(' — ');
+    return buildBookTabTitle(heading.bookTitle, heading.chapterHeading);
 }
 
 /** Opens the chapter as a book tab and, when the link names a line, scrolls to it like a sermon paragraph. */
 export async function openBookWmbLink(ref: BookWmbRef, deps: OpenBookWmbLinkDeps): Promise<void> {
     const identity = buildBookDocumentIdentity(ref.bookId, ref.chapter, ref.languageCode);
-    const title = buildBookTabTitle(ref, await fetchBookChapterHeading(ref));
+    const title = buildLinkTabTitle(ref, await fetchBookChapterHeading(ref));
     const request: BookOpenRequest = { title, ...identity };
 
     if (ref.line != null) {

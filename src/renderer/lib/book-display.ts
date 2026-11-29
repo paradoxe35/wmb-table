@@ -20,11 +20,12 @@ export function formatBookChapterHeading(chapterName: string | null, label: stri
 }
 
 /** The short name for tight places: "Pierre 12" rather than "Pierre de Construction Spirituelle 12". */
-export function formatBookChapterShortLabel(book: ChapterNames, chapter: ChapterLabel): string {
-    return (
-        formatBookChapterHeading(book.shortChapterName ?? book.chapterName, chapter.label) ??
-        chapter.title
-    );
+export function formatBookChapterShortLabel(
+    book: ChapterNames | undefined,
+    chapter: ChapterLabel,
+): string {
+    const chapterName = book?.shortChapterName || book?.chapterName || null;
+    return formatBookChapterHeading(chapterName, chapter.label) ?? chapter.title;
 }
 
 export function bookChapterMarker(label: string): string {
@@ -42,8 +43,16 @@ export function formatBookChapterCount(
     return count === 1 ? t('1 chapitre') : t('{{count}} chapitres', { count });
 }
 
-export function buildBookTabTitle(chapter: ChapterLabel): string {
-    return chapter.title || chapter.label;
+/** One title for a book tab wherever it is opened from: "Exposé Des Sept Âges De L’Église — Chapitre 3". */
+export function buildBookTabTitle(bookTitle: string | undefined, chapterHeading: string): string {
+    return [bookTitle, chapterHeading].filter(Boolean).join(' — ');
+}
+
+export function buildBookChapterTabTitle(
+    book: (ChapterNames & Pick<BookInfo, 'title'>) | undefined,
+    chapter: ChapterLabel,
+): string {
+    return buildBookTabTitle(book?.title, formatBookChapterShortLabel(book, chapter));
 }
 
 /** The source line used when copying, highlighting or citing: "Book, Chapitre 3". */

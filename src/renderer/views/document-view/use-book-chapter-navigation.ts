@@ -4,10 +4,11 @@ import { buildBookDocumentId, getTabKey } from '@shared/types';
 import { useBookChapters } from '@renderer/hooks/use-book-chapters';
 import { usePrepareTabIdentityChange } from '@renderer/hooks';
 import { useDocumentTabsStore, selectActiveTabKey } from '@renderer/stores';
-import { buildBookTabTitle } from '@renderer/lib/book-display';
+import { buildBookChapterTabTitle } from '@renderer/lib/book-display';
+import type { BookInfo } from '@shared/books.types';
 
 /** Previous and next chapter reuse the open tab, like the Bible's chapter arrows. */
-export function useBookChapterNavigation(activeTab: BookTab | null) {
+export function useBookChapterNavigation(activeTab: BookTab | null, book: BookInfo | undefined) {
     const updateBookTab = useDocumentTabsStore((s) => s.updateBookTab);
     const activateTab = useDocumentTabsStore((s) => s.activateTab);
     const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
@@ -38,11 +39,11 @@ export function useBookChapterNavigation(activeTab: BookTab | null) {
             }
             prepareTabIdentityChange(activeTabKey, { stopTts: true });
             updateBookTab(activeTabKey, {
-                title: buildBookTabTitle(target),
+                title: buildBookChapterTabTitle(book, target),
                 bookChapter: target.chapter,
             });
         },
-        [activeTab, activeTabKey, activateTab, prepareTabIdentityChange, updateBookTab],
+        [activeTab, activeTabKey, activateTab, book, prepareTabIdentityChange, updateBookTab],
     );
 
     const goPrev = useCallback(() => navigateTo(previous), [navigateTo, previous]);
