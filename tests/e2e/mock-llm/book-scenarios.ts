@@ -13,7 +13,7 @@ export const BOOK_PACK_LANGUAGE = 'en';
 const TOOL_STEP_PAUSE_MS = 600;
 
 interface BookMatch {
-    lineNumber: number;
+    lineKey: number;
     wmbUrl: string;
 }
 
@@ -25,8 +25,10 @@ interface BookHit {
 }
 
 interface BookLine {
-    lineNumber: number;
+    lineKey: number;
+    kind: string;
     content: string;
+    citation: string;
     wmbUrl: string;
 }
 
@@ -50,7 +52,7 @@ function readFirstHit(ctx: ScenarioContext) {
             bookId: hit.bookId,
             chapter: hit.chapter,
             languageCode: BOOK_PACK_LANGUAGE,
-            startLine: hit.matches[0].lineNumber,
+            startLine: hit.matches[0].lineKey,
             maxLines: 2,
         }),
     ]);
@@ -63,7 +65,7 @@ function answerFromRead(ctx: ScenarioContext) {
         lines?: BookLine[];
         error?: string;
     }>(ctx, 'getBookContent');
-    const line = read?.lines?.[0];
+    const line = read?.lines?.find((candidate) => candidate.kind !== 'heading') ?? read?.lines?.[0];
     if (!read || !line) {
         return complete([text(`Book read failed: ${read?.error ?? 'none'}. MOCK-BOOKS-NO-READ`)]);
     }
@@ -71,7 +73,7 @@ function answerFromRead(ctx: ScenarioContext) {
         pause(TOOL_STEP_PAUSE_MS),
         text(
             `## Books\n\n> ${line.content.slice(0, 120)}\n\n` +
-                `[${read.bookTitle}, ${read.chapterName}, §${line.lineNumber}](${line.wmbUrl})\n\n` +
+                `[${line.citation}](${line.wmbUrl})\n\n` +
                 'MOCK-BOOKS-DONE',
             3,
         ),

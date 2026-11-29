@@ -23,7 +23,11 @@ import type {
 } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useThemeStore } from '@renderer/stores/theme.store';
-import { formatDocumentSelectionForClipboard } from '../copy-format';
+import {
+    formatDocumentSelectionForClipboard,
+    type CopyDocumentContext,
+    type CopyParagraph,
+} from '../copy-format';
 
 const PARAGRAPH_SELECTOR = '[data-paragraph-index]';
 const DOCUMENT_START_SELECTOR = '[data-document-start]';
@@ -44,7 +48,8 @@ type ContextMenuContent = {
     documentTitle: string;
     documentIdentity: DocumentIdentity;
     languageCode: string;
-    paragraphs: { paragraphIndex: number; content: string }[];
+    paragraphs: CopyParagraph[];
+    describeSource?: CopyDocumentContext['describeSource'];
     sermonDateMs?: number;
     sermonTranslationId?: number;
     canPlayFromParagraph?: boolean;
@@ -244,6 +249,7 @@ export function useContextMenuItems(
                             languageCode,
                             sermonDateMs: content.sermonDateMs,
                             fallbackLanguage,
+                            describeSource: content.describeSource,
                         },
                         paragraphs,
                         ranges: copyParagraphs,

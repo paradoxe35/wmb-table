@@ -1343,6 +1343,7 @@ const en: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Reference not found',
+    Références: 'References',
     'Chargement de la référence…': 'Loading reference…',
     'Paragraphe {{n}}': 'Paragraph {{n}}',
     Sermon: 'Sermon',

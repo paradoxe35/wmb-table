@@ -1355,6 +1355,7 @@ const sw: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Rejeo halijapatikana',
+    Références: 'Marejeo',
     'Chargement de la référence…': 'Inapakia rejeo…',
     'Paragraphe {{n}}': 'Aya {{n}}',
     Sermon: 'Mahubiri',

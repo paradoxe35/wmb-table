@@ -4,10 +4,20 @@ import * as booksService from '@main/services/books/books.service';
 import * as bookSearchService from '@main/services/books/book-search.service';
 import * as tantivyService from '@main/services/tantivy.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
-import type { BookChapterSummary, BookInfo, BookSearchHit } from '@shared/books.types';
+import type {
+    BookChapterSummary,
+    BookInfo,
+    BookReferenceNote,
+    BookSearchHit,
+} from '@shared/books.types';
 import type { HighlightRange, SearchMode } from '@shared/types';
 import { tokenizeQuery } from '@shared/searchable';
 import { buildBookWmbLink } from '@shared/wmb-link';
+import {
+    annotateBookLineForModel,
+    citeBookLineForModel,
+    type BookCitationContext,
+} from './book-tool-citations';
 import type {
     AiToolDefinition,
     BookContentToolResponse,
@@ -180,8 +190,36 @@ function takeLinesWithinBudget<T extends { content: string }>(lines: T[], maxLin
     return taken;
 }
 
+function citationContext(
+    book: BookInfo | null,
+    chapter: Pick<BookChapterSummary, 'label' | 'title' | 'pdf'>,
+    notes?: BookReferenceNote[],
+): BookCitationContext | null {
+    if (!book) return null;
+    return {
+        bookId: book.bookId,
+        languageCode: book.languageCode,
+        bookTitle: book.title,
+        chapterName: book.chapterName,
+        chapterHeading: formatChapterName(book, chapter),
+        displayNumber: chapter.pdf?.displayNumber ?? chapter.label,
+        notes,
+    };
+}
+
+function lineLink(bookId: number, languageCode: string, chapter: number, line: number): string {
+    return buildBookWmbLink({ type: 'book', bookId, languageCode, chapter, line });
+}
+
 function toSearchToolHit(hit: BookSearchHit): BookSearchToolHit {
     const book = booksService.getBookInfo(hit.bookId, hit.languageCode);
+    const summary = booksService
+        .getChapters(hit.bookId, hit.languageCode)
+        .find((item) => item.chapter === hit.chapter);
+    const context = citationContext(
+        book,
+        summary ?? { label: hit.chapterLabel, title: hit.chapterTitle },
+    );
     return {
         bookId: hit.bookId,
         bookTitle: hit.bookTitle,
@@ -191,16 +229,11 @@ function toSearchToolHit(hit: BookSearchHit): BookSearchToolHit {
         chapterName: formatChapterName(book, { label: hit.chapterLabel, title: hit.chapterTitle }),
         chapterTitle: hit.chapterTitle,
         matches: hit.lines.slice(0, MATCHES_PER_CHAPTER).map((line) => ({
-            lineNumber: line.lineIndex,
+            lineKey: line.lineIndex,
+            citation: context ? citeBookLineForModel(context, line.reference) : hit.bookTitle,
             sectionTitle: line.sectionTitle ?? undefined,
             snippet: excerptAroundMatch(line.snippet, line.highlights),
-            wmbUrl: buildBookWmbLink({
-                type: 'book',
-                bookId: hit.bookId,
-                languageCode: hit.languageCode,
-                chapter: hit.chapter,
-                line: line.lineIndex,
-            }),
+            wmbUrl: lineLink(hit.bookId, hit.languageCode, hit.chapter, line.lineIndex),
         })),
         totalMatches: hit.hitCount,
     };
@@ -240,8 +273,9 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
         },
         getBookChapters: {
             description:
-                'List the chapters of a book with their label, title and sections (lineNumber where each section starts). ' +
-                'Pass the `chapter` value (not the label) to getBookContent. An empty label is an unnumbered chapter such as the Introduction.',
+                'List the chapters of a book with their label, title and sections (lineKey where each section starts, to pass as startLine). ' +
+                'Pass the `chapter` value (not the label) to getBookContent. An empty label is an unnumbered chapter such as the Introduction. ' +
+                'Once the text is downloaded, Church Ages chapters give the printed startPage and endPage of the edition in that language.',
             inputSchema: z.object({ bookId: bookIdSchema, languageCode: languageCodeSchema }),
             execute: async ({ bookId, languageCode }) => {
                 const library = resolveLibraryLanguage(languageCode, defaultContentLanguage);
@@ -262,8 +296,11 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                             chapter: chapter.chapter,
                             label: chapter.label,
                             title: chapter.title,
+                            ...(chapter.pdf?.startPage
+                                ? { startPage: chapter.pdf.startPage, endPage: chapter.pdf.endPage }
+                                : {}),
                             sections: chapter.sections.map((section) => ({
-                                lineNumber: section.lineIndex,
+                                lineKey: section.lineIndex,
                                 title: section.title,
                             })),
                         })),
@@ -273,7 +310,8 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
         searchBooks: {
             description:
                 'Full-text search inside the two books (Seven Church Ages and Spiritual Building Stones). ' +
-                'Returns matching chapters with short plain-text excerpts of the matching lines; each match includes wmbUrl for markdown reference links. ' +
+                'Returns matching chapters with short plain-text excerpts of the matching paragraphs. ' +
+                'Each match has citation (how readers cite it: the printed page of the Church Ages, the Stone number and footnote of a Building Stone), wmbUrl (the link to copy as is) and lineKey (pass it as startLine to read around the match; never cite it). ' +
                 'Excerpts are navigation hints: read the line with getBookContent before quoting it. ' +
                 'Mode: "exact" (default) phrase, "all" every word in any order, "any" at least one word. ' +
                 'If nextCursor is returned, pass it back to continue instead of repeating page one. ' +
@@ -332,10 +370,12 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
         },
         getBookContent: {
             description:
-                'Read a book chapter as plain text, one numbered line per paragraph (kind is text, heading or epigraph). ' +
-                'startLine is a lineNumber from searchBooks or getBookChapters sections; omit it to start at the beginning. ' +
-                `A page stops early once it reaches ${CONTENT_MAX_CHARS} characters; if hasMore is true, pass nextStartLine as startLine to read on. ` +
-                'Each line includes wmbUrl for markdown reference links.',
+                'Read a book chapter as plain text, one entry per paragraph in the printed order (kind is text, heading or epigraph). ' +
+                'The official editions print no paragraph numbers: cite each entry by its citation field. ' +
+                'In the text, "[p. 135]" marks where a printed page starts and "[^4]" the footnote [4] of a Building Stone, whose source sermon is in references. ' +
+                'Each entry has wmbUrl, the link to copy as is, and lineKey, an internal key for startLine only: never cite it. ' +
+                'startLine is a lineKey from searchBooks, getBookChapters sections or this tool; omit it to start at the beginning. ' +
+                `A page stops early once it reaches ${CONTENT_MAX_CHARS} characters; if hasMore is true, pass nextStartLine as startLine to read on.`,
             inputSchema: z.object({
                 bookId: bookIdSchema,
                 chapter: chapterSchema,
@@ -370,9 +410,19 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                     const content = await booksService.getChapterContent(bookId, lang, chapter);
                     const lines = (content?.paragraphs ?? []).map((line) => ({
                         ...line,
-                        content: bookMarkupToPlainText(line.content),
+                        content: annotateBookLineForModel(
+                            bookMarkupToPlainText(line.content),
+                            line.reference,
+                            lang,
+                        ),
                     }));
-                    const firstIndex = lines.findIndex((line) => line.lineIndex >= startLine);
+                    const notes = content?.references?.notes ?? [];
+                    const context = citationContext(book.info, summary, notes)!;
+                    const exact = lines.findIndex((line) => line.lineIndex === startLine);
+                    const firstIndex =
+                        exact !== -1
+                            ? exact
+                            : lines.findIndex((line) => line.lineIndex >= startLine);
                     const window =
                         firstIndex === -1
                             ? []
@@ -388,18 +438,26 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                         chapterLabel: summary.label,
                         chapterName: formatChapterName(book.info, summary),
                         chapterTitle: summary.title,
+                        ...(summary.pdf?.startPage
+                            ? { startPage: summary.pdf.startPage, endPage: summary.pdf.endPage }
+                            : {}),
                         lines: window.map((line) => ({
-                            lineNumber: line.lineIndex,
+                            lineKey: line.lineIndex,
                             kind: line.kind,
                             content: line.content,
-                            wmbUrl: buildBookWmbLink({
-                                type: 'book',
-                                bookId,
-                                languageCode: lang,
-                                chapter,
-                                line: line.lineIndex,
-                            }),
+                            citation: citeBookLineForModel(context, line.reference),
+                            wmbUrl: lineLink(bookId, lang, chapter, line.lineIndex),
                         })),
+                        ...(notes.length > 0
+                            ? {
+                                  references: notes.map(({ n, title, date, location }) => ({
+                                      n,
+                                      title,
+                                      date,
+                                      location,
+                                  })),
+                              }
+                            : {}),
                         totalLines: lines.length,
                         startLine: window[0]?.lineIndex ?? startLine,
                         hasMore: next !== undefined,

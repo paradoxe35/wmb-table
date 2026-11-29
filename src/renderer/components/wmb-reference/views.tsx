@@ -113,13 +113,10 @@ export function DocReferenceView({ content }: { content: DocReferenceContent }) 
 
 function BookLineBody({ content }: { content: BookReferenceContent }) {
     const { t } = useTranslation();
-    const lineLabel =
-        content.lineIndex != null ? t('Paragraphe {{n}}', { n: content.lineIndex }) : null;
-
     if (content.lineText) {
         return (
             <>
-                {lineLabel && <Typography.Text strong>{lineLabel}</Typography.Text>}
+                {content.citation && <Typography.Text strong>{content.citation}</Typography.Text>}
                 <p className="wmb-reference__paragraph">{content.lineText}</p>
             </>
         );
@@ -131,12 +128,8 @@ function BookLineBody({ content }: { content: BookReferenceContent }) {
             </Typography.Text>
         );
     }
-    if (!lineLabel) return null;
-    return (
-        <Typography.Text type="secondary">
-            {`${lineLabel} — ${t('Référence introuvable')}`}
-        </Typography.Text>
-    );
+    if (!content.hasLine) return null;
+    return <Typography.Text type="secondary">{t('Référence introuvable')}</Typography.Text>;
 }
 
 export function BookReferenceView({ content }: { content: BookReferenceContent }) {

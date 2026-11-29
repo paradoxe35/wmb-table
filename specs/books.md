@@ -159,6 +159,35 @@ Pack lines carry light markup, parsed by `src/shared/book-markup.ts`:
 
 `parseBookMarkup` returns segments whose joined `text` is exactly the plain text, so highlight, search and TTS offsets match the rendered text. `bookMarkupToPlainText` is used by search snippets, the AI tools and exports.
 
+## PDF Edition Layer
+
+The official PDF editions print no paragraph numbers (except the Spanish Church Ages, 2025). Readers cite the Church Ages by printed page and a Building Stone by its number and the footnote [n] that names the source sermon. The app never shows `line_index`; it stays the key of highlights, positions, scrolling, sections and `wmb://book` links.
+
+Tables in `books.sqlite` (absent in older catalogues: the app then shows plain text):
+
+| Table                | Purpose                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `book_pdf_layer`     | `language_code`, `book_id`, `pack_storage_path`, `pack_file_size`: the text pack the layer was built from             |
+| `book_pdf_chapter`   | `display_number` (Stone number), `pdf_title`, `start_page`, `end_page` per `chapter_idx`                              |
+| `book_pdf_mark`      | Per line: `mark` = `page`, `paragraph_number`, `footnote` (`cite_ordinal` = which `~[…]~` it stands for) or `heading` |
+| `book_pdf_reference` | A Stone's Reference list: `n`, `title`, `date`, `location`, `raw` per `language_code` and `chapter_idx`               |
+
+- `char_offset` indexes the raw pack line, markup included, like search highlights. `src/main/services/books/book-pdf-marks.ts` maps it to plain-text offsets with `createBookPlainOffsetMapper` and `findBookInsertionRange`.
+- The layer applies only while the installed pack is the one it was built for: the pack manifest's storage path and size must match `book_pdf_layer` (`book-pdf-layer.service.ts`). Otherwise nothing is shown rather than wrong references. A fallback-to-English book uses the `en` layer.
+- A `heading` mark's `value` is the line the edition prints the heading before; chapter content comes back in that printed order.
+- Pages are kept for the Church Ages only: a Stone is cited by number and footnote, and its pages restart in every stone.
+- Reference `date`s resolve to a library sermon (`64-04-09` is read as `64-0409`); a location that starts with a plain paragraph number (`par. 23`, `pár.`, `Absch.`) opens the sermon at that paragraph.
+
+Returned data (`src/shared/books.types.ts`):
+
+- `BookChapterSummary.pdf`: `{ displayNumber, startPage?, endPage? }`
+- `BookParagraph.reference` and `BookSearchLine.reference`: `{ page?, pageStart, pageBreaks: [{ offset, page }], paragraphNumber?, footnotes: [{ n, start, end }] }` in plain-text offsets; a footnote with `end > start` stands for the citation in that range
+- `BookChapterContent.references`: `{ displayNumber, startPage?, endPage?, notes }`
+
+Citations are written by `src/shared/book-citation.ts` with the edition's own words (`p.`/`pp.`, `S.` in German; `No.`, `n°`, `n.º`, `Nr.`): `p. 135`, `pp. 135–136`, `¶ 88 (p. 21)`, `No. 62 · [4]`. Highlights and subject references get a `bookCitation` from main (`book-line-citations.ts`) for their lists and PDF exports.
+
+The reading view draws page labels, page turns and footnote numbers as CSS content from data attributes. A footnote keeps its citation text in the DOM, visually hidden, so selection, highlight, copy and TTS offsets are unchanged.
+
 ## Document Identity
 
 ```ts
@@ -212,9 +241,9 @@ Types: `src/shared/books.types.ts`.
 - `getBooks({ languageCode? })`
 - `getBookChapters({ bookId, languageCode? })`
 - `searchBooks({ query, languageCode?, mode?, limit?, cursor? })`: grouped by chapter, snippets cut to about 300 characters, default limit 5
-- `getBookContent({ bookId, chapter, languageCode?, startLine?, maxLines? })`: plain text, at most 50 lines or 12,000 characters per page
+- `getBookContent({ bookId, chapter, languageCode?, startLine?, maxLines? })`: plain text in the printed order, at most 50 lines or 12,000 characters per page. The text carries `[p. 135]` where a printed page starts and `[^4]` after the passage a Stone footnote stands for; a Stone page also returns its `references`.
 
-A missing pack returns `{ error, packMissing: true, languageCode }`. Answers cite lines as `[{bookTitle}, {chapterName}, §{lineNumber}](wmb://book/…)`.
+Each line and search match has `citation` (the ready citation, e.g. "An Exposition of the Seven Church Ages, p. 135" or "Spiritual Building Stone No. 62, [4] “The Seventh Seal” (63-0324E), par. 23"), `wmbUrl` and `lineKey`, an internal key for `startLine` that is never cited. A missing pack returns `{ error, packMissing: true, languageCode }`. Answers cite books as `[{citation}]({wmbUrl})`, never with §.
 
 ## Refreshing the Catalogue
 

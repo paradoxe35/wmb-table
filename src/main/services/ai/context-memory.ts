@@ -168,10 +168,13 @@ function cleanToolOutput(name: string, output: any): unknown {
             }
             return {
                 ...output,
-                lines: output.lines.map((line: { lineNumber?: number; content?: string }) => ({
-                    lineNumber: line.lineNumber,
-                    content: previewText(line.content, SHORT_PREVIEW),
-                })),
+                lines: output.lines.map(
+                    (line: { citation?: string; content?: string; wmbUrl?: string }) => ({
+                        citation: line.citation,
+                        content: previewText(line.content, SHORT_PREVIEW),
+                        wmbUrl: line.wmbUrl,
+                    }),
+                ),
             };
 
         case 'getCustomDocumentContent':

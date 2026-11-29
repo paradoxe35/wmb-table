@@ -1357,6 +1357,7 @@ const pt: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Referência não encontrada',
+    Références: 'Referências',
     'Chargement de la référence…': 'Carregando referência…',
     'Paragraphe {{n}}': 'Parágrafo {{n}}',
     Sermon: 'Sermão',

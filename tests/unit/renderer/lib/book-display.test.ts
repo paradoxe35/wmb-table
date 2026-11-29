@@ -9,10 +9,14 @@ import {
     formatBookChapterCount,
     formatBookChapterHeading,
     formatBookChapterShortLabel,
+    describeBookSelection,
+    formatBookChapterDisplayHeading,
     toBookDocumentParagraphs,
 } from '@renderer/lib/book-display';
 import {
     CHAPTER_THREE,
+    CHAPTER_THREE_PRINTED,
+    STONE_62,
     CHURCH_AGES_CHAPTERS,
     CHURCH_AGES_FR,
     STONES_EN_FALLBACK,
@@ -150,7 +154,7 @@ describe('filterBookChapters', () => {
 });
 
 describe('toBookDocumentParagraphs', () => {
-    const paragraphs = toBookDocumentParagraphs(CHAPTER_THREE.paragraphs);
+    const paragraphs = toBookDocumentParagraphs(CHAPTER_THREE.paragraphs, 'fr');
 
     it('keys paragraphs by line index and keeps only the plain text', () => {
         expect(paragraphs.map((p) => p.paragraphIndex)).toEqual([1, 2, 3, 4, 5]);
@@ -174,5 +178,64 @@ describe('toBookDocumentParagraphs', () => {
             '63-0321',
             '99-0101',
         ]);
+    });
+});
+
+describe('edition citations in the chapter view', () => {
+    const printed = toBookDocumentParagraphs(CHAPTER_THREE_PRINTED.paragraphs, 'fr');
+    const plain = toBookDocumentParagraphs(CHAPTER_THREE.paragraphs, 'fr');
+    const whole = (paragraphIndex: number, length: number) => ({
+        paragraphIndex,
+        startOffset: 0,
+        endOffset: length,
+    });
+
+    it('shows no number unless the edition prints one, and keeps each line’s marks', () => {
+        expect(printed.map((p) => p.displayNumber)).toEqual([null, null, null, null, null]);
+        expect(printed[0].book).toMatchObject({ languageCode: 'fr', reference: { page: '66' } });
+        expect(plain[0].book.reference).toBeUndefined();
+    });
+
+    it('cites a copied passage by the printed pages it covers', () => {
+        const chapter = CHAPTER_THREE_PRINTED.chapter;
+        const book = CHAPTER_THREE_PRINTED.book;
+        expect(describeBookSelection(book, chapter, printed, [whole(1, 10)])).toBe(
+            'Exposé Des Sept Âges De L’Église, p. 66',
+        );
+        expect(describeBookSelection(book, chapter, printed, [whole(1, 38), whole(5, 20)])).toBe(
+            'Exposé Des Sept Âges De L’Église, pp. 66–67',
+        );
+        expect(describeBookSelection(book, chapter, plain, [whole(1, 10)])).toBe(
+            'Exposé Des Sept Âges De L’Église, Chapitre 3',
+        );
+    });
+
+    it('cites a copied Stone passage by number and footnote', () => {
+        const stone = toBookDocumentParagraphs(
+            STONE_62.paragraphs,
+            'en',
+            STONE_62.references?.notes,
+        );
+        expect(stone[0].book.notes.get(4)?.paragraph).toBe(23);
+        expect(describeBookSelection(STONE_62.book, STONE_62.chapter, stone, [whole(1, 20)])).toBe(
+            'Spiritual Building Stone No. 62, [4]',
+        );
+    });
+
+    it('heads a Stone with its printed number and a chapter with its name', () => {
+        expect(formatBookChapterDisplayHeading(STONE_62.book, STONE_62.chapter)).toBe(
+            'Spiritual Building Stone No. 62',
+        );
+        expect(
+            formatBookChapterDisplayHeading(
+                {
+                    ...STONE_62.book,
+                    languageCode: 'fr',
+                    chapterName: 'Pierre de Construction Spirituelle',
+                },
+                { label: '38A' },
+            ),
+        ).toBe('Pierre de Construction Spirituelle n° 38A');
+        expect(formatBookChapterDisplayHeading(CHURCH_AGES_FR, { label: '3' })).toBe('Chapitre 3');
     });
 });

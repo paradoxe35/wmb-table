@@ -21,6 +21,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { buildParagraphReference } from '@shared/types';
+import { formatListedParagraph } from '@shared/book-citation';
 import type {
     ParagraphReference,
     DocumentType,
@@ -50,7 +51,8 @@ interface HighlightGroup {
     groupId: string;
     documentTitle: string;
     reference: ParagraphReference;
-    paragraphIndex: number;
+    /** "45" for a sermon paragraph, "p. 135" for a book line; null when nothing applies. */
+    label: string | null;
     hasLeadingEllipsis: boolean;
     color: string;
     comment?: string;
@@ -61,6 +63,11 @@ interface HighlightGroup {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** "45. " before a sermon snippet, "p. 135 — " before a book one. */
+function formatListedLabel(reference: ParagraphReference, label: string): string {
+    return reference.documentIdentity.documentType === 'book' ? `${label} — ` : `${label}. `;
+}
 
 function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
     const map = new Map<string, HighlightGroup>();
@@ -86,7 +93,11 @@ function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
                               item.languageCode,
                               item.textSnippet,
                           ),
-                paragraphIndex: item.paragraphIndex,
+                label: formatListedParagraph(
+                    item.documentIdentity.documentType,
+                    item.paragraphIndex,
+                    item.bookCitation,
+                ),
                 hasLeadingEllipsis: item.startOffset > 0,
                 color: item.color,
                 comment: item.comment,
@@ -210,7 +221,8 @@ function HighlightListItem({
                     <DocumentTypeTag documentType={group.reference.documentIdentity.documentType} />
                 </div>
                 <Text type="secondary" style={{ fontSize: 'var(--fs-rel-lg)', lineHeight: 1.3 }}>
-                    {group.paragraphIndex}. {snippet}
+                    {group.label && formatListedLabel(group.reference, group.label)}
+                    {snippet}
                 </Text>
                 {group.comment && (
                     <Text

@@ -47,6 +47,7 @@ function highlightItem(): HighlightItem {
         documentTitle: TITLE,
         documentIdentity: BOOK,
         paragraphIndex: 4,
+        bookCitation: { style: 'page', languageCode: 'fr', firstPage: '42', footnotes: [] },
         startOffset: 3,
         endOffset: 15,
         textSnippet: 'Saint-Esprit',
@@ -65,6 +66,12 @@ function subjectItem(): SubjectDocumentItem {
         documentTitle: TITLE,
         documentReference: buildParagraphReference(BOOK, 4, 'fr', "l'Église"),
         textContent: "Le Saint-Esprit parle à l'Église.",
+        bookCitation: {
+            style: 'stone',
+            languageCode: 'fr',
+            displayNumber: '62',
+            footnotes: [4],
+        },
         createdAt: now,
         updatedAt: now,
     };
@@ -141,7 +148,8 @@ describe('book entries in Highlights', () => {
 
         expect(await screen.findByText(TITLE)).toBeTruthy();
         expect(screen.getByText('Livre')).toBeTruthy();
-        expect(screen.getByText('4. ...Saint-Esprit')).toBeTruthy();
+        expect(screen.getByText('p. 42 — ...Saint-Esprit')).toBeTruthy();
+        expect(screen.queryByText(/^4\./)).toBeNull();
     });
 
     it('keeps book highlights when filtering by the library language', async () => {
@@ -179,7 +187,8 @@ describe('book references in a Subject', () => {
         expect(
             screen.getByText("Le Saint-Esprit parle à l'Église.", { exact: false }),
         ).toBeTruthy();
-        expect(screen.getByText('4.')).toBeTruthy();
+        expect(screen.getByText('n° 62 · [4] —')).toBeTruthy();
+        expect(screen.queryByText('4.')).toBeNull();
         expect(screen.getByRole('img', { name: 'read' })).toBeTruthy();
     });
 

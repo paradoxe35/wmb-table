@@ -8,13 +8,18 @@ import { hexToRgba } from '@renderer/utils/functions';
 import type { SearchHighlightState } from './hooks';
 import type { SermonParagraph as SermonParagraphType, HighlightItem } from '@shared/types';
 import type { BookMarkupSegment } from '@shared/book-markup';
+import type { BookParagraphMarks } from '@renderer/lib/book-display';
 import { BookMarkupContent } from './book-markup-content';
+import { BookPageLabel } from './book-page-marks';
+import { getDisplayNumber, type CopyParagraph } from './copy-format';
 
-export type DocumentParagraph = Pick<SermonParagraphType, 'paragraphIndex' | 'content'> & {
-    /** Book markup; joined, the segments' text is exactly `content`. */
-    segments?: BookMarkupSegment[];
-    variant?: 'heading' | 'epigraph';
-};
+export type DocumentParagraph = Pick<SermonParagraphType, 'paragraphIndex' | 'content'> &
+    Pick<CopyParagraph, 'displayNumber'> & {
+        /** Book markup; joined, the segments' text is exactly `content`. */
+        segments?: BookMarkupSegment[];
+        variant?: 'heading' | 'epigraph';
+        book?: BookParagraphMarks;
+    };
 
 interface HighlightRange {
     start: number;
@@ -211,6 +216,7 @@ const SermonParagraphView = memo(function SermonParagraphView({
     const paragraphContent = paragraph.content;
     const paragraphIndex = paragraph.paragraphIndex;
     const segments = paragraph.segments;
+    const book = paragraph.book;
 
     const renderedContent = useMemo(() => {
         const searchRanges: HighlightRange[] = [];
@@ -255,6 +261,7 @@ const SermonParagraphView = memo(function SermonParagraphView({
             return (
                 <BookMarkupContent
                     segments={segments}
+                    marks={book}
                     ranges={allRanges}
                     renderRanges={(text, ranges) => renderWithRanges(text, ranges, isActiveMatch)}
                 />
@@ -269,6 +276,7 @@ const SermonParagraphView = memo(function SermonParagraphView({
         paragraphContent,
         paragraphIndex,
         segments,
+        book,
         search,
         highlights,
         ttsHighlight,
@@ -278,6 +286,8 @@ const SermonParagraphView = memo(function SermonParagraphView({
     const className = [
         'sermon-paragraph',
         paragraph.variant && `sermon-paragraph--${paragraph.variant}`,
+        book && 'sermon-paragraph--book',
+        book?.reference?.paragraphNumber && 'sermon-paragraph--numbered',
         ttsHighlight?.isActive && 'tts-active-paragraph',
     ]
         .filter(Boolean)
@@ -289,7 +299,10 @@ const SermonParagraphView = memo(function SermonParagraphView({
             className={className}
             {...(paragraph.variant === 'heading' ? { role: 'heading', 'aria-level': 3 } : {})}
         >
-            <span className="line-number">{paragraphIndex}</span>
+            <span className="line-number">{getDisplayNumber(paragraph)}</span>
+            {book?.reference?.pageStart && book.reference.page && (
+                <BookPageLabel languageCode={book.languageCode} page={book.reference.page} />
+            )}
             <span className="paragraph-content">{renderedContent}</span>
         </p>
     );

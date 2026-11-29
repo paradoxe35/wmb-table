@@ -14,8 +14,17 @@ vi.mock('@main/lib/i18n', () => ({ default: { t: (key: string) => key, language:
 
 const { buildHighlightsExportHtml } = await import('@main/lib/highlights-export');
 
-function bookHighlight(): HighlightItem {
+function bookHighlight(
+    bookCitation: HighlightItem['bookCitation'] | null = {
+        style: 'page' as const,
+        languageCode: 'fr',
+        firstPage: '135',
+        lastPage: '136',
+        footnotes: [],
+    },
+): HighlightItem {
     return {
+        bookCitation: bookCitation ?? undefined,
         id: 'h1',
         groupId: 'g1',
         documentTitle: 'La Vision De Patmos',
@@ -50,6 +59,17 @@ describe('buildHighlightsExportHtml for books', () => {
         expect(html).toContain('La Vision De Patmos');
         expect(html).toContain('révèle Jean 3.');
         expect(html).not.toContain('*Saint');
+    });
+
+    it('heads a book highlight with its printed pages, not a line number', async () => {
+        getChapterContentMock.mockResolvedValue({ paragraphs: [] });
+
+        const html = await buildHighlightsExportHtml([bookHighlight()]);
+        expect(html).toContain('<span class="paragraph-num">pp. 135–136</span>');
+        expect(html).not.toContain('§4');
+
+        const bare = await buildHighlightsExportHtml([bookHighlight(null)]);
+        expect(bare).not.toContain('paragraph-num">');
     });
 
     it('still exports when the pack is not installed', async () => {

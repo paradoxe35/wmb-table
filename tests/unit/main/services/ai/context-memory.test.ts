@@ -305,14 +305,18 @@ describe('context-memory', () => {
             expect(summary).toContain('Spiritual Building Stones: 2 chapter(s)');
         });
 
-        it('names the lines a book read returned and where it continues', async () => {
+        it('names the passages a book read returned by their citations', async () => {
             const summary = await summaryFor({
                 toolCallId: 'book-1',
                 name: 'getBookContent',
                 output: {
                     bookTitle: 'Exposé Des Sept Âges De L’Église',
                     chapterName: 'Chapitre 2',
-                    lines: [3, 4].map((lineNumber) => ({ lineNumber, content: 'Texte' })),
+                    lines: ['p. 41', 'pp. 41–42'].map((pages) => ({
+                        lineKey: 3,
+                        citation: `Exposé Des Sept Âges De L’Église, ${pages}`,
+                        content: 'Texte',
+                    })),
                     totalLines: 40,
                     hasMore: true,
                     nextStartLine: 5,
@@ -320,7 +324,7 @@ describe('context-memory', () => {
             });
 
             expect(summary).toContain(
-                'Exposé Des Sept Âges De L’Église, Chapitre 2: 2/40 line(s) §3–4, more from line 5',
+                'Exposé Des Sept Âges De L’Église, Chapitre 2: 2/40 paragraph(s) (Exposé Des Sept Âges De L’Église, p. 41 … Exposé Des Sept Âges De L’Église, pp. 41–42), more to read',
             );
         });
 
@@ -345,7 +349,8 @@ describe('context-memory', () => {
                             languageCode: 'fr',
                             lines: [
                                 {
-                                    lineNumber: 4,
+                                    lineKey: 4,
+                                    citation: 'Exposé Des Sept Âges De L’Église, p. 41',
                                     content: 'É'.repeat(500),
                                     wmbUrl: 'wmb://book/1/fr/2/4',
                                 },
@@ -367,7 +372,8 @@ describe('context-memory', () => {
         const recent =
             buildConversationContext('conv-book', LARGE_BUDGET).recentMessages[0]?.content ?? '';
 
-        expect(recent).toContain('"lineNumber":4');
+        expect(recent).toContain('"citation":"Exposé Des Sept Âges De L’Église, p. 41"');
+        expect(recent).toContain('"wmbUrl":"wmb://book/1/fr/2/4"');
         expect(recent).toContain('"nextStartLine":5');
         expect(recent).not.toContain('É'.repeat(500));
         expect(recent).toContain('[Tool:searchBooks]');

@@ -12,6 +12,13 @@ import type {
 } from '@shared/books.types';
 import { isBookPackUpdateAvailable } from './book-pack.service';
 import { formatBookTitle, toBookTitleCase } from './book-title-case';
+import {
+    buildChapterPdfReferences,
+    getChapterPdfMap,
+    isPdfLayerUsable,
+    type ChapterPdfReferences,
+} from './book-pdf-layer.service';
+import type { PdfMarkedLine } from './book-pdf-marks';
 
 export const FALLBACK_BOOK_LANGUAGE = 'en';
 
@@ -110,12 +117,17 @@ export function getChapters(bookId: number, langCode: string): BookChapterSummar
         sectionsByChapter.set(section.idx, sections);
     }
 
-    return booksRepo.getChapters(bookId, langCode).map((chapter) => ({
-        chapter: chapter.idx,
-        label: chapter.chapter_index ?? '',
-        title: formatBookTitle(chapter.title ?? '', langCode),
-        sections: sectionsByChapter.get(chapter.idx) ?? [],
-    }));
+    const pdfByChapter = getChapterPdfMap(bookId, langCode);
+    return booksRepo.getChapters(bookId, langCode).map((chapter) => {
+        const summary: BookChapterSummary = {
+            chapter: chapter.idx,
+            label: chapter.chapter_index ?? '',
+            title: formatBookTitle(chapter.title ?? '', langCode),
+            sections: sectionsByChapter.get(chapter.idx) ?? [],
+        };
+        const pdf = pdfByChapter.get(chapter.idx);
+        return pdf ? { ...summary, pdf } : summary;
+    });
 }
 
 export function toParagraphKind(contentKind: number): BookParagraphKind {
@@ -132,13 +144,43 @@ export function formatBookLineContent(kind: BookParagraphKind, content: string):
     return kind === 'heading' ? toBookTitleCase(normalized) : normalized;
 }
 
-function toParagraph(line: tantivyService.BookLineResult): BookParagraph {
-    const kind = toParagraphKind(line.contentKind);
+function toMarkedLine(line: tantivyService.BookLineResult): PdfMarkedLine {
     return {
+        lineIndex: line.lineIndex,
+        kind: toParagraphKind(line.contentKind),
+        rawContent: line.content,
+    };
+}
+
+/** What the PDF edition prints for each line of a chapter; null without a usable layer. */
+export async function getChapterPdfReferences(
+    bookId: number,
+    langCode: string,
+    chapter: number,
+): Promise<ChapterPdfReferences | null> {
+    if (!isPdfLayerUsable(bookId, langCode)) return null;
+    const lines = await tantivyService.getBookChapterLines(langCode, bookId, chapter);
+    return buildChapterPdfReferences(bookId, langCode, chapter, lines.map(toMarkedLine));
+}
+
+function toParagraph(
+    line: tantivyService.BookLineResult,
+    pdf: ChapterPdfReferences | null,
+): BookParagraph {
+    const kind = toParagraphKind(line.contentKind);
+    const paragraph: BookParagraph = {
         lineIndex: line.lineIndex,
         kind,
         content: formatBookLineContent(kind, line.content),
     };
+    const reference = pdf?.lines.get(line.lineIndex);
+    return reference ? { ...paragraph, reference } : paragraph;
+}
+
+function inPrintedOrder(paragraphs: BookParagraph[], order: number[] | undefined): BookParagraph[] {
+    if (!order) return paragraphs;
+    const byLine = new Map(paragraphs.map((paragraph) => [paragraph.lineIndex, paragraph]));
+    return order.flatMap((lineIndex) => byLine.get(lineIndex) ?? []);
 }
 
 /** Null for an unknown book or chapter; throws when the language's pack is not installed. */
@@ -152,5 +194,16 @@ export async function getChapterContent(
     if (!book || !chapterSummary) return null;
 
     const lines = await tantivyService.getBookChapterLines(langCode, bookId, chapter);
-    return { book, chapter: chapterSummary, paragraphs: lines.map(toParagraph) };
+    const pdf = chapterSummary.pdf
+        ? buildChapterPdfReferences(bookId, langCode, chapter, lines.map(toMarkedLine))
+        : null;
+    const content: BookChapterContent = {
+        book,
+        chapter: chapterSummary,
+        paragraphs: inPrintedOrder(
+            lines.map((line) => toParagraph(line, pdf)),
+            pdf?.order,
+        ),
+    };
+    return pdf ? { ...content, references: pdf.chapter } : content;
 }

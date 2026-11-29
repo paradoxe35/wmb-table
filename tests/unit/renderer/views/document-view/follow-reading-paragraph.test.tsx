@@ -84,8 +84,12 @@ function renderList(highlightsByParagraph = new Map<number, HighlightItem[]>()) 
     return view;
 }
 
-/** React may commit after the first tick, and the scroll runs one frame later. */
-const nextFrames = () => new Promise((resolve) => setTimeout(resolve, 20));
+/** React may commit after the first tick, and the scroll runs one frame later; a busy run needs a few rounds. */
+async function nextFrames() {
+    for (let round = 0; round < 3; round += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+}
 
 async function playSegment(index: number, status: 'playing' | 'loading' = 'playing') {
     await act(async () => {

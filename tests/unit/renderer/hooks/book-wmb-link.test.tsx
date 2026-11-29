@@ -43,7 +43,13 @@ const books = {
         book: CHURCH_AGES,
         chapter: CHAPTERS[1],
         paragraphs: [
-            { lineIndex: 4, kind: 'text', content: 'Le *Saint-Esprit* révèle ^Apoc. 1.10^.' },
+            {
+                lineIndex: 4,
+                kind: 'text',
+                content: 'Le *Saint-Esprit* révèle ^Apoc. 1.10^.',
+                reference: { page: '41', pageStart: false, pageBreaks: [], footnotes: [] },
+            },
+            { lineIndex: 5, kind: 'text', content: 'Sans repère.' },
         ],
     })),
 };
@@ -188,7 +194,8 @@ describe('resolveBookFromWmb', () => {
             bookTitle: 'Exposé Des Sept Âges De L’Église',
             chapterHeading: 'Chapitre 2',
             chapterTitle: 'La Vision De Patmos',
-            lineIndex: 4,
+            citation: 'p. 41',
+            hasLine: true,
             lineText: 'Le Saint-Esprit révèle Apoc. 1.10.',
             textInstalled: true,
         });
@@ -220,6 +227,23 @@ describe('resolveBookFromWmb', () => {
             line: 99,
         });
 
-        expect(content).toMatchObject({ lineIndex: 99, lineText: null, textInstalled: true });
+        expect(content).toMatchObject({
+            citation: null,
+            hasLine: true,
+            lineText: null,
+            textInstalled: true,
+        });
+    });
+
+    it('cites nothing for a line the edition has no data for', async () => {
+        const content = await resolveBookFromWmb({
+            type: 'book',
+            bookId: 1,
+            languageCode: 'fr',
+            chapter: 2,
+            line: 5,
+        });
+
+        expect(content).toMatchObject({ citation: null, lineText: 'Sans repère.' });
     });
 });

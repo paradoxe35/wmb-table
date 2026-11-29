@@ -209,18 +209,32 @@ export function bookMarkupToPlainText(text: string): string {
         .join('');
 }
 
+/** Maps offsets measured on the raw marked-up line onto `bookMarkupToPlainText(text)`. */
+export function createBookPlainOffsetMapper(text: string): (rawOffset: number) => number {
+    const normalized = normalizeWithOffsets(text);
+    const { plainOffsets } = scanBookMarkup(normalized.text);
+    return (offset) => {
+        const raw = Math.min(Math.max(offset, 0), text.length);
+        return plainOffsets[normalized.offsets ? normalized.offsets[raw] : raw];
+    };
+}
+
 /** Maps ranges measured on the raw marked-up line onto `bookMarkupToPlainText(text)`. */
 export function mapBookMarkupRangesToPlain(
     text: string,
     ranges: HighlightRange[],
 ): HighlightRange[] {
-    const normalized = normalizeWithOffsets(text);
-    const { plainOffsets } = scanBookMarkup(normalized.text);
-    const clamp = (offset: number) => {
-        const raw = Math.min(Math.max(offset, 0), text.length);
-        return plainOffsets[normalized.offsets ? normalized.offsets[raw] : raw];
-    };
+    const toPlain = createBookPlainOffsetMapper(text);
     return ranges
-        .map((range) => ({ start: clamp(range.start), end: clamp(range.end) }))
+        .map((range) => ({ start: toPlain(range.start), end: toPlain(range.end) }))
         .filter((range) => range.end > range.start);
+}
+
+/** The plain-text range of the line's `ordinal`-th `~[…]~` insertion (0-based), brackets included. */
+export function findBookInsertionRange(text: string, ordinal: number): HighlightRange | null {
+    const normalized = normalizeWithOffsets(text).text;
+    const insertion = findInsertions(normalized)[ordinal];
+    if (!insertion) return null;
+    const { plainOffsets } = scanBookMarkup(normalized);
+    return { start: plainOffsets[insertion.start], end: plainOffsets[insertion.end] };
 }

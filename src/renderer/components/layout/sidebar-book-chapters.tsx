@@ -8,16 +8,20 @@ import { useBookChapters } from '@renderer/hooks/use-book-chapters';
 import { useDocumentTabsStore, selectActiveBookTab } from '@renderer/stores';
 import { buildBookChapterTabTitle, filterBookChapters } from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
+import { formatBookPages, getBookCitationStyle } from '@shared/book-citation';
 import ContainerScrollY from '../container-scroll-y';
 import { BookChapterMarker } from '../book-chapter-marker';
 
 const ChapterRow = memo(function ChapterRow({
     chapter,
     active,
+    startPage,
     onOpen,
 }: {
     chapter: BookChapterSummary;
     active: boolean;
+    /** "p. 11", as the edition's table of contents prints it. */
+    startPage: string | null;
     onOpen: (chapter: BookChapterSummary) => void;
 }) {
     const className = active ? 'book-chapter-row book-chapter-row--active' : 'book-chapter-row';
@@ -34,6 +38,7 @@ const ChapterRow = memo(function ChapterRow({
                 active={active}
             />
             <span className="book-chapter-row__title">{chapter.title}</span>
+            {startPage && <span className="book-chapter-row__page">{startPage}</span>}
         </div>
     );
 });
@@ -52,6 +57,7 @@ function ChapterList({
         activeTab?.bookId === book.bookId && activeTab.bookLanguageCode === book.languageCode
             ? activeTab.bookChapter
             : null;
+    const showsPages = getBookCitationStyle(book.bookId) === 'page';
 
     return (
         <>
@@ -60,6 +66,11 @@ function ChapterList({
                     key={chapter.chapter}
                     chapter={chapter}
                     active={chapter.chapter === activeChapter}
+                    startPage={
+                        showsPages && chapter.pdf?.startPage
+                            ? formatBookPages(book.languageCode, chapter.pdf.startPage)
+                            : null
+                    }
                     onOpen={onOpen}
                 />
             ))}

@@ -154,3 +154,124 @@ export function getSections(bookId: number, langCode: string): BookSectionRow[] 
                 .all(bookId, langCode) as BookSectionRow[],
     );
 }
+
+// The PDF layer: what the official PDF editions print (pages, Stone numbers, footnotes and
+// their Reference lists), anchored in the text pack it was built from.
+
+export interface BookPdfLayerRow {
+    pack_storage_path: string | null;
+    pack_file_size: string | null;
+}
+
+export interface BookPdfChapterRow {
+    chapter_idx: number;
+    display_number: string | null;
+    start_page: string | null;
+    end_page: string | null;
+}
+
+export interface BookPdfMarkRow {
+    line_index: number;
+    /** 'page' | 'paragraph_number' | 'footnote' | 'heading'; others are ignored. */
+    mark: string;
+    char_offset: number;
+    value: string | null;
+    cite_ordinal: number | null;
+}
+
+export interface BookPdfReferenceRow {
+    n: number;
+    title: string | null;
+    date: string | null;
+    location: string | null;
+    raw: string;
+}
+
+const PDF_LAYER_TABLES = [
+    'book_pdf_layer',
+    'book_pdf_chapter',
+    'book_pdf_mark',
+    'book_pdf_reference',
+] as const;
+const pdfLayerTables = new WeakMap<Database.Database, Set<string>>();
+
+/** A catalogue built before the layer existed has none of its tables. */
+function hasPdfTable(db: Database.Database, table: (typeof PDF_LAYER_TABLES)[number]): boolean {
+    let tables = pdfLayerTables.get(db);
+    if (!tables) {
+        const rows = db
+            .prepare(
+                `SELECT name FROM sqlite_master
+                 WHERE type = 'table' AND name IN (${PDF_LAYER_TABLES.map(() => '?').join(', ')})`,
+            )
+            .all(...PDF_LAYER_TABLES) as { name: string }[];
+        tables = new Set(rows.map((row) => row.name));
+        pdfLayerTables.set(db, tables);
+    }
+    return tables.has(table);
+}
+
+function withPdfTable<T>(
+    table: (typeof PDF_LAYER_TABLES)[number],
+    fallback: T,
+    read: (db: Database.Database) => T,
+): T {
+    return withBooksDb(fallback, (db) => (hasPdfTable(db, table) ? read(db) : fallback));
+}
+
+export function getPdfLayer(bookId: number, langCode: string): BookPdfLayerRow | null {
+    return withPdfTable('book_pdf_layer', null, (db) => {
+        const row = db
+            .prepare(
+                `SELECT pack_storage_path, pack_file_size FROM book_pdf_layer
+                 WHERE book_id = ? AND language_code = ?`,
+            )
+            .get(bookId, langCode) as BookPdfLayerRow | undefined;
+        return row ?? null;
+    });
+}
+
+export function getPdfChapters(bookId: number, langCode: string): BookPdfChapterRow[] {
+    return withPdfTable(
+        'book_pdf_chapter',
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT chapter_idx, display_number, start_page, end_page FROM book_pdf_chapter
+                     WHERE book_id = ? AND language_code = ?`,
+                )
+                .all(bookId, langCode) as BookPdfChapterRow[],
+    );
+}
+
+export function getPdfMarks(bookId: number, langCode: string, chapter: number): BookPdfMarkRow[] {
+    return withPdfTable(
+        'book_pdf_mark',
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT line_index, mark, char_offset, value, cite_ordinal FROM book_pdf_mark
+                     WHERE book_id = ? AND language_code = ? AND chapter_idx = ?
+                     ORDER BY line_index, char_offset`,
+                )
+                .all(bookId, langCode, chapter) as BookPdfMarkRow[],
+    );
+}
+
+/** The Reference list of a Building Stone; only that book has one. */
+export function getPdfReferences(langCode: string, chapter: number): BookPdfReferenceRow[] {
+    return withPdfTable(
+        'book_pdf_reference',
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT n, title, date, location, raw FROM book_pdf_reference
+                     WHERE language_code = ? AND chapter_idx = ?
+                     ORDER BY n`,
+                )
+                .all(langCode, chapter) as BookPdfReferenceRow[],
+    );
+}
