@@ -101,6 +101,11 @@ def _heading_paragraph_candidates(al, want):
 def heading_moves(al, line_ids):
     """Headings the PDF prints before another pack line than the pack does: dict(li -> target li)."""
     in_chapter = set(line_ids)
+    heading_paras = set()
+    for li in line_ids:
+        if al.lines[li]['content_kind'] == HEADING_KIND:
+            want = tokens(mask_citations(al.lines[li]['text']).replace('^', ' ').replace('*', ' '))
+            heading_paras.update(_heading_paragraph_candidates(al, want))
     moves = {}
     prev_b = -1
     for pos, li in enumerate(line_ids):
@@ -116,13 +121,26 @@ def heading_moves(al, line_ids):
                 ranked = sorted(cands, key=lambda c: abs(c - here))
                 best = ranked[0]
                 unambiguous = len(ranked) == 1 or abs(ranked[1] - here) > 2 * abs(best - here) + 2
-                target = _line_opening_paragraph(al, best + 1)
+                target = _line_after_headings(al, best + 1, heading_paras)
                 next_line = line_ids[pos + 1] if pos + 1 < len(line_ids) else None
                 if unambiguous and target is not None and target in in_chapter and target != li and target != next_line:
                     moves[li] = target
         if aligned:
             prev_b = aligned[-1]
     return moves
+
+
+def _line_after_headings(al, pi, heading_paras):
+    """The first non-heading pack line opening PDF paragraph pi or later: a title printed over its
+    Scripture reference heading belongs before the text both introduce, not before that reference.
+    A heading the pack stores elsewhere may not align, so the chapter's heading paragraphs are skipped too."""
+    while pi < len(al.bparas):
+        if pi not in heading_paras:
+            li = _line_opening_paragraph(al, pi)
+            if li is None or al.lines[li]['content_kind'] != HEADING_KIND:
+                return li
+        pi += 1
+    return None
 
 
 def _line_opening_paragraph(al, pi):

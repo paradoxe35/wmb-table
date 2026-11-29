@@ -116,6 +116,17 @@ class HeadingAndParagraphTest(unittest.TestCase):
         al = Alignment(lines, paras)
         self.assertEqual(heading_moves(al, [0, 1, 2, 3]), {2: 1})
 
+    def test_title_and_its_reference_heading_both_move_before_the_text(self):
+        # Church Ages ch. 3: the pack puts both headings two paragraphs before where the PDF prints them.
+        first, second, third, verse = ('Now then, I think there is more.', 'Romans eleven, For I would not.',
+                                       'These seven churches located in Asia.', 'Unto the angel of the church write.')
+        lines = [row(1, first), row(2, 'THE MESSAGE TO THE CHURCH', kind=1), row(3, '^Revelation 2:1-7^', kind=1),
+                 row(4, second), row(5, third), row(6, verse)]
+        paras = [para(first), para(second), para(third), para('THE MESSAGE TO THE CHURCH'),
+                 para('Revelation 2:1-7'), para(verse)]
+        al = Alignment(lines, paras)
+        self.assertEqual(heading_moves(al, [0, 1, 2, 3, 4, 5]), {1: 5, 2: 5})
+
     def test_heading_in_place_is_not_moved(self):
         lines = [row(1, 'First words.'), row(2, 'SECTION', kind=1), row(3, 'Second words.')]
         al = Alignment(lines, [para('First words.'), para('SECTION'), para('Second words.')])
