@@ -7,6 +7,7 @@ import { registerAudioHandlers } from './audio.ipc';
 import { registerBackupHandlers } from './backup.ipc';
 import { registerAppHandlers } from './app.ipc';
 import { registerLanguageHandlers } from './languages.ipc';
+import { registerBooksHandlers } from './books.ipc';
 import { registerSyncHandlers } from './sync.ipc';
 import { registerHighlightsHandlers } from './highlights.ipc';
 import { registerTtsHandlers } from './tts.ipc';
@@ -27,6 +28,7 @@ export function initializeIpc(): void {
     registerBackupHandlers();
     registerAppHandlers();
     registerLanguageHandlers();
+    registerBooksHandlers();
     registerSyncHandlers();
     registerHighlightsHandlers();
     registerTtsHandlers();
