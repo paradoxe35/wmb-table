@@ -68,6 +68,12 @@ describe.skipIf(!hasPacks)('book tools on the real catalogue and packs', () => {
         expect(en.chapters).toHaveLength(221);
         expect(fr.chapters).toHaveLength(174);
         expect(JSON.stringify(en).length).toBeLessThan(20_000);
+        expect(en.chapters.some((chapter) => 'startPage' in chapter)).toBe(false);
+    });
+
+    it('gives the printed start page of each Church Ages chapter', async () => {
+        const en = await run('en', 'getBookChapters', { bookId: 1 });
+        expect(en.chapters[1]).toMatchObject({ startPage: '11', endPage: '42' });
     });
 
     it('finds a French phrase and reads the line it points to', async () => {
@@ -89,7 +95,8 @@ describe.skipIf(!hasPacks)('book tools on the real catalogue and packs', () => {
             wmbUrl: match.wmbUrl,
         });
         expect(read.lines[0].content).toContain(match.snippet.replace(/^…|…$/g, ''));
-        expect(read.lines[0].content).not.toMatch(/[\^~]/);
+        // Footnote marks like [^3] are meant for the model; raw ^…^ and ~[…]~ markup is not.
+        expect(read.lines[0].content.replace(/\[\^\d+\]/g, '')).not.toMatch(/[\^~]/);
     });
 
     it('keeps a search page and a chapter page small enough for the model', async () => {

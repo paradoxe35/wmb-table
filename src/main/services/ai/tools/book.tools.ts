@@ -4,6 +4,7 @@ import * as booksService from '@main/services/books/books.service';
 import * as bookSearchService from '@main/services/books/book-search.service';
 import * as tantivyService from '@main/services/tantivy.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { getBookCitationStyle } from '@shared/book-citation';
 import type {
     BookChapterSummary,
     BookInfo,
@@ -283,6 +284,8 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                 const book = resolveBook(bookId, library);
                 if ('error' in book) return book;
 
+                // A Stone's PDF pages restart at 1, so only a book cited by page lists them.
+                const citesPages = getBookCitationStyle(bookId) === 'page';
                 return {
                     bookId,
                     title: book.info.title,
@@ -296,7 +299,7 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                             chapter: chapter.chapter,
                             label: chapter.label,
                             title: chapter.title,
-                            ...(chapter.pdf?.startPage
+                            ...(citesPages && chapter.pdf?.startPage
                                 ? { startPage: chapter.pdf.startPage, endPage: chapter.pdf.endPage }
                                 : {}),
                             sections: chapter.sections.map((section) => ({
@@ -438,7 +441,8 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                         chapterLabel: summary.label,
                         chapterName: formatChapterName(book.info, summary),
                         chapterTitle: summary.title,
-                        ...(summary.pdf?.startPage
+                        ...(getBookCitationStyle(book.info.bookId) === 'page' &&
+                        summary.pdf?.startPage
                             ? { startPage: summary.pdf.startPage, endPage: summary.pdf.endPage }
                             : {}),
                         lines: window.map((line) => ({
