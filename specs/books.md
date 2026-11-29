@@ -11,7 +11,7 @@ The data comes in two parts:
 
 ## Catalogue Database (`books.sqlite`)
 
-Built from the Android app's `books.isar` by the `books_tool` in `scripts/isar-to-sqlite.zip` (slim mode). It keeps only the two books, their titles and languages, the `["text"]` packages, chapters and sections; the PDF layer tables are added afterwards (see [PDF Layer](#pdf-layer)). Isar ids are copied as they are; they are 64-bit, so the app joins on them in SQL only and addresses languages by `code`.
+Built from the Android app's `books.isar` by the `books_tool` in `scripts/isar-to-sqlite.zip` (slim mode). It keeps only the two books, their titles and languages, the `["text"]` packages, chapters and sections; the PDF layer tables are added afterwards (see [PDF Edition Layer](#pdf-edition-layer)). Isar ids are copied as they are; they are 64-bit, so the app joins on them in SQL only and addresses languages by `code`.
 
 | Table                  | Purpose                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------- |
@@ -31,61 +31,6 @@ Notes:
 - Some titles are PDF-only (`surfaces = ["pdf"]`), and some text packages are listed at `0.00 MB` (empty index). Both count as "no text".
 
 Opened by `src/main/database/books-db.ts` (same path rules as `data.sqlite`). If the file is missing or cannot be opened, the app logs and returns empty results. Queries live in `src/main/database/repositories/books.repository.ts`.
-
-## PDF Layer
-
-The books are cited from their official PDF editions (printed page, paragraph number, Stone number, footnote and Reference list). The pack text stays the identity: the layer adds marks keyed on `line_index`, so search, highlights, positions, AI and MCP are unchanged. It is built offline from the PDF packs and stored in `books.sqlite`.
-
-| Table                | Key                                                                         | Content                                                                                    |
-| -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `book_pdf_layer`     | `language_code, book_id`                                                    | `pack_storage_path`, `pack_file_size`: the text pack the layer was built against           |
-| `book_pdf_chapter`   | `book_id, language_code, chapter_idx`                                       | `display_number` (Stone number as printed), `pdf_title`, `start_page`, `end_page` (labels) |
-| `book_pdf_mark`      | `language_code, book_id, chapter_idx, line_index, mark, char_offset, value` | `mark`, `char_offset`, `value`, `cite_ordinal`                                             |
-| `book_pdf_reference` | `language_code, chapter_idx, n`                                             | A Stone's Reference list: `title`, `date` (sermon id form `63-0901M`), `location`, `raw`   |
-
-All four are `WITHOUT ROWID`; the mark key starts with `language_code, book_id, chapter_idx`, so it is the per-chapter index.
-
-The app uses a layer only when `book_pdf_layer` matches the installed pack's manifest (`storagePath`, `fileSize`). Otherwise it shows plain text.
-
-Marks (`char_offset` is into the raw pack line, markup included, like the search highlights; `0` is the line start):
-
-| `mark`             | `value`                               | Notes                                                                                                                           |
-| ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `page`             | printed page label                    | One per page change; the first mark of a chapter is its start page. Labels go up within a chapter.                              |
-| `paragraph_number` | printed ¶ number                      | Only editions that print them (es Church Ages).                                                                                 |
-| `footnote`         | `n` of `[n]`                          | `cite_ordinal` = index of the line's `~[…]~` citation it stands for (then `char_offset` is that citation's start), else `NULL`. |
-| `heading`          | `line_index` the PDF prints it before | On a heading line (`content_kind` 1), only when the PDF places it elsewhere than the pack.                                      |
-
-Footnote notes:
-
-- A number can be used again for the same source (`[7]` several times). The first use of each number reads 1, 2, 3… in reading order.
-- Markers printed together (`[2] [3] [4]`) share one `char_offset`; order them by `value` as a number.
-- Some editions (hye) print the marker before the excerpt; the mark then sits at the excerpt's first word.
-- A footnote takes a citation only when the citation and the Reference entry name the same sermon date, or when no date is known on either side and the marker sits on the exact word.
-
-Pages are labels of the edition being read: "p. 135" in English is not "p. 135" in German. en/fr count from the cover; de/es count from chapter 1, so their Introduction has no page. Stones whose PDF prints no folios have no page marks and no `start_page`.
-
-### Building the layer
-
-`scripts/books-pdf-layer/` (Python 3.13 and PyMuPDF, pinned in `requirements.txt`; Node only to read the Tantivy packs with the binding the app uses, `dump-book-pack.mjs`). Python was kept because the alignment needs PyMuPDF's per-glyph positions, flags and fonts (overprinted titles, rotated pages, mojibake fonts); there is no Node library with the same output, and the step runs offline.
-
-```
-pip install -r scripts/books-pdf-layer/requirements.txt
-python3 -I scripts/books-pdf-layer/build.py [--languages en,fr] [--force] [--cache tmp/books-pdf] [--previous <books.sqlite>] [--report out.json]
-python3 -I scripts/books-pdf-layer/validate.py resources/database/books.sqlite [tmp/books-pdf]
-python3 -I -m unittest discover -s scripts/books-pdf-layer/tests
-```
-
-1. Candidates: languages with a non-empty `["text"]` package and a title whose `surfaces` has both `text` and `pdf`, for books 1 and 2.
-2. Sources: the PDF pack `index-books-<code>-pdf.zip` is read by HTTP range requests (central directory, then `pdf/1.pdf` and `pdf/2/*.pdf` only); the text pack is downloaded and dumped. Both are cached in `--cache`.
-3. Alignment: pack words against PDF words (unique 8/6/4-gram anchors, then difflib), case, accents, hyphens and apostrophes folded; CJK by character. Private font encodings (hu, ro) are learned from a first alignment and undone.
-4. Stones are paired with the PDF whose shingles cover at least 60% of the chapter and whose number is the chapter label (`38A`/`38B`, `132A`/`132B`, fr `101A`/`101B` share one PDF; the other half has no PDF).
-5. Validation (`validate.py`) runs before writing: layer matches the catalogue pack, chapters exist, pages go up, footnote first uses go up, offsets inside the line, citations at `cite_ordinal`, heading targets exist, no empty Reference.
-6. Idempotent: `sources.json` records each language's text pack, PDF pack (ETag, size) and result. A language is rebuilt only when one of them or `LAYER_VERSION` changes; otherwise its rows are copied from `--previous`. The file is untouched when nothing changed.
-
-Confidence rules (`quality.py`): a chapter's marks are written only when 85% of its pack words align. Page marks need ≥ 95% exact and none more than 3 words off, labels only going up, and folios agreeing with the edition's offset on 95% of numbered pages. Footnotes need 90% of a Stone's markers placed on an exact word. Paragraph numbers need ≥ 50 printed, 95% counting up by one and 95% placed. A Reference list is kept only when it counts 1, 2, 3… as printed; entries with no text are dropped. Book level: Church Ages needs 80% of its numbered chapters with pages; Stones need 80% of chapters paired and 90% of all markers placed. Otherwise no `book_pdf_layer` row is written for that book.
-
-The `reference-db-refresh` workflow runs the tests and the builder after regenerating `books.sqlite` (with `--previous` = the committed file), and opens the refresh PR when the layer or `sources.json` changed.
 
 ## Language Resolution
 
@@ -187,6 +132,50 @@ Returned data (`src/shared/books.types.ts`):
 Citations are written by `src/shared/book-citation.ts` with the edition's own words (`p.`/`pp.`, `S.` in German; `No.`, `n°`, `n.º`, `Nr.`): `p. 135`, `pp. 135–136`, `¶ 88 (p. 21)`, `No. 62 · [4]`. Highlights and subject references get a `bookCitation` from main (`book-line-citations.ts`) for their lists and PDF exports.
 
 The reading view draws page labels, page turns and footnote numbers as CSS content from data attributes. A footnote keeps its citation text in the DOM, visually hidden, so selection, highlight, copy and TTS offsets are unchanged.
+
+### Layer data
+
+All four tables are `WITHOUT ROWID`. The mark key is `language_code, book_id, chapter_idx, line_index, mark, char_offset, value`, so it is also the per-chapter index. Reference `date`s are stored in sermon id form (`63-0901M`; a day-first `20-08-50E` becomes `50-0820E`).
+
+Marks (`char_offset` is into the raw pack line, markup included, like the search highlights; `0` is the line start):
+
+| `mark`             | `value`                               | Notes                                                                                                                           |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `page`             | printed page label                    | One per page change; the first mark of a chapter is its start page. Labels go up within a chapter.                              |
+| `paragraph_number` | printed ¶ number                      | Only editions that print them (es Church Ages).                                                                                 |
+| `footnote`         | `n` of `[n]`                          | `cite_ordinal` = index of the line's `~[…]~` citation it stands for (then `char_offset` is that citation's start), else `NULL`. |
+| `heading`          | `line_index` the PDF prints it before | On a heading line (`content_kind` 1), only when the PDF places it elsewhere than the pack.                                      |
+
+Footnote notes:
+
+- A number can be used again for the same source (`[7]` several times). The first use of each number reads 1, 2, 3… in reading order.
+- Markers printed together (`[2] [3] [4]`) share one `char_offset`; order them by `value` as a number.
+- Some editions (hye) print the marker before the excerpt; the mark then sits at the excerpt's first word.
+- A footnote takes a citation only when the citation and the Reference entry name the same sermon date, or when no date is known on either side and the marker sits on the exact word.
+
+Pages are labels of the edition being read: "p. 135" in English is not "p. 135" in German. en/fr count from the cover; de/es count from chapter 1, so their Introduction has no page. Stones whose PDF prints no folios have no page marks and no `start_page`.
+
+### Building the layer
+
+`scripts/books-pdf-layer/` (Python 3.13 and PyMuPDF, pinned in `requirements.txt`; Node only to read the Tantivy packs with the binding the app uses, `dump-book-pack.mjs`). Python was kept because the alignment needs PyMuPDF's per-glyph positions, flags and fonts (overprinted titles, rotated pages, mojibake fonts); there is no Node library with the same output, and the step runs offline.
+
+```
+pip install -r scripts/books-pdf-layer/requirements.txt
+python3 -I scripts/books-pdf-layer/build.py [--languages en,fr] [--force] [--cache tmp/books-pdf] [--previous <books.sqlite>] [--report out.json]
+python3 -I scripts/books-pdf-layer/validate.py resources/database/books.sqlite [tmp/books-pdf]
+python3 -I -m unittest discover -s scripts/books-pdf-layer/tests
+```
+
+1. Candidates: languages with a non-empty `["text"]` package and a title whose `surfaces` has both `text` and `pdf`, for books 1 and 2.
+2. Sources: the PDF pack `index-books-<code>-pdf.zip` is read by HTTP range requests (central directory, then `pdf/1.pdf` and `pdf/2/*.pdf` only); the text pack is downloaded and dumped. Both are cached in `--cache`.
+3. Alignment: pack words against PDF words (unique 8/6/4-gram anchors, then difflib), case, accents, hyphens and apostrophes folded; CJK by character. Private font encodings (hu, ro) are learned from a first alignment and undone.
+4. Stones are paired with the PDF whose shingles cover at least 60% of the chapter and whose number is the chapter label (`38A`/`38B`, `132A`/`132B`, fr `101A`/`101B` share one PDF; the other half has no PDF).
+5. Validation (`validate.py`) runs before writing: layer matches the catalogue pack, chapters exist, pages go up, footnote first uses go up, offsets inside the line, citations at `cite_ordinal`, heading targets exist, no empty Reference.
+6. Idempotent: `sources.json` records each language's text pack, PDF pack (ETag, size) and result. A language is rebuilt only when one of them or `LAYER_VERSION` changes; otherwise its rows are copied from `--previous`. The file is untouched when nothing changed.
+
+Confidence rules (`quality.py`): a chapter's marks are written only when 85% of its pack words align. Page marks need ≥ 95% exact and none more than 3 words off, labels only going up, and folios agreeing with the edition's offset on 95% of numbered pages. Footnotes need 90% of a Stone's markers placed on an exact word. Paragraph numbers need ≥ 50 printed, 95% counting up by one and 95% placed. A Reference list is kept only when it counts 1, 2, 3… as printed; entries with no text are dropped. Book level: Church Ages needs 80% of its numbered chapters with pages; Stones need 80% of chapters paired and 90% of all markers placed. Otherwise no `book_pdf_layer` row is written for that book.
+
+The `reference-db-refresh` workflow runs the tests and the builder after regenerating `books.sqlite` (with `--previous` = the committed file), and opens the refresh PR when the layer or `sources.json` changed.
 
 ## Document Identity
 
