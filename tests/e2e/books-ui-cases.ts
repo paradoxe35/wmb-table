@@ -40,20 +40,6 @@ async function openChapterSearch(ctx: CaseContext, label: string): Promise<void>
     await waitFor(ctx, focused, `${label} to open`);
 }
 
-async function focusByClick(ctx: CaseContext, element: string, label: string): Promise<void> {
-    for (let attempt = 0; attempt < 5; attempt++) {
-        await ctx.page.clickElement(element, label);
-        const focused = await waitFor(
-            ctx,
-            `document.activeElement === ${element}`,
-            label,
-            600,
-        ).catch(() => false);
-        if (focused) return;
-    }
-    throw new Error(`Could not focus ${label}`);
-}
-
 /** True when the line's top sits in the visible part of the document. */
 const lineOnScreen = (line: number) => `(() => {
     const scroller = document.getElementById('page-container');
