@@ -30,4 +30,17 @@ describe('AI system prompt', () => {
         );
         expect(prompt).toContain('Bad: `[65-0801M, §133](...)`');
     });
+
+    it('tells the model about the two books, their tools and their links', () => {
+        const prompt = buildSystemPrompt({ ...baseInput });
+
+        expect(prompt).toContain(
+            'An Exposition of the Seven Church Ages and Spiritual Building Stones',
+        );
+        expect(prompt).toContain('Use `searchBooks` to find words in them, `getBookContent`');
+        expect(prompt).toContain('download it from the Livres tab');
+        expect(prompt).toContain('wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber}');
+        expect(prompt).toContain('(`sermon`, `bible`, `book`, or `doc`)');
+        expect(prompt).toContain('sermon, Bible, book, and custom document citations');
+    });
 });

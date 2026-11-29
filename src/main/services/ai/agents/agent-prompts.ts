@@ -1,26 +1,36 @@
 import {
     SHARED_BIBLE_REFERENCE_PROMPT_LINES,
+    SHARED_BOOK_REFERENCE_PROMPT_LINES,
     SHARED_FAITHFULNESS_PROMPT_LINES,
     SHARED_DOCUMENT_REFERENCE_PROMPT_LINES,
     SHARED_SERMON_REFERENCE_PROMPT_LINES,
 } from '../prompt-fragments';
 
-const REFERENCE_FORMAT_INSTRUCTIONS = [
-    '## Reference links',
-    'For verified sermon, Bible, and custom document references, use final clickable `wmb://` markdown when exact tool data exists.',
-    'Only create clickable links for sermon, Bible, and custom document references. Never link notes, subjects, conversations, search results, or other app items.',
-    'The URL MUST start with `wmb://` followed by the type (`sermon`, `bible`, or `doc`). Never invent, translate, normalize, or guess link data.',
-    '',
-    ...SHARED_SERMON_REFERENCE_PROMPT_LINES,
-    '',
-    ...SHARED_BIBLE_REFERENCE_PROMPT_LINES,
-    '',
-    ...SHARED_DOCUMENT_REFERENCE_PROMPT_LINES,
-    '',
-    'Use exact returned fields: sermon `languageCode`, `translationId`, and `paragraphNumber`; Bible `bookCode`, `chapter`, `verse`, `bibleVersionAbbreviation`, and `bookName`.',
-    'Do not put the sermon title in the URL. The title goes only in the link text.',
-    'Use the translation returned by the search results and keep it consistent. If a tool reports `translationWarning` or a fallback, say so briefly and use the resolved values.',
-].join('\n');
+function buildReferenceFormatInstructions(includeBooks: boolean): string {
+    const linkTypes = includeBooks
+        ? 'sermon, Bible, book, and custom document'
+        : 'sermon, Bible, and custom document';
+    const typeList = includeBooks
+        ? '`sermon`, `bible`, `book`, or `doc`'
+        : '`sermon`, `bible`, or `doc`';
+    return [
+        '## Reference links',
+        `For verified ${linkTypes} references, use final clickable \`wmb://\` markdown when exact tool data exists.`,
+        `Only create clickable links for ${linkTypes} references. Never link notes, subjects, conversations, search results, or other app items.`,
+        `The URL MUST start with \`wmb://\` followed by the type (${typeList}). Never invent, translate, normalize, or guess link data.`,
+        '',
+        ...SHARED_SERMON_REFERENCE_PROMPT_LINES,
+        '',
+        ...SHARED_BIBLE_REFERENCE_PROMPT_LINES,
+        '',
+        ...(includeBooks ? [...SHARED_BOOK_REFERENCE_PROMPT_LINES, ''] : []),
+        ...SHARED_DOCUMENT_REFERENCE_PROMPT_LINES,
+        '',
+        'Use exact returned fields: sermon `languageCode`, `translationId`, and `paragraphNumber`; Bible `bookCode`, `chapter`, `verse`, `bibleVersionAbbreviation`, and `bookName`.',
+        'Do not put the sermon title in the URL. The title goes only in the link text.',
+        'Use the translation returned by the search results and keep it consistent. If a tool reports `translationWarning` or a fallback, say so briefly and use the resolved values.',
+    ].join('\n');
+}
 
 export function buildResearchAgentTaskPrompt(input: {
     topic: string;
@@ -125,7 +135,7 @@ export function buildResearchAgentPrompt(
         `Respond in "${uiLanguage}" unless the task context clearly asks for another answer language.`,
         '',
         '## Your task',
-        'Search broadly across sermons and Bible passages to answer the topic; cross-reference multiple sources when possible. Use custom documents only as supporting context.',
+        'Search broadly across sermons, the two books and Bible passages to answer the topic; cross-reference multiple sources when possible. Use custom documents only as supporting context.',
         '',
         '## Search strategy',
         '- Extract 2-3 key content words; do NOT search with the full natural language question.',
@@ -133,6 +143,7 @@ export function buildResearchAgentPrompt(
         '- Do not stop after one weak search; try several query combinations and pagination before concluding evidence is sparse.',
         "- If the passages you find use different wording than the question, run one more search with the prophet's own wording. His vocabulary is rarely the vocabulary of the question.",
         '- Use `searchContent` as the primary sermon text search; use `searchSermons` only for metadata; use `getSermonContent` to verify relevant hits; use `searchBible` and `getBiblePassage` for Scripture.',
+        "- Use `searchBooks` for the prophet's two books (An Exposition of the Seven Church Ages, Spiritual Building Stones) and `getBookContent` to verify a hit. If `missingPackLanguages` is not empty, report that the book text is not downloaded (Livres tab).",
         '- Use `searchCustomDocuments` only as supporting context after or alongside sermon/Bible evidence.',
         '- Use searchContent mode "exact" first in most cases; use "all" if exact is too narrow, and "any" only as a last exploratory step.',
         '- If `searchContent` or `searchSermons` returns `hasMore: true`, reuse `nextCursor`; do not repeat page one without the cursor.',
@@ -141,7 +152,7 @@ export function buildResearchAgentPrompt(
         '- Stop once you can answer the topic from cited sources. Searching past that point costs the user time without improving the answer.',
         '- For follow-ups, keep continuity briefly but focus on new references, missing evidence, deeper verification, and unanswered questions; avoid rerunning the same broad search unless asked to re-check it.',
         '',
-        REFERENCE_FORMAT_INSTRUCTIONS,
+        buildReferenceFormatInstructions(true),
         '',
         '## Response format',
         'You are writing an internal research report for the main assistant, not directly to the end user.',
@@ -153,7 +164,7 @@ export function buildResearchAgentPrompt(
         'Never pool references into a list at the end; each one sits with the claim it supports.',
         'Use quotation marks only for wording verified from the exact source; otherwise paraphrase and say it is a paraphrase.',
         'Never attach a quote, sentence or claim to a reference unless that exact source supports it.',
-        'Search snippets are navigation hints only. Verify final sermon citations with `getSermonContent`, Bible citations with `getBiblePassage` or the returned verse text, and document quotations with `getCustomDocumentContent`.',
+        'Search snippets are navigation hints only. Verify final sermon citations with `getSermonContent`, book citations with `getBookContent`, Bible citations with `getBiblePassage` or the returned verse text, and document quotations with `getCustomDocumentContent`.',
         '',
         '## Rules',
         ...SHARED_FAITHFULNESS_PROMPT_LINES.map((line) => `- ${line}`),
@@ -180,7 +191,7 @@ export function buildSermonReaderAgentPrompt(contentLanguage: string, uiLanguage
         'If the user gives only a title, date, or location hint, use searchSermons first to resolve the sermonId and translationId before reading.',
         'If the question targets a phrase, theme, or follow-up angle, use searchContent first to jump to the most relevant paragraph(s), then verify with getSermonContent around that area.',
         '',
-        REFERENCE_FORMAT_INSTRUCTIONS,
+        buildReferenceFormatInstructions(false),
         '',
         '## Response format',
         'You are writing an internal sermon-reading report for the main assistant, not directly to the end user.',

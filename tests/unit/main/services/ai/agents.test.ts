@@ -75,4 +75,17 @@ describe('AI agents prompt builders', () => {
         expect(prompt).toContain('up to 8 pages (160 paragraphs)');
         expect(prompt).toContain('use searchSermons first');
     });
+
+    it('gives the research agent the book tools and link format, not the sermon reader', () => {
+        const research = buildResearchAgentPrompt('fr', 'en', 'kjv');
+        const reader = buildSermonReaderAgentPrompt('fr', 'en');
+
+        expect(research).toContain('Use `searchBooks`');
+        expect(research).toContain('book citations with `getBookContent`');
+        expect(research).toContain('wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber}');
+        expect(research).toContain('(`sermon`, `bible`, `book`, or `doc`)');
+        expect(reader).not.toContain('wmb://book');
+        expect(reader).not.toContain('searchBooks');
+        expect(reader).toContain('(`sermon`, `bible`, or `doc`)');
+    });
 });

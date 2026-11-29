@@ -25,6 +25,14 @@ export const SHARED_BIBLE_REFERENCE_PROMPT_LINES = [
     'For verse ranges or chapter references, keep the range in the label but link to the first exact verse returned by the tool. Examples: `[Romains 8:29-30](wmb://bible/45N/8/29/lsg/Romains)`, `[Éphésiens 1](wmb://bible/49N/1/1/lsg/Éphésiens)`.',
 ];
 
+export const SHARED_BOOK_REFERENCE_PROMPT_LINES = [
+    '### Book references',
+    'Format: `[{bookTitle}, {chapterName}, §{lineNumber}](wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber})`',
+    'Example: if bookTitle="An Exposition of the Seven Church Ages", chapterName="Chapter 3", bookId=1, languageCode="en", chapter=3, lineNumber=12:',
+    '→ `[An Exposition of the Seven Church Ages, Chapter 3, §12](wmb://book/1/en/3/12)`',
+    'Copy `chapter` exactly as returned; it is not the chapter label. Use the returned `languageCode`, which can be the English fallback.',
+];
+
 export const SHARED_DOCUMENT_REFERENCE_PROMPT_LINES = [
     '### Document references',
     'Format: `[Title](wmb://doc/{documentId}/{title})`',
