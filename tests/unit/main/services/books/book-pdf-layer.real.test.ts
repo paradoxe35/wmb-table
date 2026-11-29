@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
@@ -6,10 +6,7 @@ import { _setBooksDbForTesting } from '@main/database/books-db';
 import { bookMarkupToPlainText } from '@shared/book-markup';
 import type { BookChapterContent, BookParagraph } from '@shared/books.types';
 import { createTempDir, REAL_BOOK_PACKS_DIR } from '../../../../helpers/books-fixture';
-import {
-    hasPrototypeLayer,
-    writeCatalogueWithPrototypeLayer,
-} from '../../../../helpers/pdf-layer-fixture';
+import { CATALOGUE_PATH } from '../../../../helpers/pdf-layer-fixture';
 
 const { dirs, librarySermons } = vi.hoisted(() => ({
     dirs: { root: '' },
@@ -61,7 +58,7 @@ function manifestPath(lang: string): string {
     return join(temp.path, 'books', lang, 'pack-manifest.json');
 }
 
-describe.skipIf(!hasPacks || !hasPrototypeLayer)('the PDF layer on the real packs', () => {
+describe.skipIf(!hasPacks)('the PDF layer on the real packs', () => {
     beforeAll(async () => {
         temp = createTempDir('wmb-book-pdf-real-');
         dirs.root = temp.path;
@@ -73,7 +70,7 @@ describe.skipIf(!hasPacks || !hasPrototypeLayer)('the PDF layer on the real pack
             });
         }
         const catalogue = join(temp.path, 'books.sqlite');
-        writeCatalogueWithPrototypeLayer(catalogue);
+        copyFileSync(CATALOGUE_PATH, catalogue);
         db = new Database(catalogue, { readonly: true });
         _setBooksDbForTesting(db);
         await tantivy.initializeTantivy();

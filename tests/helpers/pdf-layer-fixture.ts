@@ -1,19 +1,7 @@
 import Database from 'better-sqlite3';
-import { copyFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/**
- * The PDF layer prototype a developer may have built (tmp/books-feature/pdf-analysis). Its tables
- * predate the final contract, so `writeCatalogueWithPrototypeLayer` converts them. Tests that need
- * it skip when it is absent, as in CI.
- */
-export const PROTOTYPE_LAYER_PATH = resolve(
-    process.cwd(),
-    'tmp/books-feature/pdf-analysis/books-pdf-layer.sqlite',
-);
 export const CATALOGUE_PATH = resolve(process.cwd(), 'resources/database/books.sqlite');
-
-export const hasPrototypeLayer = existsSync(PROTOTYPE_LAYER_PATH);
 
 export const PDF_LAYER_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS book_pdf_layer (language_code TEXT, book_id INT, pack_storage_path TEXT,
@@ -105,47 +93,4 @@ export function addFixturePdfLayer(db: Database.Database): void {
         'par. E-14',
         '“The Token” (64-0208), par. E-14',
     );
-}
-
-/** Prototype mark names and their contract names; the prototype's paragraph joins are dropped. */
-const MARK_NAMES: Record<string, string> = {
-    page: 'page',
-    par: 'paragraph_number',
-    footnote: 'footnote',
-    heading_before: 'heading',
-};
-
-/**
- * Copies the bundled catalogue to `target` and adds the prototype layer in the contract's shape,
- * pinned to the text packs the catalogue lists (the packs it was built from).
- */
-export function writeCatalogueWithPrototypeLayer(target: string): void {
-    copyFileSync(CATALOGUE_PATH, target);
-    const db = new Database(target);
-    try {
-        db.exec(PDF_LAYER_SCHEMA_SQL);
-        db.prepare('ATTACH DATABASE ? AS proto').run(PROTOTYPE_LAYER_PATH);
-        db.exec(`
-            INSERT INTO book_pdf_layer
-            SELECT DISTINCT c.language_code, c.book_id, p.storage_path, p.file_size
-            FROM proto.book_pdf_chapter c
-            JOIN book_language l ON l.code = c.language_code
-            JOIN book_package p ON p.language_isar_id = l.isar_id AND p.type = '["text"]';
-            INSERT INTO book_pdf_chapter
-            SELECT book_id, language_code, chapter_idx, display_number, pdf_title, start_page, end_page
-            FROM proto.book_pdf_chapter;
-            INSERT INTO book_pdf_reference
-            SELECT language_code, chapter_idx, n, title, date, location, raw FROM proto.book_pdf_reference;
-        `);
-        const insertMark = db.prepare(`
-            INSERT INTO book_pdf_mark
-            SELECT book_id, language_code, chapter_idx, line_index, ?, char_offset, value, cite_ordinal
-            FROM proto.book_pdf_mark WHERE mark = ?`);
-        for (const [prototypeName, name] of Object.entries(MARK_NAMES)) {
-            insertMark.run(name, prototypeName);
-        }
-        db.exec('DETACH DATABASE proto');
-    } finally {
-        db.close();
-    }
 }
