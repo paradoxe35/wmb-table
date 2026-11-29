@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Result } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 import type { BookChapterContent, BookPackInfo } from '@shared/books.types';
+import { buildBookCitation, formatBookCitation } from '@shared/book-citation';
 import { getDocumentIdentityKey, type HighlightParagraphRange } from '@shared/types';
 import { buildSegmentAnnouncement, getLanguageLabelNative } from '@shared/tts.types';
 import {
@@ -246,6 +247,22 @@ export default function BookDocumentView() {
     const contextMenuItems = useContextMenuItems(contextMenuContent, contextTargetRef, 'book');
 
     const showCompactTitle = useScrolledPastTitle(containerRef, !!content);
+    const describeMatchParagraph = useCallback(
+        (lineIndex: number) => {
+            const paragraph = content?.paragraphs.find((line) => line.lineIndex === lineIndex);
+            if (!content || !paragraph) return '';
+            // The header already names the Stone, so only its footnotes are worth repeating.
+            return formatBookCitation(
+                buildBookCitation(
+                    content.book.bookId,
+                    content.book.languageCode,
+                    '',
+                    paragraph.reference,
+                ),
+            );
+        },
+        [content],
+    );
     const shortLabel = content ? formatBookChapterShortLabel(content.book, content.chapter) : '';
     const compactTitle = content ? `${content.book.title} — ${shortLabel}` : '';
 
@@ -266,6 +283,7 @@ export default function BookDocumentView() {
             documentIdentity={activeDocumentIdentity}
             zoom={zoom}
             contextMenuItems={contextMenuItems}
+            describeParagraph={describeMatchParagraph}
             header={
                 <BookHeader
                     chapterLabel={shortLabel}

@@ -28,6 +28,7 @@ interface DocumentBodyProps {
     contextMenuItems: MenuProps['items'];
     header: React.ReactNode;
     children: React.ReactNode;
+    describeParagraph?: (paragraphIndex: number) => string;
 }
 
 export default function DocumentBody({
@@ -40,6 +41,7 @@ export default function DocumentBody({
     contextMenuItems,
     header,
     children,
+    describeParagraph,
 }: DocumentBodyProps) {
     const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
     const searchBarOpen = useSearchStore((s) =>
@@ -107,7 +109,7 @@ export default function DocumentBody({
             {!loading && ready && (
                 <>
                     {header}
-                    {searchBarOpen && <InlineSearchBar />}
+                    {searchBarOpen && <InlineSearchBar describeParagraph={describeParagraph} />}
                     <Dropdown
                         menu={{ items: contextMenuItems }}
                         trigger={['contextMenu']}
