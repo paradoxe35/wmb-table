@@ -47,7 +47,7 @@ Until the text is downloaded, the book cannot be opened.
 
 ## Updating the text
 
-When a new version of a language's text is published, a quiet `New text version` line appears once at the top of the book list, with a small `Update` button: both books share the same downloaded text.
+When a new version of a language's text is published, a quiet `New version` line appears once at the top of the book list, with a small `Update` button: both books share the same downloaded text.
 
 - click `Update` to download the new version
 - you can keep reading during the download: the old text stays in place until the new one is ready

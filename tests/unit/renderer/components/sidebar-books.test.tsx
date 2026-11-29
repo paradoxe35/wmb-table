@@ -315,8 +315,10 @@ describe('SidebarBooks pack update', () => {
         await screen.findByText(CHURCH_AGES_FR.title);
 
         expect(notices()).toHaveLength(1);
-        expect(notices()[0].textContent).toContain('Nouvelle version du texte');
-        expect(notices()[0].textContent).not.toContain('(');
+        expect(notices()[0].textContent).toBe('Nouvelle versionMettre à jour');
+        expect(notices()[0].querySelector('[title]')?.getAttribute('title')).toBe(
+            'Nouvelle version du texte',
+        );
         expect(row(1).querySelector('button')).toBeNull();
         expect(updateButtons()).toHaveLength(1);
         expect(updateButtons()[0].textContent).toBe('Mettre à jour');
@@ -342,7 +344,10 @@ describe('SidebarBooks pack update', () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
         expect(notices()).toHaveLength(1);
-        expect(notices()[0].textContent).toMatch(/Nouvelle version du texte \(.+\)/);
+        expect(notices()[0].querySelector('.book-language-badge')?.textContent).toBe('EN');
+        expect(notices()[0].querySelector('[title]')?.getAttribute('title')).toMatch(
+            /^Nouvelle version du texte \(.+\)$/,
+        );
     });
 
     it('updates without opening the picker, keeps the book readable, and refreshes after', async () => {

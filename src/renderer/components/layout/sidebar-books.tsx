@@ -139,6 +139,7 @@ export default function SidebarBooks() {
                             languageLabel={
                                 namePacks ? getLanguageDisplayName(pack.languageCode) : undefined
                             }
+                            showLanguage={namePacks}
                         />
                     ))}
                     {listState ? (

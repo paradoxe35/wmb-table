@@ -1,6 +1,6 @@
 import type { SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Progress, Typography } from 'antd';
+import { Button, Progress, Tag, Typography } from 'antd';
 import { CloudDownloadOutlined, InfoCircleOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { BookPackInfo } from '@shared/books.types';
 import { useBooksStore } from '@renderer/stores';
@@ -86,10 +86,12 @@ export default function BookPackDownload({
 export function BookPackUpdateNotice({
     pack,
     languageLabel,
+    showLanguage = false,
 }: {
     pack: DownloadablePack;
     /** Named when it is not obvious which pack is meant (a fallback language, or several packs). */
     languageLabel?: string;
+    showLanguage?: boolean;
 }) {
     const { t } = useTranslation();
     const status = useBooksStore((s) => s.packStatus[pack.languageCode]);
@@ -100,7 +102,9 @@ export function BookPackUpdateNotice({
     if (status?.state === 'downloading') {
         return (
             <div className="book-pack-update" role="status">
-                <span className="book-pack-update__text">{t('Mise à jour du texte…')}</span>
+                <span className="book-pack-update__text">
+                    <span className="book-pack-update__label">{t('Mise à jour du texte…')}</span>
+                </span>
                 <Progress
                     className="book-pack-update__progress"
                     percent={Math.round(status.percentage)}
@@ -113,16 +117,27 @@ export function BookPackUpdateNotice({
     }
 
     const failed = status?.state === 'failed';
+    const label = failed ? t('La mise à jour a échoué.') : t('Nouvelle version');
+    const description = failed
+        ? label
+        : languageLabel
+          ? t('Nouvelle version du texte ({{language}})', { language: languageLabel })
+          : t('Nouvelle version du texte');
     return (
         <div className="book-pack-update">
-            <span className="book-pack-update__text">
+            <span className="book-pack-update__text" title={description}>
                 {!failed && <InfoCircleOutlined />}
                 {failed ? (
-                    <Typography.Text type="danger">{t('La mise à jour a échoué.')}</Typography.Text>
-                ) : languageLabel ? (
-                    t('Nouvelle version du texte ({{language}})', { language: languageLabel })
+                    <Typography.Text type="danger" className="book-pack-update__label">
+                        {label}
+                    </Typography.Text>
                 ) : (
-                    t('Nouvelle version du texte')
+                    <span className="book-pack-update__label">{label}</span>
+                )}
+                {!failed && showLanguage && (
+                    <Tag className="book-language-badge" bordered={false}>
+                        {pack.languageCode.toUpperCase()}
+                    </Tag>
                 )}
             </span>
             <Button

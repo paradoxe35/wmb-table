@@ -60,7 +60,7 @@ const bookPackUpdate: E2eCase = {
             ctx.check(
                 'one quiet update notice for the shared English pack, none on the books',
                 facts.notices.length === 1 &&
-                    facts.notices[0].includes('Nouvelle version du texte') &&
+                    facts.notices[0].includes('Nouvelle version') &&
                     facts.buttons[0] === 'Mettre à jour' &&
                     !facts.primary &&
                     facts.buttonsInRows === 0,
