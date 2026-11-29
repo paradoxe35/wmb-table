@@ -3,6 +3,7 @@ import { LONG_RESEARCH_TOOL_STEPS, OVERFLOW_TOOL_STEPS } from './mock-llm/scenar
 import { lastAssistantText, type CaseContext, type E2eCase } from './case-runner';
 import type { ChatFacts } from './driver/chat-page';
 import { bookCases } from './book-cases';
+import { booksUiCases } from './books-ui-cases';
 import { lifecycleCases } from './lifecycle-cases';
 import { uiReviewCases } from './ui-review-cases';
 import { searchCorpusCases } from './search-corpus-cases';
@@ -916,5 +917,5 @@ const subagentStop: E2eCase = {
 
 cases.push(subagentStepLimit, subagentStop);
 cases.push(...uiReviewCases);
-cases.push(...bookCases);
+cases.push(...bookCases, ...booksUiCases);
 cases.push(...searchCorpusCases);
