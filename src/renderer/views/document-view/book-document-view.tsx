@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Result } from 'antd';
+import { CloudDownloadOutlined } from '@ant-design/icons';
 import type { BookChapterContent, BookPackInfo } from '@shared/books.types';
 import { getDocumentIdentityKey } from '@shared/types';
 import { buildSegmentAnnouncement, getLanguageLabelNative } from '@shared/tts.types';
@@ -15,7 +16,7 @@ import { useTts } from '@renderer/hooks/use-tts';
 import BookPackDownload from '@renderer/components/book-pack-download';
 import {
     buildBookSourceTitle,
-    buildBookTabTitle,
+    buildBookChapterTabTitle,
     formatBookChapterHeading,
     formatBookChapterShortLabel,
     toBookDocumentParagraphs,
@@ -91,7 +92,7 @@ function BookChapterProblem({
     if (error === 'pack-missing') {
         return (
             <Result
-                status="info"
+                icon={<CloudDownloadOutlined />}
                 title={t('Le texte de ce livre n’est pas téléchargé')}
                 subTitle={t('Téléchargez le texte pour lire ce chapitre.')}
                 extra={pack && <BookPackDownload pack={pack} size="middle" />}
@@ -192,11 +193,11 @@ export default function BookDocumentView() {
     const { highlightsByParagraph } = useDocumentHighlights(
         content ? (activeDocumentIdentity ?? undefined) : undefined,
     );
-    const { hasPrev, hasNext, goPrev, goNext } = useBookChapterNavigation(activeTab);
+    const { hasPrev, hasNext, goPrev, goNext } = useBookChapterNavigation(activeTab, content?.book);
 
     useEffect(() => {
         if (!activeTabKey || !content) return;
-        updateTabTitle(activeTabKey, buildBookTabTitle(content.chapter));
+        updateTabTitle(activeTabKey, buildBookChapterTabTitle(content.book, content.chapter));
     }, [activeTabKey, content, updateTabTitle]);
 
     const chapterHeading = content
@@ -231,7 +232,11 @@ export default function BookDocumentView() {
     const compactTitle = content ? `${content.book.title} — ${shortLabel}` : '';
 
     if (!loading && error && activeTab) {
-        return <BookChapterProblem error={error} pack={pack} onRetry={retry} />;
+        return (
+            <div className="mock-browser-content">
+                <BookChapterProblem error={error} pack={pack} onRetry={retry} />
+            </div>
+        );
     }
 
     return (

@@ -87,8 +87,8 @@
     }
 
     &__search {
-        flex: 0 0 96px;
-        width: 96px;
+        flex: 0 0 112px;
+        width: 112px;
         transition:
             flex-basis var(--transition-normal),
             width var(--transition-normal);
@@ -122,6 +122,11 @@
     &--active {
         border-left-color: var(--ant-color-primary, #1990ff);
         background: var(--ant-color-primary-bg, rgba(24, 143, 255, 0.1));
+    }
+
+    &--active &__marker {
+        background: var(--ant-color-primary, #1990ff);
+        color: #fff;
     }
 
     &__marker {
@@ -248,4 +253,21 @@
     &__title {
         flex: 1;
     }
+}
+
+// With "Mes documents" shown the sidebar has four tabs; keep each label on one line.
+.panel__group .tab-holder:has(> .tab:nth-child(4)) > .tab {
+    min-width: 0;
+    padding-inline: 6px;
+
+    > div {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.book-pack-download--progress {
+    max-width: 260px;
+    margin-inline: auto;
 }
