@@ -267,8 +267,9 @@ describe('SidebarBooks chapter picker', () => {
 });
 
 describe('SidebarBooks pack update', () => {
+    const notices = () => [...document.querySelectorAll<HTMLElement>('.book-pack-update')];
     const updateButtons = () => [
-        ...document.querySelectorAll<HTMLElement>('.book-pack-download--update button'),
+        ...document.querySelectorAll<HTMLElement>('.book-pack-update button'),
     ];
 
     const outdated = (book: BookSummary): BookSummary => ({
@@ -279,22 +280,43 @@ describe('SidebarBooks pack update', () => {
     it('shows nothing to do for current packs', async () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        expect(updateButtons()).toHaveLength(0);
-        expect(document.querySelector('.book-update-badge')).toBeNull();
+        expect(notices()).toHaveLength(0);
     });
 
-    it('offers an update only on the books of the outdated pack', async () => {
+    it('offers the update once above the list, not on the books', async () => {
         books = [outdated(CHURCH_AGES_FR), STONES_EN_FALLBACK];
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
 
-        expect(row(1).querySelector('.book-update-badge')?.textContent).toBe(
-            'Mise à jour disponible',
-        );
-        expect(row(2).querySelector('.book-update-badge')).toBeNull();
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].textContent).toContain('Nouvelle version du texte');
+        expect(notices()[0].textContent).not.toContain('(');
+        expect(row(1).querySelector('button')).toBeNull();
         expect(updateButtons()).toHaveLength(1);
         expect(updateButtons()[0].textContent).toBe('Mettre à jour');
+        expect(updateButtons()[0].classList.contains('ant-btn-primary')).toBe(false);
         expect(api.installPack).not.toHaveBeenCalled();
+    });
+
+    it('offers one update for two books of the same pack', async () => {
+        const stonesFr = outdated({
+            ...STONES_EN_FALLBACK,
+            languageCode: 'fr',
+            isFallback: false,
+            pack: { ...CHURCH_AGES_FR.pack },
+        });
+        books = [outdated(CHURCH_AGES_FR), stonesFr];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        expect(updateButtons()).toHaveLength(1);
+    });
+
+    it('names the language of a fallback pack', async () => {
+        books = [CHURCH_AGES_FR, outdated(STONES_EN_FALLBACK)];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].textContent).toMatch(/Nouvelle version du texte \(.+\)/);
     });
 
     it('updates without opening the picker, keeps the book readable, and refreshes after', async () => {
@@ -307,13 +329,12 @@ describe('SidebarBooks pack update', () => {
         fireEvent.click(updateButtons()[0]);
         expect(api.installPack).toHaveBeenCalledWith('fr');
         expect(document.querySelector('.book-chapters')).toBeNull();
-        expect(row(1).querySelector('[role="status"]')).not.toBeNull();
+        expect(document.querySelector('.book-pack-update[role="status"]')).not.toBeNull();
 
         books = [CHURCH_AGES_FR, STONES_EN_FALLBACK];
         await act(async () => finish());
         await waitFor(() => expect(api.getBooks).toHaveBeenCalledTimes(2));
-        await waitFor(() => expect(document.querySelector('.book-update-badge')).toBeNull());
-        expect(updateButtons()).toHaveLength(0);
+        await waitFor(() => expect(notices()).toHaveLength(0));
 
         fireEvent.click(await screen.findByText(CHURCH_AGES_FR.title));
         await screen.findByText('La Vision De Patmos');
@@ -333,8 +354,9 @@ describe('SidebarBooks pack update', () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
         fireEvent.click(updateButtons()[0]);
-        await waitFor(() => expect(row(1).textContent).toContain('Le téléchargement a échoué.'));
-        fireEvent.click(row(1).querySelector<HTMLElement>('.book-pack-download--failed button')!);
+        await waitFor(() => expect(notices()[0].textContent).toContain('La mise à jour a échoué.'));
+        expect(updateButtons()[0].textContent).toBe('Réessayer');
+        fireEvent.click(updateButtons()[0]);
         expect(api.installPack).toHaveBeenCalledTimes(2);
     });
 });

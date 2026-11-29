@@ -5,8 +5,8 @@ import type { CaseContext, E2eCase } from './case-runner';
 const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
 const SERMONS_SIDEBAR_TAB = `${SIDEBAR_TABS}[0]`;
 const BOOKS_SIDEBAR_TAB = `${SIDEBAR_TABS}[2]`;
-const UPDATE_BADGES = `document.querySelectorAll('.book-update-badge')`;
-const UPDATE_BUTTONS = `document.querySelectorAll('.book-pack-download--update button')`;
+const UPDATE_NOTICES = `document.querySelectorAll('.book-pack-update')`;
+const UPDATE_BUTTONS = `document.querySelectorAll('.book-pack-update button')`;
 const FUTURE_TITLE = 'Magazine de demain';
 const UNSUPPORTED_MESSAGE = 'Ce document nécessite une version plus récente de Wmb Table.';
 
@@ -29,7 +29,7 @@ async function showBookList(ctx: CaseContext): Promise<void> {
 const bookPackUpdate: E2eCase = {
     name: 'book-pack-update',
     description:
-        'A seeded pack gets a manifest; an outdated manifest shows the update on both books',
+        'A seeded pack gets a manifest; an outdated manifest shows one update notice above the books',
     async run(ctx) {
         const manifestPath = join(ctx.appDataDir, 'books', 'en', 'pack-manifest.json');
         await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
@@ -38,22 +38,32 @@ const bookPackUpdate: E2eCase = {
             ctx.check(
                 'a pack installed without a manifest counts as current and gets one',
                 existsSync(manifestPath) &&
-                    (await ctx.page.evaluate<number>(`${UPDATE_BADGES}.length`)) === 0,
+                    (await ctx.page.evaluate<number>(`${UPDATE_NOTICES}.length`)) === 0,
                 manifestPath,
             );
 
             const current = JSON.parse(readFileSync(manifestPath, 'utf8'));
             writeFileSync(manifestPath, JSON.stringify({ ...current, fileSize: '0.01 MB' }));
             await showBookList(ctx);
-            await waitFor(ctx, `${UPDATE_BUTTONS}.length === 2`, 'the update buttons');
-            const facts = await ctx.page.evaluate<{ badges: string[]; buttons: string[] }>(`({
-                badges: [...${UPDATE_BADGES}].map((badge) => badge.textContent),
+            await waitFor(ctx, `${UPDATE_BUTTONS}.length === 1`, 'the update notice');
+            const facts = await ctx.page.evaluate<{
+                notices: string[];
+                buttons: string[];
+                primary: boolean;
+                buttonsInRows: number;
+            }>(`({
+                notices: [...${UPDATE_NOTICES}].map((notice) => notice.textContent),
                 buttons: [...${UPDATE_BUTTONS}].map((button) => button.textContent),
+                primary: [...${UPDATE_BUTTONS}].some((button) => button.classList.contains('ant-btn-primary')),
+                buttonsInRows: document.querySelectorAll('.book-list-item button').length,
             })`);
             ctx.check(
-                'both English books show the update tag and button',
-                facts.badges.every((text) => text === 'Mise à jour disponible') &&
-                    facts.buttons.every((text) => text === 'Mettre à jour'),
+                'one quiet update notice for the shared English pack, none on the books',
+                facts.notices.length === 1 &&
+                    facts.notices[0].includes('Nouvelle version du texte') &&
+                    facts.buttons[0] === 'Mettre à jour' &&
+                    !facts.primary &&
+                    facts.buttonsInRows === 0,
                 facts,
             );
             await ctx.shot('update-available');

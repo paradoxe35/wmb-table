@@ -5,7 +5,7 @@ import { ReadOutlined } from '@ant-design/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { BookSummary } from '@shared/books.types';
 import { getLanguageDisplayName } from '@shared/tts.types';
-import BookPackDownload from '@renderer/components/book-pack-download';
+import BookPackDownload, { BookPackUpdateNotice } from '@renderer/components/book-pack-download';
 import { formatBookChapterCount } from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
 import ContainerScrollY from '../container-scroll-y';
@@ -41,11 +41,6 @@ const BookListItem = memo(function BookListItem({
                 <div className="book-list-item__title">{book.title}</div>
                 <div className="sidebar-item__date book-list-item__meta">
                     <span>{formatBookChapterCount(t, book)}</span>
-                    {book.pack.updateAvailable && (
-                        <Tag className="book-update-badge" color="gold" bordered={false}>
-                            {t('Mise à jour disponible')}
-                        </Tag>
-                    )}
                     {book.isFallback && (
                         <Tooltip
                             title={t(
@@ -59,7 +54,7 @@ const BookListItem = memo(function BookListItem({
                         </Tooltip>
                     )}
                 </div>
-                {(!installed || book.pack.updateAvailable) && <BookPackDownload pack={book.pack} />}
+                {!installed && <BookPackDownload pack={book.pack} />}
             </div>
         </div>
     );
@@ -122,11 +117,30 @@ export default function SidebarBooks() {
     }, [selectedBookId]);
 
     const listState = books.length > 0 ? null : status === 'ready' ? 'empty' : status;
+    const outdatedPacks = [
+        ...new Map(
+            books
+                .filter((book) => book.pack.installed && book.pack.updateAvailable)
+                .map((book) => [book.pack.languageCode, book.pack]),
+        ).values(),
+    ];
+    const namePacks =
+        outdatedPacks.length > 1 ||
+        outdatedPacks.some((pack) => pack.languageCode !== contentLanguage);
 
     return (
         <div className="sidebar-books">
             <div className="document-list" style={{ flex: 1 }}>
                 <ContainerScrollY>
+                    {outdatedPacks.map((pack) => (
+                        <BookPackUpdateNotice
+                            key={pack.languageCode}
+                            pack={pack}
+                            languageLabel={
+                                namePacks ? getLanguageDisplayName(pack.languageCode) : undefined
+                            }
+                        />
+                    ))}
                     {listState ? (
                         <BooksListState status={listState} onRetry={retry} />
                     ) : (

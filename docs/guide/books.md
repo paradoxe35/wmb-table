@@ -47,7 +47,7 @@ Tant que le texte n’est pas téléchargé, le livre ne peut pas être ouvert.
 
 ## Mettre à jour le texte
 
-Quand une nouvelle version du texte d’une langue est publiée, une étiquette `Mise à jour disponible` apparaît sous le livre, avec un bouton `Mettre à jour`.
+Quand une nouvelle version du texte d’une langue est publiée, une ligne discrète `Nouvelle version du texte` apparaît une seule fois en haut de la liste des livres, avec un petit bouton `Mettre à jour` : les deux livres partagent le même texte téléchargé.
 
 - cliquez sur `Mettre à jour` pour télécharger la nouvelle version
 - vous pouvez continuer à lire pendant le téléchargement : l’ancien texte reste en place jusqu’à ce que le nouveau soit prêt

@@ -47,7 +47,7 @@ Mientras el texto no esté descargado, el libro no se puede abrir.
 
 ## Actualizar el texto
 
-Cuando se publica una nueva versión del texto de un idioma, aparece una etiqueta `Actualización disponible` debajo del libro, con un botón `Actualizar`.
+Cuando se publica una nueva versión del texto de un idioma, aparece una vez, arriba de la lista de libros, una línea discreta `Nueva versión del texto` con un pequeño botón `Actualizar`: los dos libros comparten el mismo texto descargado.
 
 - haga clic en `Actualizar` para descargar la nueva versión
 - puede seguir leyendo durante la descarga: el texto anterior se mantiene hasta que el nuevo esté listo

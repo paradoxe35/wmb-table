@@ -49,11 +49,35 @@
     letter-spacing: 0.03em;
 }
 
-.book-update-badge {
-    margin: 0;
-    padding: 0 6px;
-    font-size: var(--fs-rel-2xl);
-    line-height: 18px;
+.book-pack-update {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 10px 2px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.02));
+    color: var(--ant-color-text-secondary);
+    font-size: var(--fs-rel-lg);
+
+    &__text {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__progress {
+        flex: 1;
+        margin: 0;
+    }
+
+    &__button.ant-btn {
+        flex: 0 0 auto;
+        color: var(--ant-color-text-secondary);
+        font-size: var(--fs-rel-lg);
+    }
 }
 
 .book-pack-download {
