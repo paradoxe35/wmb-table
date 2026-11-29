@@ -24,6 +24,8 @@ export function readingPositionKeyForTab(tab: DocumentTab): string | null {
                 null,
                 tab.bibleVersionAbbreviation ?? '',
             ).readingPositionKey;
+        case 'book':
+            return null;
     }
 }
 

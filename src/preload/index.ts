@@ -11,6 +11,7 @@ import {
     SyncChannels,
     AppChannels,
     LanguageChannels,
+    BooksChannels,
     TtsChannels,
     AiChannels,
     PowerChannels,
@@ -103,6 +104,19 @@ const api = {
         getAvailable: () => invoke(LanguageChannels.getAvailable),
         install: (langCode: string) => invoke(LanguageChannels.install, langCode),
         delete: (langCode: string) => invoke(LanguageChannels.delete, langCode),
+    },
+
+    books: {
+        getBooks: (libraryLang: string | null) => invoke(BooksChannels.getBooks, libraryLang),
+        getChapters: (bookId: number, langCode: string) =>
+            invoke(BooksChannels.getChapters, bookId, langCode),
+        getChapterContent: (bookId: number, langCode: string, chapter: number) =>
+            invoke(BooksChannels.getChapterContent, bookId, langCode, chapter),
+        search: (libraryLang: string | null, query: string, page: number, mode?: SearchMode) =>
+            invoke(BooksChannels.search, libraryLang, query, page, mode ?? DEFAULT_SEARCH_MODE),
+        installPack: (langCode: string) => invoke(BooksChannels.installPack, langCode),
+        deletePack: (langCode: string) => invoke(BooksChannels.deletePack, langCode),
+        getInstalledPacks: () => invoke(BooksChannels.getInstalledPacks),
     },
 
     search: {
@@ -416,6 +430,14 @@ const api = {
         bibleDownloadFailed: (
             cb: (p: PushEventMap[typeof PushChannels.bibleDownloadFailed]) => void,
         ) => onPush(PushChannels.bibleDownloadFailed, cb),
+        bookPackDownloadProgress: (
+            cb: (p: PushEventMap[typeof PushChannels.bookPackDownloadProgress]) => void,
+        ) => onPush(PushChannels.bookPackDownloadProgress, cb),
+        bookPackInstalled: (cb: (p: PushEventMap[typeof PushChannels.bookPackInstalled]) => void) =>
+            onPush(PushChannels.bookPackInstalled, cb),
+        bookPackInstallFailed: (
+            cb: (p: PushEventMap[typeof PushChannels.bookPackInstallFailed]) => void,
+        ) => onPush(PushChannels.bookPackInstallFailed, cb),
         openSettings: (cb: (p: PushEventMap[typeof PushChannels.openSettings]) => void) =>
             onPush(PushChannels.openSettings, cb),
         ttsPlaybackState: (cb: (p: PushEventMap[typeof PushChannels.ttsPlaybackState]) => void) =>

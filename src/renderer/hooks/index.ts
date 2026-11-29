@@ -308,6 +308,10 @@ export function useOpenDocumentRequest() {
                 return;
             }
 
+            if (request.documentType === 'book') {
+                return;
+            }
+
             if (request.documentType === 'bible') {
                 snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
                 addTab({

@@ -7,6 +7,7 @@ import {
     HistoryOutlined,
     BookOutlined,
     FileTextOutlined,
+    ReadOutlined,
     ClockCircleOutlined,
     CalendarOutlined,
 } from '@ant-design/icons';
@@ -49,6 +50,7 @@ const DOC_TYPE_META: Record<DocumentType, { icon: React.ReactNode; color: string
         sermon: { icon: <HistoryOutlined />, color: 'blue', label: 'Prédication' },
         bible: { icon: <BookOutlined />, color: 'green', label: 'Bible' },
         custom: { icon: <FileTextOutlined />, color: 'orange', label: 'Document' },
+        book: { icon: <ReadOutlined />, color: 'purple', label: 'Livre' },
     };
 
 // ---------------------------------------------------------------------------

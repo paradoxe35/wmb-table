@@ -86,7 +86,7 @@ export interface SermonTranslation {
     translationName?: string | null;
 }
 
-export type DocumentType = 'sermon' | 'custom' | 'bible';
+export type DocumentType = 'sermon' | 'custom' | 'bible' | 'book';
 
 export interface ReadingPosition {
     documentKey: string;
@@ -119,7 +119,14 @@ export type CustomTab = BaseDocumentTab & {
     type: 'custom';
 };
 
-export type DocumentTab = SermonTab | BibleTab | CustomTab;
+export type BookTab = BaseDocumentTab & {
+    type: 'book';
+    bookId: number;
+    bookChapter: number;
+    bookLanguageCode: string;
+};
+
+export type DocumentTab = SermonTab | BibleTab | CustomTab | BookTab;
 
 export type DocumentIdentity =
     | {
@@ -137,10 +144,17 @@ export type DocumentIdentity =
     | {
           documentType: 'custom';
           customDocumentId: string;
+      }
+    | {
+          documentType: 'book';
+          bookId: number;
+          bookChapter: number;
+          bookLanguageCode: string;
       };
 
 export type SermonDocumentIdentity = Extract<DocumentIdentity, { documentType: 'sermon' }>;
 export type BibleDocumentIdentity = Extract<DocumentIdentity, { documentType: 'bible' }>;
+export type BookDocumentIdentity = Extract<DocumentIdentity, { documentType: 'book' }>;
 
 export function buildSermonDocumentIdentity(
     sermonId: string,
@@ -153,6 +167,14 @@ export function buildSermonDocumentIdentity(
         translationId,
         languageCode,
     };
+}
+
+export function buildBookDocumentIdentity(
+    bookId: number,
+    bookChapter: number,
+    bookLanguageCode: string,
+): BookDocumentIdentity {
+    return { documentType: 'book', bookId, bookChapter, bookLanguageCode };
 }
 
 export function normalizeBibleAbbreviation<P extends string | null | undefined>(
@@ -173,6 +195,8 @@ export function getDocumentIdentityKey(identity: DocumentIdentity): string {
             return `bible:${identity.bibleBook}:${identity.bibleChapter}:${normalizeBibleAbbreviation(identity.bibleVersionAbbreviation)}`;
         case 'custom':
             return `custom:${identity.customDocumentId}`;
+        case 'book':
+            return `book:${identity.bookLanguageCode}:${identity.bookId}:${identity.bookChapter}`;
     }
 }
 
@@ -196,11 +220,17 @@ export function getDocumentIdentityFromTab(tab: DocumentTab): DocumentIdentity {
             };
         case 'sermon':
             return buildSermonDocumentIdentity(tab.documentId, tab.translationId, tab.languageCode);
+        case 'book':
+            return buildBookDocumentIdentity(tab.bookId, tab.bookChapter, tab.bookLanguageCode);
     }
 }
 
 export function buildBibleDocumentId(bibleBook: string, bibleChapter: string): string {
     return `${bibleBook}:${bibleChapter}`;
+}
+
+export function buildBookDocumentId(bookId: number, bookChapter: number): string {
+    return `${bookId}:${bookChapter}`;
 }
 
 function appendBibleVersionSuffix(title: string, bibleVersionAbbreviation?: string | null): string {
@@ -235,7 +265,8 @@ export function buildBibleDocumentTitle(
 type TabKeyInput =
     | Pick<SermonTab, 'type' | 'documentId' | 'translationId' | 'languageCode'>
     | Pick<BibleTab, 'type' | 'documentId' | 'bibleVersionAbbreviation'>
-    | Pick<CustomTab, 'type' | 'documentId'>;
+    | Pick<CustomTab, 'type' | 'documentId'>
+    | Pick<BookTab, 'type' | 'documentId' | 'bookLanguageCode'>;
 
 export function getTabKey(tab: TabKeyInput): string {
     switch (tab.type) {
@@ -245,6 +276,8 @@ export function getTabKey(tab: TabKeyInput): string {
             return `bible:${tab.documentId}:${normalizeBibleAbbreviation(tab.bibleVersionAbbreviation)}`;
         case 'custom':
             return `custom:${tab.documentId}`;
+        case 'book':
+            return `book:${tab.documentId}:${tab.bookLanguageCode}`;
     }
 }
 
@@ -267,6 +300,10 @@ export function tabMatches(tab: DocumentTab, candidate: TabKeyInput): boolean {
         );
     }
 
+    if (tab.type === 'book' && candidate.type === 'book') {
+        return tab.bookLanguageCode === candidate.bookLanguageCode;
+    }
+
     return true;
 }
 
@@ -280,6 +317,10 @@ export function isBibleTab(tab: DocumentTab | null): tab is BibleTab {
 
 export function isCustomTab(tab: DocumentTab | null): tab is CustomTab {
     return !!tab && tab.type === 'custom';
+}
+
+export function isBookTab(tab: DocumentTab | null): tab is BookTab {
+    return !!tab && tab.type === 'book';
 }
 
 export type DocumentTreeRanges = {
@@ -315,6 +356,7 @@ export function buildParagraphReference(
     paragraphIndex: number,
     textSnippet?: string,
 ): ParagraphReference;
+/** For a book, `paragraphIndex` is the pack's 1-based `line_index` and `languageCode` its `bookLanguageCode`. */
 export function buildParagraphReference(
     documentIdentity: Exclude<DocumentIdentity, SermonDocumentIdentity>,
     paragraphIndex: number,

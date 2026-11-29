@@ -102,6 +102,7 @@ const DOC_TYPE_META: Record<DocumentType, { color: string; label: string }> = {
     sermon: { color: 'blue', label: 'Prédication' },
     bible: { color: 'green', label: 'Bible' },
     custom: { color: 'orange', label: 'Document' },
+    book: { color: 'purple', label: 'Livre' },
 };
 
 // ---------------------------------------------------------------------------
