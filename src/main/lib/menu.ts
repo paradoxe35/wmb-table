@@ -87,7 +87,7 @@ export default class MenuBuilder {
                 label: t('&Fichier'),
                 submenu: [
                     {
-                        label: t('Documents'),
+                        label: t('Mes documents'),
                         accelerator: this.isD('Ctrl+N'),
                         click: () => {
                             sendToRenderer(this.mainWindow, PushChannels.openModalDocumentFromMain);

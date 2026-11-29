@@ -19,6 +19,7 @@ import { useTtsSetup } from './hooks/use-tts-setup';
 import { useThemeSync } from './hooks/use-theme';
 import { startPowerSaveController } from './services/power-save-controller';
 import { useThemeStore, FONT_SIZE_MAP } from './stores/theme.store';
+import { subscribeToBookPackEvents } from './stores/books.store';
 import AppLayout from './components/layout';
 import { ContentApp } from './content-app';
 import { ErrorBoundary } from './components/error-boundary';
@@ -64,6 +65,7 @@ export default function App() {
     useEffect(() => {
         startPowerSaveController();
     }, []);
+    useEffect(() => subscribeToBookPackEvents(), []);
     const antdLocale = useAntdLocale();
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
     const fontSizeOption = useThemeStore((s) => s.fontSizeOption);

@@ -14,6 +14,7 @@ import {
 import SermonDocumentView from './sermon-document-view';
 import CustomDocumentView from './custom-document-view';
 import BibleDocumentView from './bible-document-view';
+import BookDocumentView from './book-document-view';
 import SimilarSermonsModal from './similar-sermons-modal';
 import { HISTORY_EVENT } from '@renderer/utils/events';
 import { getDocumentIdentityKey } from '@shared/types';
@@ -120,6 +121,8 @@ export default function DocumentView() {
                     <BibleDocumentView />
                 ) : tabType === 'custom' ? (
                     <CustomDocumentView />
+                ) : tabType === 'book' ? (
+                    <BookDocumentView />
                 ) : (
                     <SermonDocumentView />
                 )}

@@ -26,6 +26,7 @@ import { formatSermonDate, formatSermonDateShort } from '@renderer/utils/sermon-
 import { capitalize } from 'lodash';
 import {
     buildBibleDocumentId,
+    buildBookDocumentId,
     formatDocumentTitle,
     getDocumentIdentityFromTab,
     getDocumentIdentityKey,
@@ -309,6 +310,16 @@ export function useOpenDocumentRequest() {
             }
 
             if (request.documentType === 'book') {
+                snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
+                addTab({
+                    title: request.title,
+                    documentId: buildBookDocumentId(request.bookId, request.bookChapter),
+                    type: 'book',
+                    bookId: request.bookId,
+                    bookChapter: request.bookChapter,
+                    bookLanguageCode: request.bookLanguageCode,
+                });
+                setMainView('document');
                 return;
             }
 

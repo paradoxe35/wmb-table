@@ -1,5 +1,6 @@
 import type {
     BibleTab,
+    BookTab,
     CustomTab,
     DocumentReference,
     DocumentIdentity,
@@ -8,6 +9,7 @@ import type {
 } from '@shared/types';
 import { createStore } from './create-store';
 import {
+    buildBookDocumentId,
     getDocumentIdentityFromTab,
     getDocumentIdentityKey,
     getTabKey,
@@ -42,6 +44,7 @@ interface DocumentTabsState {
     updateTabTitle(key: string, title: string): void;
     updateSermonTab(key: string, tab: SermonTabUpdate): void;
     updateBibleTab(key: string, tab: BibleTabUpdate): void;
+    updateBookTab(key: string, tab: BookTabUpdate): void;
 }
 
 const matchKey = (tab: DocumentTab, key: string) => getTabKey(tab) === key;
@@ -55,13 +58,18 @@ type NewBibleTab = Pick<
     'title' | 'documentId' | 'type' | 'bibleBook' | 'bibleChapter' | 'bibleVersionAbbreviation'
 >;
 type NewCustomTab = Pick<CustomTab, 'title' | 'documentId' | 'type'>;
-export type NewDocumentTab = NewSermonTab | NewBibleTab | NewCustomTab;
+type NewBookTab = Pick<
+    BookTab,
+    'title' | 'documentId' | 'type' | 'bookId' | 'bookChapter' | 'bookLanguageCode'
+>;
+export type NewDocumentTab = NewSermonTab | NewBibleTab | NewCustomTab | NewBookTab;
 
 type BibleTabUpdate = Pick<
     BibleTab,
     'title' | 'documentId' | 'bibleBook' | 'bibleChapter' | 'bibleVersionAbbreviation'
 >;
 type SermonTabUpdate = Pick<SermonTab, 'title' | 'documentId' | 'translationId' | 'languageCode'>;
+type BookTabUpdate = Pick<BookTab, 'title' | 'bookChapter'>;
 
 function isMatchingSermonSource(tab: DocumentTab, nextTab: SermonTabUpdate): tab is SermonTab {
     return (
@@ -107,6 +115,18 @@ function createTab(tab: NewDocumentTab): DocumentTab {
             active: true,
             type: 'custom',
             documentId: tab.documentId,
+        };
+    }
+
+    if (tab.type === 'book') {
+        return {
+            title: tab.title,
+            active: true,
+            type: 'book',
+            documentId: tab.documentId,
+            bookId: tab.bookId,
+            bookChapter: tab.bookChapter,
+            bookLanguageCode: tab.bookLanguageCode,
         };
     }
 
@@ -381,6 +401,42 @@ export const useDocumentTabsStore = createStore<DocumentTabsState>((set) => ({
                 }),
             };
         }),
+
+    updateBookTab: (key, nextTab) =>
+        set((state) => {
+            const currentTab = state.tabs.find(
+                (tab): tab is BookTab => matchKey(tab, key) && tab.type === 'book',
+            );
+            if (!currentTab) {
+                return {};
+            }
+
+            const target: BookTab = {
+                ...currentTab,
+                title: nextTab.title,
+                documentId: buildBookDocumentId(currentTab.bookId, nextTab.bookChapter),
+                bookChapter: nextTab.bookChapter,
+                scrollY: undefined,
+                scrollX: undefined,
+            };
+            const isTarget = (tab: DocumentTab): tab is BookTab =>
+                !matchKey(tab, key) && tabMatches(tab, target);
+
+            if (state.tabs.some(isTarget)) {
+                return {
+                    hydrated: true,
+                    tabs: activateMatchingTab(
+                        state.tabs.filter((tab) => !matchKey(tab, key)),
+                        isTarget,
+                    ),
+                };
+            }
+
+            return {
+                hydrated: true,
+                tabs: state.tabs.map((tab) => (matchKey(tab, key) ? target : tab)),
+            };
+        }),
 }));
 
 export function selectTabs(state: DocumentTabsState): DocumentTab[] {
@@ -426,6 +482,11 @@ export function selectActiveBibleTab(state: DocumentTabsState): BibleTab | null 
 export function selectActiveCustomTab(state: DocumentTabsState): CustomTab | null {
     const activeTab = selectActiveTab(state);
     return activeTab?.type === 'custom' ? activeTab : null;
+}
+
+export function selectActiveBookTab(state: DocumentTabsState): BookTab | null {
+    const activeTab = selectActiveTab(state);
+    return activeTab?.type === 'book' ? activeTab : null;
 }
 
 export function selectPendingNavigation(state: DocumentTabsState): PendingNavigation {

@@ -7,8 +7,14 @@ import { HIGHLIGHT_EVENT } from '@renderer/utils/events';
 import { hexToRgba } from '@renderer/utils/functions';
 import type { SearchHighlightState } from './hooks';
 import type { SermonParagraph as SermonParagraphType, HighlightItem } from '@shared/types';
+import type { BookMarkupSegment } from '@shared/book-markup';
+import { BookMarkupContent } from './book-markup-content';
 
-type ParagraphProp = Pick<SermonParagraphType, 'paragraphIndex' | 'content'>;
+export type DocumentParagraph = Pick<SermonParagraphType, 'paragraphIndex' | 'content'> & {
+    /** Book markup; joined, the segments' text is exactly `content`. */
+    segments?: BookMarkupSegment[];
+    variant?: 'heading' | 'epigraph';
+};
 
 interface HighlightRange {
     start: number;
@@ -196,7 +202,7 @@ const SermonParagraphView = memo(function SermonParagraphView({
     highlights,
     ttsHighlight,
 }: {
-    paragraph: ParagraphProp;
+    paragraph: DocumentParagraph;
     search: SearchHighlightState | null;
     isActiveMatch?: boolean;
     highlights?: HighlightItem[];
@@ -204,6 +210,7 @@ const SermonParagraphView = memo(function SermonParagraphView({
 }) {
     const paragraphContent = paragraph.content;
     const paragraphIndex = paragraph.paragraphIndex;
+    const segments = paragraph.segments;
 
     const renderedContent = useMemo(() => {
         const searchRanges: HighlightRange[] = [];
@@ -244,19 +251,44 @@ const SermonParagraphView = memo(function SermonParagraphView({
         }
 
         const allRanges = mergeRanges(searchRanges, [...persistentRanges, ...ttsRanges]);
+        if (segments) {
+            return (
+                <BookMarkupContent
+                    segments={segments}
+                    ranges={allRanges}
+                    renderRanges={(text, ranges) => renderWithRanges(text, ranges, isActiveMatch)}
+                />
+            );
+        }
         if (allRanges.length === 0) {
             return paragraphContent;
         }
 
         return renderWithRanges(paragraphContent, allRanges, isActiveMatch);
-    }, [paragraphContent, paragraphIndex, search, highlights, ttsHighlight, isActiveMatch]);
+    }, [
+        paragraphContent,
+        paragraphIndex,
+        segments,
+        search,
+        highlights,
+        ttsHighlight,
+        isActiveMatch,
+    ]);
 
-    const className = ttsHighlight?.isActive
-        ? 'sermon-paragraph tts-active-paragraph'
-        : 'sermon-paragraph';
+    const className = [
+        'sermon-paragraph',
+        paragraph.variant && `sermon-paragraph--${paragraph.variant}`,
+        ttsHighlight?.isActive && 'tts-active-paragraph',
+    ]
+        .filter(Boolean)
+        .join(' ');
 
     return (
-        <p data-paragraph-index={paragraphIndex} className={className}>
+        <p
+            data-paragraph-index={paragraphIndex}
+            className={className}
+            {...(paragraph.variant === 'heading' ? { role: 'heading', 'aria-level': 3 } : {})}
+        >
             <span className="line-number">{paragraphIndex}</span>
             <span className="paragraph-content">{renderedContent}</span>
         </p>

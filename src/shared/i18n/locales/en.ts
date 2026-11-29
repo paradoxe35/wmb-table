@@ -19,7 +19,6 @@ const en: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Sermons',
     Bible: 'Bible',
-    Documents: 'Documents',
     'Aucun document ajouté': 'No documents added',
     'Ajouter un document': 'Add a document',
     'Choisir un document': 'Choose a document',
@@ -879,6 +878,36 @@ const en: Record<string, string> = {
     Ancien: 'Old',
     Testament: 'Testament',
     'Ajouter à un sujet': 'Add to a subject',
+
+    // ── Books ──
+    Livres: 'Books',
+    '1 chapitre': '1 chapter',
+    '{{count}} chapitres': '{{count}} chapters',
+    '1 pierre': '1 stone',
+    '{{count}} pierres': '{{count}} stones',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'This book has no text in your language. It is shown in {{language}}.',
+    'Impossible de charger les livres': 'Unable to load the books',
+    'Aucun livre disponible': 'No books available',
+    'Texte seul · {{size}}': 'Text only · {{size}}',
+    'Télécharger le texte': 'Download the text',
+    'Téléchargement du texte': 'Downloading the text',
+    'Le téléchargement a échoué.': 'The download failed.',
+    Chapitre: 'Chapter',
+    'Rechercher un chapitre': 'Search for a chapter',
+    'Impossible de charger les chapitres': 'Unable to load the chapters',
+    'Aucun chapitre trouvé': 'No chapter found',
+    'Sections du chapitre': 'Chapter sections',
+    'Ce chapitre n’a pas de sections': 'This chapter has no sections',
+    'Le texte de ce livre n’est pas téléchargé': 'The text of this book is not downloaded',
+    'Téléchargez le texte pour lire ce chapitre.': 'Download the text to read this chapter.',
+    'Ce chapitre est introuvable': 'This chapter cannot be found',
+    'Impossible de charger ce chapitre': 'Unable to load this chapter',
+    "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
+    'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',
+    'Afficher « Mes documents » dans la barre latérale': 'Show “My documents” in the sidebar',
+    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
+        'Adds a tab for your imported documents. They are always available from File > My documents (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Error loading notes',

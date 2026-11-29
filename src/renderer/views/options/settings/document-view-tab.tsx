@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, InputNumber, Space, Switch, Typography, message } from 'antd';
-import { BookOutlined, AppstoreOutlined } from '@ant-design/icons';
-import { useAppStore, useDocumentTabsStore } from '@renderer/stores';
+import { BookOutlined, AppstoreOutlined, SnippetsOutlined } from '@ant-design/icons';
+import { useAppStore, useDocumentTabsStore, useSidebarDocumentsStore } from '@renderer/stores';
 import { MIN_MAX_TABS, MAX_MAX_TABS } from '@shared/constants';
 
 const { Text } = Typography;
@@ -14,6 +14,8 @@ export default function DocumentViewTab() {
     const maxTabs = useAppStore((s) => s.maxTabs);
     const setMaxTabs = useAppStore((s) => s.setMaxTabs);
     const enforceTabLimit = useDocumentTabsStore((s) => s.enforceTabLimit);
+    const showMyDocumentsTab = useSidebarDocumentsStore((s) => s.showMyDocumentsTab);
+    const setShowMyDocumentsTab = useSidebarDocumentsStore((s) => s.setShowMyDocumentsTab);
     const [saving, setSaving] = useState(false);
 
     const handleMaxTabsChange = async (value: number | null) => {
@@ -65,6 +67,36 @@ export default function DocumentViewTab() {
                                 })
                                 .finally(() => setSaving(false));
                         }}
+                    />
+                </div>
+            </Card>
+
+            <Card size="small" variant="borderless">
+                <div
+                    style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 16,
+                    }}
+                >
+                    <Space orientation="vertical" size={2}>
+                        <Space size="small">
+                            <Text type="secondary">
+                                <SnippetsOutlined />
+                            </Text>
+                            <Text>{t('Afficher « Mes documents » dans la barre latérale')}</Text>
+                        </Space>
+                        <Text type="secondary">
+                            {t(
+                                'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).',
+                            )}
+                        </Text>
+                    </Space>
+                    <Switch
+                        checked={showMyDocumentsTab}
+                        onChange={setShowMyDocumentsTab}
+                        aria-label={t('Afficher « Mes documents » dans la barre latérale')}
                     />
                 </div>
             </Card>

@@ -4,7 +4,7 @@ import { PauseOutlined, SoundOutlined, ZoomInOutlined, ZoomOutOutlined } from '@
 import { useTranslation } from 'react-i18next';
 import type { DocumentIdentity, HighlightItem } from '@shared/types';
 import type { SearchHighlightState } from './hooks';
-import SermonParagraphView from './sermon-paragraph';
+import SermonParagraphView, { type DocumentParagraph } from './sermon-paragraph';
 import { useTtsHighlight } from '@renderer/hooks/use-tts-highlight';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import { useAppStore, useDocumentTabsStore } from '@renderer/stores';
@@ -134,7 +134,7 @@ export function ZoomControls({
 // ── Paragraph list ──
 
 interface ParagraphListProps {
-    paragraphs: { paragraphIndex: number; content: string }[];
+    paragraphs: DocumentParagraph[];
     documentKey: string;
     documentIdentity: DocumentIdentity | null;
     search: SearchHighlightState | null;
@@ -185,7 +185,7 @@ export const ParagraphList = memo(function ParagraphList({
 // ── Paragraph wrapper with TTS highlighting ──
 
 interface TtsParagraphProps {
-    paragraph: { paragraphIndex: number; content: string };
+    paragraph: DocumentParagraph;
     documentKey: string;
     search: SearchHighlightState | null;
     isActiveMatch?: boolean;

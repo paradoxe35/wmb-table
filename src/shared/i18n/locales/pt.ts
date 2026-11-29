@@ -19,7 +19,6 @@ const pt: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Sermões',
     Bible: 'Bíblia',
-    Documents: 'Documentos',
     'Aucun document ajouté': 'Nenhum documento adicionado',
     'Ajouter un document': 'Adicionar um documento',
     'Choisir un document': 'Escolher um documento',
@@ -869,6 +868,37 @@ const pt: Record<string, string> = {
     Ancien: 'Antigo',
     Testament: 'Testamento',
     'Ajouter à un sujet': 'Adicionar a um assunto',
+
+    // ── Books ──
+    Livres: 'Livros',
+    '1 chapitre': '1 capítulo',
+    '{{count}} chapitres': '{{count}} capítulos',
+    '1 pierre': '1 pedra',
+    '{{count}} pierres': '{{count}} pedras',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'Este livro não tem texto no seu idioma. É mostrado em {{language}}.',
+    'Impossible de charger les livres': 'Não foi possível carregar os livros',
+    'Aucun livre disponible': 'Nenhum livro disponível',
+    'Texte seul · {{size}}': 'Somente texto · {{size}}',
+    'Télécharger le texte': 'Baixar o texto',
+    'Téléchargement du texte': 'Baixando o texto',
+    'Le téléchargement a échoué.': 'O download falhou.',
+    Chapitre: 'Capítulo',
+    'Rechercher un chapitre': 'Pesquisar um capítulo',
+    'Impossible de charger les chapitres': 'Não foi possível carregar os capítulos',
+    'Aucun chapitre trouvé': 'Nenhum capítulo encontrado',
+    'Sections du chapitre': 'Seções do capítulo',
+    'Ce chapitre n’a pas de sections': 'Este capítulo não tem seções',
+    'Le texte de ce livre n’est pas téléchargé': 'O texto deste livro não foi baixado',
+    'Téléchargez le texte pour lire ce chapitre.': 'Baixe o texto para ler este capítulo.',
+    'Ce chapitre est introuvable': 'Este capítulo não foi encontrado',
+    'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
+    "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
+    'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',
+    'Afficher « Mes documents » dans la barre latérale':
+        'Mostrar “Meus documentos” na barra lateral',
+    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
+        'Adiciona uma aba para os seus documentos importados. Eles continuam disponíveis em Arquivo > Meus documentos (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Erro ao carregar as notas',

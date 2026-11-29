@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Result } from 'antd';
+import type { BookChapterContent, BookPackInfo } from '@shared/books.types';
+import { getDocumentIdentityKey } from '@shared/types';
+import { buildSegmentAnnouncement, getLanguageLabelNative } from '@shared/tts.types';
+import {
+    useAppStore,
+    useDocumentTabsStore,
+    selectActiveBookTab,
+    selectActiveDocumentIdentity,
+    selectActiveTabKey,
+} from '@renderer/stores';
+import { useTts } from '@renderer/hooks/use-tts';
+import BookPackDownload from '@renderer/components/book-pack-download';
+import {
+    buildBookSourceTitle,
+    buildBookTabTitle,
+    formatBookChapterHeading,
+    formatBookChapterShortLabel,
+    toBookDocumentParagraphs,
+} from '@renderer/lib/book-display';
+import { ParagraphList, type TtsControls } from './tts-controls';
+import DocumentBody from './document-body';
+import BookHeader from './book-header';
+import { useBookChapterNavigation } from './use-book-chapter-navigation';
+import {
+    buildBookChapterKey,
+    resolveBookScrollPersistence,
+    useBookChapterContent,
+    useContextMenuItems,
+    useDocumentHighlights,
+    useMatchNavigation,
+    useReferenceNavigation,
+    useScrollAndZoom,
+    useScrolledPastTitle,
+    useSearchHighlight,
+    type BookChapterError,
+} from './hooks';
+
+function BookContentHeader({ content }: { content: BookChapterContent }) {
+    const heading = formatBookChapterHeading(content.book.chapterName, content.chapter.label);
+    return (
+        <div className="sermon-content-header book-content-header" data-document-start dir="auto">
+            <div className="book-content-header__book">{content.book.title}</div>
+            {heading && <div className="sermon-content-header__date">{heading}</div>}
+            <h2 className="sermon-content-header__title book-content-header__title">
+                {content.chapter.title}
+            </h2>
+        </div>
+    );
+}
+
+function useBookPack(
+    bookId: number | undefined,
+    languageCode: string | undefined,
+    wanted: boolean,
+) {
+    const [pack, setPack] = useState<BookPackInfo | null>(null);
+
+    useEffect(() => {
+        if (!wanted || bookId == null || !languageCode) return;
+        let cancelled = false;
+        window.api.books
+            .getBooks(languageCode)
+            .then((books) => {
+                if (!cancelled) setPack(books.find((book) => book.bookId === bookId)?.pack ?? null);
+            })
+            .catch(() => {
+                if (!cancelled) setPack(null);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [bookId, languageCode, wanted]);
+
+    return pack ?? (languageCode ? { languageCode, fileSize: 0 } : null);
+}
+
+function BookChapterProblem({
+    error,
+    pack,
+    onRetry,
+}: {
+    error: BookChapterError;
+    pack: Pick<BookPackInfo, 'languageCode' | 'fileSize'> | null;
+    onRetry: () => void;
+}) {
+    const { t } = useTranslation();
+
+    if (error === 'pack-missing') {
+        return (
+            <Result
+                status="info"
+                title={t('Le texte de ce livre n’est pas téléchargé')}
+                subTitle={t('Téléchargez le texte pour lire ce chapitre.')}
+                extra={pack && <BookPackDownload pack={pack} size="middle" />}
+            />
+        );
+    }
+
+    return (
+        <Result
+            status="warning"
+            title={
+                error === 'not-found'
+                    ? t('Ce chapitre est introuvable')
+                    : t('Impossible de charger ce chapitre')
+            }
+            extra={
+                error === 'failed' && (
+                    <Button onClick={onRetry} type="primary">
+                        {t('Réessayer')}
+                    </Button>
+                )
+            }
+        />
+    );
+}
+
+function useLanguageMatchedTts(tts: TtsControls, documentLanguage: string | undefined) {
+    const { t } = useTranslation();
+    const contentLanguage = useAppStore((s) => s.contentLanguage);
+
+    return useMemo(() => {
+        if (!documentLanguage || !contentLanguage || documentLanguage === contentLanguage) {
+            return tts;
+        }
+        return {
+            ...tts,
+            canSpeak: false,
+            incompatibleMessage: t(
+                'La langue du document ne correspond pas à la langue active ({{language}}). Changez la langue dans les paramètres.',
+                { language: getLanguageLabelNative(contentLanguage) },
+            ),
+        };
+    }, [tts, documentLanguage, contentLanguage, t]);
+}
+
+export default function BookDocumentView() {
+    const activeTab = useDocumentTabsStore(selectActiveBookTab);
+    const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
+    const activeDocumentIdentity = useDocumentTabsStore(selectActiveDocumentIdentity);
+    const updateTabTitle = useDocumentTabsStore((s) => s.updateTabTitle);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const contextTargetRef = useRef<Element | null>(null);
+    const search = useSearchHighlight();
+    const { content: loadedContent, loading, error, retry } = useBookChapterContent(activeTab);
+
+    const requestedKey = activeTab
+        ? buildBookChapterKey(activeTab.bookLanguageCode, activeTab.bookId, activeTab.bookChapter)
+        : null;
+    const loadedKey = loadedContent
+        ? buildBookChapterKey(
+              loadedContent.book.languageCode,
+              loadedContent.book.bookId,
+              loadedContent.chapter.chapter,
+          )
+        : null;
+    const content = loadedKey && loadedKey === requestedKey ? loadedContent : null;
+    const documentLanguage = activeTab?.bookLanguageCode;
+    const ttsDocumentKey = activeDocumentIdentity
+        ? getDocumentIdentityKey(activeDocumentIdentity)
+        : '';
+
+    const paragraphs = useMemo(
+        () => toBookDocumentParagraphs(content?.paragraphs ?? []),
+        [content?.paragraphs],
+    );
+    const pack = useBookPack(activeTab?.bookId, documentLanguage, error === 'pack-missing');
+
+    const { restoreIdentity, readingPositionKey } = resolveBookScrollPersistence(
+        activeTab,
+        content ? loadedKey : null,
+    );
+    useReferenceNavigation(containerRef, {
+        contentReady: !!content,
+        documentIdentity: activeDocumentIdentity,
+    });
+    const { zoom } = useScrollAndZoom(containerRef, {
+        contentReady: !!content,
+        restoreIdentity,
+        readingPositionKey,
+    });
+    const { activeParagraphIndex } = useMatchNavigation(
+        containerRef,
+        activeTabKey,
+        search,
+        paragraphs,
+        !!restoreIdentity,
+    );
+    const { highlightsByParagraph } = useDocumentHighlights(
+        content ? (activeDocumentIdentity ?? undefined) : undefined,
+    );
+    const { hasPrev, hasNext, goPrev, goNext } = useBookChapterNavigation(activeTab);
+
+    useEffect(() => {
+        if (!activeTabKey || !content) return;
+        updateTabTitle(activeTabKey, buildBookTabTitle(content.chapter));
+    }, [activeTabKey, content, updateTabTitle]);
+
+    const chapterHeading = content
+        ? formatBookChapterHeading(content.book.chapterName, content.chapter.label)
+        : null;
+    const introText = content
+        ? [content.book.title, chapterHeading, content.chapter.title].filter(Boolean).join('. ')
+        : undefined;
+    const ttsLanguage = documentLanguage ?? '';
+    const tts = useTts(paragraphs, ttsLanguage, ttsDocumentKey, {
+        introText,
+        getSegmentLabel: (n) => buildSegmentAnnouncement('paragraph', n, ttsLanguage),
+    });
+    const effectiveTts = useLanguageMatchedTts(tts, documentLanguage);
+
+    const sourceTitle = content ? buildBookSourceTitle(content.book, content.chapter) : '';
+    const contextMenuContent = useMemo(() => {
+        if (!content || !activeDocumentIdentity) return null;
+        return {
+            documentTitle: sourceTitle,
+            documentIdentity: activeDocumentIdentity,
+            languageCode: content.book.languageCode,
+            paragraphs,
+            canPlayFromParagraph: effectiveTts.canSpeak,
+            playFromParagraph: effectiveTts.playFromParagraph,
+        };
+    }, [content, activeDocumentIdentity, sourceTitle, paragraphs, effectiveTts]);
+    const contextMenuItems = useContextMenuItems(contextMenuContent, contextTargetRef, 'book');
+
+    const showCompactTitle = useScrolledPastTitle(containerRef, !!content);
+    const shortLabel = content ? formatBookChapterShortLabel(content.book, content.chapter) : '';
+    const compactTitle = content ? `${content.book.title} — ${shortLabel}` : '';
+
+    if (!loading && error && activeTab) {
+        return <BookChapterProblem error={error} pack={pack} onRetry={retry} />;
+    }
+
+    return (
+        <DocumentBody
+            loading={loading || (!content && !error)}
+            ready={!!content}
+            containerRef={containerRef}
+            contextTargetRef={contextTargetRef}
+            documentIdentity={activeDocumentIdentity}
+            zoom={zoom}
+            contextMenuItems={contextMenuItems}
+            header={
+                <BookHeader
+                    chapterLabel={shortLabel}
+                    zoom={zoom}
+                    hasPrev={hasPrev}
+                    hasNext={hasNext}
+                    onPrev={goPrev}
+                    onNext={goNext}
+                    sections={content?.chapter.sections ?? []}
+                    tts={effectiveTts}
+                    compactTitle={compactTitle}
+                    showCompactTitle={showCompactTitle}
+                />
+            }
+        >
+            {content && <BookContentHeader content={content} />}
+            <div className="book-body" dir="auto">
+                <ParagraphList
+                    paragraphs={paragraphs}
+                    documentKey={ttsDocumentKey}
+                    documentIdentity={activeDocumentIdentity}
+                    search={search}
+                    activeParagraphIndex={activeParagraphIndex}
+                    highlightsByParagraph={highlightsByParagraph}
+                />
+            </div>
+        </DocumentBody>
+    );
+}

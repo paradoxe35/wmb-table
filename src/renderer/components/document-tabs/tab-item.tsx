@@ -3,6 +3,7 @@ import { Reorder } from 'framer-motion';
 import {
     CustomerServiceOutlined,
     FileOutlined,
+    ReadOutlined,
     SnippetsOutlined,
     SoundOutlined,
 } from '@ant-design/icons';
@@ -30,6 +31,7 @@ const ICON_STYLE = { fontSize: 'var(--fs-base)' };
 function getTabIcon(tab: DocumentTab) {
     if (tab.type === 'bible') return <BibleIcons />;
     if (tab.type === 'custom') return <SnippetsOutlined style={ICON_STYLE} />;
+    if (tab.type === 'book') return <ReadOutlined style={ICON_STYLE} />;
     return <FileOutlined style={ICON_STYLE} />;
 }
 

@@ -19,7 +19,6 @@ const es: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Predicaciones',
     Bible: 'Biblia',
-    Documents: 'Documentos',
     'Aucun document ajouté': 'Ningún documento añadido',
     'Ajouter un document': 'Añadir un documento',
     'Choisir un document': 'Elegir un documento',
@@ -872,6 +871,37 @@ const es: Record<string, string> = {
     Ancien: 'Antiguo',
     Testament: 'Testamento',
     'Ajouter à un sujet': 'Añadir a un tema',
+
+    // ── Books ──
+    Livres: 'Libros',
+    '1 chapitre': '1 capítulo',
+    '{{count}} chapitres': '{{count}} capítulos',
+    '1 pierre': '1 piedra',
+    '{{count}} pierres': '{{count}} piedras',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'Este libro no tiene texto en su idioma. Se muestra en {{language}}.',
+    'Impossible de charger les livres': 'No se pudieron cargar los libros',
+    'Aucun livre disponible': 'No hay libros disponibles',
+    'Texte seul · {{size}}': 'Solo texto · {{size}}',
+    'Télécharger le texte': 'Descargar el texto',
+    'Téléchargement du texte': 'Descargando el texto',
+    'Le téléchargement a échoué.': 'La descarga falló.',
+    Chapitre: 'Capítulo',
+    'Rechercher un chapitre': 'Buscar un capítulo',
+    'Impossible de charger les chapitres': 'No se pudieron cargar los capítulos',
+    'Aucun chapitre trouvé': 'No se encontró ningún capítulo',
+    'Sections du chapitre': 'Secciones del capítulo',
+    'Ce chapitre n’a pas de sections': 'Este capítulo no tiene secciones',
+    'Le texte de ce livre n’est pas téléchargé': 'El texto de este libro no está descargado',
+    'Téléchargez le texte pour lire ce chapitre.': 'Descargue el texto para leer este capítulo.',
+    'Ce chapitre est introuvable': 'No se encuentra este capítulo',
+    'Impossible de charger ce chapitre': 'No se pudo cargar este capítulo',
+    "Cette prédication n'est pas dans la bibliothèque": 'Esta predicación no está en la biblioteca',
+    'Ouvrir la prédication « {{title}} »': 'Abrir la predicación «{{title}}»',
+    'Afficher « Mes documents » dans la barre latérale':
+        'Mostrar «Mis documentos» en la barra lateral',
+    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
+        'Añade una pestaña para sus documentos importados. Siguen disponibles desde Archivo > Mis documentos (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Error al cargar las notas',

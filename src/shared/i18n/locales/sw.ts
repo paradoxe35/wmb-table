@@ -20,7 +20,6 @@ const sw: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Mahubiri',
     Bible: 'Biblia',
-    Documents: 'Nyaraka',
     'Aucun document ajouté': 'Hakuna waraka ulioongezwa',
     'Ajouter un document': 'Ongeza waraka',
     'Choisir un document': 'Chagua waraka',
@@ -867,6 +866,37 @@ const sw: Record<string, string> = {
     Ancien: 'Kale',
     Testament: 'Agano',
     'Ajouter à un sujet': 'Ongeza kwenye mada',
+
+    // ── Books ──
+    Livres: 'Vitabu',
+    '1 chapitre': 'Sura moja',
+    '{{count}} chapitres': 'Jumla ya sura {{count}}',
+    '1 pierre': 'Jiwe moja',
+    '{{count}} pierres': 'Jumla ya mawe {{count}}',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'Kitabu hiki hakina maandishi katika lugha yako. Kinaonyeshwa kwa {{language}}.',
+    'Impossible de charger les livres': 'Imeshindwa kupakia vitabu',
+    'Aucun livre disponible': 'Hakuna vitabu vinavyopatikana',
+    'Texte seul · {{size}}': 'Maandishi tu · {{size}}',
+    'Télécharger le texte': 'Pakua maandishi',
+    'Téléchargement du texte': 'Inapakua maandishi',
+    'Le téléchargement a échoué.': 'Upakuaji umeshindwa.',
+    Chapitre: 'Sura',
+    'Rechercher un chapitre': 'Tafuta sura',
+    'Impossible de charger les chapitres': 'Imeshindwa kupakia sura',
+    'Aucun chapitre trouvé': 'Hakuna sura iliyopatikana',
+    'Sections du chapitre': 'Sehemu za sura',
+    'Ce chapitre n’a pas de sections': 'Sura hii haina sehemu',
+    'Le texte de ce livre n’est pas téléchargé': 'Maandishi ya kitabu hiki hayajapakuliwa',
+    'Téléchargez le texte pour lire ce chapitre.': 'Pakua maandishi ili usome sura hii.',
+    'Ce chapitre est introuvable': 'Sura hii haipatikani',
+    'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
+    "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
+    'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',
+    'Afficher « Mes documents » dans la barre latérale':
+        'Onyesha “Nyaraka zangu” kwenye upau wa pembeni',
+    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
+        'Huongeza kichupo cha nyaraka ulizoingiza. Bado zinapatikana kupitia Faili > Nyaraka zangu (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Hitilafu wakati wa kupakia vidokezo',

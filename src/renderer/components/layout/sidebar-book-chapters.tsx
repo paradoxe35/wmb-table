@@ -1,0 +1,151 @@
+import { memo, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button, Divider, Empty, Input, Spin, Typography } from 'antd';
+import { LeftOutlined, SearchOutlined } from '@ant-design/icons';
+import type { BookChapterSummary, BookSummary } from '@shared/books.types';
+import { useOpenDocumentRequest } from '@renderer/hooks';
+import { useBookChapters } from '@renderer/hooks/use-book-chapters';
+import { useDocumentTabsStore, selectActiveBookTab } from '@renderer/stores';
+import {
+    bookChapterMarker,
+    buildBookTabTitle,
+    filterBookChapters,
+} from '@renderer/lib/book-display';
+import { interactiveProps } from '@renderer/utils/interactive';
+import ContainerScrollY from '../container-scroll-y';
+
+const ChapterRow = memo(function ChapterRow({
+    chapter,
+    active,
+    onOpen,
+}: {
+    chapter: BookChapterSummary;
+    active: boolean;
+    onOpen: (chapter: BookChapterSummary) => void;
+}) {
+    const className = active ? 'book-chapter-row book-chapter-row--active' : 'book-chapter-row';
+    return (
+        <div
+            className={className}
+            data-chapter={chapter.chapter}
+            title={chapter.title}
+            {...interactiveProps(() => onOpen(chapter))}
+        >
+            <span className="book-chapter-row__marker" aria-hidden={!chapter.label}>
+                {bookChapterMarker(chapter.label)}
+            </span>
+            <span className="book-chapter-row__title">{chapter.title}</span>
+        </div>
+    );
+});
+
+function ChapterList({
+    book,
+    chapters,
+    onOpen,
+}: {
+    book: BookSummary;
+    chapters: BookChapterSummary[];
+    onOpen: (chapter: BookChapterSummary) => void;
+}) {
+    const activeTab = useDocumentTabsStore(selectActiveBookTab);
+    const activeChapter =
+        activeTab?.bookId === book.bookId && activeTab.bookLanguageCode === book.languageCode
+            ? activeTab.bookChapter
+            : null;
+
+    return (
+        <>
+            {chapters.map((chapter) => (
+                <ChapterRow
+                    key={chapter.chapter}
+                    chapter={chapter}
+                    active={chapter.chapter === activeChapter}
+                    onOpen={onOpen}
+                />
+            ))}
+        </>
+    );
+}
+
+export default function SidebarBookChapters({
+    book,
+    onBack,
+}: {
+    book: BookSummary;
+    onBack: () => void;
+}) {
+    const { t } = useTranslation();
+    const openDocumentRequest = useOpenDocumentRequest();
+    const { chapters, status, retry } = useBookChapters(book.bookId, book.languageCode);
+    const [query, setQuery] = useState('');
+    const visibleChapters = useMemo(() => filterBookChapters(chapters, query), [chapters, query]);
+
+    const openChapter = (chapter: BookChapterSummary) => {
+        void openDocumentRequest({
+            title: buildBookTabTitle(chapter),
+            documentType: 'book',
+            bookId: book.bookId,
+            bookChapter: chapter.chapter,
+            bookLanguageCode: book.languageCode,
+        });
+    };
+
+    return (
+        <div className="book-chapters">
+            <div className="book-chapters__header">
+                <Button
+                    type="text"
+                    size="small"
+                    icon={<LeftOutlined />}
+                    onClick={onBack}
+                    aria-label={t('Retour')}
+                />
+                <Typography.Text
+                    strong
+                    ellipsis
+                    className="book-chapters__title"
+                    title={book.title}
+                >
+                    {book.title}
+                </Typography.Text>
+                <Input
+                    size="small"
+                    allowClear
+                    className="book-chapters__search"
+                    prefix={<SearchOutlined />}
+                    placeholder={t('Chapitre')}
+                    aria-label={t('Rechercher un chapitre')}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                />
+            </div>
+            <Divider style={{ margin: 0 }} />
+            <ContainerScrollY>
+                {status === 'loading' && (
+                    <div className="flex flex-center" style={{ marginTop: '2rem' }}>
+                        <Spin />
+                    </div>
+                )}
+                {status === 'error' && (
+                    <Empty
+                        description={t('Impossible de charger les chapitres')}
+                        style={{ marginTop: '2rem' }}
+                    >
+                        <Button onClick={retry}>{t('Réessayer')}</Button>
+                    </Empty>
+                )}
+                {status === 'ready' && visibleChapters.length === 0 && (
+                    <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={t('Aucun chapitre trouvé')}
+                        style={{ marginTop: '2rem' }}
+                    />
+                )}
+                {status === 'ready' && (
+                    <ChapterList book={book} chapters={visibleChapters} onOpen={openChapter} />
+                )}
+            </ContainerScrollY>
+        </div>
+    );
+}
