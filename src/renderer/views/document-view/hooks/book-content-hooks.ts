@@ -7,6 +7,14 @@ import { buildReadingPositionKey } from './document-content-hooks';
 const MAX_CACHE_ENTRIES = 50;
 
 const chapterContentCache = new Map<string, BookChapterContent>();
+let cachedInstallRevision = 0;
+
+/** An installed or updated pack may change the text, so its chapters are read again. */
+function forgetChaptersOfOlderPacks(installedRevision: number): void {
+    if (installedRevision === cachedInstallRevision) return;
+    chapterContentCache.clear();
+    cachedInstallRevision = installedRevision;
+}
 
 function remember(key: string, value: BookChapterContent): void {
     chapterContentCache.delete(key);
@@ -60,6 +68,7 @@ export function useBookChapterContent(tab: BookTabLocation | null) {
             return;
         }
 
+        forgetChaptersOfOlderPacks(installedRevision);
         const key = buildBookChapterKey(languageCode, bookId, chapter);
         const cached = chapterContentCache.get(key);
         setError(null);
