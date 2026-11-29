@@ -2,6 +2,8 @@ import { DEFAULT_SEARCH_MODE } from '@shared/constants';
 import type { DocumentViewQuery, SearchMode } from '@shared/types';
 import { createStore } from './create-store';
 
+export type SearchCorpus = 'sermons' | 'bible' | 'books';
+
 type SearchUiState = {
     searchBarOpen: boolean;
     searchBarNavOnly: boolean;
@@ -16,6 +18,7 @@ interface SearchStateData {
     documentViewQueries: Record<string, DocumentViewQuery>;
     searchUiByTab: Record<string, SearchUiState>;
     searchMode: SearchMode;
+    searchCorpus: SearchCorpus;
     error: string | null;
 }
 
@@ -28,6 +31,7 @@ interface SearchStateActions {
     setCurrentParagraphIndex(tabKey: string, index: number | null): void;
     setTotalMatches(tabKey: string, total: number): void;
     setSearchMode(mode: SearchMode): void;
+    setSearchCorpus(corpus: SearchCorpus): void;
     nextMatch(tabKey: string): void;
     prevMatch(tabKey: string): void;
     clearSearch(tabKey: string): void;
@@ -76,6 +80,7 @@ export const useSearchStore = createStore<SearchState>((set, get) => ({
     documentViewQueries: {},
     searchUiByTab: {},
     searchMode: DEFAULT_SEARCH_MODE,
+    searchCorpus: 'sermons',
     error: null,
 
     setDocumentViewQuery: (tabKey, query) =>
@@ -95,6 +100,8 @@ export const useSearchStore = createStore<SearchState>((set, get) => ({
     getDocumentViewQuery: (tabKey) => (tabKey ? (get().documentViewQueries[tabKey] ?? null) : null),
 
     setSearchMode: (mode) => set({ searchMode: mode }),
+
+    setSearchCorpus: (corpus) => set({ searchCorpus: corpus }),
 
     openSearchBar: (tabKey, navOnly) =>
         set((state) => ({

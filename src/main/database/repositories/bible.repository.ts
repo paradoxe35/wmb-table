@@ -1,11 +1,17 @@
 import { eq, and } from 'drizzle-orm';
 import type Database from 'better-sqlite3';
 import { bibleVerses } from '../bible-schema';
-import type { BibleBook, BibleIndex, BibleSearchResult, BookRequest } from '@shared/types';
+import type {
+    BibleBook,
+    BibleIndex,
+    BibleSearchResult,
+    BookRequest,
+    SearchMode,
+} from '@shared/types';
 import * as bibleService from '@main/services/bible.service';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import * as bibleSchema from '../bible-schema';
-import { sanitizeFtsQuery } from '../fts-query';
+import { buildFtsMatchQuery, sanitizeFtsQuery } from '../fts-query';
 
 function toBook(row: typeof bibleVerses.$inferSelect): BibleBook {
     return {
@@ -82,7 +88,12 @@ export function getBooks(request: BookRequest): BibleBook[] {
     );
 }
 
-export function search(query: string, pageNumber: number, testament?: string): BibleSearchResult {
+export function search(
+    query: string,
+    pageNumber: number,
+    testament?: string,
+    mode?: SearchMode,
+): BibleSearchResult {
     const itemsPerPage = 20;
     const offset = (pageNumber - 1) * itemsPerPage;
     const sqlite = getSqlite();
@@ -98,7 +109,7 @@ export function search(query: string, pageNumber: number, testament?: string): B
 
     if (!sqlite) return emptyResult;
 
-    const ftsQuery = sanitizeFtsQuery(query);
+    const ftsQuery = mode ? buildFtsMatchQuery(query, mode) : sanitizeFtsQuery(query);
     if (!ftsQuery) return emptyResult;
 
     const testamentFilter = testament ? ` AND bv.testament = ?` : '';

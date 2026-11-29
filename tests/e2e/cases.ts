@@ -5,6 +5,7 @@ import type { ChatFacts } from './driver/chat-page';
 import { bookCases } from './book-cases';
 import { lifecycleCases } from './lifecycle-cases';
 import { uiReviewCases } from './ui-review-cases';
+import { searchCorpusCases } from './search-corpus-cases';
 
 const hasAssistantText = (facts: ChatFacts) => lastAssistantText(facts).length > 0;
 const TRUNCATION_NOTICE_FR = /Réponse coupée/;
@@ -916,3 +917,4 @@ const subagentStop: E2eCase = {
 cases.push(subagentStepLimit, subagentStop);
 cases.push(...uiReviewCases);
 cases.push(...bookCases);
+cases.push(...searchCorpusCases);

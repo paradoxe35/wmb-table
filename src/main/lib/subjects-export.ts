@@ -1,7 +1,21 @@
 import * as referenceDataService from '@main/services/reference-data.service';
+import * as booksService from '@main/services/books/books.service';
+import { bookMarkupToPlainText } from '@shared/book-markup';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
-import { formatDocumentTitle, isParagraphReference, type SubjectDocumentItem } from '@shared/types';
+import {
+    formatDocumentTitle,
+    isParagraphReference,
+    type DocumentType,
+    type SubjectDocumentItem,
+} from '@shared/types';
+
+const TYPE_LABELS: Record<DocumentType, string> = {
+    sermon: 'Prédication',
+    custom: 'Document',
+    book: 'Livre',
+    bible: 'Référence',
+};
 
 function formatDate(dateMs: number): string {
     return new Date(dateMs).toLocaleDateString(i18n.language, {
@@ -25,12 +39,11 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
               )
             : null;
 
-    const typeLabel =
-        documentIdentity.documentType === 'sermon'
-            ? i18n.t('Prédication')
-            : documentIdentity.documentType === 'custom'
-              ? i18n.t('Document')
-              : i18n.t('Référence');
+    const typeLabel = i18n.t(TYPE_LABELS[documentIdentity.documentType] ?? 'Référence');
+    const book =
+        documentIdentity.documentType === 'book'
+            ? booksService.getBookInfo(documentIdentity.bookId, documentIdentity.bookLanguageCode)
+            : null;
 
     const lines: string[] = [`<div class="ref-card">`];
     const title = formatDocumentTitle(sermon?.title ?? item.documentTitle, documentIdentity);
@@ -46,9 +59,17 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
         if (parts.length > 0) lines.push(`<div class="ref-meta">${parts.join(' — ')}</div>`);
     }
 
-    if (item.textContent) {
+    if (book) {
+        lines.push(`<div class="ref-meta">${escapeHtml(book.title)}</div>`);
+    }
+
+    const text =
+        documentIdentity.documentType === 'book'
+            ? bookMarkupToPlainText(item.textContent)
+            : item.textContent;
+    if (text) {
         const prefix = paragraphNum != null ? `<strong>${paragraphNum}.</strong> ` : '';
-        lines.push(`<div class="ref-body">${prefix}${escapeHtml(item.textContent)}</div>`);
+        lines.push(`<div class="ref-body">${prefix}${escapeHtml(text)}</div>`);
     }
 
     lines.push(`</div>`);

@@ -632,6 +632,17 @@ const en: Record<string, string> = {
         'Your search must contain at least three characters',
     'Erreur lors de la recherche': 'Error during search',
 
+    // ── Search corpus ──
+    Livres: 'Books',
+    Livre: 'Book',
+    'Chercher dans': 'Search in',
+    'Mode de recherche': 'Search mode',
+    'Trouvé dans {{count}} chapitre': 'Found in {{count}} chapter',
+    'Trouvé dans {{count}} chapitres': 'Found in {{count}} chapters',
+    'Texte des livres non téléchargé : {{languages}}': 'Book text not downloaded: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Download it from the Books tab in the sidebar to search these books.',
+
     // ── Subject ──
     'Créer un sujet': 'Create a subject',
     'Nom sujet': 'Subject name',
