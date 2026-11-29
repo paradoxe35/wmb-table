@@ -1700,8 +1700,18 @@ body {
 
 .search-input-container {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     width: 100%;
+}
+
+.search-select-row {
+    display: flex;
+    gap: 8px;
+}
+
+.search-corpus-select {
+    min-width: 140px;
 }
 
 .search-mode-select {
@@ -1734,6 +1744,18 @@ body {
         font-size: var(--fs-rel-5xl);
         font-weight: 500;
     }
+}
+
+.search-result-book {
+    display: block;
+    font-size: var(--fs-rel-xl);
+}
+
+.search-result-section {
+    display: block;
+    margin: 8px 8px 0;
+    font-size: var(--fs-rel-xl);
+    font-weight: 500;
 }
 
 .search-result-hit-count {

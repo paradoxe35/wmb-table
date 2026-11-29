@@ -40,6 +40,7 @@ import {
     FilePdfOutlined,
     HolderOutlined,
     MoreOutlined,
+    ReadOutlined,
 } from '@ant-design/icons';
 import { BibleIcons } from '@renderer/components/icons';
 import { SUBJECT_EVENT, AI_DATA_EVENT, type FocusSubjectDetail } from '@renderer/utils/events';
@@ -461,7 +462,11 @@ function ItemFromSelectedSubject({
                         touchAction: 'none',
                     }}
                 />
-                <BookOutlined style={{ fontSize: 'var(--fs-base)' }} />
+                {documentIdentity.documentType === 'book' ? (
+                    <ReadOutlined style={{ fontSize: 'var(--fs-base)' }} />
+                ) : (
+                    <BookOutlined style={{ fontSize: 'var(--fs-base)' }} />
+                )}
                 <a className="underline" style={{ flex: 1, fontSize: 'var(--fs-rel-4xl)' }}>
                     <span onClick={onNavigate}>{displayTitle}</span>
                 </a>

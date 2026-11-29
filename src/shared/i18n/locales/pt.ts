@@ -620,6 +620,18 @@ const pt: Record<string, string> = {
         'Sua pesquisa deve conter pelo menos três caracteres',
     'Erreur lors de la recherche': 'Erro durante a pesquisa',
 
+    // ── Search corpus ──
+    Livres: 'Livros',
+    Livre: 'Livro',
+    'Chercher dans': 'Pesquisar em',
+    'Mode de recherche': 'Modo de pesquisa',
+    'Trouvé dans {{count}} chapitre': 'Encontrado em {{count}} capítulo',
+    'Trouvé dans {{count}} chapitres': 'Encontrado em {{count}} capítulos',
+    'Texte des livres non téléchargé : {{languages}}':
+        'Texto dos livros não baixado: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Baixe-o na aba Livros da barra lateral para pesquisar nesses livros.',
+
     // ── Subject ──
     'Créer un sujet': 'Criar um assunto',
     'Nom sujet': 'Nome do assunto',
