@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     bookMarkupToPlainText,
     mapBookMarkupRangesToPlain,
+    normalizeBookText,
     parseBookMarkup,
 } from '@shared/book-markup';
 
@@ -189,5 +190,54 @@ describe('mapBookMarkupRangesToPlain', () => {
         expect(mapBookMarkupRangesToPlain('abc', [{ start: -5, end: 99 }])).toEqual([
             { start: 0, end: 3 },
         ]);
+    });
+});
+
+describe('normalizeBookText', () => {
+    it.each([
+        ['C´est De l´Accepter', 'C’est De l’Accepter'],
+        ['Toute L ´Armure', 'Toute L’Armure'],
+        ['ce qui s ´est passé', 'ce qui s’est passé'],
+        ['*c´ était un Agneau', '*c’était un Agneau'],
+        ['jusqu´ à Jésus-Christ', 'jusqu’à Jésus-Christ'],
+        ['In my Father´s house', 'In my Father’s house'],
+        ['votre privilège d´*avoir tout', 'votre privilège d’*avoir tout'],
+        ['l´^Esprit^', 'l’^Esprit^'],
+    ])('turns an acute accent between letters into an apostrophe: %s', (input, expected) => {
+        expect(normalizeBookText(input)).toBe(expected);
+    });
+
+    it.each([
+        ['´église; car, nous', 'a line that lost the letter before it'],
+        ['qu’elle fasse, ´Le toucher`', 'an opening quote after a comma'],
+        ['Jésus est Seigneur!´ Si ce n’est', 'a closing quote after punctuation'],
+        ['^´amour de Dieu', 'markup at the start of the line'],
+        ['l’Église', 'a real apostrophe'],
+        ['', 'an empty line'],
+    ])('leaves %s alone (%s)', (input) => {
+        expect(normalizeBookText(input)).toBe(input);
+    });
+
+    it('normalises book text for parsing and plain text', () => {
+        const raw = '*C´est* ce qui s ´est passé ~[L ´Enlèvement]~';
+        expect(bookMarkupToPlainText(raw)).toBe('C’est ce qui s’est passé [L’Enlèvement]');
+        expect(parseBookMarkup(raw)[0]).toEqual({ type: 'emphasis', text: 'C’est' });
+        expect(bookMarkupToPlainText(normalizeBookText(raw))).toBe(bookMarkupToPlainText(raw));
+    });
+
+    it('maps raw ranges past a dropped stray space onto the plain text', () => {
+        const raw = 'Toute L ´Armure de Dieu, c´ était *la Parole* ~[L ´Enlèvement]~';
+        const plain = bookMarkupToPlainText(raw);
+        expect(plain).toBe('Toute L’Armure de Dieu, c’était la Parole [L’Enlèvement]');
+        const words = ['Armure', 'Dieu', 'était', 'Parole', 'Enlèvement'];
+        const ranges = words.map((word) => ({
+            start: raw.indexOf(word),
+            end: raw.indexOf(word) + word.length,
+        }));
+        expect(
+            mapBookMarkupRangesToPlain(raw, ranges).map((range) =>
+                plain.slice(range.start, range.end),
+            ),
+        ).toEqual(words);
     });
 });

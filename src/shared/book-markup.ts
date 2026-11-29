@@ -157,8 +157,50 @@ function scanBookMarkup(text: string): ScanResult {
     return { segments: builder.segments, plainOffsets };
 }
 
+/**
+ * The French source often types an acute accent for an apostrophe, sometimes with a stray
+ * space on one side ("C´est", "L ´Armure", "c´ était"). Between two letters (markup aside)
+ * it can only be an apostrophe; anywhere else it is a quote or a damaged line and stays.
+ */
+const ACUTE_APOSTROPHE = /(?<=\p{L}[*^]*) ?´ ?(?=[*^]*\p{L})/gu;
+const APOSTROPHE = '’';
+
+interface NormalizedBookText {
+    text: string;
+    /** `offsets[i]` is the normalised offset of raw offset `i` (length is raw length + 1). */
+    offsets: number[] | null;
+}
+
+function normalizeWithOffsets(raw: string): NormalizedBookText {
+    if (!raw.includes('´')) return { text: raw, offsets: null };
+
+    const offsets: number[] = new Array(raw.length + 1);
+    let text = '';
+    let copied = 0;
+    const copyUpTo = (end: number) => {
+        for (; copied < end; copied++) {
+            offsets[copied] = text.length;
+            text += raw[copied];
+        }
+    };
+
+    for (const match of raw.matchAll(ACUTE_APOSTROPHE)) {
+        copyUpTo(match.index);
+        for (; copied < match.index + match[0].length; copied++) offsets[copied] = text.length;
+        text += APOSTROPHE;
+    }
+    copyUpTo(raw.length);
+    offsets[raw.length] = text.length;
+    return { text, offsets };
+}
+
+/** The line as it should read: what every book path (view, search, AI) works on. */
+export function normalizeBookText(text: string): string {
+    return normalizeWithOffsets(text).text;
+}
+
 export function parseBookMarkup(text: string): BookMarkupSegment[] {
-    return scanBookMarkup(text).segments;
+    return scanBookMarkup(normalizeBookText(text)).segments;
 }
 
 export function bookMarkupToPlainText(text: string): string {
@@ -172,8 +214,12 @@ export function mapBookMarkupRangesToPlain(
     text: string,
     ranges: HighlightRange[],
 ): HighlightRange[] {
-    const { plainOffsets } = scanBookMarkup(text);
-    const clamp = (offset: number) => plainOffsets[Math.min(Math.max(offset, 0), text.length)];
+    const normalized = normalizeWithOffsets(text);
+    const { plainOffsets } = scanBookMarkup(normalized.text);
+    const clamp = (offset: number) => {
+        const raw = Math.min(Math.max(offset, 0), text.length);
+        return plainOffsets[normalized.offsets ? normalized.offsets[raw] : raw];
+    };
     return ranges
         .map((range) => ({ start: clamp(range.start), end: clamp(range.end) }))
         .filter((range) => range.end > range.start);

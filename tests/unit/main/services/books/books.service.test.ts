@@ -202,6 +202,24 @@ describe('getChapterContent', () => {
         ]);
     });
 
+    it('turns acute accents used as apostrophes into apostrophes in every line kind', async () => {
+        getBookChapterLinesMock.mockResolvedValue([
+            { lineIndex: 1, contentKind: 1, content: 'L ´ÂGE DE L´ÉPOUSE' },
+            { lineIndex: 2, contentKind: 0, content: '*C´est* ce qui s ´est passé, dit-il.' },
+            { lineIndex: 3, contentKind: 2, content: '^Dans la maison de mon Père´s^' },
+            { lineIndex: 4, contentKind: 0, content: 'qu’elle fasse, ´Le toucher`' },
+        ]);
+
+        const content = await booksService.getChapterContent(1, 'en', 1);
+
+        expect(content?.paragraphs.map((paragraph) => paragraph.content)).toEqual([
+            'L’Âge De L’Épouse',
+            '*C’est* ce qui s’est passé, dit-il.',
+            '^Dans la maison de mon Père’s^',
+            'qu’elle fasse, ´Le toucher`',
+        ]);
+    });
+
     it('returns null for an unknown chapter or book without reading the pack', async () => {
         expect(await booksService.getChapterContent(1, 'en', 99)).toBeNull();
         expect(await booksService.getChapterContent(4, 'en', 0)).toBeNull();

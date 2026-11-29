@@ -1,7 +1,7 @@
 import * as booksRepo from '@main/database/repositories/books.repository';
 import * as tantivyService from '@main/services/tantivy.service';
 import { parseFileSizeLabel } from '@main/lib/pack-archive';
-import { bookMarkupToPlainText } from '@shared/book-markup';
+import { bookMarkupToPlainText, normalizeBookText } from '@shared/book-markup';
 import type {
     BookChapterContent,
     BookChapterSummary,
@@ -10,7 +10,7 @@ import type {
     BookParagraphKind,
     BookSummary,
 } from '@shared/books.types';
-import { toBookTitleCase } from './book-title-case';
+import { formatBookTitle, toBookTitleCase } from './book-title-case';
 
 export const FALLBACK_BOOK_LANGUAGE = 'en';
 
@@ -64,7 +64,7 @@ export function getBookInfo(bookId: number, langCode: string): BookInfo | null {
     return {
         bookId,
         slug: book.slug,
-        title: toBookTitleCase(title.title),
+        title: formatBookTitle(title.title, langCode),
         languageCode: langCode,
         chapterName: title.chapter_name,
         shortChapterName: title.short_chapter_name,
@@ -93,22 +93,25 @@ export function getBooks(libraryLang: string | null): BookSummary[] {
     });
 }
 
-function formatSectionTitle(title: string | null): string {
-    return bookMarkupToPlainText(toBookTitleCase(title ?? ''));
+function formatSectionTitle(title: string | null, langCode: string): string {
+    return bookMarkupToPlainText(formatBookTitle(title ?? '', langCode));
 }
 
 export function getChapters(bookId: number, langCode: string): BookChapterSummary[] {
     const sectionsByChapter = new Map<number, BookChapterSummary['sections']>();
     for (const section of booksRepo.getSections(bookId, langCode)) {
         const sections = sectionsByChapter.get(section.idx) ?? [];
-        sections.push({ lineIndex: section.line_index, title: formatSectionTitle(section.title) });
+        sections.push({
+            lineIndex: section.line_index,
+            title: formatSectionTitle(section.title, langCode),
+        });
         sectionsByChapter.set(section.idx, sections);
     }
 
     return booksRepo.getChapters(bookId, langCode).map((chapter) => ({
         chapter: chapter.idx,
         label: chapter.chapter_index ?? '',
-        title: toBookTitleCase(chapter.title ?? ''),
+        title: formatBookTitle(chapter.title ?? '', langCode),
         sections: sectionsByChapter.get(chapter.idx) ?? [],
     }));
 }
@@ -117,12 +120,22 @@ export function toParagraphKind(contentKind: number): BookParagraphKind {
     return PARAGRAPH_KINDS[contentKind] ?? 'text';
 }
 
+/**
+ * A pack line as the chapter view shows it. Search snippets use the same text, so their
+ * highlight offsets fit the view; casing keeps the length, so ranges mapped from the raw
+ * line with `mapBookMarkupRangesToPlain` still fit it.
+ */
+export function formatBookLineContent(kind: BookParagraphKind, content: string): string {
+    const normalized = normalizeBookText(content);
+    return kind === 'heading' ? toBookTitleCase(normalized) : normalized;
+}
+
 function toParagraph(line: tantivyService.BookLineResult): BookParagraph {
     const kind = toParagraphKind(line.contentKind);
     return {
         lineIndex: line.lineIndex,
         kind,
-        content: kind === 'heading' ? toBookTitleCase(line.content) : line.content,
+        content: formatBookLineContent(kind, line.content),
     };
 }
 

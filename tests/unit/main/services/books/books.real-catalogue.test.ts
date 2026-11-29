@@ -67,6 +67,39 @@ describe('books service on the bundled books.sqlite', () => {
         expect(french[0].chapter).toBe(1);
     });
 
+    it('reads the French stones typed with acute accents as apostrophes', () => {
+        const titles = new Map(
+            booksService.getChapters(2, 'fr').map((chapter) => [chapter.chapter, chapter.title]),
+        );
+        expect(titles.get(6)).toBe('Tout Ce Que Vous Devez Faire, C’Est De L’Accepter Simplement');
+        expect(titles.get(8)).toBe('L’Assurance Bénie');
+        expect(titles.get(11)).toBe('Revêtez-Vous Donc De Toute L’Armure De Dieu');
+        expect(titles.get(176)).toBe('Nous Sommes Dans L’Âge De L’Épouse');
+        expect(titles.get(172)).toBe('L’Interieur De L’Interieur');
+        expect(titles.get(121)).toBe('Il Vous Faut Obéir - C’Est Tout !');
+    });
+
+    it('keeps the Afrikaans article lowercase', () => {
+        const [churchAges] = booksService.getBooks('af');
+        expect(churchAges.title).toBe('’n Eksposisie Van Die Sewe Kerkeeue');
+        const sections = booksService.getChapters(1, 'af').flatMap((chapter) => chapter.sections);
+        expect(sections.map((section) => section.title)).toContain('’n Finale Waarskuwing');
+    });
+
+    it('leaves no acute accent, double space or English space before a question mark', () => {
+        for (const lang of ['fr', 'en', 'de', 'pt', 'af', 'nya']) {
+            const titles = booksService
+                .getChapters(2, lang)
+                .concat(booksService.getChapters(1, lang))
+                .flatMap((chapter) => [
+                    chapter.title,
+                    ...chapter.sections.map((section) => section.title),
+                ]);
+            expect(titles.filter((title) => /´|\s{2}|\s,/.test(title))).toEqual([]);
+            if (lang !== 'fr') expect(titles.filter((title) => /\s[?!]/.test(title))).toEqual([]);
+        }
+    });
+
     it('keeps the Introduction unnumbered and section line indexes', () => {
         const [introduction, first] = booksService.getChapters(1, 'en');
         expect(introduction).toMatchObject({ chapter: 0, label: '', title: 'Introduction' });
