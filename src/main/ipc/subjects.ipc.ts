@@ -3,6 +3,16 @@ import { registerHandler } from './ipc-bridge';
 import * as subjectsRepo from '@main/database/repositories/subjects.repository';
 import { exportHtmlToPdf } from '@main/lib/pdf-export';
 import { buildSubjectExportHtml } from '@main/lib/subjects-export';
+import { withBookCitations } from '@main/services/books/book-line-citations';
+import { isParagraphReference, type SubjectDocumentItem } from '@shared/types';
+
+function locateBookLine({ documentReference }: SubjectDocumentItem) {
+    const { documentIdentity } = documentReference;
+    if (documentIdentity.documentType !== 'book' || !isParagraphReference(documentReference)) {
+        return null;
+    }
+    return { identity: documentIdentity, lineIndex: documentReference.paragraphIndex };
+}
 
 export function registerSubjectsHandlers(): void {
     registerHandler(SubjectChannels.getAll, async () => {
@@ -22,7 +32,7 @@ export function registerSubjectsHandlers(): void {
     });
 
     registerHandler(SubjectChannels.getItems, async (_event, subjectId) => {
-        return subjectsRepo.getItems(subjectId);
+        return withBookCitations(subjectsRepo.getItems(subjectId), locateBookLine);
     });
 
     registerHandler(SubjectChannels.reorderItems, async (_event, subjectId, itemIds) => {
@@ -62,7 +72,8 @@ export function registerSubjectsHandlers(): void {
             return { status: 'empty' } as const;
         }
 
-        const html = buildSubjectExportHtml(subject.name, subject.documents);
+        const documents = await withBookCitations(subject.documents, locateBookLine);
+        const html = buildSubjectExportHtml(subject.name, documents);
         return exportHtmlToPdf({ html, defaultName: subject.name, directory: 'subjects' });
     });
 }

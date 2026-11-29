@@ -4,6 +4,7 @@ import * as bibleRepo from '@main/database/repositories/bible.repository';
 import * as customDocRepo from '@main/database/repositories/custom-documents.repository';
 import * as booksService from '@main/services/books/books.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { formatListedParagraph } from '@shared/book-citation';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import { formatDocumentTitle, getDocumentIdentityKey, type HighlightItem } from '@shared/types';
@@ -25,6 +26,8 @@ interface HighlightSection {
 
 interface DeduplicatedHighlight {
     paragraphIndex: number;
+    /** "§45" for a sermon paragraph, "p. 135" for a book line; null when nothing applies. */
+    label: string | null;
     textSnippet: string;
     color: string;
     comment?: string;
@@ -45,6 +48,16 @@ function groupByDocument(items: HighlightItem[]): Map<string, HighlightItem[]> {
     return grouped;
 }
 
+function highlightLabel(item: HighlightItem): string | null {
+    const label = formatListedParagraph(
+        item.documentIdentity.documentType,
+        item.paragraphIndex,
+        item.bookCitation,
+    );
+    if (!label || item.paragraphIndex <= 0) return null;
+    return item.documentIdentity.documentType === 'book' ? label : `§${label}`;
+}
+
 function deduplicateByGroup(items: HighlightItem[]): DeduplicatedHighlight[] {
     const seen = new Set<string>();
     const result: DeduplicatedHighlight[] = [];
@@ -53,6 +66,7 @@ function deduplicateByGroup(items: HighlightItem[]): DeduplicatedHighlight[] {
         seen.add(item.groupId);
         result.push({
             paragraphIndex: item.paragraphIndex,
+            label: highlightLabel(item),
             textSnippet: item.textSnippet,
             color: item.color,
             comment: item.comment,
@@ -212,9 +226,9 @@ function renderHighlightCard(
     lines[0] = `<div class="highlight-card" style="border-left: 3px solid ${escapeHtml(h.color)};">`;
 
     // Header: paragraph number
-    if (h.paragraphIndex > 0) {
+    if (h.label) {
         lines.push(
-            `<div class="highlight-header"><span class="paragraph-num">&sect;${h.paragraphIndex}</span></div>`,
+            `<div class="highlight-header"><span class="paragraph-num">${escapeHtml(h.label)}</span></div>`,
         );
     }
 

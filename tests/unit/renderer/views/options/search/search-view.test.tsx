@@ -308,6 +308,51 @@ describe('Book corpus', () => {
         expect(api.search.addSuggestion).not.toHaveBeenCalled();
     });
 
+    it('labels each line with what the edition cites it by, and nothing without that data', async () => {
+        const hit = bookHit();
+        const page = (value: string, turn?: string) => ({
+            page: value,
+            pageStart: false,
+            pageBreaks: turn ? [{ offset: 5, page: turn }] : [],
+            footnotes: [],
+        });
+        api.books.search.mockResolvedValue(
+            bookResult('Saint-Esprit', {
+                hits: [
+                    bookHit({
+                        lines: [{ ...hit.lines[0], reference: page('66', '67') }, hit.lines[1]],
+                    }),
+                    bookHit({
+                        bookId: 2,
+                        bookTitle: 'Pierres de Construction Spirituelle',
+                        chapter: 60,
+                        chapterLabel: '62',
+                        chapterTitle: 'Les Trompettes',
+                        lines: [
+                            {
+                                ...hit.lines[0],
+                                reference: {
+                                    ...page('1'),
+                                    footnotes: [{ n: 4, start: 3, end: 15 }],
+                                },
+                            },
+                        ],
+                    }),
+                ],
+                total: 2,
+            }),
+        );
+        setCorpus('books');
+        render(<Search />);
+        searchFor('Saint-Esprit');
+        await screen.findByText('Chapitre 3 · L’Âge De L’Église D’Éphèse');
+
+        const rows = [...document.querySelectorAll('.search-snippet-row')];
+        expect(
+            rows.map((row) => row.querySelector('.snippet-paragraph-badge')?.textContent ?? null),
+        ).toEqual(['pp. 66–67', null, 'n° 62 · [4]']);
+    });
+
     it('highlights the ranges the search returned', async () => {
         setCorpus('books');
         render(<Search />);

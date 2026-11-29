@@ -1,5 +1,6 @@
 import { UiLanguagePreference } from './constants';
 import type { ThemeMode } from './theme';
+import type { BookCitation } from './book-citation';
 
 export interface BaseEntity {
     id: string;
@@ -522,6 +523,8 @@ export interface SubjectDocumentItem extends Readonly<BaseEntity> {
     documentReference: DocumentReference;
     textContent: string;
     documentPreview?: DocumentPreview;
+    /** For a book line: what its PDF edition cites it by, when the installed pack has that data. */
+    bookCitation?: BookCitation;
 }
 
 export type DocumentPreview = {
@@ -574,6 +577,8 @@ export interface HighlightItem extends Readonly<BaseEntity> {
     color: string;
     comment?: string;
     languageCode: string;
+    /** For a book line: what its PDF edition cites it by, when the installed pack has that data. */
+    bookCitation?: BookCitation;
 }
 
 export interface HighlightSearchResult {

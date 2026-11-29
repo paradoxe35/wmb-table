@@ -3,12 +3,25 @@ import { registerHandler } from './ipc-bridge';
 import * as highlightsRepo from '@main/database/repositories/highlights.repository';
 import { exportHtmlToPdf } from '@main/lib/pdf-export';
 import { buildHighlightsExportHtml } from '@main/lib/highlights-export';
+import { withBookCitations } from '@main/services/books/book-line-citations';
+import type { HighlightItem } from '@shared/types';
+
+function locateBookLine(item: HighlightItem) {
+    return item.documentIdentity.documentType === 'book'
+        ? {
+              identity: item.documentIdentity,
+              lineIndex: item.paragraphIndex,
+              range: { start: item.startOffset, end: item.endOffset },
+          }
+        : null;
+}
 
 export function registerHighlightsHandlers(): void {
     registerHandler(
         HighlightChannels.search,
         async (_event, query, page, pageSize, languageCode) => {
-            return highlightsRepo.search(query, page, pageSize, languageCode);
+            const result = highlightsRepo.search(query, page, pageSize, languageCode);
+            return { ...result, items: await withBookCitations(result.items, locateBookLine) };
         },
     );
 
@@ -34,7 +47,9 @@ export function registerHighlightsHandlers(): void {
             return { status: 'empty' } as const;
         }
 
-        const html = await buildHighlightsExportHtml(result.items);
+        const html = await buildHighlightsExportHtml(
+            await withBookCitations(result.items, locateBookLine),
+        );
         return exportHtmlToPdf({
             html,
             defaultName: 'soulignages',

@@ -8,6 +8,7 @@ import HighlightedText from '@renderer/components/highlighted-text';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { buildBookChapterTabTitle } from '@renderer/lib/book-display';
 import { useFocusSearchMatch } from './use-focus-search-match';
+import { buildBookCitation, formatBookCitation } from '@shared/book-citation';
 
 const { Text } = Typography;
 
@@ -62,14 +63,23 @@ function useOpenBookLine(
     );
 }
 
+/** "p. 135", "¶ 88 (p. 21)" or "No. 62 · [4]": what the edition cites the line by. */
+function citeSearchLine(hit: BookSearchHit, line: BookSearchLine): string {
+    return formatBookCitation(
+        buildBookCitation(hit.bookId, hit.languageCode, hit.chapterLabel, line.reference),
+    );
+}
+
 function BookLineRow({
     line,
+    citation,
     showSection,
     query,
     mode,
     onOpen,
 }: {
     line: BookSearchLine;
+    citation: string;
     showSection: boolean;
     query: string;
     mode: SearchMode;
@@ -83,7 +93,7 @@ function BookLineRow({
                 </Text>
             )}
             <div className="search-snippet-row" onClick={() => onOpen(line)}>
-                <span className="snippet-paragraph-badge">{line.lineIndex}</span>
+                {citation && <span className="snippet-paragraph-badge">{citation}</span>}
                 <HighlightedText
                     text={line.snippet}
                     query={query}
@@ -139,6 +149,7 @@ function BookSearchResultItem({
                         <BookLineRow
                             key={line.lineIndex}
                             line={line}
+                            citation={citeSearchLine(hit, line)}
                             showSection={
                                 i === 0 || visibleLines[i - 1].sectionTitle !== line.sectionTitle
                             }

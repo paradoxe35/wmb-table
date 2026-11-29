@@ -1,6 +1,7 @@
 import * as referenceDataService from '@main/services/reference-data.service';
 import * as booksService from '@main/services/books/books.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { formatListedParagraph } from '@shared/book-citation';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import {
@@ -29,7 +30,13 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
     const { documentReference } = item;
     const documentIdentity = documentReference.documentIdentity;
     const paragraphRef = isParagraphReference(documentReference) ? documentReference : null;
-    const paragraphNum = paragraphRef ? paragraphRef.paragraphIndex : null;
+    const paragraphLabel = paragraphRef
+        ? formatListedParagraph(
+              documentIdentity.documentType,
+              paragraphRef.paragraphIndex,
+              item.bookCitation,
+          )
+        : null;
     const sermon =
         documentIdentity.documentType === 'sermon'
             ? referenceDataService.getSermonMeta(
@@ -68,7 +75,9 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
             ? bookMarkupToPlainText(item.textContent)
             : item.textContent;
     if (text) {
-        const prefix = paragraphNum != null ? `<strong>${paragraphNum}.</strong> ` : '';
+        const prefix = paragraphLabel
+            ? `<strong>${escapeHtml(paragraphLabel)}${documentIdentity.documentType === 'book' ? ' —' : '.'}</strong> `
+            : '';
         lines.push(`<div class="ref-body">${prefix}${escapeHtml(text)}</div>`);
     }
 

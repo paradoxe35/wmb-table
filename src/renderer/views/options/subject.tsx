@@ -29,6 +29,7 @@ import {
     type SubjectDocumentItem,
     isParagraphReference,
 } from '@shared/types';
+import { formatListedParagraph } from '@shared/book-citation';
 
 import { isKnownDocumentType } from '@shared/document-type';
 import { DeleteBtn } from '@renderer/components/delete-btn';
@@ -427,7 +428,16 @@ function ItemFromSelectedSubject({
     const paragraphRef = isParagraphReference(item.documentReference)
         ? item.documentReference
         : null;
-    const paragraphNum = paragraphRef ? paragraphRef.paragraphIndex : null;
+    const paragraphLabel = paragraphRef
+        ? formatListedParagraph(
+              documentIdentity.documentType,
+              paragraphRef.paragraphIndex,
+              item.bookCitation,
+          )
+        : null;
+    const paragraphMark =
+        paragraphLabel &&
+        (documentIdentity.documentType === 'book' ? `${paragraphLabel} —` : `${paragraphLabel}.`);
 
     const onNavigate = () => {
         const request = buildOpenRequest(item.documentTitle, item.documentReference);
@@ -488,7 +498,7 @@ function ItemFromSelectedSubject({
             )}
             {item.textContent && (
                 <div className="subject-ref-card__body">
-                    {paragraphNum != null && <Text strong>{paragraphNum}.</Text>} {item.textContent}
+                    {paragraphMark && <Text strong>{paragraphMark}</Text>} {item.textContent}
                 </div>
             )}
         </div>

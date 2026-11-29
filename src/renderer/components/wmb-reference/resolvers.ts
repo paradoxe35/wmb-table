@@ -1,4 +1,5 @@
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { buildBookCitation, formatBookCitation } from '@shared/book-citation';
 import type { BibleWmbRef, BookWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
 import { fetchBookChapterHeading } from '@renderer/hooks/book-wmb-link';
 
@@ -83,7 +84,9 @@ export async function resolveDocFromWmb(ref: DocWmbRef): Promise<DocReferenceCon
     }
 }
 
-async function fetchBookLineText(ref: BookWmbRef): Promise<string | null> {
+async function fetchBookLine(
+    ref: BookWmbRef,
+): Promise<{ text: string; citation: string | null } | null> {
     if (ref.line == null) return null;
     try {
         const content = await window.api.books.getChapterContent(
@@ -92,7 +95,16 @@ async function fetchBookLineText(ref: BookWmbRef): Promise<string | null> {
             ref.chapter,
         );
         const line = content?.paragraphs.find((paragraph) => paragraph.lineIndex === ref.line);
-        return line ? bookMarkupToPlainText(line.content) : null;
+        if (!content || !line) return null;
+        const citation = formatBookCitation(
+            buildBookCitation(
+                content.book.bookId,
+                content.book.languageCode,
+                content.chapter.pdf?.displayNumber ?? content.chapter.label,
+                line.reference,
+            ),
+        );
+        return { text: bookMarkupToPlainText(line.content), citation: citation || null };
     } catch {
         return null;
     }
@@ -100,14 +112,15 @@ async function fetchBookLineText(ref: BookWmbRef): Promise<string | null> {
 
 export async function resolveBookFromWmb(ref: BookWmbRef): Promise<BookReferenceContent> {
     const heading = await fetchBookChapterHeading(ref);
-    const lineText = heading?.textInstalled ? await fetchBookLineText(ref) : null;
+    const line = heading?.textInstalled ? await fetchBookLine(ref) : null;
     return {
         type: 'book',
         bookTitle: heading?.bookTitle ?? '',
         chapterHeading: heading?.chapterHeading ?? String(ref.chapter),
         chapterTitle: heading?.chapterTitle ?? '',
-        lineIndex: ref.line ?? null,
-        lineText,
+        citation: line?.citation ?? null,
+        hasLine: ref.line != null,
+        lineText: line?.text ?? null,
         textInstalled: heading?.textInstalled ?? false,
     };
 }

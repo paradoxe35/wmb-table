@@ -32,7 +32,10 @@ export type BookReferenceContent = {
     bookTitle: string;
     chapterHeading: string;
     chapterTitle: string;
-    lineIndex: number | null;
+    /** What the edition cites the line by ("p. 135", "No. 62 · [4]"); null without that data. */
+    citation: string | null;
+    /** True when the link points at a line, found or not. */
+    hasLine: boolean;
     lineText: string | null;
     textInstalled: boolean;
 };
