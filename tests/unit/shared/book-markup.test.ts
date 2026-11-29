@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     bookMarkupToPlainText,
+    createBookPlainOffsetMapper,
+    findBookInsertionRange,
     mapBookMarkupRangesToPlain,
     normalizeBookText,
     parseBookMarkup,
@@ -239,5 +241,27 @@ describe('normalizeBookText', () => {
                 plain.slice(range.start, range.end),
             ),
         ).toEqual(words);
+    });
+});
+
+describe('offsets for the PDF layer', () => {
+    const raw = 'C´est *là*: ~[50 km—N.D.T.]~ puis ^Jean 3^ ~[Desperation - 63-0901E]~ fin.';
+    const plain = bookMarkupToPlainText(raw);
+
+    it('maps a raw offset to the plain text, through markup and acute apostrophes', () => {
+        const toPlain = createBookPlainOffsetMapper(raw);
+        expect(plain.slice(toPlain(raw.indexOf('puis')))).toMatch(/^puis/);
+        expect(plain.slice(toPlain(raw.indexOf('Jean')))).toMatch(/^Jean 3/);
+        expect(toPlain(0)).toBe(0);
+        expect(toPlain(raw.length)).toBe(plain.length);
+        expect(toPlain(raw.length + 10)).toBe(plain.length);
+    });
+
+    it('finds the plain range of the n-th insertion, a note or a sermon citation', () => {
+        const note = findBookInsertionRange(raw, 0)!;
+        const citation = findBookInsertionRange(raw, 1)!;
+        expect(plain.slice(note.start, note.end)).toBe('[50 km—N.D.T.]');
+        expect(plain.slice(citation.start, citation.end)).toBe('[Desperation - 63-0901E]');
+        expect(findBookInsertionRange(raw, 2)).toBeNull();
     });
 });

@@ -17,6 +17,7 @@ import {
     resolveBookLanguage,
     toParagraphKind,
 } from './books.service';
+import { buildChapterPdfReferences } from './book-pdf-layer.service';
 
 export const BOOK_SEARCH_PAGE_SIZE = 20;
 
@@ -97,7 +98,23 @@ async function buildSearchHit(
         hit.bookId,
         hit.chapter,
     );
-    const lines = matches.map((line) => toSearchLine(line, chapter, query, mode));
+    const pdf = chapter.pdf
+        ? buildChapterPdfReferences(
+              hit.bookId,
+              hit.languageCode,
+              hit.chapter,
+              matches.map((line) => ({
+                  lineIndex: line.lineIndex,
+                  kind: toParagraphKind(line.contentKind),
+                  rawContent: line.content,
+              })),
+          )
+        : null;
+    const lines = matches.map((line) => {
+        const searchLine = toSearchLine(line, chapter, query, mode);
+        const reference = pdf?.lines.get(line.lineIndex);
+        return reference ? { ...searchLine, reference } : searchLine;
+    });
     if (lines.length === 0) return null;
 
     return {
