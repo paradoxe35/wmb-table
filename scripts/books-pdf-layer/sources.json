@@ -1,0 +1,772 @@
+{
+    "languages": {
+        "af": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9805,
+                    "folio_offset": -9,
+                    "heading_moves": 60,
+                    "layer": true,
+                    "page_marks": 352,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9987
+                }
+            },
+            "pdf": {
+                "etag": "7b153fc15c2475560b1834589aca720f",
+                "length": 28942864
+            },
+            "text": {
+                "file_size": "0.87 MB",
+                "storage_path": "production/books/v1/index-books-af.zip"
+            }
+        },
+        "bem": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9844,
+                    "folio_offset": -9,
+                    "heading_moves": 60,
+                    "layer": true,
+                    "page_marks": 377,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9986
+                }
+            },
+            "pdf": {
+                "etag": "f1debd1ee2817581e3deb89381881ddc",
+                "length": 84686777
+            },
+            "text": {
+                "file_size": "0.94 MB",
+                "storage_path": "production/books/v1/index-books-bem.zip"
+            }
+        },
+        "ceb": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": -9,
+                    "heading_moves": 60,
+                    "layer": true,
+                    "page_marks": 448,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9986
+                },
+                "2": {
+                    "footnotes_placed": 410,
+                    "footnotes_placed_share": 0.9951,
+                    "footnotes_printed": 412,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 28,
+                    "page_marks": 119,
+                    "page_marks_exact": 119,
+                    "page_marks_on_page_top_word": 117,
+                    "paired": 27,
+                    "references": 318,
+                    "references_without_text": 0,
+                    "rejected_chapters": 1,
+                    "stones_with_layer_share": 0.9286,
+                    "with_layer": 26
+                }
+            },
+            "pdf": {
+                "etag": "fcd30775bb7aee9c096e19f5a6b4ef6c",
+                "length": 10962346
+            },
+            "text": {
+                "file_size": "1.45 MB",
+                "storage_path": "production/books/v1/index-books-ceb.zip"
+            }
+        },
+        "de": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": -9,
+                    "heading_moves": 61,
+                    "layer": true,
+                    "page_marks": 372,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9986
+                },
+                "2": {
+                    "footnotes_placed": 3335,
+                    "footnotes_placed_share": 0.9876,
+                    "footnotes_printed": 3377,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 219,
+                    "page_marks": 1251,
+                    "page_marks_exact": 1250,
+                    "page_marks_on_page_top_word": 1243,
+                    "paired": 217,
+                    "references": 2482,
+                    "references_without_text": 1,
+                    "stones_with_layer_share": 0.9909,
+                    "with_layer": 217
+                }
+            },
+            "pdf": {
+                "etag": "563fc69a6731a86b0727a15663da9696",
+                "length": 38432309
+            },
+            "text": {
+                "file_size": "5.96 MB",
+                "storage_path": "production/books/v1/index-books-de.zip"
+            }
+        },
+        "en": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": 1,
+                    "heading_moves": 60,
+                    "layer": true,
+                    "page_marks": 372,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9986
+                },
+                "2": {
+                    "footnotes_placed": 3409,
+                    "footnotes_placed_share": 0.9881,
+                    "footnotes_printed": 3450,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 221,
+                    "page_marks": 1103,
+                    "page_marks_exact": 1103,
+                    "page_marks_on_page_top_word": 1096,
+                    "paired": 219,
+                    "references": 2688,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 0.991,
+                    "with_layer": 219
+                }
+            },
+            "pdf": {
+                "etag": "99d59e9d54717f52c2234ac2199f898c-2",
+                "length": 189960329
+            },
+            "text": {
+                "file_size": "6.90 MB",
+                "storage_path": "production/books/v1/index-books-en.zip"
+            }
+        },
+        "es": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9804,
+                    "folio_offset": -9,
+                    "heading_moves": 62,
+                    "layer": true,
+                    "page_marks": 401,
+                    "paragraph_numbers_placed": 1547,
+                    "word_match": 0.9986
+                },
+                "2": {
+                    "footnotes_placed": 2490,
+                    "footnotes_placed_share": 0.9464,
+                    "footnotes_printed": 2631,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 174,
+                    "page_marks": 206,
+                    "page_marks_exact": 206,
+                    "page_marks_on_page_top_word": 206,
+                    "paired": 172,
+                    "references": 2176,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 0.9885,
+                    "with_layer": 172
+                }
+            },
+            "pdf": {
+                "etag": "e545a3983a31bfb34e0b63ab5f9646b5",
+                "length": 52295903
+            },
+            "text": {
+                "file_size": "4.88 MB",
+                "storage_path": "production/books/v1/index-books-es.zip"
+            }
+        },
+        "fr": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9944,
+                    "folio_offset": 1,
+                    "heading_moves": 59,
+                    "layer": true,
+                    "page_marks": 358,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9982
+                },
+                "2": {
+                    "footnotes_placed": 2497,
+                    "footnotes_placed_share": 0.9615,
+                    "footnotes_printed": 2597,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 174,
+                    "page_marks": 1127,
+                    "page_marks_exact": 1127,
+                    "page_marks_on_page_top_word": 1111,
+                    "paired": 172,
+                    "references": 1990,
+                    "references_without_text": 1,
+                    "stones_with_layer_share": 0.9885,
+                    "with_layer": 172
+                }
+            },
+            "pdf": {
+                "etag": "557af81040787f55b6aabe8cf6c61780-3",
+                "length": 277715389
+            },
+            "text": {
+                "file_size": "11.68 MB",
+                "storage_path": "production/books/v1/index-books-fr.zip"
+            }
+        },
+        "hu": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9864,
+                    "folio_offset": -9,
+                    "heading_moves": 61,
+                    "layer": true,
+                    "page_marks": 361,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9985
+                }
+            },
+            "pdf": {
+                "etag": "8efc0a1bf523b3cab394f2b8dd0b0678",
+                "length": 8600576
+            },
+            "text": {
+                "file_size": "1.41 MB",
+                "storage_path": "production/books/v1/index-books-hu.zip"
+            }
+        },
+        "hye": {
+            "books": {
+                "2": {
+                    "footnotes_placed": 330,
+                    "footnotes_placed_share": 0.7483,
+                    "footnotes_printed": 441,
+                    "glyph_remapped_stones": 0,
+                    "layer": false,
+                    "pack_chapters": 26,
+                    "paired": 26,
+                    "references": 399,
+                    "references_without_text": 0,
+                    "rejected": "too few stones paired or footnotes placed",
+                    "stones_with_layer_share": 1.0,
+                    "with_layer": 26
+                }
+            },
+            "pdf": {
+                "etag": "d0a4849b3ccc3e2510f2d92a784df9d2",
+                "length": 7786518
+            },
+            "text": {
+                "file_size": "0.87 MB",
+                "storage_path": "production/books/v1/index-books-hye.zip"
+            }
+        },
+        "it": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9857,
+                    "folio_offset": 1,
+                    "heading_moves": 61,
+                    "layer": true,
+                    "page_marks": 346,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9983
+                },
+                "2": {
+                    "footnotes_placed": 387,
+                    "footnotes_placed_share": 0.9085,
+                    "footnotes_printed": 426,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 28,
+                    "page_marks": 208,
+                    "page_marks_exact": 208,
+                    "page_marks_on_page_top_word": 205,
+                    "paired": 28,
+                    "references": 332,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 1.0,
+                    "with_layer": 28
+                }
+            },
+            "pdf": {
+                "etag": "374aa4deb793f66ab2029d89483b00cc",
+                "length": 26532704
+            },
+            "text": {
+                "file_size": "3.31 MB",
+                "storage_path": "production/books/v1/index-books-it.zip"
+            }
+        },
+        "lv": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9692,
+                    "folio_offset": -9,
+                    "heading_moves": 62,
+                    "layer": true,
+                    "page_marks": 324,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9989
+                }
+            },
+            "pdf": {
+                "etag": "af7806ad683414125486c73d3f523380",
+                "length": 8614003
+            },
+            "text": {
+                "file_size": "0.95 MB",
+                "storage_path": "production/books/v1/index-books-lv.zip"
+            }
+        },
+        "mg": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9905,
+                    "folio_offset": 1,
+                    "heading_moves": 60,
+                    "layer": true,
+                    "page_marks": 419,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9985
+                }
+            },
+            "pdf": {
+                "etag": "b601d38bba9614ef21fa81db07fbc9be",
+                "length": 8737497
+            },
+            "text": {
+                "file_size": "0.91 MB",
+                "storage_path": "production/books/v1/index-books-mg.zip"
+            }
+        },
+        "nl": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9787,
+                    "folio_offset": -9,
+                    "heading_moves": 59,
+                    "layer": true,
+                    "page_marks": 367,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9984
+                }
+            },
+            "pdf": {
+                "etag": "d2a447f4aa86854e9c4abe13ab16827e",
+                "length": 9298888
+            },
+            "text": {
+                "file_size": "1.30 MB",
+                "storage_path": "production/books/v1/index-books-nl.zip"
+            }
+        },
+        "nn": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9717,
+                    "folio_offset": -9,
+                    "heading_moves": 54,
+                    "layer": true,
+                    "page_marks": 318,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9986
+                }
+            },
+            "pdf": {
+                "etag": "7aae658aedf66a40f3f8bebb7a2e55ba",
+                "length": 9136955
+            },
+            "text": {
+                "file_size": "1.20 MB",
+                "storage_path": "production/books/v1/index-books-nn.zip"
+            }
+        },
+        "nso": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.989,
+                    "folio_offset": 1,
+                    "heading_moves": 58,
+                    "layer": true,
+                    "page_marks": 362,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9988
+                }
+            },
+            "pdf": {
+                "etag": "6ee28eb53f5a868bebebcffb047b88f6",
+                "length": 8605257
+            },
+            "text": {
+                "file_size": "0.88 MB",
+                "storage_path": "production/books/v1/index-books-nso.zip"
+            }
+        },
+        "nya": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9783,
+                    "folio_offset": -9,
+                    "heading_moves": 58,
+                    "layer": true,
+                    "page_marks": 346,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9905
+                },
+                "2": {
+                    "footnotes_placed": 317,
+                    "footnotes_placed_share": 0.9324,
+                    "footnotes_printed": 340,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 20,
+                    "page_marks": 164,
+                    "page_marks_exact": 164,
+                    "page_marks_on_page_top_word": 164,
+                    "paired": 19,
+                    "references": 256,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 0.95,
+                    "with_layer": 19
+                }
+            },
+            "pdf": {
+                "etag": "06e2dc483cef3ea450e4cbaff9c913ba",
+                "length": 13014779
+            },
+            "text": {
+                "file_size": "1.29 MB",
+                "storage_path": "production/books/v1/index-books-nya.zip"
+            }
+        },
+        "osh": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9857,
+                    "folio_offset": 1,
+                    "heading_moves": 63,
+                    "layer": true,
+                    "page_marks": 344,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9979
+                }
+            },
+            "pdf": {
+                "etag": "04eaa65fa17538b1d53928a1ff2e272b",
+                "length": 8481743
+            },
+            "text": {
+                "file_size": "0.85 MB",
+                "storage_path": "production/books/v1/index-books-osh.zip"
+            }
+        },
+        "pl": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": 1,
+                    "heading_moves": 62,
+                    "layer": true,
+                    "page_marks": 347,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9984
+                }
+            },
+            "pdf": {
+                "etag": "930edb0d204ac890d8a1820919d0d431",
+                "length": 14728469
+            },
+            "text": {
+                "file_size": "1.34 MB",
+                "storage_path": "production/books/v1/index-books-pl.zip"
+            }
+        },
+        "pt": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": -9,
+                    "heading_moves": 59,
+                    "layer": true,
+                    "page_marks": 334,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9983
+                },
+                "2": {
+                    "footnotes_placed": 1908,
+                    "footnotes_placed_share": 0.9488,
+                    "footnotes_printed": 2011,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 186,
+                    "page_marks": 22,
+                    "page_marks_exact": 22,
+                    "page_marks_on_page_top_word": 14,
+                    "paired": 186,
+                    "references": 2426,
+                    "references_without_text": 2,
+                    "stones_with_layer_share": 1.0,
+                    "with_layer": 186
+                }
+            },
+            "pdf": {
+                "etag": "38729162635b6a9fcf71743fab237653",
+                "length": 43174907
+            },
+            "text": {
+                "file_size": "4.91 MB",
+                "storage_path": "production/books/v1/index-books-pt.zip"
+            }
+        },
+        "ro": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": -9,
+                    "heading_moves": 52,
+                    "layer": true,
+                    "page_marks": 385,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.995
+                },
+                "2": {
+                    "footnotes_placed": 161,
+                    "footnotes_placed_share": 0.9471,
+                    "footnotes_printed": 170,
+                    "glyph_remapped_stones": 12,
+                    "layer": true,
+                    "pack_chapters": 117,
+                    "page_marks": 59,
+                    "page_marks_exact": 59,
+                    "page_marks_on_page_top_word": 59,
+                    "paired": 112,
+                    "references": 385,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 0.9573,
+                    "with_layer": 112
+                }
+            },
+            "pdf": {
+                "etag": "b0a43c208008c31dbb12e2982b8045f5",
+                "length": 43378650
+            },
+            "text": {
+                "file_size": "4.19 MB",
+                "storage_path": "production/books/v1/index-books-ro.zip"
+            }
+        },
+        "ru": {
+            "books": {
+                "2": {
+                    "footnotes_placed": 2994,
+                    "footnotes_placed_share": 0.9505,
+                    "footnotes_printed": 3150,
+                    "glyph_remapped_stones": 7,
+                    "layer": true,
+                    "pack_chapters": 218,
+                    "page_marks": 1151,
+                    "page_marks_exact": 1151,
+                    "page_marks_on_page_top_word": 1134,
+                    "paired": 214,
+                    "references": 2329,
+                    "references_without_text": 4,
+                    "stones_with_layer_share": 0.9817,
+                    "with_layer": 214
+                }
+            },
+            "pdf": {
+                "etag": "ce76fe4da2914a7b1a228931095fc2f7-2",
+                "length": 124527724
+            },
+            "text": {
+                "file_size": "13.07 MB",
+                "storage_path": "production/books/v1/index-books-ru.zip"
+            }
+        },
+        "sna": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9923,
+                    "folio_offset": -9,
+                    "heading_moves": 62,
+                    "layer": true,
+                    "page_marks": 384,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9976
+                }
+            },
+            "pdf": {
+                "etag": "f92da180a7a70c78a11b0b185b892211",
+                "length": 7794996
+            },
+            "text": {
+                "file_size": "0.95 MB",
+                "storage_path": "production/books/v1/index-books-sna.zip"
+            }
+        },
+        "ssw": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9736,
+                    "folio_offset": -9,
+                    "heading_moves": 59,
+                    "layer": true,
+                    "page_marks": 378,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9968
+                }
+            },
+            "pdf": {
+                "etag": "e5c2371170a3a0b958570771aa9eea43",
+                "length": 8654525
+            },
+            "text": {
+                "file_size": "0.99 MB",
+                "storage_path": "production/books/v1/index-books-ssw.zip"
+            }
+        },
+        "st": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9674,
+                    "folio_offset": -9,
+                    "heading_moves": 61,
+                    "layer": true,
+                    "page_marks": 356,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9988
+                }
+            },
+            "pdf": {
+                "etag": "88cca427f973c9b40cd7e9f58b30dd1f",
+                "length": 51023561
+            },
+            "text": {
+                "file_size": "0.87 MB",
+                "storage_path": "production/books/v1/index-books-st.zip"
+            }
+        },
+        "sw": {
+            "books": {
+                "1": {
+                    "folio_agreement": 0.9738,
+                    "folio_offset": -9,
+                    "heading_moves": 61,
+                    "layer": true,
+                    "page_marks": 371,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9987
+                },
+                "2": {
+                    "footnotes_placed": 777,
+                    "footnotes_placed_share": 0.9949,
+                    "footnotes_printed": 781,
+                    "glyph_remapped_stones": 0,
+                    "layer": false,
+                    "pack_chapters": 147,
+                    "page_marks": 62,
+                    "page_marks_exact": 62,
+                    "page_marks_on_page_top_word": 62,
+                    "paired": 112,
+                    "references": 551,
+                    "references_without_text": 7,
+                    "rejected": "too few stones paired or footnotes placed",
+                    "rejected_chapters": 51,
+                    "stones_with_layer_share": 0.415,
+                    "with_layer": 61
+                }
+            },
+            "pdf": {
+                "etag": "c22ac4107834c9ebf89eef354208c341",
+                "length": 76581116
+            },
+            "text": {
+                "file_size": "3.03 MB",
+                "storage_path": "production/books/v1/index-books-sw.zip"
+            }
+        },
+        "ua": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": 1,
+                    "heading_moves": 63,
+                    "layer": true,
+                    "page_marks": 335,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9985
+                }
+            },
+            "pdf": {
+                "etag": "808a667786048b4dc8b85040f29fde8f",
+                "length": 8805153
+            },
+            "text": {
+                "file_size": "1.12 MB",
+                "storage_path": "production/books/v1/index-books-ua.zip"
+            }
+        },
+        "zh": {
+            "books": {
+                "2": {
+                    "footnotes_placed": 84,
+                    "footnotes_placed_share": 0.9882,
+                    "footnotes_printed": 85,
+                    "glyph_remapped_stones": 0,
+                    "layer": true,
+                    "pack_chapters": 72,
+                    "paired": 71,
+                    "references": 217,
+                    "references_without_text": 0,
+                    "stones_with_layer_share": 0.9861,
+                    "with_layer": 71
+                }
+            },
+            "pdf": {
+                "etag": "72630bf110639a999ff85abd1830722e",
+                "length": 16327718
+            },
+            "text": {
+                "file_size": "1.20 MB",
+                "storage_path": "production/books/v1/index-books-zh.zip"
+            }
+        },
+        "zul": {
+            "books": {
+                "1": {
+                    "folio_agreement": 1.0,
+                    "folio_offset": -9,
+                    "heading_moves": 62,
+                    "layer": true,
+                    "page_marks": 376,
+                    "paragraph_numbers_placed": 0,
+                    "word_match": 0.9966
+                }
+            },
+            "pdf": {
+                "etag": "bbdcb956e3a7645ad7a7b21048632659",
+                "length": 51453624
+            },
+            "text": {
+                "file_size": "0.98 MB",
+                "storage_path": "production/books/v1/index-books-zul.zip"
+            }
+        }
+    },
+    "version": 1
+}
