@@ -7,6 +7,7 @@ import {
     useSermonStore,
     useSermonsById,
     useSearchStore,
+    useSidebarDocumentsStore,
 } from '@renderer/stores';
 import type { NewDocumentTab } from '@renderer/stores/document-tabs.store';
 import { useThemeStore } from '@renderer/stores/theme.store';
@@ -219,6 +220,13 @@ export function useInitApp() {
     useEffect(() => {
         (async () => {
             try {
+                await useSidebarDocumentsStore
+                    .getState()
+                    .loadShowMyDocumentsTab()
+                    .catch((error: unknown) => {
+                        console.error('[useInitApp] Could not load the sidebar setting:', error);
+                    });
+
                 const installed = await window.api.languages.getInstalled({ includeStats: false });
 
                 // No languages installed — language modal auto-opens itself

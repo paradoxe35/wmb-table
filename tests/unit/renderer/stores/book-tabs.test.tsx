@@ -135,13 +135,11 @@ describe('book reading positions', () => {
 });
 
 describe('the "Mes documents" sidebar setting', () => {
-    it('is off by default and is saved with the other renderer settings', () => {
+    it('is off by default and no longer kept in localStorage', () => {
         expect(useSidebarDocumentsStore.getState().showMyDocumentsTab).toBe(false);
         useSidebarDocumentsStore.getState().setShowMyDocumentsTab(true);
-        expect(JSON.parse(localStorage.getItem('wmb-sidebar-documents') ?? '{}')).toEqual({
-            state: { showMyDocumentsTab: true },
-            version: 0,
-        });
+        expect(localStorage.getItem('wmb-sidebar-documents')).toBeNull();
+        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(false);
     });
 
     it('goes back to the sermons tab when the shown tab is hidden', () => {

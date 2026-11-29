@@ -109,6 +109,19 @@ export function setMaxTabs(value: number): number {
     return clamped;
 }
 
+/** Null when never saved: the renderer then moves over the value it used to keep itself. */
+export function getShowMyDocumentsTab(): boolean | null {
+    const row = getDb()
+        .select({ show: configurations.showMyDocumentsTab })
+        .from(configurations)
+        .get();
+    return row?.show ?? null;
+}
+
+export function setShowMyDocumentsTab(show: boolean): void {
+    updateConfig({ showMyDocumentsTab: show });
+}
+
 export function getUiLanguage(): UiLanguagePreference | null {
     return getConfig()?.uiLanguage ?? null;
 }
