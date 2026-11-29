@@ -61,6 +61,28 @@ Book, chapter, section and heading titles are title-cased by `books/book-title-c
 - Lock files are skipped, `meta.json` is required, and a bad archive is deleted.
 - A loaded index is closed before it is replaced.
 
+### Pack updates
+
+Each install writes `pack-manifest.json` next to the index (`book-pack-manifest.ts`):
+
+| Field           | Source                                   |
+| --------------- | ---------------------------------------- |
+| `file`          | `book_package.file`                      |
+| `fileSize`      | `book_package.file_size` (the label)     |
+| `storagePath`   | `book_package.storage_path`              |
+| `url`           | `book_package.url`                       |
+| `booksRevision` | `books_revision.number`, for diagnostics |
+| `installedAt`   | ISO time of the install                  |
+
+`getBooks` sets `pack.updateAvailable` when the installed manifest and the current `book_package` row differ in:
+
+- the storage path (the URL when there is no storage path), or
+- the size, compared in bytes so `0.87MB` and `0.87 MB` match.
+
+A new download host alone is not an update. `books_revision` is ignored: it is the upstream catalogue's revision and moves with any catalogue edit (titles, other books, PDF packages). A pack with no manifest (or an unreadable one), for example one installed by an older build, counts as current and gets a manifest from the current row. The catalogue only changes with an app release (`reference-db-refresh.yml`), so no network check is made.
+
+The update is a normal install: the archive is downloaded and extracted into `.tmp-<lang>` first, then swapped in. The swap closes the book index, renames the old folder to `.old-<lang>`, moves the new one into place, puts the old one back if that fails, closes the index again (a read during the swap may have reopened the old files), and deletes `.old-<lang>`. A failed download or a bad archive leaves the installed pack untouched. The renderer shows a `Mise à jour disponible` tag and a `Mettre à jour` button under the books of that pack, and clears its chapter cache when the install finishes.
+
 The mirror script (`scripts/mirror-to-github-release.sh`, `--books`, `--force-push-books`) copies the packs to the release and skips empty packs.
 
 ### Index fields
@@ -142,3 +164,13 @@ A missing pack returns `{ error, packMissing: true, languageCode }`. Answers cit
 ## Refreshing the Catalogue
 
 The `reference-db-refresh` workflow extracts `books.isar` next to `db.isar`, runs `books_tool compare` against the committed `books.sqlite`, and when the tables differ regenerates the file and opens a PR with a "Books database" summary. The comparison is on table contents, not bytes.
+
+## Document Types From Newer Versions
+
+Books are the first document type added after release, and older versions receive synced book highlights and subject items they cannot open. So that the next new type does not repeat this, `src/shared/document-type.ts` exports `isKnownDocumentType` and `hasKnownDocumentType`:
+
+- `useOpenDocumentRequest` and the tabs store refuse an unknown type: no tab is created, the pending navigation is cleared and the message `Ce document nécessite une version plus récente de Wmb Table.` is shown.
+- Saved tabs of an unknown type are dropped when the tabs are read at startup (`tabs.repository`).
+- History, highlights and subjects show such items with a neutral `FileUnknownOutlined` icon and a `Document` tag.
+- A note reference to an unknown type shows the same message in the reference preview, with nothing to open.
+- `getDocumentIdentityKey` gives an unknown identity its own `unknown:<json>` key.
