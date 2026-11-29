@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { buildBibleTools } from '../tools/bible.tools';
+import { buildBookTools } from '../tools/book.tools';
 import { buildDocumentTools } from '../tools/document.tools';
 import { buildSermonTools } from '../tools/sermon.tools';
 import type { AiToolDefinition } from '../tools/types';
@@ -17,6 +18,7 @@ function buildResearchToolSubset(
     const sermonTools = buildSermonTools(languageCode);
     const bibleTools = buildBibleTools(languageCode, bibleAbbreviation);
     const documentTools = buildDocumentTools();
+    const bookTools = buildBookTools(languageCode);
 
     return {
         searchSermons: sermonTools.searchSermons,
@@ -25,6 +27,8 @@ function buildResearchToolSubset(
         getBiblePassage: bibleTools.getBiblePassage,
         getBibleVersions: bibleTools.getBibleVersions,
         searchBible: bibleTools.searchBible,
+        searchBooks: bookTools.searchBooks,
+        getBookContent: bookTools.getBookContent,
         searchCustomDocuments: documentTools.searchCustomDocuments,
         getCustomDocuments: documentTools.getCustomDocuments,
         getCustomDocumentContent: documentTools.getCustomDocumentContent,
@@ -38,7 +42,7 @@ export function buildResearchAgentTool(
     return {
         researchTopic: {
             description:
-                'Delegate a research task to a specialized subagent that searches across sermons, ' +
+                'Delegate a research task to a specialized subagent that searches across sermons, the two books, ' +
                 'Bible passages, and documents. Use this for discovery or topic research: broad questions, ' +
                 'subject studies, cross-references, comparisons, finding where a subject appears, or any ' +
                 'answer that may require multiple sermons. It is responsible for finding and reading the ' +

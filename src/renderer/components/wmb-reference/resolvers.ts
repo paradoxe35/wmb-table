@@ -1,6 +1,13 @@
-import type { BibleWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
+import { bookMarkupToPlainText } from '@shared/book-markup';
+import type { BibleWmbRef, BookWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
+import { fetchBookChapterHeading } from '@renderer/hooks/book-wmb-link';
 
-import type { BibleReferenceContent, DocReferenceContent, SermonReferenceContent } from './content';
+import type {
+    BibleReferenceContent,
+    BookReferenceContent,
+    DocReferenceContent,
+    SermonReferenceContent,
+} from './content';
 
 const DOC_PREVIEW_MAX_CHARS = 500;
 
@@ -74,6 +81,35 @@ export async function resolveDocFromWmb(ref: DocWmbRef): Promise<DocReferenceCon
     } catch {
         return { type: 'doc', title: ref.title, contentSnippet: null };
     }
+}
+
+async function fetchBookLineText(ref: BookWmbRef): Promise<string | null> {
+    if (ref.line == null) return null;
+    try {
+        const content = await window.api.books.getChapterContent(
+            ref.bookId,
+            ref.languageCode,
+            ref.chapter,
+        );
+        const line = content?.paragraphs.find((paragraph) => paragraph.lineIndex === ref.line);
+        return line ? bookMarkupToPlainText(line.content) : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function resolveBookFromWmb(ref: BookWmbRef): Promise<BookReferenceContent> {
+    const heading = await fetchBookChapterHeading(ref);
+    const lineText = heading?.textInstalled ? await fetchBookLineText(ref) : null;
+    return {
+        type: 'book',
+        bookTitle: heading?.bookTitle ?? '',
+        chapterHeading: heading?.chapterHeading ?? String(ref.chapter),
+        chapterTitle: heading?.chapterTitle ?? '',
+        lineIndex: ref.line ?? null,
+        lineText,
+        textInstalled: heading?.textInstalled ?? false,
+    };
 }
 
 export { DOC_PREVIEW_MAX_CHARS, truncate };

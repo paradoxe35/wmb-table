@@ -1,4 +1,5 @@
 import type { AiToolResult } from '@shared/ai.types';
+import type { BookSearchToolHit } from './tools/types';
 
 const TOOL_LIST_PREVIEW_LIMIT = 3;
 
@@ -121,6 +122,63 @@ export function summarizeToolResult(result: AiToolResult, charLimit: number): st
             if (output && typeof output === 'object') {
                 const title = String(output.title ?? output.documentId ?? 'document');
                 return `${title}: ${truncate(normalizeWhitespace(String(output.content ?? '')), charLimit)}`;
+            }
+            break;
+
+        case 'getBooks':
+            if (output && Array.isArray(output.books))
+                return summarizeList(
+                    output.books.map(
+                        (book: { title?: string; bookId?: number; textInstalled?: boolean }) =>
+                            book?.textInstalled === false
+                                ? `${book.title} (not downloaded)`
+                                : String(book?.title ?? book?.bookId ?? ''),
+                    ),
+                    `${output.books.length} book(s)`,
+                );
+            break;
+
+        case 'getBookChapters':
+            if (output && Array.isArray(output.chapters))
+                return `${String(output.title ?? output.bookId ?? 'book')}: ${output.chapters.length} chapter(s)`;
+            break;
+
+        case 'searchBooks':
+            if (output && Array.isArray(output.results)) {
+                const summaries = output.results
+                    .slice(0, TOOL_LIST_PREVIEW_LIMIT)
+                    .map((hit: Partial<BookSearchToolHit>) => {
+                        const lines = (hit?.matches ?? [])
+                            .map((match) => match?.lineNumber)
+                            .filter((number) => typeof number === 'number');
+                        const chapter = `${String(hit?.bookTitle ?? hit?.bookId ?? '?')}, ${String(hit?.chapterName || hit?.chapterTitle || hit?.chapter)}`;
+                        return lines.length > 0 ? `${chapter} §${lines.join(',')}` : chapter;
+                    });
+                const extra =
+                    output.results.length > TOOL_LIST_PREVIEW_LIMIT
+                        ? ` +${output.results.length - TOOL_LIST_PREVIEW_LIMIT} more`
+                        : '';
+                const missing =
+                    Array.isArray(output.missingPackLanguages) &&
+                    output.missingPackLanguages.length > 0
+                        ? ` (not downloaded: ${output.missingPackLanguages.join(', ')})`
+                        : '';
+                return `${output.results.length} book chapter hit(s): ${summaries.join('; ')}${extra}${missing}`;
+            }
+            break;
+
+        case 'getBookContent':
+            if (output && Array.isArray(output.lines)) {
+                const numbers: number[] = output.lines
+                    .map((line: { lineNumber?: unknown }) => line?.lineNumber)
+                    .filter((number: unknown): number is number => typeof number === 'number');
+                const range =
+                    numbers.length > 0 ? ` §${numbers[0]}–${numbers[numbers.length - 1]}` : '';
+                const more =
+                    output.hasMore && typeof output.nextStartLine === 'number'
+                        ? `, more from line ${output.nextStartLine}`
+                        : '';
+                return `${String(output.bookTitle ?? 'book')}, ${String(output.chapterName ?? output.chapter)}: ${numbers.length}/${String(output.totalLines ?? numbers.length)} line(s)${range}${more}`;
             }
             break;
 

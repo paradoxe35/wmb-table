@@ -9,6 +9,7 @@ import {
 } from '@shared/types';
 export { parseWmbLink } from '@shared/wmb-link';
 import { parseWmbLink } from '@shared/wmb-link';
+import { openBookWmbLink } from './book-wmb-link';
 
 /**
  * Reference link format: wmb://<type>/<...params>
@@ -16,6 +17,7 @@ import { parseWmbLink } from '@shared/wmb-link';
  * - wmb://sermon/<sermonId>/<languageCode>/<translationId>/<paragraphIndex>
  * - wmb://bible/<bookCode>/<chapter>/<verse>/<bibleVersionAbbreviation>/<bookName>
  * - wmb://doc/<documentId>/<title>
+ * - wmb://book/<bookId>/<languageCode>/<chapter>[/<line>]
  */
 
 /**
@@ -94,6 +96,9 @@ export function useWmbLinkNavigate(): (href: string) => boolean {
                         documentType: 'custom',
                         customDocumentId: ref.documentId,
                     });
+                    return true;
+                case 'book':
+                    void openBookWmbLink(ref, { openDocumentRequest, setPendingNavigation });
                     return true;
             }
         },

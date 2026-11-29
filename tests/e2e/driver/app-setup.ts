@@ -1,4 +1,11 @@
-import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AppProcess } from './app-process';
@@ -73,6 +80,21 @@ async function installLanguagePack(
     return code;
 }
 
+/**
+ * Book packs are never downloaded by the app on its own; the e2e run seeds the English one the
+ * way an install leaves it: the zip's `index/` folder flattened, without Tantivy lock files.
+ */
+function seedBookPack(app: AppProcess, options: AppSetupOptions): boolean {
+    const source = join(options.repoRoot, 'tmp/books-packs/en/index');
+    if (!existsSync(join(source, 'meta.json'))) return false;
+    const target = join(app.appDataDir, 'books', 'en');
+    mkdirSync(target, { recursive: true });
+    for (const file of readdirSync(source)) {
+        if (!file.startsWith('.tantivy-')) copyFileSync(join(source, file), join(target, file));
+    }
+    return true;
+}
+
 /** Lists the models like the settings page does, which is also how the app learns their limits. */
 async function configureMockProvider(cdp: CdpSession, options: AppSetupOptions): Promise<void> {
     const provider = {
@@ -103,9 +125,10 @@ export async function setUpApp(
     cdp: CdpSession,
     app: AppProcess,
     options: AppSetupOptions,
-): Promise<{ languageCode: string }> {
+): Promise<{ languageCode: string; bookPackSeeded: boolean }> {
     await cdp.waitFor('typeof window.api?.app?.isInitialized === "function"', 'preload API');
     const languageCode = await installLanguagePack(cdp, app, options);
+    const bookPackSeeded = seedBookPack(app, options);
     await cdp.evaluate(`(async () => {
         await window.api.app.setUiLanguage('fr');
         await window.api.app.setContentLanguage(${JSON.stringify(languageCode)});
@@ -114,5 +137,5 @@ export async function setUpApp(
     })()`);
     await configureMockProvider(cdp, options);
     await cdp.reload();
-    return { languageCode };
+    return { languageCode, bookPackSeeded };
 }

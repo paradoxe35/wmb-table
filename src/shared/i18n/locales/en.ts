@@ -389,6 +389,14 @@ const en: Record<string, string> = {
     'Documents personnalisés': 'Custom documents',
     'Lecture du document': 'Reading document',
 
+    // ── AI books ──
+    'Liste des livres': 'Book list',
+    'Chapitres du livre': 'Book chapters',
+    'Recherche dans les livres': 'Book search',
+    'Lecture du livre': 'Reading book',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        "Download this book's text from the Books tab to read it.",
+
     // ── General tab ──
     'Langue active': 'content language',
     'Langue de la bibliothèque': 'Library language',

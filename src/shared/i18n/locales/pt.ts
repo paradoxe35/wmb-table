@@ -379,6 +379,14 @@ const pt: Record<string, string> = {
     'Documents personnalisés': 'Documentos personalizados',
     'Lecture du document': 'Leitura do documento',
 
+    // ── AI books ──
+    'Liste des livres': 'Lista de livros',
+    'Chapitres du livre': 'Capítulos do livro',
+    'Recherche dans les livres': 'Pesquisa nos livros',
+    'Lecture du livre': 'Leitura do livro',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        'Baixe o texto deste livro na aba Livros para lê-lo.',
+
     // ── General tab ──
     'Langue active': 'idioma do conteúdo',
     'Langue de la bibliothèque': 'Idioma da biblioteca',

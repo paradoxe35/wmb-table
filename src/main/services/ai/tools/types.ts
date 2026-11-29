@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { BookParagraphKind } from '@shared/books.types';
 import type { CustomDocumentSearchHit, SearchMode } from '@shared/types';
 
 export interface AiToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
@@ -128,4 +129,59 @@ export interface BibleSearchToolResponse extends PaginatedToolResult {
     bibleVersionAbbreviation: string;
     total: number;
     results: BibleVerseResult[];
+}
+
+// ---------------------------------------------------------------------------
+// Book tool response types
+// ---------------------------------------------------------------------------
+
+export interface BookSearchToolMatch {
+    lineNumber: number;
+    sectionTitle?: string;
+    snippet: string;
+    wmbUrl: string;
+}
+
+export interface BookSearchToolHit {
+    bookId: number;
+    bookTitle: string;
+    languageCode: string;
+    chapter: number;
+    chapterLabel: string;
+    chapterName: string;
+    chapterTitle: string;
+    matches: BookSearchToolMatch[];
+    totalMatches: number;
+}
+
+export interface BookSearchToolResponse extends PaginatedToolResult {
+    query: string;
+    mode: SearchMode;
+    results: BookSearchToolHit[];
+    totalChapters: number;
+    missingPackLanguages: string[];
+    missingPackNotice?: string;
+}
+
+export interface BookContentLine {
+    lineNumber: number;
+    kind: BookParagraphKind;
+    content: string;
+    wmbUrl: string;
+}
+
+export interface BookContentToolResponse {
+    bookId: number;
+    bookTitle: string;
+    languageCode: string;
+    isFallback: boolean;
+    chapter: number;
+    chapterLabel: string;
+    chapterName: string;
+    chapterTitle: string;
+    lines: BookContentLine[];
+    totalLines: number;
+    startLine: number;
+    hasMore: boolean;
+    nextStartLine?: number;
 }

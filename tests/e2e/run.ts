@@ -165,6 +165,8 @@ async function run(options: RunOptions): Promise<boolean> {
             mockModelId: MOCK_MODEL_ID,
         });
         console.log(`Mock LLM at ${server.baseUrl}, sermon language "${setup.languageCode}"`);
+        if (!setup.bookPackSeeded)
+            console.log('No tmp/books-packs/en pack: the books case will fail');
         const page = new ChatPage(cdp, join(options.outDir, 'screens'));
         await page.open();
         await page.screenshotBothThemes('empty-chat');

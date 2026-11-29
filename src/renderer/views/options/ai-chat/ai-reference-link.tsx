@@ -7,6 +7,7 @@ const REF_COLORS = {
     sermon: 'blue',
     bible: 'green',
     doc: 'orange',
+    book: 'purple',
 };
 
 function ExternalLink({ href, children }: { href?: string; children: React.ReactNode }) {

@@ -4,7 +4,12 @@ import { motion } from 'framer-motion';
 
 import { useFormatSermonDate } from '@renderer/hooks';
 
-import type { BibleReferenceContent, DocReferenceContent, SermonReferenceContent } from './content';
+import type {
+    BibleReferenceContent,
+    BookReferenceContent,
+    DocReferenceContent,
+    SermonReferenceContent,
+} from './content';
 
 function ReferenceCard({
     label,
@@ -100,6 +105,47 @@ export function DocReferenceView({ content }: { content: DocReferenceContent }) 
                     {t("Aucun document n'a été attribué pour cette référence")}
                 </Typography.Text>
             )}
+        </ReferenceCard>
+    );
+}
+
+function BookLineBody({ content }: { content: BookReferenceContent }) {
+    const { t } = useTranslation();
+    const lineLabel =
+        content.lineIndex != null ? t('Paragraphe {{n}}', { n: content.lineIndex }) : null;
+
+    if (content.lineText) {
+        return (
+            <>
+                {lineLabel && <Typography.Text strong>{lineLabel}</Typography.Text>}
+                <p className="wmb-reference__paragraph">{content.lineText}</p>
+            </>
+        );
+    }
+    if (!content.textInstalled) {
+        return (
+            <Typography.Text type="secondary">
+                {t('Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.')}
+            </Typography.Text>
+        );
+    }
+    if (!lineLabel) return null;
+    return (
+        <Typography.Text type="secondary">
+            {`${lineLabel} — ${t('Référence introuvable')}`}
+        </Typography.Text>
+    );
+}
+
+export function BookReferenceView({ content }: { content: BookReferenceContent }) {
+    const showTitle = content.chapterTitle && content.chapterTitle !== content.chapterHeading;
+    return (
+        <ReferenceCard
+            label={content.bookTitle}
+            title={content.chapterHeading}
+            meta={showTitle ? content.chapterTitle : undefined}
+        >
+            <BookLineBody content={content} />
         </ReferenceCard>
     );
 }
