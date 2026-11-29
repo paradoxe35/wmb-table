@@ -216,7 +216,7 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
     return {
         getBooks: {
             description:
-                "List the two books in the library: An Exposition of the Seven Church Ages (bookId 1) and Spiritual Building Stones (bookId 2), the prophet's books. " +
+                "List the two books in the library, compiled from William Branham's sermons: An Exposition of the Seven Church Ages (bookId 1) and Spiritual Building Stones (bookId 2, excerpts from his sermons). " +
                 'Each book is in the content language when that language has its text, otherwise in English (isFallback true). ' +
                 'textInstalled false means its text is not downloaded yet, so it cannot be searched or read.',
             inputSchema: z.object({ languageCode: languageCodeSchema }),
