@@ -300,8 +300,87 @@ jobs:
                     cat "tmp/isar-to-sqlite/${BOOKS_REPORT_DIR}/summary.md"
                   } >> "${GITHUB_STEP_SUMMARY}"
 
+            - name: Regenerate data.sqlite from latest Isar
+              if: steps.compare.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/db_tool.dart migrate \
+                    --isar ../msix-out/db.isar \
+                    --sqlite-out ../../resources/database/data.sqlite
+
+            - name: Verify regenerated SQLite matches latest Isar
+              if: steps.compare.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/db_tool.dart compare \
+                    --baseline-sqlite ../../resources/database/data.sqlite \
+                    --candidate-isar ../msix-out/db.isar \
+                    --report-dir "${VERIFY_REPORT_DIR}"
+
+            - name: Regenerate books.sqlite from latest books.isar
+              if: steps.compare-books.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/books_tool.dart migrate \
+                    --isar ../msix-out/books.isar \
+                    --sqlite-out ../../resources/database/books.sqlite
+
+            - name: Verify regenerated books.sqlite matches latest books.isar
+              if: steps.compare-books.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/books_tool.dart compare \
+                    --baseline-sqlite ../../resources/database/books.sqlite \
+                    --candidate-isar ../msix-out/books.isar \
+                    --report-dir "${BOOKS_VERIFY_REPORT_DIR}"
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - name: Install the Tantivy binding that reads book packs
+              run: pnpm install --frozen-lockfile --ignore-scripts
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: '3.13'
+
+            - name: Install the books PDF layer builder
+              run: python -m pip install --requirement scripts/books-pdf-layer/requirements.txt
+
+            - name: Test the books PDF layer builder
+              run: python -I -m unittest discover -s scripts/books-pdf-layer/tests
+
+            - name: Rebuild the books PDF layer
+              id: pdf-layer
+              run: |
+                  set -euo pipefail
+                  mkdir -p tmp
+                  git show HEAD:resources/database/books.sqlite > tmp/books-previous.sqlite
+                  python -I scripts/books-pdf-layer/build.py \
+                    --previous tmp/books-previous.sqlite \
+                    --cache tmp/books-pdf \
+                    --report tmp/books-pdf-layer-report.json
+
+            - name: Decide whether to open the refresh pull request
+              id: publish
+              env:
+                  DB_CHANGES: ${{ steps.changes.outputs.has_changes }}
+                  LAYER_CHANGES: ${{ steps.pdf-layer.outputs.changed }}
+              run: |
+                  needed=false
+                  if [ "${DB_CHANGES}" = "true" ] || [ "${LAYER_CHANGES}" = "true" ]; then
+                    needed=true
+                  fi
+                  echo "needed=${needed}" >> "${GITHUB_OUTPUT}"
+
             - name: Close previous refresh pull request and delete branch
-              if: steps.changes.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               uses: actions/github-script@v8
               with:
                   github-token: ${{ github.token }}
@@ -342,45 +421,11 @@ jobs:
                       }
 
             - name: Stop when no reference DB changes were found
-              if: steps.changes.outputs.has_changes != 'true'
+              if: steps.publish.outputs.needed != 'true'
               run: echo "No reference database changes detected."
 
-            - name: Regenerate data.sqlite from latest Isar
-              if: steps.compare.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/db_tool.dart migrate \
-                    --isar ../msix-out/db.isar \
-                    --sqlite-out ../../resources/database/data.sqlite
-
-            - name: Verify regenerated SQLite matches latest Isar
-              if: steps.compare.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/db_tool.dart compare \
-                    --baseline-sqlite ../../resources/database/data.sqlite \
-                    --candidate-isar ../msix-out/db.isar \
-                    --report-dir "${VERIFY_REPORT_DIR}"
-
-            - name: Regenerate books.sqlite from latest books.isar
-              if: steps.compare-books.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/books_tool.dart migrate \
-                    --isar ../msix-out/books.isar \
-                    --sqlite-out ../../resources/database/books.sqlite
-
-            - name: Verify regenerated books.sqlite matches latest books.isar
-              if: steps.compare-books.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/books_tool.dart compare \
-                    --baseline-sqlite ../../resources/database/books.sqlite \
-                    --candidate-isar ../msix-out/books.isar \
-                    --report-dir "${BOOKS_VERIFY_REPORT_DIR}"
-
             - name: Prepare PR summary files
-              if: steps.changes.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               run: |
                   mkdir -p .github/reference-db-refresh
                   refresh_date="$(date -u +%F)"
@@ -402,10 +447,16 @@ jobs:
                     echo "## Books database"
                     echo
                     cat .github/reference-db-refresh/latest-books-summary.md
+                    echo
+                    echo "## Books PDF layer"
+                    echo
+                    jq -r '.languages | to_entries[] | .key as $code | (.value.books // {}) | to_entries[]
+                      | "- \($code) book \(.key): \(if .value.layer then "layer" else "no layer (\(.value.rejected // "-"))" end)"' \
+                      scripts/books-pdf-layer/sources.json
                   } > .github/reference-db-refresh/pr-body.md
 
             - name: Create refresh pull request
-              if: steps.changes.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               id: create-pr
               uses: peter-evans/create-pull-request@v8
               with:
@@ -424,11 +475,12 @@ jobs:
                   add-paths: |
                       resources/database/data.sqlite
                       resources/database/books.sqlite
+                      scripts/books-pdf-layer/sources.json
                       .github/reference-db-refresh/latest-summary.md
                       .github/reference-db-refresh/latest-books-summary.md
 
             - name: Show pull request result
-              if: steps.changes.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               run: |
                   echo "Pull request number: ${{ steps.create-pr.outputs.pull-request-number }}"
                   echo "Pull request URL: ${{ steps.create-pr.outputs.pull-request-url }}"
