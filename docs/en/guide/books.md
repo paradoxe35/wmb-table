@@ -1,0 +1,139 @@
+# Reading the Books
+
+<p class="lead">Wmb Table offers two books related to the Message: An Exposition of the Seven Church Ages and Spiritual Building Stones. You can read them, search them, and keep their passages in your highlights and subjects.</p>
+
+## Opening the books
+
+In the right panel, open the `Books` tab.
+
+It lists two books:
+
+- `An Exposition of the Seven Church Ages`, divided into chapters
+- `Spiritual Building Stones`, divided into stones
+
+Under each title, the app shows the number of chapters or stones.
+
+<ScreenshotPlaceholder
+  file="en-books-sidebar-list.png"
+  label="Books tab in the right panel"
+  hint="Show both books with their number of chapters or stones, including one book with the EN badge."
+/>
+
+## Book language
+
+The books follow your library language.
+
+If a book has no text in your language, it is shown in English. A small `EN` badge then appears next to its title. Hover over it to see why.
+
+Each book is handled on its own: one can be in your language while the other is in English.
+
+## Downloading the text
+
+The book text is not included at first. You download it yourself, once per language.
+
+1. open the `Books` tab
+2. under the book, click the `Text only` button, which also shows the download size
+3. wait for the download to finish
+4. the book can then be opened
+
+Good to know:
+
+- one download serves both books in the same language
+- nothing is downloaded until you click
+- only the text is offered, not the PDF
+- if the download fails, `The download failed.` appears with a `Retry` button
+
+Until the text is downloaded, the book cannot be opened.
+
+## Choosing a chapter
+
+Click a book to see its list of chapters.
+
+Each row shows:
+
+- a small circle with the chapter number, or `•` for the Introduction
+- the chapter title
+
+The chapter already open is highlighted.
+
+At the top of the list:
+
+- the `<` button takes you back to the list of books
+- the search box filters chapters by number or title, ignoring accents and capitals
+
+Click a chapter to open it in a tab.
+
+<ScreenshotPlaceholder
+  file="en-books-chapter-picker.png"
+  label="List of chapters in a book"
+  hint="Show the back button, the book title, the search box, and the chapter list with numbers, including the Introduction with •."
+/>
+
+## Reading a chapter
+
+The chapter opens in the center, like a sermon.
+
+The tab shows the chapter number in a small circle, then the chapter title. Hover over the tab to see the full title with the book name.
+
+At the top of the reading view, you find:
+
+- buttons for the previous and next chapter
+- reading aloud
+- zoom
+- the list of the chapter's sections, to jump straight to one
+- search in the chapter
+- reading mode
+
+In the text:
+
+- Scripture passages and emphasized words are in italics
+- some passages are in bold, as in the book
+- section headings and epigraphs have their own style
+- cited sermons are clickable and open in your library; if a sermon is not in your library, the citation stays grey
+
+<ScreenshotPlaceholder
+  file="en-books-chapter-view.png"
+  label="Book chapter open in the reading view"
+  hint="Show the tab with the chapter number, the header with the arrows, the reading and sections buttons, and text with a Scripture passage and a cited sermon."
+/>
+
+If the book text is not downloaded, the reading view shows `The text of this book is not downloaded` with the download button. The chapter appears by itself once the download finishes.
+
+## Reading aloud
+
+If a voice is configured, the app can read the chapter aloud.
+
+Reading aloud is turned off when the book is shown in a language other than your library language, for example when it is shown in English. A message then explains why.
+
+## Highlights, subjects, and reading position
+
+In a chapter, you can work the same way as in a sermon:
+
+- highlight a passage
+- add a passage to a subject
+- pick up where you left off, if `Remember reading position` is on
+
+The chapters you open also appear in your history.
+
+## Searching the books
+
+To search both books at once:
+
+1. open `Search` in the left menu
+2. choose `Books` in the selector next to the search mode
+3. start your search
+
+Results are grouped by chapter. Click a line to open the chapter at that passage.
+
+If the text of a language is not downloaded, a message asks you to download it from the `Books` tab.
+
+## The books and the assistant
+
+The AI assistant can also search and read both books. Its answers contain clickable references that open the chapter at the right passage.
+
+## See also
+
+- [Searching](/en/guide/search)
+- [Using the Reading View](/en/guide/document-view)
+- [Languages](/en/guide/languages)
+- [AI Chat](/en/guide/ai-chat)

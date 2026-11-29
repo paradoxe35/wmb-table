@@ -4,7 +4,7 @@
 
 ## Two languages, two roles
 
-- **Library language** determines which sermons are shown, which search is used, and which Bible versions are available.
+- **Library language** determines which sermons are shown, which search is used, which Bible versions are available, and which language the books are shown in.
 - **Interface language** changes the menus, buttons, and labels of the application. You can choose between French, English, and Spanish, or leave it on **Automatic** so it follows your library language when possible.
 
 These two settings are independent. For example, you can read sermons in Swahili while keeping the interface in English.
@@ -57,3 +57,11 @@ When you switch language:
 - the loaded sermons change
 - tabs can be handled separately for that language
 - search runs in that language
+
+## Books and the library language
+
+The books in the `Books` tab also follow your library language.
+
+If a book has no text in that language, it is shown in English with a small `EN` badge. Each book is handled on its own.
+
+The book text is downloaded separately, once per language, from the `Books` tab. See [Reading the Books](/en/guide/books).

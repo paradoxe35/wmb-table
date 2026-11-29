@@ -34,7 +34,7 @@ Après le choix de la langue, l’application s’ouvre avec trois grandes zones
 
 - en haut : la barre principale
 - à gauche : les outils comme la recherche, les notes et les paramètres
-- à droite : la liste des prédications, la Bible et vos documents personnels
+- à droite : la liste des prédications, la Bible et les livres
 
 Le centre de la fenêtre sert à la lecture.
 
@@ -57,6 +57,10 @@ Cela vous permet :
 - de lire un chapitre
 - de rechercher un verset
 - de garder la Bible ouverte dans un autre onglet pendant que vous lisez une prédication
+
+## Si vous voulez lire les livres
+
+Dans la colonne de droite, l’onglet `Livres` propose l’Exposé des Sept Âges de l’Église et les Pierres de construction spirituelle. Téléchargez leur texte une fois, puis choisissez un chapitre. Voir [Lire les livres](/guide/books).
 
 ## Si vous voulez préparer un message
 

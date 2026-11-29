@@ -43,13 +43,14 @@ Vous pouvez ajouter à un sujet :
 
 - un passage de prédication
 - un verset biblique
+- un passage d’un livre
 - un passage d’un document personnel
 
 Cela peut se faire depuis la lecture ou depuis la Bible.
 
 ## Ajouter un passage depuis la vue de lecture
 
-Quand vous lisez une prédication, la Bible ou un document personnel, vous pouvez envoyer un passage directement vers un sujet.
+Quand vous lisez une prédication, la Bible, un livre ou un document personnel, vous pouvez envoyer un passage directement vers un sujet.
 
 Faites ceci :
 

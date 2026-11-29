@@ -164,7 +164,7 @@ Vuelva aquí si:
 
 ## Usar su propia aplicación de IA (servidor MCP)
 
-Si ya usa una aplicación de IA en su ordenador, como Claude Desktop o Codex, puede leer su biblioteca de Wmb Table: prédicas, Biblia, sus documentos, notas y temas. Se usa su propia suscripción; Wmb Table no necesita una clave API para esto.
+Si ya usa una aplicación de IA en su ordenador, como Claude Desktop o Codex, puede leer su biblioteca de Wmb Table: prédicas, Biblia, libros, sus documentos, notas y temas. Se usa su propia suscripción; Wmb Table no necesita una clave API para esto.
 
 1. Al final de esta pestaña, marque `Servidor MCP`. Mientras la casilla no esté marcada, no se muestra nada más.
 2. En `Configuración`, abra la pestaña de su aplicación: `Claude Desktop`, `Codex` u `Otra aplicación`.

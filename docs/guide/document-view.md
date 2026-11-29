@@ -1,6 +1,6 @@
 # Utiliser la vue de lecture
 
-<p class="lead">La vue de lecture est l’endroit où vous lisez une prédication, un chapitre biblique ou un document personnel. Cette page vous montre, pas à pas, tout ce que vous pouvez faire dans cette zone centrale.</p>
+<p class="lead">La vue de lecture est l’endroit où vous lisez une prédication, un chapitre biblique, un chapitre de livre ou un document personnel. Cette page vous montre, pas à pas, tout ce que vous pouvez faire dans cette zone centrale.</p>
 
 ## À quoi sert cette vue
 
@@ -291,7 +291,7 @@ Cette fonction est utile pour :
   hint="Montrer la fenêtre modale avec l'extrait source, une liste de prédications avec paragraphes cliquables."
 />
 
-## Différence entre prédication, Bible et document personnel
+## Différence entre prédication, Bible, livre et document personnel
 
 La vue de lecture reste presque la même, mais quelques détails changent.
 
@@ -313,6 +313,19 @@ Vous pouvez voir :
 - le bouton pour aller directement à un verset
 - la lecture à voix haute
 - la recherche dans le chapitre ouvert
+
+### Pour un livre
+
+Vous pouvez voir :
+
+- le titre du livre, le numéro et le titre du chapitre
+- les boutons pour passer au chapitre précédent ou suivant
+- la liste des sections du chapitre
+- la lecture à voix haute, si le livre est affiché dans la langue de votre bibliothèque
+- la recherche dans le chapitre ouvert
+- les prédications citées, cliquables
+
+Voir [Lire les livres](/guide/books).
 
 ### Pour un document personnel
 

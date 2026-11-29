@@ -34,7 +34,7 @@ After you choose a language, the application opens with three main areas:
 
 - at the top: the main bar
 - on the left: tools such as search, notes, and settings
-- on the right: sermons, Bible, and your own documents
+- on the right: sermons, Bible, and books
 
 The center area is used for reading.
 
@@ -57,6 +57,10 @@ This lets you:
 - read a chapter
 - search for a verse
 - keep the Bible open in another tab while you read a sermon
+
+## If you want to read the books
+
+In the right panel, the `Books` tab offers An Exposition of the Seven Church Ages and Spiritual Building Stones. Download their text once, then choose a chapter. See [Reading the Books](/en/guide/books).
 
 ## If you want to prepare a message
 

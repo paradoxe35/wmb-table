@@ -75,7 +75,7 @@ features:
     },
     {
       title: 'Open a sermon',
-      text: 'Use the right side panel to choose a sermon, a Bible chapter, or one of your own documents.'
+      text: 'Use the right side panel to choose a sermon, a Bible chapter, or a chapter from a book.'
     },
     {
       title: 'Prepare your message',

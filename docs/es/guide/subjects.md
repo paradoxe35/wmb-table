@@ -11,7 +11,7 @@ Los temas son muy útiles para preparar alrededor de asuntos como:
 - bautismo
 - matrimonio
 
-Puede agregar pasajes de predicaciones, versículos bíblicos y referencias de documentos personales al mismo tema.
+Puede agregar pasajes de predicaciones, versículos bíblicos, pasajes de los libros y referencias de documentos personales al mismo tema.
 
 ## Abrir la página de temas
 
@@ -25,7 +25,7 @@ En el menú izquierdo, haga clic en `Temas`.
 
 ## Agregar un pasaje desde la vista de lectura
 
-Mientras lee una predicación, la Biblia o un documento personal, puede enviar un pasaje directamente a un tema.
+Mientras lee una predicación, la Biblia, un libro o un documento personal, puede enviar un pasaje directamente a un tema.
 
 Haga esto:
 

@@ -34,9 +34,13 @@ Después de elegir el idioma, la aplicación se abre con tres áreas principales
 
 - arriba: la barra principal
 - a la izquierda: herramientas como búsqueda, notas y ajustes
-- a la derecha: predicaciones, Biblia y sus propios documentos
+- a la derecha: predicaciones, Biblia y libros
 
 La parte central sirve para la lectura.
+
+## Si también quiere leer los libros
+
+En el panel derecho, la pestaña `Libros` ofrece Una Exposición de las Siete Edades de la Iglesia y Bloques Espirituales. Descargue su texto una vez y luego elija un capítulo. Vea [Leer los libros](/es/guide/books).
 
 ## Lea después
 

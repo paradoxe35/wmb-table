@@ -1,6 +1,6 @@
 # Usar la vista de lectura
 
-<p class="lead">La vista de lectura es el lugar donde usted lee una predicación, un capítulo bíblico o un documento personal. Esta página explica, paso a paso, todo lo que puede hacer allí.</p>
+<p class="lead">La vista de lectura es el lugar donde usted lee una predicación, un capítulo bíblico, un capítulo de un libro o un documento personal. Esta página explica, paso a paso, todo lo que puede hacer allí.</p>
 
 ## Para qué sirve esta vista
 
@@ -291,7 +291,7 @@ Esto es útil cuando quiere:
   hint="Mostrar la ventana modal con el extracto fuente, una lista de predicaciones con párrafos clicables."
 />
 
-## Diferencia entre predicación, Biblia y documento personal
+## Diferencia entre predicación, Biblia, libro y documento personal
 
 La vista de lectura se mantiene casi igual, pero algunos detalles cambian.
 
@@ -313,6 +313,19 @@ Puede ver:
 - el botón para ir directamente a un versículo
 - lectura en voz alta
 - búsqueda dentro del capítulo abierto
+
+### Para un libro
+
+Puede ver:
+
+- el título del libro, el número y el título del capítulo
+- botones para capítulo anterior y siguiente
+- la lista de las secciones del capítulo
+- lectura en voz alta, cuando el libro se muestra en el idioma de su biblioteca
+- búsqueda dentro del capítulo abierto
+- las predicaciones citadas, clicables
+
+Vea [Leer los libros](/es/guide/books).
 
 ### Para un documento personal
 

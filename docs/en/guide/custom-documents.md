@@ -13,7 +13,17 @@ You can add PDFs such as:
 
 ## Opening document management
 
-In the right panel, open the `Documents` tab.
+Open the `File` menu at the top of the window, then click `My documents`.
+
+You can also use the `Ctrl+N` shortcut.
+
+If you want your documents close at hand, you can also show them in the right panel:
+
+1. open `Settings`
+2. click `Document View`
+3. turn on `Show “My documents” in the sidebar`
+
+A fourth `My documents` tab then appears next to `Sermons`, `Bible`, and `Books`. This setting is off by default.
 
 <ScreenshotPlaceholder
   file="en-custom-documents-modal.png"
@@ -35,7 +45,7 @@ The app then extracts the text so it can be read inside Wmb Table.
 
 ## Opening an added document
 
-When the document is ready, click it and it opens in a reading tab.
+When the document is ready, it appears in the `My documents` list. Click it and it opens in a reading tab.
 
 ## What you can do with it
 

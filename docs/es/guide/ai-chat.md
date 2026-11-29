@@ -17,6 +17,7 @@ El chat con IA le puede ayudar a:
 - profundizar un tema con varias preguntas seguidas
 - encontrar pasajes bíblicos
 - ver las versiones bíblicas disponibles
+- buscar y leer en los libros: Una Exposición de las Siete Edades de la Iglesia y Bloques Espirituales
 - encontrar sus temas
 - crear un nuevo tema
 - agregar un pasaje bíblico a un tema
@@ -75,6 +76,7 @@ El documento exportado se mantiene simple a propósito: un título, la fecha de 
 - `Compara lo que el profeta dice sobre la fe en varias predicaciones`
 - `Ayúdame a profundizar el tema del bautismo`
 - `Muéstrame Juan 3:16`
+- `¿Qué dice Una Exposición de las Siete Edades de la Iglesia sobre la edad de Éfeso?`
 
 ## Qué puede usar
 
@@ -84,6 +86,7 @@ El chat con IA trabaja con la información que ya está dentro de Wmb Table:
 - predicaciones disponibles en su biblioteca
 - búsqueda dentro del contenido de las predicaciones
 - versiones bíblicas disponibles
+- los dos libros, cuando su texto está descargado
 - sus temas
 - sus notas
 - sus documentos personales
@@ -96,14 +99,16 @@ El chat con IA trabaja con la información que ya está dentro de Wmb Table:
 
 ## Referencias clicables
 
-Cuando el asistente le da resultados, las referencias a predicaciones, pasajes bíblicos y documentos aparecen como etiquetas clicables.
+Cuando el asistente le da resultados, las referencias a predicaciones, pasajes bíblicos, capítulos de los libros y documentos aparecen como etiquetas clicables.
 
-Al hacer clic en una etiqueta, se abre directamente el documento en el lugar correcto.
+Al hacer clic en una etiqueta, se abre directamente el documento en el lugar correcto. Una referencia a un libro abre el capítulo en la línea citada.
+
+Si el texto de un libro no está descargado, el asistente le invita a descargarlo desde la pestaña `Libros`.
 
 <ScreenshotPlaceholder
   file="es-ai-chat-reference-links.png"
   label="Referencias clicables en el chat con IA"
-  hint="Mostrar una respuesta de IA con etiquetas clicables para predicaciones, Biblia y documentos."
+  hint="Mostrar una respuesta de IA con etiquetas clicables para predicaciones, Biblia, libros y documentos."
 />
 
 En el PDF exportado, esas referencias siguen siendo visibles como marcas azules, pero ya no se exportan como enlaces internos clicables.
@@ -123,3 +128,4 @@ El chat con IA es especialmente útil cuando:
 - [Crear temas](/es/guide/subjects)
 - [Tomar notas](/es/guide/notes)
 - [Usar la Biblia](/es/guide/bible)
+- [Leer los libros](/es/guide/books)

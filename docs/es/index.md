@@ -75,7 +75,7 @@ features:
     },
     {
       title: 'Abra una predicación',
-      text: 'Use el panel derecho para elegir una predicación, un capítulo bíblico o uno de sus documentos.'
+      text: 'Use el panel derecho para elegir una predicación, un capítulo bíblico o un capítulo de un libro.'
     },
     {
       title: 'Prepare su mensaje',

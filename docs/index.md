@@ -75,7 +75,7 @@ features:
     },
     {
       title: 'Ouvrir une prédication',
-      text: 'Utilisez la colonne de droite pour choisir une prédication, un chapitre de la Bible ou un document personnel.'
+      text: 'Utilisez la colonne de droite pour choisir une prédication, un chapitre de la Bible ou un chapitre d’un livre.'
     },
     {
       title: 'Préparer votre étude',

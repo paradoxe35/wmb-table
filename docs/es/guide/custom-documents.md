@@ -4,7 +4,17 @@
 
 ## Abrir la gestión de documentos
 
-En el panel derecho, abra `Documentos`.
+Abra el menú `Archivo` arriba de la ventana y luego haga clic en `Mis documentos`.
+
+También puede usar el atajo `Ctrl+N`.
+
+Si quiere tener sus documentos a mano, también puede mostrarlos en el panel derecho:
+
+1. abra `Ajustes`
+2. haga clic en `Vista de lectura`
+3. active `Mostrar «Mis documentos» en la barra lateral`
+
+Aparece entonces una cuarta pestaña `Mis documentos` junto a `Predicaciones`, `Biblia` y `Libros`. Este ajuste está desactivado por defecto.
 
 <ScreenshotPlaceholder
   file="es-custom-documents-modal.png"

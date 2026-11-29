@@ -38,7 +38,7 @@ Vous pouvez réduire ce menu si vous avez besoin de plus d’espace.
 
 Le centre de la fenêtre change selon ce que vous faites :
 
-- si vous êtes dans `Lecture`, vous voyez une prédication, un chapitre biblique ou un document personnel
+- si vous êtes dans `Lecture`, vous voyez une prédication, un chapitre biblique, un chapitre de livre ou un document personnel
 - si vous êtes dans `Outils`, vous voyez la page choisie dans le menu de gauche
 
 ## 4. Les onglets
@@ -50,17 +50,26 @@ Cela permet de garder plusieurs lectures à portée de main :
 - une prédication principale
 - une autre prédication pour comparer
 - un chapitre biblique
+- un chapitre d’un livre
 - un document personnel
 
 ## 5. La colonne de droite
 
 Cette colonne sert à ouvrir rapidement du contenu.
 
-Elle contient :
+Elle contient trois onglets :
 
 - `Prédications`
 - `Bible`
-- `Documents`
+- `Livres`
+
+Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`). Si vous préférez les avoir aussi dans cette colonne, activez `Afficher « Mes documents » dans la barre latérale` dans `Paramètres` → `Vue document` : un quatrième onglet `Mes documents` apparaît alors.
+
+<ScreenshotPlaceholder
+  file="fr-interface-overview-sidebar-tabs.png"
+  label="Onglets de la colonne de droite"
+  hint="Montrer les onglets Prédications, Bible et Livres en haut de la colonne de droite."
+/>
 
 ## 6. Les paramètres
 
@@ -98,4 +107,5 @@ Retenez cette idée simple :
 - [Utiliser la vue de lecture](/guide/document-view)
 - [Lire les prédications](/guide/sermons)
 - [Utiliser la Bible](/guide/bible)
+- [Lire les livres](/guide/books)
 - [Ajouter vos documents PDF](/guide/custom-documents)

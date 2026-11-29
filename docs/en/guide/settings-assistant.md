@@ -189,7 +189,7 @@ Come back here if:
 
 ## Use your own AI app (MCP server)
 
-If you already use an AI app on your computer, such as Claude Desktop or Codex, it can read your Wmb Table library: sermons, Bible, your documents, notes and subjects. Your own subscription is used; Wmb Table needs no API key for this.
+If you already use an AI app on your computer, such as Claude Desktop or Codex, it can read your Wmb Table library: sermons, Bible, books, your documents, notes and subjects. Your own subscription is used; Wmb Table needs no API key for this.
 
 1. At the bottom of this tab, check `MCP server`. Until the box is checked, nothing else shows.
 2. Under `Configuration`, open the tab for your app: `Claude Desktop`, `Codex` or `Other app`.

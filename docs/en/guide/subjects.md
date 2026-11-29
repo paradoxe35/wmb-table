@@ -34,11 +34,12 @@ You can add:
 
 - a sermon passage
 - a Bible verse
+- a passage from a book
 - a passage from a personal document
 
 ## Adding a passage from the reading view
 
-While reading a sermon, the Bible, or a personal document, you can send a passage directly into a subject.
+While reading a sermon, the Bible, a book, or a personal document, you can send a passage directly into a subject.
 
 Do this:
 

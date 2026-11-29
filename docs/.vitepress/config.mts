@@ -52,6 +52,7 @@ const frSidebar = [
             { text: 'Utiliser la vue de lecture', link: '/guide/document-view' },
             { text: 'Faire une recherche', link: '/guide/search' },
             { text: 'Utiliser la Bible', link: '/guide/bible' },
+            { text: 'Lire les livres', link: '/guide/books' },
         ],
     },
     {
@@ -105,6 +106,7 @@ const enSidebar = [
             { text: 'Using the Reading View', link: '/en/guide/document-view' },
             { text: 'Searching', link: '/en/guide/search' },
             { text: 'Using the Bible', link: '/en/guide/bible' },
+            { text: 'Reading the Books', link: '/en/guide/books' },
         ],
     },
     {
@@ -158,6 +160,7 @@ const esSidebar = [
             { text: 'Usar la vista de lectura', link: '/es/guide/document-view' },
             { text: 'Buscar', link: '/es/guide/search' },
             { text: 'Usar la Biblia', link: '/es/guide/bible' },
+            { text: 'Leer los libros', link: '/es/guide/books' },
         ],
     },
     {

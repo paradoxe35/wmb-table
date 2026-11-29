@@ -16,6 +16,8 @@ L’historique affiche en général :
 - la liste des éléments consultés ce jour-là
 - l’heure de consultation
 
+Les éléments peuvent être des prédications, des chapitres bibliques, des chapitres de livres ou des documents personnels. Une étiquette indique leur type ; un chapitre de livre porte l’étiquette `Livre` et garde le nom du livre dans son titre.
+
 <ScreenshotPlaceholder
   file="fr-history-page.png"
   label="Page de l’historique regroupée par date"
@@ -24,7 +26,7 @@ L’historique affiche en général :
 
 ## Ouvrir un élément depuis l’historique
 
-Cliquez simplement sur l’élément voulu.
+Cliquez simplement sur l’élément voulu. Il s’ouvre dans un onglet, y compris un chapitre de livre.
 
 Cela est utile si :
 

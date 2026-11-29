@@ -36,7 +36,7 @@ El menú izquierdo contiene las páginas de trabajo:
 
 La zona central cambia según lo que esté haciendo:
 
-- en `Lectura`, ve una predicación, un capítulo bíblico o un documento personal
+- en `Lectura`, ve una predicación, un capítulo bíblico, un capítulo de un libro o un documento personal
 - en `Herramientas`, ve la página elegida en el menú izquierdo
 
 ## 4. Pestañas
@@ -49,11 +49,19 @@ Esto permite mantener a mano varias lecturas al mismo tiempo.
 
 Este panel sirve para abrir contenido rápidamente.
 
-Contiene:
+Contiene tres pestañas:
 
 - `Predicaciones`
 - `Biblia`
-- `Documentos`
+- `Libros`
+
+Sus documentos personales se abren desde el menú `Archivo` → `Mis documentos` (`Ctrl+N`). Si prefiere tenerlos también en este panel, active `Mostrar «Mis documentos» en la barra lateral` en `Ajustes` → `Vista de lectura`: aparece entonces una cuarta pestaña `Mis documentos`.
+
+<ScreenshotPlaceholder
+  file="es-interface-overview-sidebar-tabs.png"
+  label="Pestañas del panel derecho"
+  hint="Mostrar las pestañas Predicaciones, Biblia y Libros arriba del panel derecho."
+/>
 
 ## 6. Ajustes disponibles
 
@@ -81,4 +89,5 @@ Algunas informaciones importantes pueden aparecer arriba sin detener su trabajo,
 - [Usar la vista de lectura](/es/guide/document-view)
 - [Leer predicaciones](/es/guide/sermons)
 - [Usar la Biblia](/es/guide/bible)
+- [Leer los libros](/es/guide/books)
 - [Agregar documentos PDF](/es/guide/custom-documents)

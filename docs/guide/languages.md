@@ -4,7 +4,7 @@
 
 ## Deux langues, deux rôles
 
-- **La langue de votre bibliothèque** détermine quelles prédications sont affichées, quelle recherche est utilisée et quelles versions bibliques sont proposées.
+- **La langue de votre bibliothèque** détermine quelles prédications sont affichées, quelle recherche est utilisée, quelles versions bibliques sont proposées et dans quelle langue les livres sont affichés.
 - **La langue de l’interface** change les menus, les boutons et les textes de l’application. Vous pouvez choisir entre le français, l’anglais et l’espagnol, ou laisser sur **Automatique** pour qu’elle suive la langue de votre bibliothèque quand c’est possible.
 
 Ces deux réglages sont indépendants. Par exemple, vous pouvez lire des prédications en swahili tout en gardant l’interface en français.
@@ -58,6 +58,14 @@ Quand vous activez une autre langue :
 - les onglets peuvent être gérés séparément pour cette langue
 - la recherche se fait sur cette langue
 
+## Les livres et la langue de la bibliothèque
+
+Les livres de l’onglet `Livres` suivent aussi la langue de votre bibliothèque.
+
+Si un livre n’existe pas en texte dans cette langue, il est affiché en anglais avec un petit badge `EN`. Chaque livre est traité séparément.
+
+Le texte des livres se télécharge à part, une fois par langue, depuis l’onglet `Livres`. Voir [Lire les livres](/guide/books).
+
 ## Ajouter plusieurs langues
 
 Vous pouvez installer plusieurs langues si vous travaillez régulièrement avec plus d’une version.
@@ -85,4 +93,5 @@ Installez seulement les langues dont vous avez vraiment besoin au début. Vous p
 
 - [Commencer](/guide/getting-started)
 - [Faire une recherche](/guide/search)
+- [Lire les livres](/guide/books)
 - [Discussion IA](/guide/ai-chat)

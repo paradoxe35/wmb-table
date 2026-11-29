@@ -8,6 +8,8 @@ In the left menu, click `History`.
 
 The application groups items by day.
 
+Items can be sermons, Bible chapters, book chapters, or personal documents. A tag shows their type; a book chapter has the `Book` tag and keeps the book name in its title.
+
 <ScreenshotPlaceholder
   file="en-history-page.png"
   label="History page grouped by date"
@@ -16,7 +18,7 @@ The application groups items by day.
 
 ## Opening an item from history
 
-Click the item you want and the app will reopen it.
+Click the item you want and the app will reopen it in a tab, book chapters included.
 
 ## When history is useful
 

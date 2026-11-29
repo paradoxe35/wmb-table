@@ -8,6 +8,7 @@ La lectura en audio es útil para:
 
 - escuchar una predicación
 - escuchar un capítulo bíblico
+- escuchar un capítulo de un libro
 - escuchar un documento personal
 - seguir el texto mientras se lee
 

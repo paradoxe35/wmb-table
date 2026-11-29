@@ -4,7 +4,7 @@
 
 ## Dos idiomas, dos funciones
 
-- **Idioma de su biblioteca**: determina qué predicaciones se muestran, qué búsqueda se utiliza y qué versiones bíblicas están disponibles.
+- **Idioma de su biblioteca**: determina qué predicaciones se muestran, qué búsqueda se utiliza, qué versiones bíblicas están disponibles y en qué idioma se muestran los libros.
 - **Idioma de la interfaz**: cambia los menús, botones y textos de la aplicación. Puede elegir entre francés, inglés y español, o dejarlo en **Automático** para que siga el idioma de su biblioteca cuando sea posible.
 
 Estos dos ajustes son independientes. Por ejemplo, puede leer predicaciones en suajili y mantener la interfaz en español.
@@ -41,3 +41,11 @@ Como hay muchos idiomas disponibles, esta ventana ayuda a:
 3. Haga clic en `Descargar`.
 4. Espere hasta el final.
 5. Haga clic en el idioma para activarlo.
+
+## Los libros y el idioma de la biblioteca
+
+Los libros de la pestaña `Libros` también siguen el idioma de su biblioteca.
+
+Si un libro no tiene texto en ese idioma, se muestra en inglés con una pequeña etiqueta `EN`. Cada libro se trata por separado.
+
+El texto de los libros se descarga aparte, una vez por idioma, desde la pestaña `Libros`. Vea [Leer los libros](/es/guide/books).

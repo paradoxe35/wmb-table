@@ -6,6 +6,8 @@
 
 En el menú izquierdo, haga clic en `Historial`.
 
+Los elementos pueden ser predicaciones, capítulos bíblicos, capítulos de los libros o documentos personales. Una etiqueta indica su tipo; un capítulo de libro lleva la etiqueta `Libro` y conserva el nombre del libro en su título. Haga clic en un elemento para volver a abrirlo en una pestaña.
+
 <ScreenshotPlaceholder
   file="es-history-page.png"
   label="Página de historial agrupada por fecha"

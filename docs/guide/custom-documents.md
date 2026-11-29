@@ -13,7 +13,17 @@ Vous pouvez ajouter des PDF comme :
 
 ## Ouvrir la gestion des documents
 
-Dans la colonne de droite, ouvrez l’onglet `Documents`.
+Ouvrez le menu `Fichier` en haut de la fenêtre, puis cliquez sur `Mes documents`.
+
+Vous pouvez aussi utiliser le raccourci `Ctrl+N`.
+
+Si vous voulez garder vos documents à portée de main, vous pouvez aussi les afficher dans la colonne de droite :
+
+1. ouvrez `Paramètres`
+2. cliquez sur `Vue document`
+3. activez `Afficher « Mes documents » dans la barre latérale`
+
+Un quatrième onglet `Mes documents` apparaît alors à côté de `Prédications`, `Bible` et `Livres`. Ce réglage est désactivé par défaut.
 
 <ScreenshotPlaceholder
   file="fr-custom-documents-modal.png"
@@ -37,7 +47,7 @@ L’application extrait ensuite le texte du PDF pour le rendre lisible dans Wmb 
 
 Quand le document est prêt :
 
-- il apparaît dans la liste des documents
+- il apparaît dans la liste de `Mes documents`
 - vous pouvez cliquer dessus pour l’ouvrir
 - il s’ouvre comme un onglet de lecture
 
@@ -56,7 +66,7 @@ Selon le contenu extrait, vous pouvez :
 
 Si vous n’avez plus besoin d’un document :
 
-1. ouvrez la gestion des documents
+1. ouvrez `Mes documents` (`Fichier` → `Mes documents` ou `Ctrl+N`)
 2. repérez le document
 3. cliquez sur supprimer
 

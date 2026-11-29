@@ -8,6 +8,7 @@ La lecture audio est utile pour :
 
 - écouter une prédication
 - écouter un chapitre de la Bible
+- écouter un chapitre d’un livre
 - écouter un document personnel
 - suivre le texte pendant la lecture
 

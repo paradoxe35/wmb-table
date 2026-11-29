@@ -38,7 +38,7 @@ You can collapse this menu if you need more space.
 
 The center of the window changes depending on what you are doing:
 
-- in `Reading`, you see a sermon, Bible chapter, or personal document
+- in `Reading`, you see a sermon, Bible chapter, book chapter, or personal document
 - in `Tools`, you see the page selected from the left menu
 
 ## 4. Tabs
@@ -50,17 +50,26 @@ This allows you to keep several readings close at hand:
 - a main sermon
 - another sermon for comparison
 - a Bible chapter
+- a chapter from a book
 - a personal document
 
 ## 5. The right panel
 
 This panel is used to open content quickly.
 
-It contains:
+It contains three tabs:
 
 - `Sermons`
 - `Bible`
-- `Documents`
+- `Books`
+
+Your personal documents open from the `File` → `My documents` menu (`Ctrl+N`). If you would rather have them in this panel too, turn on `Show “My documents” in the sidebar` in `Settings` → `Document View`: a fourth `My documents` tab then appears.
+
+<ScreenshotPlaceholder
+  file="en-interface-overview-sidebar-tabs.png"
+  label="Right panel tabs"
+  hint="Show the Sermons, Bible, and Books tabs at the top of the right panel."
+/>
 
 ## 6. Settings
 
@@ -96,4 +105,5 @@ You can click these notifications or simply close them.
 - [Using the Reading View](/en/guide/document-view)
 - [Reading Sermons](/en/guide/sermons)
 - [Using the Bible](/en/guide/bible)
+- [Reading the Books](/en/guide/books)
 - [Adding PDF Documents](/en/guide/custom-documents)

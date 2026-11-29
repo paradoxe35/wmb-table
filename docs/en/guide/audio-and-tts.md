@@ -8,6 +8,7 @@ Audio reading is useful to:
 
 - listen to a sermon
 - listen to a Bible chapter
+- listen to a book chapter
 - listen to a personal document
 - follow the text while it is being read
 

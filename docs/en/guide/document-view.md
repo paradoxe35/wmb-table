@@ -1,6 +1,6 @@
 # Using the Reading View
 
-<p class="lead">The reading view is the place where you read a sermon, a Bible chapter, or a personal document. This page explains, step by step, what you can do there.</p>
+<p class="lead">The reading view is the place where you read a sermon, a Bible chapter, a book chapter, or a personal document. This page explains, step by step, what you can do there.</p>
 
 ## What this view is for
 
@@ -291,7 +291,7 @@ This is useful when you want to:
   hint="Show the modal window with the source excerpt, a list of sermons with clickable paragraphs."
 />
 
-## Difference between sermon, Bible, and personal document
+## Difference between sermon, Bible, book, and personal document
 
 The reading view stays almost the same, but a few details change.
 
@@ -313,6 +313,19 @@ You may see:
 - a button to jump directly to a verse
 - read aloud
 - search inside the open chapter
+
+### For a book
+
+You may see:
+
+- the book title, the chapter number, and the chapter title
+- buttons for previous and next chapter
+- the list of the chapter's sections
+- read aloud, when the book is shown in your library language
+- search inside the open chapter
+- clickable cited sermons
+
+See [Reading the Books](/en/guide/books).
 
 ### For a personal document
 

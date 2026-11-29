@@ -1,6 +1,6 @@
 # Réglages de la vue document
 
-<p class="lead">L’onglet `Vue document` contrôle la manière dont Wmb Table ouvre vos lectures, mémorise la position de lecture et limite le nombre d’onglets.</p>
+<p class="lead">L’onglet `Vue document` contrôle la manière dont Wmb Table ouvre vos lectures, mémorise la position de lecture, limite le nombre d’onglets et affiche ou non vos documents dans la colonne de droite.</p>
 
 ## Où ouvrir cette page
 
@@ -9,10 +9,11 @@
 
 ## Ce que vous pouvez régler
 
-Dans cet onglet, vous trouverez surtout deux réglages :
+Dans cet onglet, vous trouverez surtout trois réglages :
 
 - `Mémoriser la position de lecture`
 - `Nombre maximum d'onglets`
+- `Afficher « Mes documents » dans la barre latérale`
 
 <ScreenshotPlaceholder
   file="fr-settings-document-view-tab.png"
@@ -28,6 +29,7 @@ Cela est utile pour :
 
 - les longues prédications
 - les chapitres bibliques
+- les chapitres des livres
 - les documents personnels
 
 Si vous préférez repartir du début à chaque ouverture, désactivez cette option.
@@ -41,6 +43,20 @@ Quand la limite est atteinte :
 - les onglets les plus anciens peuvent être fermés automatiquement
 - votre espace de lecture reste plus clair
 
+## Afficher « Mes documents » dans la barre latérale
+
+Par défaut, la colonne de droite contient trois onglets : `Prédications`, `Bible` et `Livres`. Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`).
+
+Quand ce réglage est activé, un quatrième onglet `Mes documents` apparaît dans la colonne de droite. Si vous le désactivez alors que cet onglet est ouvert, la colonne revient sur `Prédications`.
+
+Vos documents restent toujours accessibles depuis le menu `Fichier`, que ce réglage soit activé ou non.
+
+<ScreenshotPlaceholder
+  file="fr-settings-document-view-my-documents.png"
+  label="Réglage Afficher « Mes documents » dans la barre latérale"
+  hint="Montrer l’interrupteur activé et la colonne de droite avec les quatre onglets, dont Mes documents."
+/>
+
 ## Réglage conseillé
 
 Pour la plupart des utilisateurs :
@@ -53,3 +69,4 @@ Pour la plupart des utilisateurs :
 - [Utiliser la vue de lecture](/guide/document-view)
 - [Vue d’ensemble des paramètres](/guide/settings-overview)
 - [Général](/guide/settings-general)
+- [Ajouter vos documents PDF](/guide/custom-documents)

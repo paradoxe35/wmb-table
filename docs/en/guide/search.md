@@ -1,10 +1,10 @@
 # Searching
 
-<p class="lead">Search helps you quickly find an idea, a word, a place, or an expression inside your sermons.</p>
+<p class="lead">Search helps you quickly find an idea, a word, a place, or an expression inside your sermons, the Bible, or the books.</p>
 
 ## Opening search
 
-In the left menu, click `Search`.
+In the left menu, click `Search`. By default, it searches the sermons.
 
 <ScreenshotPlaceholder
   file="en-search-main-page.png"
@@ -19,9 +19,37 @@ In the left menu, click `Search`.
 3. Start the search.
 4. Review the results.
 
+## Choosing where to search
+
+Next to the search box, a selector lets you choose where to search:
+
+- `Sermons`: all the sermons in your library
+- `Bible`: the active Bible version
+- `Books`: both books, An Exposition of the Seven Church Ages and Spiritual Building Stones
+
+When you change it, the last search runs again right away.
+
+<ScreenshotPlaceholder
+  file="en-search-corpus-select.png"
+  label="Sermons, Bible, or Books selector"
+  hint="Show the search box with the selector open on Sermons, Bible, and Books, next to the search mode."
+/>
+
+### In the Bible
+
+Each result shows the book, the chapter, the verse number, and the text found. When you click a result, the chapter opens at that verse, with the matched words highlighted.
+
+If no Bible is available for your library language, the page tells you so.
+
+### In the books
+
+Results are grouped by chapter. For each chapter, you see the book, the chapter, the number of passages found, the sections, and the matching lines. When you click a line, the chapter opens at that passage.
+
+If the book text is not yet downloaded for a language, a message asks you to download it from the `Books` tab in the right panel. See [Reading the Books](/en/guide/books).
+
 ## What the results show
 
-Each result usually includes:
+For sermons, each result usually includes:
 
 - the sermon title
 - the number of matches
@@ -32,7 +60,7 @@ When you click a result, the sermon opens and the app moves closer to the right 
 
 ## Search modes
 
-Search offers three modes. You can change them with the selector next to the search box.
+Search offers three modes. You can change them with the selector next to the search box. They work the same way for sermons, the Bible, and the books.
 
 ### All words
 
@@ -60,3 +88,9 @@ If a sermon is already open, you can also search only in that document.
 - If you get too many results, add a second word.
 - If you get nothing, try another form of the same word.
 - If you do not know which sermon to open, begin with the global search page.
+
+## See also
+
+- [Reading Sermons](/en/guide/sermons)
+- [Using the Bible](/en/guide/bible)
+- [Reading the Books](/en/guide/books)

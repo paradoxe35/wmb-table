@@ -19,6 +19,7 @@ It can help you:
 - explore a topic interactively by asking follow-up questions
 - find Bible passages
 - see available Bible versions
+- search and read the books: An Exposition of the Seven Church Ages and Spiritual Building Stones
 - find your existing subjects
 - create a new subject
 - add a Bible passage to a subject
@@ -78,6 +79,7 @@ The exported document is intentionally simple: a title, the created date, and th
 - `Compare what the prophet says about faith in several sermons`
 - `Help me go deeper on the subject of baptism`
 - `Show me John 3:16`
+- `What does An Exposition of the Seven Church Ages say about the Ephesian age?`
 - `List my subjects about faith`
 - `Add John 3:16 to the subject Salvation`
 
@@ -89,6 +91,7 @@ AI chat works with information already inside Wmb Table:
 - sermons available in your library
 - sermon content search
 - available Bible versions
+- both books, when their text is downloaded
 - your subjects
 - your notes
 - your personal documents
@@ -103,14 +106,16 @@ The app can also show small action tags under a reply to indicate what the assis
 
 ## Clickable references
 
-When the assistant gives you results, references to sermons, Bible passages, and documents appear as clickable tags.
+When the assistant gives you results, references to sermons, Bible passages, book chapters, and documents appear as clickable tags.
 
-By clicking one, you open the document directly at the right place.
+By clicking one, you open the document directly at the right place. A book reference opens the chapter at the cited line.
+
+If a book's text is not downloaded, the assistant asks you to download it from the `Books` tab.
 
 <ScreenshotPlaceholder
   file="en-ai-chat-reference-links.png"
   label="Clickable references in AI chat"
-  hint="Show an AI response containing clickable tags for sermons, Bible, and documents."
+  hint="Show an AI response containing clickable tags for sermons, Bible, books, and documents."
 />
 
 In the exported PDF, those references stay visible as blue reference markers, but they are not exported as clickable internal links.
@@ -130,3 +135,4 @@ AI chat is most useful when:
 - [Creating Subjects](/en/guide/subjects)
 - [Taking Notes](/en/guide/notes)
 - [Using the Bible](/en/guide/bible)
+- [Reading the Books](/en/guide/books)

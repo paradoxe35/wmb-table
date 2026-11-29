@@ -4,7 +4,7 @@
 
 ## À quoi servent les soulignages
 
-Quand vous lisez une prédication, la Bible ou un document personnel, vous pouvez souligner un passage pour le retrouver plus tard.
+Quand vous lisez une prédication, la Bible, un livre ou un document personnel, vous pouvez souligner un passage pour le retrouver plus tard.
 
 Tous vos soulignages sont ensuite rassemblés dans un seul endroit : la page **Soulignages**.
 
@@ -32,7 +32,7 @@ Chaque élément de la liste montre :
 
 - **la couleur** que vous avez choisie (un petit rond coloré)
 - **le titre du document** où se trouve le passage
-- **le type de document** : prédication, Bible ou document personnel
+- **le type de document** : prédication, Bible, livre ou document personnel
 - **un extrait du texte** souligné
 - **votre commentaire**, si vous en avez ajouté un
 
@@ -56,6 +56,7 @@ L'application ouvre directement le document correspondant :
 
 - si c'est une prédication, elle s'ouvre dans un onglet
 - si c'est un chapitre biblique, il s'ouvre dans un onglet
+- si c'est un chapitre de livre, il s'ouvre dans un onglet, au passage souligné
 - si c'est un document personnel, il s'ouvre de la même manière
 
 C'est le moyen le plus rapide de revenir à un passage que vous aviez repéré.
@@ -82,7 +83,7 @@ Les soulignages sont créés depuis la vue de lecture, pas depuis cette page.
 
 Voici les étapes :
 
-1. ouvrez une prédication, un chapitre biblique ou un document personnel
+1. ouvrez une prédication, un chapitre biblique, un chapitre de livre ou un document personnel
 2. sélectionnez le texte que vous voulez marquer
 3. faites un clic droit
 4. choisissez `Souligner`
