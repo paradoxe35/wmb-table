@@ -28,7 +28,11 @@ const ChapterRow = memo(function ChapterRow({
             title={chapter.title}
             {...interactiveProps(() => onOpen(chapter))}
         >
-            <BookChapterMarker label={chapter.label} className="book-chapter-row__marker" />
+            <BookChapterMarker
+                label={chapter.label}
+                className="book-chapter-row__marker"
+                active={active}
+            />
             <span className="book-chapter-row__title">{chapter.title}</span>
         </div>
     );

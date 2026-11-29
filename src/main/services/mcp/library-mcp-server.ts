@@ -28,7 +28,7 @@ function describeLibrary(contentLanguage: string, allowWrites: boolean): string 
         ? 'The tools can also create and change notes and subjects.'
         : 'The tools only read; notes and subjects cannot be changed.';
     return [
-        "Wmb Table is the user's library of William Branham's sermons, his two books (An Exposition of the Seven Church Ages, Spiritual Building Stones), Bibles, their own documents, notes and subjects.",
+        "Wmb Table is the user's library of William Branham's sermons, two books compiled from his sermons (An Exposition of the Seven Church Ages; Spiritual Building Stones, excerpts from his sermons), Bibles, their own documents, notes and subjects.",
         `Tools default to the content language "${contentLanguage}"; pass languageCode for another installed language.`,
         "Book text is downloaded by the user in the app's Livres (Books) tab; until then the book tools report it as not downloaded.",
         access,

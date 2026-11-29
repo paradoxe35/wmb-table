@@ -104,6 +104,7 @@ describe('MCP book tools', () => {
         expect(bookTools.map((tool) => tool.name).sort()).toEqual(BOOK_TOOLS);
         expect(bookTools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
         expect(mcp.getInstructions()).toContain('Spiritual Building Stones');
+        expect(mcp.getInstructions()).toContain('compiled from his sermons');
         expect(mcp.getInstructions()).toContain('Livres');
     });
 

@@ -6,7 +6,7 @@
 
 Dans le menu de gauche, cliquez sur `Recherche`.
 
-Vous arriverez sur une page dédiée à la recherche. Par défaut, elle cherche dans les prédications.
+Vous arriverez sur une page dédiée à la recherche. La première fois, elle cherche dans les prédications. Ensuite, elle garde votre dernier choix (prédications, Bible ou livres, et le mode de recherche), même après avoir fermé l’application.
 
 <ScreenshotPlaceholder
   file="fr-search-main-page.png"

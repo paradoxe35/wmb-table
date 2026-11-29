@@ -4,7 +4,7 @@
 
 ## Abrir la búsqueda
 
-En el menú izquierdo, haga clic en `Búsqueda`. Por defecto, busca en las predicaciones.
+En el menú izquierdo, haga clic en `Búsqueda`. La primera vez, busca en las predicaciones. Después, conserva su última elección (predicaciones, Biblia o libros, y el modo de búsqueda), incluso después de cerrar la aplicación.
 
 <ScreenshotPlaceholder
   file="es-search-main-page.png"

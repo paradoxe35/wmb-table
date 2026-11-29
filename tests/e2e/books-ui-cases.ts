@@ -39,6 +39,40 @@ const lineOnScreen = (line: number) => `(() => {
     return box.top >= view.top - 2 && box.top < view.bottom - 20;
 })()`;
 
+interface MarkerStyle {
+    background: string;
+    color: string;
+    fontWeight: string;
+}
+
+/** Gray when red, green and blue sit within a few steps of each other. */
+function isNeutral(cssColor: string): boolean {
+    const [r, g, b] = (cssColor.match(/[\d.]+/g) ?? []).map(Number);
+    return [r, g, b].every(Number.isFinite) && Math.max(r, g, b) - Math.min(r, g, b) <= 12;
+}
+
+/** The marker is a quiet gray badge in both themes, never the old blue fill. */
+async function checkMarkerIsGray(ctx: CaseContext, marker: string, label: string): Promise<void> {
+    for (const theme of ['light', 'dark'] as const) {
+        await ctx.page.setTheme(theme);
+        const style = await ctx.page.evaluate<MarkerStyle | null>(`(() => {
+            const marker = ${marker};
+            if (!marker) return null;
+            const style = getComputedStyle(marker);
+            return { background: style.backgroundColor, color: style.color, fontWeight: style.fontWeight };
+        })()`);
+        ctx.check(
+            `${label} is gray and medium weight in the ${theme} theme`,
+            !!style &&
+                isNeutral(style.background) &&
+                isNeutral(style.color) &&
+                style.fontWeight === '500',
+            style,
+        );
+    }
+    await ctx.page.setTheme('light');
+}
+
 async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     await ctx.page.send('Que disent les livres de la révélation ? #scenario:books');
     await ctx.waitForRunEnd();
@@ -56,6 +90,15 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     ).catch(() => false);
     ctx.check(`the chapter jumps to line ${line} and marks it`, blinked);
     ctx.check(`line ${line} is on screen`, await ctx.page.evaluate<boolean>(lineOnScreen(line)));
+    const numbers = await ctx.page.evaluate<{ cited: string; shown: string }>(`({
+        cited: (${BOOK_TAG}?.textContent ?? '').match(/§(\\d+)/)?.[1] ?? '',
+        shown: document.querySelector('[data-paragraph-index="${line}"] .line-number')?.textContent ?? '',
+    })`);
+    ctx.check(
+        'the answer cites the paragraph number the chapter shows for that line',
+        numbers.cited !== '' && numbers.cited === numbers.shown,
+        numbers,
+    );
     await waitFor(
         ctx,
         `document.querySelector('.chrome-tab[data-active="true"] .chrome-tab-book-marker')`,
@@ -83,6 +126,11 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
         tab.tooltip.includes(` ${tab.marker} · ${tab.label} — `),
         tab,
     );
+    await checkMarkerIsGray(
+        ctx,
+        `document.querySelector('.chrome-tab[data-active="true"] .chrome-tab-book-marker')`,
+        'the active tab marker',
+    );
     await ctx.shot('link-at-line');
 }
 
@@ -97,6 +145,11 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
 
     await ctx.page.clickElement(`document.querySelector('[data-book-id="1"]')`, 'the first book');
     await waitFor(ctx, `document.querySelectorAll('.book-chapter-row').length > 5`, 'the chapters');
+    await checkMarkerIsGray(
+        ctx,
+        `document.querySelector('.book-chapter-row__marker')`,
+        'a chapter marker in the picker',
+    );
     await focusByClick(
         ctx,
         `document.querySelector('.book-chapters__search input')`,
@@ -124,6 +177,11 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         await ctx.page.evaluate<boolean>(
             `document.querySelectorAll('.sermon-paragraph--heading').length > 0`,
         ),
+    );
+    await checkMarkerIsGray(
+        ctx,
+        `document.querySelector('.book-chapter-row--active .book-chapter-row__marker')`,
+        'the active chapter marker in the picker',
     );
     await ctx.shot('chapter-3');
 

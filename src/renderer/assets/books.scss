@@ -112,10 +112,15 @@
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--ant-color-primary-bg, #e6f4ff);
-    color: var(--ant-color-primary, #1990ff);
-    font-weight: 600;
+    background: var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+    color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
+}
+
+.book-chapter-marker--active {
+    background: var(--ant-color-fill, rgba(0, 0, 0, 0.15));
+    color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
 }
 
 .book-chapter-row {
@@ -140,11 +145,6 @@
     &--active {
         border-left-color: var(--ant-color-primary, #1990ff);
         background: var(--ant-color-primary-bg, rgba(24, 143, 255, 0.1));
-    }
-
-    &--active &__marker {
-        background: var(--ant-color-primary, #1990ff);
-        color: #fff;
     }
 
     &__marker {

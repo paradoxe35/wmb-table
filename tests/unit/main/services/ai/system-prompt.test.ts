@@ -35,8 +35,11 @@ describe('AI system prompt', () => {
         const prompt = buildSystemPrompt({ ...baseInput });
 
         expect(prompt).toContain(
-            'An Exposition of the Seven Church Ages and Spiritual Building Stones',
+            "two books compiled from the prophet's sermons: An Exposition of the Seven Church Ages, and Spiritual Building Stones, which are excerpts from his sermons",
         );
+        expect(prompt).toContain('Cite them as you cite his sermons');
+        expect(prompt).toContain('it names the sermon the passage comes from');
+        expect(prompt).not.toContain("Cite them as the prophet's teaching");
         expect(prompt).toContain('Use `searchBooks` to find words in them, `getBookContent`');
         expect(prompt).toContain('download it from the Livres tab');
         expect(prompt).toContain('wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber}');

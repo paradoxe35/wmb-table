@@ -215,6 +215,7 @@ function TabItem({
                         <BookChapterMarker
                             label={bookDetails.chapterLabel}
                             className="chrome-tab-book-marker"
+                            active={isActive}
                         />
                     ) : (
                         <div className="chrome-tab-favicon">{tabFavicon}</div>
