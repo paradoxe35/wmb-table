@@ -175,8 +175,9 @@ def main():
     else:
         log('layer unchanged')
     manifest_changed = new_manifest != manifest
+    # Written as Prettier formats it, so the format check stays clean.
     with open(MANIFEST, 'w') as fh:
-        json.dump(dict(version=LAYER_VERSION, languages=new_manifest), fh, ensure_ascii=False, indent=1, sort_keys=True)
+        json.dump(dict(version=LAYER_VERSION, languages=new_manifest), fh, ensure_ascii=False, indent=4, sort_keys=True)
         fh.write('\n')
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as fh:
