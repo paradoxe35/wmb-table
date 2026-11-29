@@ -888,7 +888,6 @@ const sw: Record<string, string> = {
     'Ajouter à un sujet': 'Ongeza kwenye mada',
 
     // ── Books ──
-    Livres: 'Vitabu',
     '1 chapitre': 'Sura moja',
     '{{count}} chapitres': 'Jumla ya sura {{count}}',
     '1 pierre': 'Jiwe moja',

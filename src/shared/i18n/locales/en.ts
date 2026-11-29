@@ -899,7 +899,6 @@ const en: Record<string, string> = {
     'Ajouter à un sujet': 'Add to a subject',
 
     // ── Books ──
-    Livres: 'Books',
     '1 chapitre': '1 chapter',
     '{{count}} chapitres': '{{count}} chapters',
     '1 pierre': '1 stone',

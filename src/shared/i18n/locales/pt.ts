@@ -890,7 +890,6 @@ const pt: Record<string, string> = {
     'Ajouter à un sujet': 'Adicionar a um assunto',
 
     // ── Books ──
-    Livres: 'Livros',
     '1 chapitre': '1 capítulo',
     '{{count}} chapitres': '{{count}} capítulos',
     '1 pierre': '1 pedra',

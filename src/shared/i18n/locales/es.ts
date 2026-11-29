@@ -893,7 +893,6 @@ const es: Record<string, string> = {
     'Ajouter à un sujet': 'Añadir a un tema',
 
     // ── Books ──
-    Livres: 'Libros',
     '1 chapitre': '1 capítulo',
     '{{count}} chapitres': '{{count}} capítulos',
     '1 pierre': '1 piedra',
