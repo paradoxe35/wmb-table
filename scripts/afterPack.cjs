@@ -1,6 +1,7 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { Arch } = require('electron-builder');
 
 const CHROMIUM_LOCALES_TO_KEEP = new Set([
     'en-US.pak',
@@ -42,19 +43,40 @@ function pruneChromiumLocales(appOutDir) {
     }
 }
 
-function pruneBetterSqlitePayload(appOutDir) {
-    const betterSqliteDir = path.join(
-        appOutDir,
-        'resources',
-        'app.asar.unpacked',
-        'node_modules',
-        'better-sqlite3',
-    );
+function getResourcesDir(context) {
+    if (context.electronPlatformName === 'darwin') {
+        const appName = context.packager.appInfo.productFilename;
+        return path.join(context.appOutDir, `${appName}.app`, 'Contents', 'Resources');
+    }
+    return path.join(context.appOutDir, 'resources');
+}
 
+function pruneBetterSqlitePayload(betterSqliteDir) {
     removeIfExists(path.join(betterSqliteDir, 'deps'));
     removeIfExists(path.join(betterSqliteDir, 'src'));
     removeIfExists(path.join(betterSqliteDir, 'binding.gyp'));
     removeIfExists(path.join(betterSqliteDir, 'README.md'));
+}
+
+/**
+ * better-sqlite3 13 ships a prebuilt binary for every platform and loads only its own, so keep
+ * the one matching this build.
+ */
+function pruneBetterSqlitePrebuilds(betterSqliteDir, platform, arch) {
+    const prebuildsDir = path.join(betterSqliteDir, 'prebuilds');
+    if (!fs.existsSync(prebuildsDir)) return;
+
+    const archs = arch === 'universal' ? ['x64', 'arm64'] : [arch];
+    const keep = new Set(archs.map((name) => `${platform}-${name}.node`));
+    const prebuilds = fs.readdirSync(prebuildsDir);
+    const missing = [...keep].filter((name) => !prebuilds.includes(name));
+    if (missing.length > 0) {
+        throw new Error(`afterPack: better-sqlite3 has no prebuilt ${missing.join(', ')}`);
+    }
+
+    for (const prebuild of prebuilds) {
+        if (!keep.has(prebuild)) removeIfExists(path.join(prebuildsDir, prebuild));
+    }
 }
 
 /**
@@ -69,9 +91,16 @@ function pruneBetterSqlitePayload(appOutDir) {
 exports.default = async function afterPack(context) {
     pruneChromiumLocales(context.appOutDir);
 
+    const betterSqliteDir = path.join(
+        getResourcesDir(context),
+        'app.asar.unpacked',
+        'node_modules',
+        'better-sqlite3',
+    );
     if (context.electronPlatformName === 'linux') {
-        pruneBetterSqlitePayload(context.appOutDir);
+        pruneBetterSqlitePayload(betterSqliteDir);
     }
+    pruneBetterSqlitePrebuilds(betterSqliteDir, context.electronPlatformName, Arch[context.arch]);
 
     if (process.platform !== 'darwin') return;
 

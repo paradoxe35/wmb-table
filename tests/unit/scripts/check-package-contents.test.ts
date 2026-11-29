@@ -51,6 +51,18 @@ function encodeAsarHeader(paths: string[]): Buffer {
     return Buffer.concat([sizePickle, headerPickle]);
 }
 
+async function seedPrebuilds(resourcesDir: string, names: string[]): Promise<void> {
+    const prebuildsDir = join(
+        resourcesDir,
+        'app.asar.unpacked',
+        'node_modules',
+        'better-sqlite3',
+        'prebuilds',
+    );
+    await mkdir(prebuildsDir, { recursive: true });
+    for (const name of names) await writeFile(join(prebuildsDir, name), '');
+}
+
 async function seedPackagedApp(asarPaths: string[], resources: string[]): Promise<string> {
     const resourcesDir = join(dir, 'linux-unpacked', 'resources');
     await mkdir(resourcesDir, { recursive: true });
@@ -89,6 +101,22 @@ describe('findForbiddenEntries', () => {
         const leaked = ['.env', '.env.local', 'out/.env', 'out/sync.sqlite', 'out/a.sqlite-wal'];
         expect(findForbiddenEntries([...leaked, 'out/environment.js'])).toEqual(leaked);
     });
+
+    it('rejects build tooling that runtime packages pull in', () => {
+        const tooling = [
+            'node_modules/sentry/dist/index.cjs',
+            'node_modules/@sentry/bundler-plugins/dist/index.js',
+            'node_modules/oxc-parser/src-js/index.js',
+            'node_modules/@oxc-parser/binding-win32-x64-msvc/parser.node',
+            'node_modules/@sentry/node/node_modules/sentry/package.json',
+        ];
+        const runtime = [
+            'node_modules/@sentry/electron/index.js',
+            'node_modules/@sentry/node/build/cjs/index.js',
+            'node_modules/sentry-like/index.js',
+        ];
+        expect(findForbiddenEntries([...tooling, ...runtime])).toEqual(tooling);
+    });
 });
 
 describe('listAsarEntries', () => {
@@ -117,6 +145,27 @@ describe('checkPackageContents', () => {
         await seedPackagedApp(BUILT_APP, ['drizzle']);
         const { problems } = await checkPackageContents(dir);
         expect(problems[0].missing).toEqual(['database/data.sqlite', 'database/bible-index.json']);
+    });
+
+    it('passes when better-sqlite3 ships only the binary for this build', async () => {
+        const resourcesDir = await seedPackagedApp(BUILT_APP, BUNDLED_RESOURCES);
+        await seedPrebuilds(resourcesDir, ['win32-x64.node']);
+        const { problems } = await checkPackageContents(dir);
+        expect(problems).toEqual([]);
+    });
+
+    it('reports better-sqlite3 binaries for other platforms', async () => {
+        const resourcesDir = await seedPackagedApp(BUILT_APP, BUNDLED_RESOURCES);
+        await seedPrebuilds(resourcesDir, ['linux-x64.node', 'win32-x64.node']);
+        const { problems } = await checkPackageContents(dir);
+        expect(problems[0].prebuilds).toEqual(['linux-x64.node', 'win32-x64.node']);
+    });
+
+    it('reports a better-sqlite3 left without any binary', async () => {
+        const resourcesDir = await seedPackagedApp(BUILT_APP, BUNDLED_RESOURCES);
+        await seedPrebuilds(resourcesDir, []);
+        const { problems } = await checkPackageContents(dir);
+        expect(problems[0].prebuilds).toEqual([]);
     });
 
     it('fails when nothing was packaged', async () => {
