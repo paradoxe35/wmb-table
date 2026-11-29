@@ -36,6 +36,7 @@ import { useAppStore, useDocumentTabsStore } from '@renderer/stores';
 import { HIGHLIGHT_EVENT } from '@renderer/utils/events';
 import { getHighlightsPageHelp } from './components/option-help-content';
 import OptionPageLayout from './components/option-page-layout';
+import { DOCUMENT_TYPE_META } from './components/document-type-meta';
 
 const { Text } = Typography;
 
@@ -98,13 +99,6 @@ function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
     return [...map.values()];
 }
 
-const DOC_TYPE_META: Record<DocumentType, { color: string; label: string }> = {
-    sermon: { color: 'blue', label: 'Prédication' },
-    bible: { color: 'green', label: 'Bible' },
-    custom: { color: 'orange', label: 'Document' },
-    book: { color: 'purple', label: 'Livre' },
-};
-
 // ---------------------------------------------------------------------------
 // Hooks
 // ---------------------------------------------------------------------------
@@ -147,7 +141,7 @@ function ColorDot({ color }: { color: string }) {
 
 function DocumentTypeTag({ documentType }: { documentType: DocumentType }) {
     const { t } = useTranslation();
-    const meta = DOC_TYPE_META[documentType] ?? DOC_TYPE_META.sermon;
+    const meta = DOCUMENT_TYPE_META[documentType] ?? DOCUMENT_TYPE_META.sermon;
 
     return (
         <Tag

@@ -4,19 +4,16 @@ import type { DatePickerProps } from 'antd';
 import {
     LeftOutlined,
     RightOutlined,
-    HistoryOutlined,
-    BookOutlined,
-    FileTextOutlined,
-    ReadOutlined,
     ClockCircleOutlined,
     CalendarOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
-import { type DocumentType, type HistoryData, type HistoryDataItem } from '@shared/types';
+import { type HistoryData, type HistoryDataItem } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useDocumentPresentation, useOpenDocumentRequest } from '@renderer/hooks';
 import { HISTORY_EVENT } from '@renderer/utils/events';
+import { DOCUMENT_TYPE_META } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
@@ -40,18 +37,6 @@ function useHistoryItemOpen() {
         [buildOpenRequest, openDocumentRequest],
     );
 }
-
-// ---------------------------------------------------------------------------
-// Document type metadata
-// ---------------------------------------------------------------------------
-
-const DOC_TYPE_META: Record<DocumentType, { icon: React.ReactNode; color: string; label: string }> =
-    {
-        sermon: { icon: <HistoryOutlined />, color: 'blue', label: 'Prédication' },
-        bible: { icon: <BookOutlined />, color: 'green', label: 'Bible' },
-        custom: { icon: <FileTextOutlined />, color: 'orange', label: 'Document' },
-        book: { icon: <ReadOutlined />, color: 'purple', label: 'Livre' },
-    };
 
 // ---------------------------------------------------------------------------
 // History component
@@ -268,8 +253,8 @@ export default function History() {
                         <Timeline
                             items={historyItems.map((item) => {
                                 const meta =
-                                    DOC_TYPE_META[item.documentIdentity.documentType] ??
-                                    DOC_TYPE_META.sermon;
+                                    DOCUMENT_TYPE_META[item.documentIdentity.documentType] ??
+                                    DOCUMENT_TYPE_META.sermon;
                                 return {
                                     key: item.id,
                                     dot: meta.icon,
