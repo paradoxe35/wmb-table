@@ -90,15 +90,26 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     ).catch(() => false);
     ctx.check(`the chapter jumps to line ${line} and marks it`, blinked);
     ctx.check(`line ${line} is on screen`, await ctx.page.evaluate<boolean>(lineOnScreen(line)));
-    const numbers = await ctx.page.evaluate<{ cited: string; shown: string }>(`({
-        cited: (${BOOK_TAG}?.textContent ?? '').match(/§(\\d+)/)?.[1] ?? '',
-        shown: document.querySelector('[data-paragraph-index="${line}"] .line-number')?.textContent ?? '',
+    const view = await ctx.page.evaluate<{
+        label: string;
+        lineNumbers: string[];
+        editionMarks: number;
+    }>(`({
+        label: ${BOOK_TAG}?.textContent ?? '',
+        lineNumbers: [...document.querySelectorAll('.sermon-paragraph--book .line-number')]
+            .map((element) => element.textContent)
+            .filter(Boolean),
+        editionMarks: document.querySelectorAll('.book-page-label, .book-page-break, .book-footnote').length,
     })`);
-    ctx.check(
-        'the answer cites the paragraph number the chapter shows for that line',
-        numbers.cited !== '' && numbers.cited === numbers.shown,
-        numbers,
-    );
+    ctx.check('the chapter shows no line numbers', view.lineNumbers.length === 0, view);
+    ctx.check('the answer never cites a book with §', !view.label.includes('§'), view);
+    if (view.editionMarks > 0) {
+        ctx.check(
+            'with the edition data, the answer cites a printed page or a Stone number',
+            /p\. \d+|No\. \d+/.test(view.label),
+            view,
+        );
+    }
     await waitFor(
         ctx,
         `document.querySelector('.chrome-tab[data-active="true"] .chrome-tab-book-marker')`,
@@ -183,7 +194,14 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         `document.querySelector('.book-chapter-row--active .book-chapter-row__marker')`,
         'the active chapter marker in the picker',
     );
+    await checkPrintedPages(ctx);
     await ctx.shot('chapter-3');
+    if (await ctx.page.evaluate<boolean>(`Boolean(document.querySelector('.book-page-break'))`)) {
+        await ctx.page.evaluate(
+            `document.querySelector('.book-page-break').scrollIntoView({ block: 'center' })`,
+        );
+        await ctx.shot('chapter-3-page-turn');
+    }
 
     await ctx.page.clickElement(
         `document.querySelector('.book-chapters__header button')`,
@@ -194,6 +212,107 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         await ctx.page.evaluate<boolean>(
             `document.querySelector('[data-book-id="1"]')?.classList.contains('sidebar-item--flash') ?? false`,
         ),
+    );
+    await readStone(ctx);
+}
+
+interface PrintedPages {
+    pickerPage: string;
+    pageLabels: string[];
+    pageTurns: number;
+    textWithoutMarks: boolean;
+}
+
+/**
+ * With the PDF layer (once the catalogue ships it), chapter 3 starts on p. 66 of the English
+ * edition and its pages are marked; without it the chapter reads as plain text.
+ */
+async function checkPrintedPages(ctx: CaseContext): Promise<void> {
+    const pages = await ctx.page.evaluate<PrintedPages>(`(() => {
+        const contents = [...document.querySelectorAll('.sermon-paragraph--book .paragraph-content')];
+        return {
+            pickerPage: document.querySelector('.book-chapter-row[data-chapter="3"] .book-chapter-row__page')?.textContent ?? '',
+            pageLabels: [...document.querySelectorAll('.book-page-label')].map((label) => label.dataset.page),
+            pageTurns: document.querySelectorAll('.paragraph-content .book-page-break').length,
+            textWithoutMarks: contents.every((content) => !/p\. \d/.test(content.textContent ?? '')),
+        };
+    })()`);
+    ctx.check('page marks never join the paragraph text', pages.textWithoutMarks, pages);
+    if (!pages.pickerPage) return;
+    ctx.check(
+        'the picker gives chapter 3 its printed start page',
+        pages.pickerPage === 'p. 66',
+        pages,
+    );
+    ctx.check(
+        'the chapter marks its first printed page and the pages that turn mid-paragraph',
+        pages.pageLabels[0] === 'p. 66' && pages.pageTurns > 0,
+        pages,
+    );
+}
+
+interface StoneView {
+    heading: string;
+    footnotes: number;
+    references: string[];
+}
+
+async function readStone(ctx: CaseContext): Promise<void> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        await ctx.page.clickElement(`document.querySelector('[data-book-id="2"]')`, 'the Stones');
+        const opened = await waitFor(
+            ctx,
+            `document.querySelectorAll('.book-chapter-row').length > 5`,
+            'the stones',
+            1500,
+        ).catch(() => false);
+        if (opened) break;
+    }
+    await waitFor(ctx, `document.querySelectorAll('.book-chapter-row').length > 5`, 'the stones');
+    await focusByClick(
+        ctx,
+        `document.querySelector('.book-chapters__search input')`,
+        'the stone search',
+    );
+    await ctx.page.insertText('62');
+    await waitFor(
+        ctx,
+        `document.querySelector('.book-chapter-row__marker')?.textContent === '62'`,
+        'stone 62 first',
+    );
+    await ctx.page.clickElement(`document.querySelector('.book-chapter-row')`, 'stone 62');
+    await waitFor(ctx, `${CHAPTER_HEADER}`, 'stone 62 opened');
+    await waitFor(
+        ctx,
+        `document.querySelectorAll('.sermon-paragraph--book').length > 3`,
+        'its text',
+    );
+
+    const stone = await ctx.page.evaluate<StoneView>(`({
+        heading: document.querySelector('.sermon-content-header__date')?.textContent ?? '',
+        footnotes: document.querySelectorAll('.book-footnote').length,
+        references: [...document.querySelectorAll('.book-references__entry')].map((entry) => entry.textContent),
+    })`);
+    ctx.check(
+        'the stone is headed with its printed number',
+        stone.heading === 'Spiritual Building Stone No. 62',
+        stone,
+    );
+    if (stone.references.length > 0) {
+        ctx.check(
+            'the stone cites its sermons with footnotes and lists them at its end',
+            stone.footnotes > 0 && stone.references[0].startsWith('[1] '),
+            stone,
+        );
+    }
+    await ctx.shot('stone-62');
+    await ctx.page.evaluate(
+        `document.querySelector('.book-references')?.scrollIntoView({ block: 'center' })`,
+    );
+    await ctx.shot('stone-62-references');
+    await ctx.page.clickElement(
+        `document.querySelector('.book-chapters__header button')`,
+        'the back button',
     );
 }
 
