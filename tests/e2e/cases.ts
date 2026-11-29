@@ -4,6 +4,7 @@ import { lastAssistantText, type CaseContext, type E2eCase } from './case-runner
 import type { ChatFacts } from './driver/chat-page';
 import { bookCases } from './book-cases';
 import { booksUiCases } from './books-ui-cases';
+import { forwardCompatCases } from './forward-compat-cases';
 import { lifecycleCases } from './lifecycle-cases';
 import { uiReviewCases } from './ui-review-cases';
 import { searchCorpusCases } from './search-corpus-cases';
@@ -919,3 +920,4 @@ cases.push(subagentStepLimit, subagentStop);
 cases.push(...uiReviewCases);
 cases.push(...bookCases, ...booksUiCases);
 cases.push(...searchCorpusCases);
+cases.push(...forwardCompatCases);

@@ -69,7 +69,7 @@ async function runCase(
     app: AppProcess,
     label: string,
 ): Promise<CaseResult> {
-    const ctx = new CaseContext(label, page, server, () => app.mainLog());
+    const ctx = new CaseContext(label, page, server, () => app.mainLog(), app.appDataDir);
     const startedAt = Date.now();
     let error: string | undefined;
     try {
