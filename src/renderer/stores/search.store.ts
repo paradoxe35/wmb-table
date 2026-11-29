@@ -1,8 +1,13 @@
+import { persist } from 'zustand/middleware';
 import { DEFAULT_SEARCH_MODE } from '@shared/constants';
 import type { DocumentViewQuery, SearchMode } from '@shared/types';
 import { createStore } from './create-store';
 
 export type SearchCorpus = 'sermons' | 'bible' | 'books';
+
+const SEARCH_CORPORA: readonly SearchCorpus[] = ['sermons', 'bible', 'books'];
+const SEARCH_MODES: readonly SearchMode[] = ['exact', 'all', 'any'];
+const DEFAULT_SEARCH_CORPUS: SearchCorpus = 'sermons';
 
 type SearchUiState = {
     searchBarOpen: boolean;
@@ -76,154 +81,186 @@ function updateTabUiState(
     };
 }
 
-export const useSearchStore = createStore<SearchState>((set, get) => ({
-    documentViewQueries: {},
-    searchUiByTab: {},
-    searchMode: DEFAULT_SEARCH_MODE,
-    searchCorpus: 'sermons',
-    error: null,
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+    return allowed.includes(value as T) ? (value as T) : fallback;
+}
 
-    setDocumentViewQuery: (tabKey, query) =>
-        set((state) => {
-            if (!query) {
-                return { documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey) };
-            }
+export const useSearchStore = createStore<SearchState>()(
+    persist(
+        (set, get) => ({
+            documentViewQueries: {},
+            searchUiByTab: {},
+            searchMode: DEFAULT_SEARCH_MODE,
+            searchCorpus: DEFAULT_SEARCH_CORPUS,
+            error: null,
 
-            return {
-                documentViewQueries: {
-                    ...state.documentViewQueries,
-                    [tabKey]: query,
-                },
-            };
+            setDocumentViewQuery: (tabKey, query) =>
+                set((state) => {
+                    if (!query) {
+                        return {
+                            documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey),
+                        };
+                    }
+
+                    return {
+                        documentViewQueries: {
+                            ...state.documentViewQueries,
+                            [tabKey]: query,
+                        },
+                    };
+                }),
+
+            getDocumentViewQuery: (tabKey) =>
+                tabKey ? (get().documentViewQueries[tabKey] ?? null) : null,
+
+            setSearchMode: (mode) => set({ searchMode: mode }),
+
+            setSearchCorpus: (corpus) => set({ searchCorpus: corpus }),
+
+            openSearchBar: (tabKey, navOnly) =>
+                set((state) => ({
+                    searchUiByTab: updateTabUiState(state, tabKey, {
+                        searchBarOpen: true,
+                        searchBarNavOnly: !!navOnly,
+                    }),
+                })),
+
+            closeSearchBar: (tabKey) =>
+                set((state) => {
+                    return {
+                        documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey),
+                        searchUiByTab: updateTabUiState(state, tabKey, defaultUiState()),
+                    };
+                }),
+
+            setCurrentMatchIndex: (tabKey, index) =>
+                set((state) => ({
+                    searchUiByTab: updateTabUiState(state, tabKey, { currentMatchIndex: index }),
+                })),
+
+            setCurrentParagraphIndex: (tabKey, index) =>
+                set((state) => ({
+                    searchUiByTab: updateTabUiState(state, tabKey, {
+                        currentParagraphIndex: index,
+                    }),
+                })),
+
+            setTotalMatches: (tabKey, total) =>
+                set((state) => {
+                    const current = getUiState(state, tabKey);
+                    const nextMatchIndex =
+                        total > 0
+                            ? Math.min(
+                                  current.requestedMatchIndex ?? current.currentMatchIndex,
+                                  total - 1,
+                              )
+                            : 0;
+                    return {
+                        searchUiByTab: {
+                            ...state.searchUiByTab,
+                            [tabKey]: {
+                                ...current,
+                                totalMatches: total,
+                                currentMatchIndex: nextMatchIndex,
+                            },
+                        },
+                    };
+                }),
+
+            nextMatch: (tabKey) =>
+                set((state) => {
+                    const current = getUiState(state, tabKey);
+                    if (current.totalMatches === 0) return {};
+
+                    const nextIndex = (current.currentMatchIndex + 1) % current.totalMatches;
+                    return {
+                        searchUiByTab: updateTabUiState(state, tabKey, {
+                            currentMatchIndex: nextIndex,
+                            requestedMatchIndex: nextIndex,
+                        }),
+                    };
+                }),
+
+            prevMatch: (tabKey) =>
+                set((state) => {
+                    const current = getUiState(state, tabKey);
+                    if (current.totalMatches === 0) return {};
+
+                    const nextIndex =
+                        (current.currentMatchIndex - 1 + current.totalMatches) %
+                        current.totalMatches;
+                    return {
+                        searchUiByTab: updateTabUiState(state, tabKey, {
+                            currentMatchIndex: nextIndex,
+                            requestedMatchIndex: nextIndex,
+                        }),
+                    };
+                }),
+
+            clearSearch: (tabKey) =>
+                set((state) => {
+                    const current = getUiState(state, tabKey);
+                    return {
+                        documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey),
+                        searchUiByTab: updateTabUiState(state, tabKey, {
+                            ...current,
+                            currentMatchIndex: 0,
+                            currentParagraphIndex: null,
+                            totalMatches: 0,
+                            requestedMatchIndex: null,
+                            requestedParagraphIndex: null,
+                        }),
+                    };
+                }),
+
+            cleanupTabs: (removedKeys) =>
+                set((state) => {
+                    const queries = { ...state.documentViewQueries };
+                    const ui = { ...state.searchUiByTab };
+                    for (const key of removedKeys) {
+                        delete queries[key];
+                        delete ui[key];
+                    }
+                    return { documentViewQueries: queries, searchUiByTab: ui };
+                }),
+
+            requestScrollToMatch: (tabKey, matchIndex, paragraphIndex) =>
+                set((state) => {
+                    const current = getUiState(state, tabKey);
+                    return {
+                        searchUiByTab: updateTabUiState(state, tabKey, {
+                            ...current,
+                            currentParagraphIndex: paragraphIndex ?? current.currentParagraphIndex,
+                            requestedMatchIndex: matchIndex ?? null,
+                            requestedParagraphIndex: paragraphIndex ?? null,
+                        }),
+                    };
+                }),
+
+            clearScrollToMatchRequest: (tabKey) =>
+                set((state) => ({
+                    searchUiByTab: updateTabUiState(state, tabKey, {
+                        requestedMatchIndex: null,
+                        requestedParagraphIndex: null,
+                    }),
+                })),
+
+            setError: (error) => set({ error }),
         }),
-
-    getDocumentViewQuery: (tabKey) => (tabKey ? (get().documentViewQueries[tabKey] ?? null) : null),
-
-    setSearchMode: (mode) => set({ searchMode: mode }),
-
-    setSearchCorpus: (corpus) => set({ searchCorpus: corpus }),
-
-    openSearchBar: (tabKey, navOnly) =>
-        set((state) => ({
-            searchUiByTab: updateTabUiState(state, tabKey, {
-                searchBarOpen: true,
-                searchBarNavOnly: !!navOnly,
+        {
+            name: 'wmb-search',
+            partialize: (state) => ({
+                searchMode: state.searchMode,
+                searchCorpus: state.searchCorpus,
             }),
-        })),
-
-    closeSearchBar: (tabKey) =>
-        set((state) => {
-            return {
-                documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey),
-                searchUiByTab: updateTabUiState(state, tabKey, defaultUiState()),
-            };
-        }),
-
-    setCurrentMatchIndex: (tabKey, index) =>
-        set((state) => ({
-            searchUiByTab: updateTabUiState(state, tabKey, { currentMatchIndex: index }),
-        })),
-
-    setCurrentParagraphIndex: (tabKey, index) =>
-        set((state) => ({
-            searchUiByTab: updateTabUiState(state, tabKey, { currentParagraphIndex: index }),
-        })),
-
-    setTotalMatches: (tabKey, total) =>
-        set((state) => {
-            const current = getUiState(state, tabKey);
-            const nextMatchIndex =
-                total > 0
-                    ? Math.min(current.requestedMatchIndex ?? current.currentMatchIndex, total - 1)
-                    : 0;
-            return {
-                searchUiByTab: {
-                    ...state.searchUiByTab,
-                    [tabKey]: {
-                        ...current,
-                        totalMatches: total,
-                        currentMatchIndex: nextMatchIndex,
-                    },
-                },
-            };
-        }),
-
-    nextMatch: (tabKey) =>
-        set((state) => {
-            const current = getUiState(state, tabKey);
-            if (current.totalMatches === 0) return {};
-
-            const nextIndex = (current.currentMatchIndex + 1) % current.totalMatches;
-            return {
-                searchUiByTab: updateTabUiState(state, tabKey, {
-                    currentMatchIndex: nextIndex,
-                    requestedMatchIndex: nextIndex,
-                }),
-            };
-        }),
-
-    prevMatch: (tabKey) =>
-        set((state) => {
-            const current = getUiState(state, tabKey);
-            if (current.totalMatches === 0) return {};
-
-            const nextIndex =
-                (current.currentMatchIndex - 1 + current.totalMatches) % current.totalMatches;
-            return {
-                searchUiByTab: updateTabUiState(state, tabKey, {
-                    currentMatchIndex: nextIndex,
-                    requestedMatchIndex: nextIndex,
-                }),
-            };
-        }),
-
-    clearSearch: (tabKey) =>
-        set((state) => {
-            const current = getUiState(state, tabKey);
-            return {
-                documentViewQueries: removeTabEntry(state.documentViewQueries, tabKey),
-                searchUiByTab: updateTabUiState(state, tabKey, {
+            merge: (persisted, current) => {
+                const saved = (persisted ?? {}) as Partial<SearchStateData>;
+                return {
                     ...current,
-                    currentMatchIndex: 0,
-                    currentParagraphIndex: null,
-                    totalMatches: 0,
-                    requestedMatchIndex: null,
-                    requestedParagraphIndex: null,
-                }),
-            };
-        }),
-
-    cleanupTabs: (removedKeys) =>
-        set((state) => {
-            const queries = { ...state.documentViewQueries };
-            const ui = { ...state.searchUiByTab };
-            for (const key of removedKeys) {
-                delete queries[key];
-                delete ui[key];
-            }
-            return { documentViewQueries: queries, searchUiByTab: ui };
-        }),
-
-    requestScrollToMatch: (tabKey, matchIndex, paragraphIndex) =>
-        set((state) => {
-            const current = getUiState(state, tabKey);
-            return {
-                searchUiByTab: updateTabUiState(state, tabKey, {
-                    ...current,
-                    currentParagraphIndex: paragraphIndex ?? current.currentParagraphIndex,
-                    requestedMatchIndex: matchIndex ?? null,
-                    requestedParagraphIndex: paragraphIndex ?? null,
-                }),
-            };
-        }),
-
-    clearScrollToMatchRequest: (tabKey) =>
-        set((state) => ({
-            searchUiByTab: updateTabUiState(state, tabKey, {
-                requestedMatchIndex: null,
-                requestedParagraphIndex: null,
-            }),
-        })),
-
-    setError: (error) => set({ error }),
-}));
+                    searchMode: oneOf(saved.searchMode, SEARCH_MODES, DEFAULT_SEARCH_MODE),
+                    searchCorpus: oneOf(saved.searchCorpus, SEARCH_CORPORA, DEFAULT_SEARCH_CORPUS),
+                };
+            },
+        },
+    ),
+);
