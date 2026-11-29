@@ -6,6 +6,7 @@ import {
     BookReferenceView,
     DocReferenceView,
     SermonReferenceView,
+    UnsupportedReferenceView,
 } from './views';
 import type { ReferenceContent } from './content';
 
@@ -43,6 +44,8 @@ function ReferenceBody({
             return <DocReferenceView content={content} />;
         case 'book':
             return <BookReferenceView content={content} />;
+        case 'unsupported':
+            return <UnsupportedReferenceView content={content} />;
     }
 }
 

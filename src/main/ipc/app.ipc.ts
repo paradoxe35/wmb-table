@@ -68,6 +68,14 @@ export function registerAppHandlers(): void {
         return configRepo.setMaxTabs(value);
     });
 
+    registerHandler(AppChannels.getShowMyDocumentsTab, async () => {
+        return configRepo.getShowMyDocumentsTab();
+    });
+
+    registerHandler(AppChannels.setShowMyDocumentsTab, async (_event, show) => {
+        configRepo.setShowMyDocumentsTab(show);
+    });
+
     registerHandler(AppChannels.openExternal, async (_event, url) => {
         await openExternalSafely(url, 'ipc');
     });

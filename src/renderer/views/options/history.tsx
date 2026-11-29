@@ -13,7 +13,7 @@ import { type HistoryData, type HistoryDataItem } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useDocumentPresentation, useOpenDocumentRequest } from '@renderer/hooks';
 import { HISTORY_EVENT } from '@renderer/utils/events';
-import { DOCUMENT_TYPE_META } from './components/document-type-meta';
+import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
@@ -252,9 +252,9 @@ export default function History() {
                     <div className="history-timeline">
                         <Timeline
                             items={historyItems.map((item) => {
-                                const meta =
-                                    DOCUMENT_TYPE_META[item.documentIdentity.documentType] ??
-                                    DOCUMENT_TYPE_META.sermon;
+                                const meta = getDocumentTypeMeta(
+                                    item.documentIdentity.documentType,
+                                );
                                 return {
                                     key: item.id,
                                     dot: meta.icon,

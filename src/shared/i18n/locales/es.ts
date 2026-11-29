@@ -937,6 +937,10 @@ const es: Record<string, string> = {
     // ── Inline search bar ──
     'Aller au paragraphe': 'Ir al párrafo',
 
+    // ── Document types from newer versions ──
+    'Ce document nécessite une version plus récente de Wmb Table.':
+        'Este documento necesita una versión más reciente de Wmb Table.',
+
     // ── Langue label ──
     'Langue:': 'Idioma:',
 

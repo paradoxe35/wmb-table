@@ -15,8 +15,18 @@ export default function DocumentViewTab() {
     const setMaxTabs = useAppStore((s) => s.setMaxTabs);
     const enforceTabLimit = useDocumentTabsStore((s) => s.enforceTabLimit);
     const showMyDocumentsTab = useSidebarDocumentsStore((s) => s.showMyDocumentsTab);
-    const setShowMyDocumentsTab = useSidebarDocumentsStore((s) => s.setShowMyDocumentsTab);
+    const saveShowMyDocumentsTab = useSidebarDocumentsStore((s) => s.saveShowMyDocumentsTab);
     const [saving, setSaving] = useState(false);
+    const [savingMyDocumentsTab, setSavingMyDocumentsTab] = useState(false);
+
+    const handleShowMyDocumentsTabChange = (checked: boolean) => {
+        setSavingMyDocumentsTab(true);
+        saveShowMyDocumentsTab(checked)
+            .catch(() => {
+                message.error(t("Impossible d'enregistrer le paramètre"));
+            })
+            .finally(() => setSavingMyDocumentsTab(false));
+    };
 
     const handleMaxTabsChange = async (value: number | null) => {
         if (value == null) {
@@ -95,7 +105,8 @@ export default function DocumentViewTab() {
                     </Space>
                     <Switch
                         checked={showMyDocumentsTab}
-                        onChange={setShowMyDocumentsTab}
+                        loading={savingMyDocumentsTab}
+                        onChange={handleShowMyDocumentsTabChange}
                         aria-label={t('Afficher « Mes documents » dans la barre latérale')}
                     />
                 </div>

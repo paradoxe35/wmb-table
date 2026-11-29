@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 
 import { useFormatSermonDate } from '@renderer/hooks';
+import { getUnsupportedDocumentMessage } from '@renderer/lib/unsupported-document';
 
 import type {
     BibleReferenceContent,
     BookReferenceContent,
     DocReferenceContent,
     SermonReferenceContent,
+    UnsupportedReferenceContent,
 } from './content';
 
 function ReferenceCard({
@@ -146,6 +148,17 @@ export function BookReferenceView({ content }: { content: BookReferenceContent }
             meta={showTitle ? content.chapterTitle : undefined}
         >
             <BookLineBody content={content} />
+        </ReferenceCard>
+    );
+}
+
+export function UnsupportedReferenceView({ content }: { content: UnsupportedReferenceContent }) {
+    const { t } = useTranslation();
+    return (
+        <ReferenceCard label={t('Document')} title={content.title}>
+            <Typography.Text type="secondary" className="wmb-reference__unsupported">
+                {getUnsupportedDocumentMessage()}
+            </Typography.Text>
         </ReferenceCard>
     );
 }

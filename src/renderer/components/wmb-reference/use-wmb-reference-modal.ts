@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { parseWmbLink, type WmbRef } from '@shared/wmb-link';
 import { isParagraphReference, type NoteItemReference } from '@shared/types';
+import { hasKnownDocumentType } from '@shared/document-type';
 
 import { useWmbLinkNavigate } from '@renderer/hooks/use-wmb-link';
 import {
@@ -96,6 +97,18 @@ export function useWmbReferenceModal(): UseWmbReferenceModalResult {
                 if (requestIdRef.current !== requestId) return;
                 if (!note) {
                     setState({ ...CLOSED, open: true });
+                    return;
+                }
+                if (
+                    note.documentReference &&
+                    !hasKnownDocumentType(note.documentReference.documentIdentity)
+                ) {
+                    setState({
+                        open: true,
+                        loading: false,
+                        content: { type: 'unsupported', title: note.documentTitle },
+                        onOpen: null,
+                    });
                     return;
                 }
 

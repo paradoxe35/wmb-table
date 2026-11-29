@@ -228,3 +228,76 @@ describe('SidebarBooks chapter picker', () => {
         await waitFor(() => expect(document.querySelector('.book-chapters')).toBeNull());
     });
 });
+
+describe('SidebarBooks pack update', () => {
+    const updateButtons = () => [
+        ...document.querySelectorAll<HTMLElement>('.book-pack-download--update button'),
+    ];
+
+    const outdated = (book: BookSummary): BookSummary => ({
+        ...book,
+        pack: { ...book.pack, updateAvailable: true },
+    });
+
+    it('shows nothing to do for current packs', async () => {
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        expect(updateButtons()).toHaveLength(0);
+        expect(document.querySelector('.book-update-badge')).toBeNull();
+    });
+
+    it('offers an update only on the books of the outdated pack', async () => {
+        books = [outdated(CHURCH_AGES_FR), STONES_EN_FALLBACK];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+
+        expect(row(1).querySelector('.book-update-badge')?.textContent).toBe(
+            'Mise à jour disponible',
+        );
+        expect(row(2).querySelector('.book-update-badge')).toBeNull();
+        expect(updateButtons()).toHaveLength(1);
+        expect(updateButtons()[0].textContent).toBe('Mettre à jour');
+        expect(api.installPack).not.toHaveBeenCalled();
+    });
+
+    it('updates without opening the picker, keeps the book readable, and refreshes after', async () => {
+        books = [outdated(CHURCH_AGES_FR), STONES_EN_FALLBACK];
+        let finish: () => void = () => {};
+        api.installPack.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+
+        fireEvent.click(updateButtons()[0]);
+        expect(api.installPack).toHaveBeenCalledWith('fr');
+        expect(document.querySelector('.book-chapters')).toBeNull();
+        expect(row(1).querySelector('[role="status"]')).not.toBeNull();
+
+        books = [CHURCH_AGES_FR, STONES_EN_FALLBACK];
+        await act(async () => finish());
+        await waitFor(() => expect(api.getBooks).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(document.querySelector('.book-update-badge')).toBeNull());
+        expect(updateButtons()).toHaveLength(0);
+
+        fireEvent.click(await screen.findByText(CHURCH_AGES_FR.title));
+        await screen.findByText('La Vision De Patmos');
+    });
+
+    it('keeps the update keyboard press away from the row', async () => {
+        books = [outdated(CHURCH_AGES_FR)];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        fireEvent.keyDown(updateButtons()[0], { key: 'Enter' });
+        expect(document.querySelector('.book-chapters')).toBeNull();
+    });
+
+    it('says when the update failed and lets the user retry', async () => {
+        books = [outdated(CHURCH_AGES_FR)];
+        api.installPack.mockRejectedValueOnce(new Error('offline'));
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        fireEvent.click(updateButtons()[0]);
+        await waitFor(() => expect(row(1).textContent).toContain('Le téléchargement a échoué.'));
+        fireEvent.click(row(1).querySelector<HTMLElement>('.book-pack-download--failed button')!);
+        expect(api.installPack).toHaveBeenCalledTimes(2);
+    });
+});

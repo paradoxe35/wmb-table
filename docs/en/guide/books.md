@@ -45,6 +45,17 @@ Good to know:
 
 Until the text is downloaded, the book cannot be opened.
 
+## Updating the text
+
+When a new version of a language's text is published, an `Update available` label appears under the book, with an `Update` button.
+
+- click `Update` to download the new version
+- you can keep reading during the download: the old text stays in place until the new one is ready
+- if the download fails, the old text still works and a `Retry` button appears
+- open chapters are reloaded with the new text
+
+The check uses the list of books that comes with the app, so an update can show up after you update Wmb Table.
+
 ## Choosing a chapter
 
 Click a book to see its list of chapters.

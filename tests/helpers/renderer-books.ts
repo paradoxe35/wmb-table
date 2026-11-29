@@ -14,6 +14,7 @@ export const CHURCH_AGES_FR: BookSummary = {
         fileName: 'index-books-fr.zip',
         fileSize: 12247368,
         installed: true,
+        updateAvailable: false,
     },
 };
 
@@ -31,6 +32,7 @@ export const STONES_EN_FALLBACK: BookSummary = {
         fileName: 'index-books-en.zip',
         fileSize: 7235174,
         installed: true,
+        updateAvailable: false,
     },
 };
 

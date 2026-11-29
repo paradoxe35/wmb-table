@@ -1,0 +1,181 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { CaseContext, E2eCase } from './case-runner';
+
+const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
+const SERMONS_SIDEBAR_TAB = `${SIDEBAR_TABS}[0]`;
+const BOOKS_SIDEBAR_TAB = `${SIDEBAR_TABS}[2]`;
+const UPDATE_BADGES = `document.querySelectorAll('.book-update-badge')`;
+const UPDATE_BUTTONS = `document.querySelectorAll('.book-pack-download--update button')`;
+const FUTURE_TITLE = 'Magazine de demain';
+const UNSUPPORTED_MESSAGE = 'Ce document nécessite une version plus récente de Wmb Table.';
+
+async function waitFor(ctx: CaseContext, expression: string, label: string, timeoutMs = 15_000) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+        if (await ctx.page.evaluate<boolean>(`Boolean(${expression})`)) return;
+        if (Date.now() > deadline) throw new Error(`Timed out waiting for ${label}`);
+        await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+}
+
+/** The book list is read again each time the Livres tab is shown. */
+async function showBookList(ctx: CaseContext): Promise<void> {
+    await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
+    await ctx.page.clickElement(BOOKS_SIDEBAR_TAB, 'the Livres sidebar tab');
+    await waitFor(ctx, `document.querySelectorAll('.book-list-item').length === 2`, 'two books');
+}
+
+const bookPackUpdate: E2eCase = {
+    name: 'book-pack-update',
+    description:
+        'A seeded pack gets a manifest; an outdated manifest shows the update on both books',
+    async run(ctx) {
+        const manifestPath = join(ctx.appDataDir, 'books', 'en', 'pack-manifest.json');
+        await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
+        try {
+            await showBookList(ctx);
+            ctx.check(
+                'a pack installed without a manifest counts as current and gets one',
+                existsSync(manifestPath) &&
+                    (await ctx.page.evaluate<number>(`${UPDATE_BADGES}.length`)) === 0,
+                manifestPath,
+            );
+
+            const current = JSON.parse(readFileSync(manifestPath, 'utf8'));
+            writeFileSync(manifestPath, JSON.stringify({ ...current, fileSize: '0.01 MB' }));
+            await showBookList(ctx);
+            await waitFor(ctx, `${UPDATE_BUTTONS}.length === 2`, 'the update buttons');
+            const facts = await ctx.page.evaluate<{ badges: string[]; buttons: string[] }>(`({
+                badges: [...${UPDATE_BADGES}].map((badge) => badge.textContent),
+                buttons: [...${UPDATE_BUTTONS}].map((button) => button.textContent),
+            })`);
+            ctx.check(
+                'both English books show the update tag and button',
+                facts.badges.every((text) => text === 'Mise à jour disponible') &&
+                    facts.buttons.every((text) => text === 'Mettre à jour'),
+                facts,
+            );
+            await ctx.shot('update-available');
+
+            await ctx.page.clickElement(
+                `document.querySelector('[data-book-id="1"]')`,
+                'the first book',
+            );
+            await waitFor(
+                ctx,
+                `document.querySelectorAll('.book-chapter-row').length > 5`,
+                'the chapters',
+            );
+            ctx.check('an outdated pack still opens its chapters', true);
+            await ctx.page.clickElement(
+                `document.querySelector('.book-chapters__header button')`,
+                'the back button',
+            );
+
+            writeFileSync(manifestPath, JSON.stringify(current));
+            await showBookList(ctx);
+            ctx.check(
+                'the update goes away once the manifest matches the catalogue',
+                (await ctx.page.evaluate<number>(`${UPDATE_BUTTONS}.length`)) === 0,
+            );
+        } finally {
+            await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
+            await ctx.page.open();
+        }
+    },
+};
+
+const unknownDocumentType: E2eCase = {
+    name: 'unknown-document-type',
+    description:
+        'A history item of a type from a newer version shows a neutral icon and does not open',
+    async run(ctx) {
+        await ctx.page.evaluate(`(async () => {
+            const language = await window.api.app.getContentLanguage();
+            await window.api.app.addHistoryEntry(language, {
+                documentTitle: ${JSON.stringify(FUTURE_TITLE)},
+                documentIdentity: { documentType: 'magazine', magazineId: 'm-1' },
+            });
+        })()`);
+        const tabCount = `document.querySelectorAll('.chrome-tab').length`;
+        const tabsBefore = await ctx.page.evaluate<number>(tabCount);
+        const item = `[...document.querySelectorAll('.history-item')].find((row) => row.textContent.includes(${JSON.stringify(FUTURE_TITLE)}))`;
+        try {
+            await ctx.page.clickElement(
+                `document.querySelector('[data-menu-id$="-history"]')`,
+                'the history menu item',
+            );
+            await waitFor(ctx, item, 'the history item');
+            ctx.check(
+                'the item has the neutral icon and tag',
+                await ctx.page.evaluate<boolean>(`(() => {
+                    const row = ${item}.closest('.ant-timeline-item');
+                    return Boolean(row?.querySelector('[aria-label="file-unknown"]')) &&
+                        row.querySelector('.history-item__tag')?.textContent === 'Document';
+                })()`),
+            );
+
+            await ctx.page.clickElement(item, 'the history item of an unknown type');
+            await waitFor(
+                ctx,
+                `document.querySelector('.ant-message')?.textContent.includes(${JSON.stringify(UNSUPPORTED_MESSAGE)})`,
+                'the newer-version message',
+                5000,
+            );
+            await ctx.shot('message');
+            ctx.check(
+                'no tab is opened for it',
+                (await ctx.page.evaluate<number>(tabCount)) === tabsBefore,
+            );
+        } finally {
+            await ctx.page.open();
+        }
+    },
+};
+
+const myDocumentsSetting: E2eCase = {
+    name: 'my-documents-setting',
+    description:
+        'The My documents tab setting comes from the main config after a reload, not localStorage',
+    async run(ctx) {
+        const tabNames = () =>
+            ctx.page.evaluate<string[]>(`${SIDEBAR_TABS}.map((tab) => tab.textContent)`);
+        try {
+            ctx.check(
+                'the first start saved the default in the main config',
+                (await ctx.page.evaluate<boolean | null>(
+                    'window.api.app.getShowMyDocumentsTab()',
+                )) === false,
+            );
+
+            await ctx.page.evaluate('window.api.app.setShowMyDocumentsTab(true)');
+            await ctx.page.reload();
+            await waitFor(ctx, `${SIDEBAR_TABS}.length === 4`, 'four sidebar tabs');
+            ctx.check('the fourth tab comes back after a reload', true, await tabNames());
+
+            await ctx.page.evaluate(`(async () => {
+                localStorage.setItem('wmb-sidebar-documents', JSON.stringify({ state: { showMyDocumentsTab: true }, version: 0 }));
+                await window.api.app.setShowMyDocumentsTab(false);
+            })()`);
+            await ctx.page.reload();
+            await waitFor(ctx, `${SIDEBAR_TABS}.length === 3`, 'three sidebar tabs');
+            ctx.check(
+                'a stale localStorage value does not win over the main config, and is removed',
+                (await ctx.page.evaluate<string | null>(
+                    `localStorage.getItem('wmb-sidebar-documents')`,
+                )) === null,
+                await tabNames(),
+            );
+        } finally {
+            await ctx.page.evaluate('window.api.app.setShowMyDocumentsTab(false)');
+            await ctx.page.open();
+        }
+    },
+};
+
+export const forwardCompatCases: E2eCase[] = [
+    bookPackUpdate,
+    unknownDocumentType,
+    myDocumentsSetting,
+];

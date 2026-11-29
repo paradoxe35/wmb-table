@@ -3,8 +3,9 @@ import type Database from 'better-sqlite3';
 import { _setBooksDbForTesting } from '@main/database/books-db';
 import { createBooksFixtureDb } from '../../../../helpers/books-fixture';
 
-const { installedPacks, getBookChapterLinesMock } = vi.hoisted(() => ({
+const { installedPacks, outdatedPacks, getBookChapterLinesMock } = vi.hoisted(() => ({
     installedPacks: new Set<string>(),
+    outdatedPacks: new Set<string>(),
     getBookChapterLinesMock: vi.fn(),
 }));
 
@@ -13,6 +14,9 @@ vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error:
 vi.mock('@main/services/tantivy.service', () => ({
     isBookIndexInstalled: (langCode: string) => installedPacks.has(langCode),
     getBookChapterLines: getBookChapterLinesMock,
+}));
+vi.mock('@main/services/books/book-pack.service', () => ({
+    isBookPackUpdateAvailable: (langCode: string) => outdatedPacks.has(langCode),
 }));
 
 const booksService = await import('@main/services/books/books.service');
@@ -31,6 +35,7 @@ afterAll(() => {
 
 beforeEach(() => {
     installedPacks.clear();
+    outdatedPacks.clear();
     getBookChapterLinesMock.mockReset();
 });
 
@@ -109,6 +114,7 @@ describe('getBooks', () => {
                 fileName: 'index-books-fr.zip',
                 fileSize: Math.round(11.68 * 1024 * 1024),
                 installed: true,
+                updateAvailable: false,
             },
         });
         expect(books[1]).toMatchObject({
@@ -126,6 +132,16 @@ describe('getBooks', () => {
         ]);
         expect(books.every((book) => book.pack.installed === false)).toBe(true);
         expect(books[1].pack.fileName).toBe('index-books-en.zip');
+    });
+
+    it('flags the pack of each book whose language has a newer pack', () => {
+        installedPacks.add('af').add('en');
+        outdatedPacks.add('en');
+        const books = booksService.getBooks('af');
+        expect(books.map((book) => [book.languageCode, book.pack.updateAvailable])).toEqual([
+            ['af', false],
+            ['en', true],
+        ]);
     });
 
     it('returns no books when the catalogue is missing', () => {

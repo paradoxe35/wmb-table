@@ -3,14 +3,16 @@ import { getDb } from '../index';
 import { tabs } from '../schema';
 import { parseJsonOrFallback } from '@main/lib/json';
 import type { DocumentTab } from '@shared/types';
+import { isKnownDocumentType } from '@shared/document-type';
 
 export function getTabs(languageCode: string): DocumentTab[] {
     const row = getDb().select().from(tabs).where(eq(tabs.languageCode, languageCode)).get();
     if (!row) return [];
-    return parseJsonOrFallback<DocumentTab[]>(row.datas, [], {
+    const saved = parseJsonOrFallback<DocumentTab[]>(row.datas, [], {
         scope: 'tabs',
         field: 'datas',
     });
+    return Array.isArray(saved) ? saved.filter((tab) => isKnownDocumentType(tab?.type)) : [];
 }
 
 export function saveTabs(languageCode: string, datas: DocumentTab[]): void {

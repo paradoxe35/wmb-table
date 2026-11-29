@@ -45,6 +45,17 @@ Bon à savoir :
 
 Tant que le texte n’est pas téléchargé, le livre ne peut pas être ouvert.
 
+## Mettre à jour le texte
+
+Quand une nouvelle version du texte d’une langue est publiée, une étiquette `Mise à jour disponible` apparaît sous le livre, avec un bouton `Mettre à jour`.
+
+- cliquez sur `Mettre à jour` pour télécharger la nouvelle version
+- vous pouvez continuer à lire pendant le téléchargement : l’ancien texte reste en place jusqu’à ce que le nouveau soit prêt
+- si le téléchargement échoue, l’ancien texte reste utilisable et le bouton `Réessayer` s’affiche
+- les chapitres ouverts sont rechargés avec le nouveau texte
+
+La vérification se fait avec la liste des livres fournie avec l’application. Une mise à jour peut donc apparaître après une mise à jour de Wmb Table.
+
 ## Choisir un chapitre
 
 Cliquez sur un livre pour voir la liste de ses chapitres.

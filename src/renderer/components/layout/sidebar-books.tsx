@@ -41,6 +41,11 @@ const BookListItem = memo(function BookListItem({
                 <div className="book-list-item__title">{book.title}</div>
                 <div className="sidebar-item__date book-list-item__meta">
                     <span>{formatBookChapterCount(t, book)}</span>
+                    {book.pack.updateAvailable && (
+                        <Tag className="book-update-badge" color="gold" bordered={false}>
+                            {t('Mise à jour disponible')}
+                        </Tag>
+                    )}
                     {book.isFallback && (
                         <Tooltip
                             title={t(
@@ -54,7 +59,7 @@ const BookListItem = memo(function BookListItem({
                         </Tooltip>
                     )}
                 </div>
-                {!installed && <BookPackDownload pack={book.pack} />}
+                {(!installed || book.pack.updateAvailable) && <BookPackDownload pack={book.pack} />}
             </div>
         </div>
     );

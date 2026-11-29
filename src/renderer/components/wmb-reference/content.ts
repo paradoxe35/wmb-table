@@ -37,5 +37,15 @@ export type BookReferenceContent = {
     textInstalled: boolean;
 };
 
+/** A reference to a document type added by a newer version of the app. */
+export type UnsupportedReferenceContent = {
+    type: 'unsupported';
+    title: string;
+};
+
 export type ReferenceContent =
-    SermonReferenceContent | BibleReferenceContent | DocReferenceContent | BookReferenceContent;
+    | SermonReferenceContent
+    | BibleReferenceContent
+    | DocReferenceContent
+    | BookReferenceContent
+    | UnsupportedReferenceContent;

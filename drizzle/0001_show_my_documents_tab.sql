@@ -1,0 +1,1 @@
+ALTER TABLE `configurations` ADD `show_my_documents_tab` integer;

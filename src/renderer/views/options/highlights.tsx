@@ -36,7 +36,7 @@ import { useAppStore, useDocumentTabsStore } from '@renderer/stores';
 import { HIGHLIGHT_EVENT } from '@renderer/utils/events';
 import { getHighlightsPageHelp } from './components/option-help-content';
 import OptionPageLayout from './components/option-page-layout';
-import { DOCUMENT_TYPE_META } from './components/document-type-meta';
+import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 
@@ -141,7 +141,7 @@ function ColorDot({ color }: { color: string }) {
 
 function DocumentTypeTag({ documentType }: { documentType: DocumentType }) {
     const { t } = useTranslation();
-    const meta = DOCUMENT_TYPE_META[documentType] ?? DOCUMENT_TYPE_META.sermon;
+    const meta = getDocumentTypeMeta(documentType);
 
     return (
         <Tag

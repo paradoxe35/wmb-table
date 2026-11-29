@@ -7,6 +7,7 @@ import {
     useSermonStore,
     useSermonsById,
     useSearchStore,
+    useSidebarDocumentsStore,
 } from '@renderer/stores';
 import type { NewDocumentTab } from '@renderer/stores/document-tabs.store';
 import { useThemeStore } from '@renderer/stores/theme.store';
@@ -33,6 +34,8 @@ import {
     getTabKey,
 } from '@shared/types';
 import { resolveUiLanguage } from '@shared/constants';
+import { isKnownDocumentType } from '@shared/document-type';
+import { notifyUnsupportedDocument } from '@renderer/lib/unsupported-document';
 
 export { useContainerHeight } from './use-container-height';
 export { useTabPersistence } from './use-tab-persistence';
@@ -217,6 +220,13 @@ export function useInitApp() {
     useEffect(() => {
         (async () => {
             try {
+                await useSidebarDocumentsStore
+                    .getState()
+                    .loadShowMyDocumentsTab()
+                    .catch((error: unknown) => {
+                        console.error('[useInitApp] Could not load the sidebar setting:', error);
+                    });
+
                 const installed = await window.api.languages.getInstalled({ includeStats: false });
 
                 // No languages installed — language modal auto-opens itself
@@ -298,6 +308,12 @@ export function useOpenDocumentRequest() {
 
     return useCallback(
         async (request: OpenDocumentRequest) => {
+            if (!isKnownDocumentType(request.documentType)) {
+                useDocumentTabsStore.getState().setPendingNavigation(null);
+                notifyUnsupportedDocument();
+                return;
+            }
+
             if (request.documentType === 'custom') {
                 snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
                 addTab({

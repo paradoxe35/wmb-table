@@ -45,6 +45,17 @@ Conviene saber:
 
 Mientras el texto no esté descargado, el libro no se puede abrir.
 
+## Actualizar el texto
+
+Cuando se publica una nueva versión del texto de un idioma, aparece una etiqueta `Actualización disponible` debajo del libro, con un botón `Actualizar`.
+
+- haga clic en `Actualizar` para descargar la nueva versión
+- puede seguir leyendo durante la descarga: el texto anterior se mantiene hasta que el nuevo esté listo
+- si la descarga falla, el texto anterior sigue funcionando y aparece un botón `Reintentar`
+- los capítulos abiertos se vuelven a cargar con el nuevo texto
+
+La comprobación usa la lista de libros incluida en la aplicación, así que una actualización puede aparecer después de actualizar Wmb Table.
+
 ## Elegir un capítulo
 
 Haga clic en un libro para ver la lista de sus capítulos.

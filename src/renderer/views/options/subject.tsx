@@ -30,6 +30,7 @@ import {
     isParagraphReference,
 } from '@shared/types';
 
+import { isKnownDocumentType } from '@shared/document-type';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { AutoFocusInput } from '@renderer/components/auto-focus-input';
 import { useDocumentTabsStore, useSubjectsStore } from '@renderer/stores';
@@ -38,6 +39,7 @@ import {
     DeleteOutlined,
     EditOutlined,
     FilePdfOutlined,
+    FileUnknownOutlined,
     HolderOutlined,
     MoreOutlined,
     ReadOutlined,
@@ -391,6 +393,16 @@ export default function Subject() {
     );
 }
 
+function SubjectReferenceIcon({ documentType }: { documentType: unknown }) {
+    const style = { fontSize: 'var(--fs-base)' };
+    if (!isKnownDocumentType(documentType)) return <FileUnknownOutlined style={style} />;
+    return documentType === 'book' ? (
+        <ReadOutlined style={style} />
+    ) : (
+        <BookOutlined style={style} />
+    );
+}
+
 function ItemFromSelectedSubject({
     item,
     confirm,
@@ -462,11 +474,7 @@ function ItemFromSelectedSubject({
                         touchAction: 'none',
                     }}
                 />
-                {documentIdentity.documentType === 'book' ? (
-                    <ReadOutlined style={{ fontSize: 'var(--fs-base)' }} />
-                ) : (
-                    <BookOutlined style={{ fontSize: 'var(--fs-base)' }} />
-                )}
+                <SubjectReferenceIcon documentType={documentIdentity.documentType} />
                 <a className="underline" style={{ flex: 1, fontSize: 'var(--fs-rel-4xl)' }}>
                     <span onClick={onNavigate}>{displayTitle}</span>
                 </a>
