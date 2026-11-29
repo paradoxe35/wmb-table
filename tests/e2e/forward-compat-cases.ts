@@ -134,4 +134,48 @@ const unknownDocumentType: E2eCase = {
     },
 };
 
-export const forwardCompatCases: E2eCase[] = [bookPackUpdate, unknownDocumentType];
+const myDocumentsSetting: E2eCase = {
+    name: 'my-documents-setting',
+    description:
+        'The My documents tab setting comes from the main config after a reload, not localStorage',
+    async run(ctx) {
+        const tabNames = () =>
+            ctx.page.evaluate<string[]>(`${SIDEBAR_TABS}.map((tab) => tab.textContent)`);
+        try {
+            ctx.check(
+                'the first start saved the default in the main config',
+                (await ctx.page.evaluate<boolean | null>(
+                    'window.api.app.getShowMyDocumentsTab()',
+                )) === false,
+            );
+
+            await ctx.page.evaluate('window.api.app.setShowMyDocumentsTab(true)');
+            await ctx.page.reload();
+            await waitFor(ctx, `${SIDEBAR_TABS}.length === 4`, 'four sidebar tabs');
+            ctx.check('the fourth tab comes back after a reload', true, await tabNames());
+
+            await ctx.page.evaluate(`(async () => {
+                localStorage.setItem('wmb-sidebar-documents', JSON.stringify({ state: { showMyDocumentsTab: true }, version: 0 }));
+                await window.api.app.setShowMyDocumentsTab(false);
+            })()`);
+            await ctx.page.reload();
+            await waitFor(ctx, `${SIDEBAR_TABS}.length === 3`, 'three sidebar tabs');
+            ctx.check(
+                'a stale localStorage value does not win over the main config, and is removed',
+                (await ctx.page.evaluate<string | null>(
+                    `localStorage.getItem('wmb-sidebar-documents')`,
+                )) === null,
+                await tabNames(),
+            );
+        } finally {
+            await ctx.page.evaluate('window.api.app.setShowMyDocumentsTab(false)');
+            await ctx.page.open();
+        }
+    },
+};
+
+export const forwardCompatCases: E2eCase[] = [
+    bookPackUpdate,
+    unknownDocumentType,
+    myDocumentsSetting,
+];
