@@ -82,7 +82,8 @@ describe('AI agents prompt builders', () => {
 
         expect(research).toContain('Use `searchBooks`');
         expect(research).toContain('book citations with `getBookContent`');
-        expect(research).toContain('wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber}');
+        expect(research).toContain('Format: `[{citation}]({wmbUrl})`');
+        expect(research).toContain('printed page for the Church Ages, Stone number and footnote');
         expect(research).toContain("compiled from the prophet's sermons");
         expect(research).toContain('name the source sermon');
         expect(research).not.toContain("prophet's two books");

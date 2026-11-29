@@ -37,12 +37,23 @@ describe('AI system prompt', () => {
         expect(prompt).toContain(
             "two books compiled from the prophet's sermons: An Exposition of the Seven Church Ages, and Spiritual Building Stones, which are excerpts from his sermons",
         );
-        expect(prompt).toContain('Cite them as you cite his sermons');
-        expect(prompt).toContain('it names the sermon the passage comes from');
+        expect(prompt).toContain(
+            'the Church Ages by printed page, a Building Stone by its number and footnote',
+        );
+        expect(prompt).toContain('name the sermon the passage comes from');
         expect(prompt).not.toContain("Cite them as the prophet's teaching");
         expect(prompt).toContain('Use `searchBooks` to find words in them, `getBookContent`');
         expect(prompt).toContain('download it from the Livres tab');
-        expect(prompt).toContain('wmb://book/{bookId}/{languageCode}/{chapter}/{lineNumber}');
+        expect(prompt).toContain('Format: `[{citation}]({wmbUrl})`');
+        expect(prompt).toContain('never cite a book with §');
+        expect(prompt).toContain(
+            '[An Exposition of the Seven Church Ages, p. 135](wmb://book/1/en/4/100)',
+        );
+        expect(prompt).toContain(
+            '[Spiritual Building Stone No. 62, [4] “Is This The Sign Of The End, Sir” (62-1230E), par. 264-265](wmb://book/2/en/62/7)',
+        );
+        expect(prompt).toContain('Never build, edit or guess a book link');
+        expect(prompt).not.toMatch(/lineNumber|§\{/);
         expect(prompt).toContain('(`sermon`, `bible`, `book`, or `doc`)');
         expect(prompt).toContain('sermon, Bible, book, and custom document citations');
     });

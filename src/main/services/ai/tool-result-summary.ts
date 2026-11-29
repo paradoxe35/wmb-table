@@ -148,11 +148,17 @@ export function summarizeToolResult(result: AiToolResult, charLimit: number): st
                 const summaries = output.results
                     .slice(0, TOOL_LIST_PREVIEW_LIMIT)
                     .map((hit: Partial<BookSearchToolHit>) => {
-                        const lines = (hit?.matches ?? [])
-                            .map((match) => match?.lineNumber)
-                            .filter((number) => typeof number === 'number');
+                        const citations = [
+                            ...new Set(
+                                (hit?.matches ?? [])
+                                    .map((match) => match?.citation)
+                                    .filter((citation) => typeof citation === 'string'),
+                            ),
+                        ];
                         const chapter = `${String(hit?.bookTitle ?? hit?.bookId ?? '?')}, ${String(hit?.chapterName || hit?.chapterTitle || hit?.chapter)}`;
-                        return lines.length > 0 ? `${chapter} §${lines.join(',')}` : chapter;
+                        return citations.length > 0
+                            ? `${chapter} (${citations.join('; ')})`
+                            : chapter;
                     });
                 const extra =
                     output.results.length > TOOL_LIST_PREVIEW_LIMIT
@@ -169,16 +175,16 @@ export function summarizeToolResult(result: AiToolResult, charLimit: number): st
 
         case 'getBookContent':
             if (output && Array.isArray(output.lines)) {
-                const numbers: number[] = output.lines
-                    .map((line: { lineNumber?: unknown }) => line?.lineNumber)
-                    .filter((number: unknown): number is number => typeof number === 'number');
-                const range =
-                    numbers.length > 0 ? ` §${numbers[0]}–${numbers[numbers.length - 1]}` : '';
-                const more =
-                    output.hasMore && typeof output.nextStartLine === 'number'
-                        ? `, more from line ${output.nextStartLine}`
-                        : '';
-                return `${String(output.bookTitle ?? 'book')}, ${String(output.chapterName ?? output.chapter)}: ${numbers.length}/${String(output.totalLines ?? numbers.length)} line(s)${range}${more}`;
+                const citations: string[] = output.lines
+                    .map((line: { citation?: unknown }) => line?.citation)
+                    .filter(
+                        (citation: unknown): citation is string => typeof citation === 'string',
+                    );
+                const first = citations[0];
+                const last = citations.at(-1);
+                const range = first ? ` (${first === last ? first : `${first} … ${last}`})` : '';
+                const more = output.hasMore ? ', more to read' : '';
+                return `${String(output.bookTitle ?? 'book')}, ${String(output.chapterName ?? output.chapter)}: ${output.lines.length}/${String(output.totalLines ?? output.lines.length)} paragraph(s)${range}${more}`;
             }
             break;
 

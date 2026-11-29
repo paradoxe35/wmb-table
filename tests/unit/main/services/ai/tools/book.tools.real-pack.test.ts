@@ -81,11 +81,11 @@ describe.skipIf(!hasPacks)('book tools on the real catalogue and packs', () => {
         const read = await run('fr', 'getBookContent', {
             bookId: hit.bookId,
             chapter: hit.chapter,
-            startLine: match.lineNumber,
+            startLine: match.lineKey,
             maxLines: 1,
         });
         expect(read.lines[0]).toMatchObject({
-            lineNumber: match.lineNumber,
+            lineKey: match.lineKey,
             wmbUrl: match.wmbUrl,
         });
         expect(read.lines[0].content).toContain(match.snippet.replace(/^…|…$/g, ''));
@@ -111,7 +111,7 @@ describe.skipIf(!hasPacks)('book tools on the real catalogue and packs', () => {
         expect(chapter.lines.length).toBeLessThan(50);
         expect(chars).toBeLessThanOrEqual(12_000);
         expect(chapter.hasMore).toBe(true);
-        expect(chapter.nextStartLine).toBe(chapter.lines.at(-1).lineNumber + 1);
+        expect(chapter.nextStartLine).toBe(chapter.lines.at(-1).lineKey + 1);
     });
 
     it('pages an English search with a cursor without repeating a chapter', async () => {

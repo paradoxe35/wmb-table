@@ -10,6 +10,7 @@ import {
     createTempDir,
     writeBookIndex,
 } from '../../../../../helpers/books-fixture';
+import { addFixturePdfLayer } from '../../../../../helpers/pdf-layer-fixture';
 
 const { dirs } = vi.hoisted(() => ({ dirs: { root: '' } }));
 
@@ -26,6 +27,7 @@ vi.mock('@main/lib/app-paths', () => ({
 vi.mock('@main/database/repositories/reference.repository', () => ({
     getAllLanguages: () => [],
     getLanguageByCode: () => null,
+    getSermonById: (id: string) => (id === '63-0901E' ? { id } : null),
 }));
 
 const tantivy = await import('@main/services/tantivy.service');
@@ -42,6 +44,7 @@ beforeAll(async () => {
     writeBookIndex(join(temp.path, 'books', 'en'), 'en', 'english', EN_BOOK_LINES);
     writeBookIndex(join(temp.path, 'books', 'fr'), 'fr', 'french', FR_BOOK_LINES);
     db = createBooksFixtureDb();
+    addFixturePdfLayer(db);
     _setBooksDbForTesting(db);
     await tantivy.initializeTantivy();
 });
@@ -174,9 +177,11 @@ describe('book tools', () => {
                         chapter: 2,
                         label: '2',
                         title: 'La Vision De Patmos',
+                        startPage: '41',
+                        endPage: '42',
                         sections: [
-                            { lineNumber: 1, title: 'Apocalypse 1.9-20' },
-                            { lineNumber: 3, title: 'Dans L’Esprit Au Jour Du Seigneur' },
+                            { lineKey: 1, title: 'Apocalypse 1.9-20' },
+                            { lineKey: 3, title: 'Dans L’Esprit Au Jour Du Seigneur' },
                         ],
                     },
                 ],
@@ -218,7 +223,8 @@ describe('book tools', () => {
                     chapterTitle: expect.any(String),
                     matches: [
                         {
-                            lineNumber: 2,
+                            lineKey: 2,
+                            citation: 'Spiritual Building Stone No. 1, [1]',
                             snippet:
                                 'Love, joy, peace... (Gal. 5:22-23). [Desperation - 63-0901E] The token is the revelation.',
                             wmbUrl: 'wmb://book/2/en/0/2',
@@ -232,7 +238,10 @@ describe('book tools', () => {
         it('keeps section titles on matches', async () => {
             const result = await run('en', 'searchBooks', { query: 'Lord’s day' });
             const [hit] = result.results;
-            expect(hit.matches.map((match: Output) => match.lineNumber)).toEqual([3, 4]);
+            expect(hit.matches.map((match: Output) => [match.lineKey, match.citation])).toEqual([
+                [3, 'An Exposition Of The Seven Church Ages, p. 11'],
+                [4, 'An Exposition Of The Seven Church Ages, pp. 11–12'],
+            ]);
             expect(hit.matches[1]).toMatchObject({
                 sectionTitle: 'The Lord’s Day',
                 snippet: 'John was in the Spirit on the Lord’s day and heard the revelation.',
@@ -249,7 +258,8 @@ describe('book tools', () => {
             const hyphen = await run('fr', 'searchBooks', { query: 'Saint-Esprit' });
             expect(hyphen.results).toHaveLength(1);
             expect(hyphen.results[0].matches[0]).toMatchObject({
-                lineNumber: 4,
+                lineKey: 4,
+                citation: 'Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42)',
                 wmbUrl: 'wmb://book/1/fr/2/4',
             });
             expect(hyphen.results[0].matches[0].snippet).toContain('[50 kilomètres—N.D.T.]');
@@ -334,7 +344,7 @@ describe('book tools', () => {
     });
 
     describe('getBookContent', () => {
-        it('reads a chapter as plain text with line links', async () => {
+        it('reads a chapter in the printed order, with its pages and line links', async () => {
             const result = await run('en', 'getBookContent', { bookId: 1, chapter: 1 });
             expect(result).toMatchObject({
                 bookId: 1,
@@ -345,19 +355,32 @@ describe('book tools', () => {
                 chapterLabel: '1',
                 chapterName: 'Chapter 1',
                 chapterTitle: 'The Revelation Of Jesus Christ',
+                startPage: '11',
+                endPage: '12',
                 totalLines: 4,
                 startLine: 1,
                 hasMore: false,
             });
             expect(
-                result.lines.map((line: Output) => [line.lineNumber, line.kind, line.content]),
+                result.lines.map((line: Output) => [line.lineKey, line.kind, line.content]),
             ).toEqual([
-                [1, 'heading', 'Revelation 1:1-20'],
-                [2, 'text', 'The revelation of Jesus Christ, which God gave unto Him.'],
+                [1, 'heading', '[p. 11] Revelation 1:1-20'],
                 [3, 'heading', 'The Lord’s Day'],
-                [4, 'text', 'John was in the Spirit on the Lord’s day and heard the revelation.'],
+                [2, 'text', 'The revelation of Jesus Christ, which God gave unto Him.'],
+                [
+                    4,
+                    'text',
+                    'John was in the Spirit on the Lord’s day and [p. 12]heard the revelation.',
+                ],
+            ]);
+            expect(result.lines.map((line: Output) => line.citation)).toEqual([
+                'An Exposition Of The Seven Church Ages, p. 11',
+                'An Exposition Of The Seven Church Ages, p. 11',
+                'An Exposition Of The Seven Church Ages, p. 11',
+                'An Exposition Of The Seven Church Ages, pp. 11–12',
             ]);
             expect(result.lines[3].wmbUrl).toBe('wmb://book/1/en/1/4');
+            expect(JSON.stringify(result)).not.toMatch(/lineNumber|§/);
         });
 
         it('keeps Scripture references and sermon citations readable', async () => {
@@ -366,24 +389,32 @@ describe('book tools', () => {
             expect(result.lines.map((line: Output) => [line.kind, line.content])).toEqual([
                 [
                     'epigraph',
-                    'Exodus 12:13, “...and when I see the blood, I will pass over you...”',
+                    'Exodus 12:13, “...and when I see the blood, I will pass over you...”[^2]',
                 ],
                 [
                     'text',
-                    'Love, joy, peace... (Gal. 5:22-23). [Desperation - 63-0901E] The token is the revelation.',
+                    'Love, joy, peace... (Gal. 5:22-23). [Desperation - 63-0901E][^1] The token is the revelation.',
                 ],
+            ]);
+            expect(result.lines.map((line: Output) => line.citation)).toEqual([
+                'Spiritual Building Stone No. 1, [2] “The Token” (64-0208), par. E-14',
+                'Spiritual Building Stone No. 1, [1] “Desperation” (63-0901E), par. 9-25',
+            ]);
+            expect(result.references).toEqual([
+                { n: 1, title: 'Desperation', date: '63-0901E', location: 'par. 9-25' },
+                { n: 2, title: 'The Token', date: '64-02-08', location: 'par. E-14' },
             ]);
         });
 
-        it('pages by line', async () => {
+        it('pages by line key in the printed order', async () => {
             const first = await run('en', 'getBookContent', {
                 bookId: 1,
                 chapter: 1,
-                startLine: 2,
+                startLine: 3,
                 maxLines: 2,
             });
-            expect(first.lines.map((line: Output) => line.lineNumber)).toEqual([2, 3]);
-            expect(first).toMatchObject({ startLine: 2, hasMore: true, nextStartLine: 4 });
+            expect(first.lines.map((line: Output) => line.lineKey)).toEqual([3, 2]);
+            expect(first).toMatchObject({ startLine: 3, hasMore: true, nextStartLine: 4 });
 
             const next = await run('en', 'getBookContent', {
                 bookId: 1,
@@ -391,7 +422,7 @@ describe('book tools', () => {
                 startLine: first.nextStartLine,
                 maxLines: 2,
             });
-            expect(next.lines.map((line: Output) => line.lineNumber)).toEqual([4]);
+            expect(next.lines.map((line: Output) => line.lineKey)).toEqual([4]);
             expect(next).toMatchObject({ hasMore: false, nextStartLine: undefined });
 
             const past = await run('en', 'getBookContent', { bookId: 1, chapter: 1, startLine: 9 });
@@ -408,7 +439,7 @@ describe('book tools', () => {
             const result = await run('fr', 'getBookContent', { bookId: 1, chapter: 2 });
             expect(result).toMatchObject({ languageCode: 'fr', chapterName: 'Chapitre 2' });
             expect(result.lines[3].content).toBe(
-                'Le Saint-Esprit révèle l’Église, à 30 milles [50 kilomètres—N.D.T.] des côtes.',
+                'Le Saint-Esprit révèle l’Église, à 30 milles [50 kilomètres—N.D.T.] [p. 42]des côtes.',
             );
         });
 

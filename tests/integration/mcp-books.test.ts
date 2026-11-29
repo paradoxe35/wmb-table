@@ -105,6 +105,9 @@ describe('MCP book tools', () => {
         expect(bookTools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
         expect(mcp.getInstructions()).toContain('Spiritual Building Stones');
         expect(mcp.getInstructions()).toContain('compiled from his sermons');
+        expect(mcp.getInstructions()).toContain(
+            'cite the Church Ages by printed page and a Building Stone by its number and footnote',
+        );
         expect(mcp.getInstructions()).toContain('Livres');
     });
 

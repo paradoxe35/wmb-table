@@ -136,7 +136,10 @@ export interface BibleSearchToolResponse extends PaginatedToolResult {
 // ---------------------------------------------------------------------------
 
 export interface BookSearchToolMatch {
-    lineNumber: number;
+    /** Internal key for `startLine`; never a citation. */
+    lineKey: number;
+    /** How readers cite the line: "…, p. 135" or "Spiritual Building Stone No. 62, [4]". */
+    citation: string;
     sectionTitle?: string;
     snippet: string;
     wmbUrl: string;
@@ -164,10 +167,20 @@ export interface BookSearchToolResponse extends PaginatedToolResult {
 }
 
 export interface BookContentLine {
-    lineNumber: number;
+    /** Internal key for `startLine`; never a citation. */
+    lineKey: number;
     kind: BookParagraphKind;
+    /** Plain text with "[p. N]" page starts and "[^n]" Building Stone footnotes. */
     content: string;
+    citation: string;
     wmbUrl: string;
+}
+
+export interface BookContentReference {
+    n: number;
+    title: string | null;
+    date: string | null;
+    location: string | null;
 }
 
 export interface BookContentToolResponse {
@@ -179,7 +192,11 @@ export interface BookContentToolResponse {
     chapterLabel: string;
     chapterName: string;
     chapterTitle: string;
+    startPage?: string;
+    endPage?: string;
     lines: BookContentLine[];
+    /** A Building Stone's Reference list: the source sermon of each footnote [n]. */
+    references?: BookContentReference[];
     totalLines: number;
     startLine: number;
     hasMore: boolean;

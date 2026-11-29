@@ -11,6 +11,7 @@ import {
     createTempDir,
     writeBookIndex,
 } from '../../../../../helpers/books-fixture';
+import { addFixturePdfLayer } from '../../../../../helpers/pdf-layer-fixture';
 import {
     callTool,
     createScriptedModel,
@@ -51,6 +52,7 @@ beforeAll(async () => {
     writeBookIndex(join(temp.path, 'books', 'en'), 'en', 'english', EN_BOOK_LINES);
     writeBookIndex(join(temp.path, 'books', 'fr'), 'fr', 'french', FR_BOOK_LINES);
     db = createBooksFixtureDb();
+    addFixturePdfLayer(db);
     _setBooksDbForTesting(db);
     await tantivy.initializeTantivy();
 });
@@ -92,7 +94,7 @@ describe('book tools driven by a scripted chat model', () => {
                 ['searchBooks', { query: 'Saint-Esprit' }],
                 ['getBookContent', { bookId: 1, chapter: 2, startLine: 3, maxLines: 2 }],
             ],
-            '[Exposé Des Sept Âges De L’Église, Chapitre 2, §4](wmb://book/1/fr/2/4)',
+            '[Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42)](wmb://book/1/fr/2/4)',
         );
 
         expect(calls[0].toolNames).toEqual(
@@ -104,20 +106,29 @@ describe('book tools driven by a scripted chat model', () => {
             ]),
         );
         const [search, content] = outputs;
-        expect(search.results[0].matches[0].wmbUrl).toBe('wmb://book/1/fr/2/4');
-        expect(content.lines.map((line: Output) => [line.lineNumber, line.wmbUrl])).toEqual([
-            [3, 'wmb://book/1/fr/2/3'],
-            [4, 'wmb://book/1/fr/2/4'],
+        expect(search.results[0].matches[0]).toMatchObject({
+            citation: 'Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42)',
+            wmbUrl: 'wmb://book/1/fr/2/4',
+        });
+        expect(
+            content.lines.map((line: Output) => [line.lineKey, line.citation, line.wmbUrl]),
+        ).toEqual([
+            [3, 'Exposé Des Sept Âges De L’Église, p. 41', 'wmb://book/1/fr/2/3'],
+            [4, 'Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42)', 'wmb://book/1/fr/2/4'],
         ]);
         expect(content.lines[1].content).toContain('Le Saint-Esprit révèle l’Église');
         expect(text).toContain('wmb://book/1/fr/2/4');
 
         expect(
             summarizeToolResult({ toolCallId: '1', name: 'searchBooks', output: search }, 600),
-        ).toBe('1 book chapter hit(s): Exposé Des Sept Âges De L’Église, Chapitre 2 §4');
+        ).toBe(
+            '1 book chapter hit(s): Exposé Des Sept Âges De L’Église, Chapitre 2 (Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42))',
+        );
         expect(
             summarizeToolResult({ toolCallId: '2', name: 'getBookContent', output: content }, 600),
-        ).toBe('Exposé Des Sept Âges De L’Église, Chapitre 2: 2/4 line(s) §3–4');
+        ).toBe(
+            'Exposé Des Sept Âges De L’Église, Chapitre 2: 2/4 paragraph(s) (Exposé Des Sept Âges De L’Église, p. 41 … Exposé Des Sept Âges De L’Église, ¶ 88 (pp. 41–42))',
+        );
     });
 
     it('returns tool errors to the model and keeps the run going', async () => {
