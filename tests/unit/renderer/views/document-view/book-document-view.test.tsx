@@ -13,6 +13,9 @@ import { useSermonStore } from '@renderer/stores/sermon.store';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import {
     CHAPTER_THREE,
+    CHAPTER_THREE_PRINTED,
+    STONE_62,
+    STONE_CHAPTERS,
     CHURCH_AGES_CHAPTERS,
     CHURCH_AGES_FR,
 } from '../../../../helpers/renderer-books';
@@ -359,5 +362,128 @@ describe('BookDocumentView when the text is missing', () => {
         render(<BookDocumentView />);
         await screen.findByText('Ce chapitre est introuvable');
         act(() => undefined);
+    });
+});
+
+describe('BookDocumentView edition marks', () => {
+    const contentOf = (lineIndex: number) =>
+        paragraph(lineIndex).querySelector('.paragraph-content')?.textContent;
+    const stoneTab = () =>
+        chapterTab({ bookId: 2, bookChapter: 60, bookLanguageCode: 'en', documentId: '2:60' });
+    let revision = 100;
+
+    // The view caches chapters until a pack install; these tests serve new content for a chapter.
+    beforeEach(() => {
+        revision += 1;
+        useBooksStore.setState({ installedRevision: revision });
+    });
+
+    it('shows no line numbers', async () => {
+        await renderChapter();
+        for (const lineIndex of [1, 2, 3, 4, 5]) {
+            expect(paragraph(lineIndex).querySelector('.line-number')?.textContent).toBe('');
+        }
+    });
+
+    it('marks where printed pages start and turn, outside the paragraph text', async () => {
+        content = CHAPTER_THREE_PRINTED;
+        await renderChapter();
+
+        const label = paragraph(1).querySelector('.book-page-label');
+        expect(label?.getAttribute('data-page')).toBe('p. 66');
+        expect(label?.textContent).toBe('');
+        const pageBreak = paragraph(1).querySelector('.paragraph-content .book-page-break');
+        expect(pageBreak?.getAttribute('data-page')).toBe('67');
+        expect(pageBreak?.textContent).toBe('');
+        expect(contentOf(1)).toBe('Une vraie Église et une fausse Église.');
+        expect(paragraph(5).querySelector('.book-page-label')).toBeNull();
+    });
+
+    it('draws a highlight across a page turn at the same offsets', async () => {
+        content = CHAPTER_THREE_PRINTED;
+        highlights = [
+            {
+                id: 'h1',
+                paragraphIndex: 1,
+                startOffset: 10,
+                endOffset: 30,
+                color: '#ffcc00',
+            } as HighlightItem,
+        ];
+        await renderChapter();
+
+        await waitFor(() =>
+            expect(paragraph(1).querySelectorAll('mark').length).toBeGreaterThan(1),
+        );
+        const marked = [...paragraph(1).querySelectorAll('mark')].map((mark) => mark.textContent);
+        expect(marked.join('')).toBe('Une vraie Église et une fausse Église.'.slice(10, 30));
+        expect(contentOf(1)).toBe('Une vraie Église et une fausse Église.');
+    });
+
+    it('shows the paragraph number an edition prints', async () => {
+        content = {
+            ...CHAPTER_THREE_PRINTED,
+            paragraphs: CHAPTER_THREE_PRINTED.paragraphs.map((p) =>
+                p.lineIndex === 5
+                    ? { ...p, reference: { ...p.reference!, paragraphNumber: '88' } }
+                    : p,
+            ),
+        };
+        await renderChapter();
+        expect(paragraph(5).querySelector('.line-number')?.textContent).toBe('88');
+        expect(paragraph(5).classList.contains('sermon-paragraph--numbered')).toBe(true);
+    });
+
+    it('prints a Stone with its number, its footnotes and its Reference list', async () => {
+        content = STONE_62;
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        expect(document.querySelector('.sermon-content-header__date')?.textContent).toBe(
+            'Spiritual Building Stone No. 62',
+        );
+        const footnote = paragraph(1).querySelector('.book-footnote[data-footnote="4"]');
+        expect(footnote?.querySelector('.book-footnote__source')?.textContent).toBe(
+            '[Le Quatrième Sceau - 63-0321]',
+        );
+        expect(footnote?.getAttribute('title')).toBe('“Le Quatrième Sceau” (63-0321), par. 23');
+        expect(paragraph(1).querySelector('.book-footnote[data-footnote="5"]')?.textContent).toBe(
+            '',
+        );
+        expect(paragraph(1).querySelector('.book-citation--unavailable')?.textContent).toBe(
+            '[Inconnu - 99-0101]',
+        );
+        expect(contentOf(1)).toBe(
+            'Il l’a dit. [Le Quatrième Sceau - 63-0321] Voir [Inconnu - 99-0101].',
+        );
+
+        const entries = [...document.querySelectorAll('.book-references__entry')].map(
+            (entry) => entry.textContent,
+        );
+        expect(entries).toEqual([
+            '[4] “Le Quatrième Sceau” (63-0321), par. 23',
+            '[5] “Unknown”, pg. 44',
+        ]);
+    });
+
+    it('opens the source sermon at the paragraph the Reference list names', async () => {
+        content = STONE_62;
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        fireEvent.click(
+            screen.getByRole('link', { name: '“Le Quatrième Sceau” (63-0321), par. 23' }),
+        );
+
+        await waitFor(() =>
+            expect(useDocumentTabsStore.getState().tabs.at(-1)).toMatchObject({
+                type: 'sermon',
+                documentId: '63-0321',
+            }),
+        );
+        expect(useDocumentTabsStore.getState().pendingNavigation?.documentReference).toMatchObject({
+            kind: 'paragraph',
+            paragraphIndex: 23,
+        });
     });
 });

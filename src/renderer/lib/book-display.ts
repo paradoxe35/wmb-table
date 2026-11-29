@@ -1,5 +1,18 @@
 import type { TFunction } from 'i18next';
-import type { BookChapterSummary, BookInfo, BookParagraph } from '@shared/books.types';
+import type {
+    BookChapterSummary,
+    BookInfo,
+    BookLineReference,
+    BookParagraph,
+    BookReferenceNote,
+} from '@shared/books.types';
+import type { HighlightParagraphRange } from '@shared/types';
+import {
+    buildBookCitation,
+    formatBookSource,
+    formatStoneNumber,
+    getBookCitationStyle,
+} from '@shared/book-citation';
 import {
     bookMarkupToPlainText,
     parseBookMarkup,
@@ -83,19 +96,86 @@ export function filterBookChapters<T extends BookChapterSummary>(
     );
 }
 
+/** What a book line shows beside its text: the edition's pages, ¶ number and footnotes. */
+export interface BookParagraphMarks {
+    languageCode: string;
+    reference?: BookLineReference;
+    notes: ReadonlyMap<number, BookReferenceNote>;
+}
+
 export interface BookDocumentParagraph {
+    /** The line index: the key of highlights, positions and scrolling. Never shown. */
     paragraphIndex: number;
+    /** The edition's paragraph number where it prints one (Spanish Church Ages); null otherwise. */
+    displayNumber: string | null;
     /** Plain text: highlight, search and read-aloud offsets index into it. */
     content: string;
     segments: BookMarkupSegment[];
     variant?: 'heading' | 'epigraph';
+    book: BookParagraphMarks;
 }
 
-export function toBookDocumentParagraphs(paragraphs: BookParagraph[]): BookDocumentParagraph[] {
+export function toBookDocumentParagraphs(
+    paragraphs: BookParagraph[],
+    languageCode: string,
+    notes: BookReferenceNote[] = [],
+): BookDocumentParagraph[] {
+    const notesByNumber = new Map(notes.map((note) => [note.n, note]));
     return paragraphs.map((paragraph) => ({
         paragraphIndex: paragraph.lineIndex,
+        displayNumber: paragraph.reference?.paragraphNumber ?? null,
         content: bookMarkupToPlainText(paragraph.content),
         segments: parseBookMarkup(paragraph.content),
         ...(paragraph.kind === 'text' ? {} : { variant: paragraph.kind }),
+        book: { languageCode, reference: paragraph.reference, notes: notesByNumber },
     }));
+}
+
+/** The chapter heading of a Building Stone as its edition prints it: "Spiritual Building Stone No. 62". */
+export function formatBookChapterDisplayHeading(
+    book: BookInfo,
+    chapter: Pick<BookChapterSummary, 'label' | 'pdf'>,
+): string | null {
+    const displayNumber = chapter.pdf?.displayNumber || chapter.label;
+    if (getBookCitationStyle(book.bookId) === 'stone' && displayNumber) {
+        return formatStoneNumber(book.languageCode, book.chapterName, displayNumber);
+    }
+    return formatBookChapterHeading(book.chapterName, chapter.label);
+}
+
+/**
+ * Cites copied ranges of a chapter like the edition: "Exposé…, pp. 135–136",
+ * "Pierre de Construction Spirituelle n° 62, [4]", or "Book, Chapitre 3" without its data.
+ */
+export function describeBookSelection(
+    book: BookInfo,
+    chapter: Pick<BookChapterSummary, 'label' | 'title' | 'pdf'>,
+    paragraphs: readonly BookDocumentParagraph[],
+    ranges: readonly HighlightParagraphRange[],
+): string {
+    const byIndex = new Map(paragraphs.map((paragraph) => [paragraph.paragraphIndex, paragraph]));
+    const displayNumber = chapter.pdf?.displayNumber || chapter.label;
+    const citations = ranges.map((range) =>
+        buildBookCitation(
+            book.bookId,
+            book.languageCode,
+            displayNumber,
+            byIndex.get(range.paragraphIndex)?.book.reference,
+            { start: range.startOffset, end: range.endOffset },
+        ),
+    );
+    const first =
+        citations[0] ?? buildBookCitation(book.bookId, book.languageCode, displayNumber, undefined);
+    const last = citations.at(-1) ?? first;
+    const merged = {
+        ...first,
+        lastPage: last.lastPage ?? first.lastPage,
+        paragraphNumber: citations.length > 1 ? undefined : first.paragraphNumber,
+        footnotes: [...new Set(citations.flatMap((citation) => citation.footnotes))],
+    };
+    return formatBookSource(merged, {
+        bookTitle: book.title,
+        chapterName: book.chapterName,
+        chapterHeading: formatBookChapterHeading(book.chapterName, chapter.label) ?? chapter.title,
+    });
 }

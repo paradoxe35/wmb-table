@@ -235,6 +235,125 @@
     }
 }
 
+// Edition marks are drawn from data attributes, so their text never joins the paragraph text.
+.book-page-label {
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: calc(12px + var(--paragraph-number-gutter));
+    text-align: right;
+    font-size: 0.68em;
+    line-height: 1.2;
+    color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+
+    &::before {
+        content: attr(data-page);
+    }
+}
+
+.sermon-paragraph--numbered .book-page-label {
+    top: 2.35em;
+}
+
+.book-page-break {
+    user-select: none;
+
+    &::before {
+        content: attr(data-page);
+        display: inline-block;
+        margin: 0 0.3em;
+        padding-left: 0.3em;
+        border-left: 1px solid var(--ant-color-border, #d9d9d9);
+        font-size: 0.68em;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 1;
+        vertical-align: 0.35em;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.book-footnote {
+    font-size: 0.72em;
+    line-height: 0;
+    color: var(--ant-color-text-secondary, #6b7280);
+    font-style: normal;
+    font-weight: 500;
+
+    &::before {
+        content: '[' attr(data-footnote) ']';
+    }
+
+    &--link {
+        color: var(--ant-color-primary, #1990ff);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
+
+    // The citation a footnote stands for stays in the text for offsets and copies, unseen.
+    &__source {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+.book-references {
+    margin: 1.6em 12px 0;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+    font-size: 0.9em;
+
+    &__title {
+        margin: 0 0 0.5em;
+        font-size: 1em;
+        font-weight: 600;
+        color: var(--ant-color-text, #1f1f1f);
+    }
+
+    &__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    &__entry {
+        margin: 0.2em 0;
+        padding-left: 2.2em;
+        text-indent: -2.2em;
+        line-height: 1.6;
+        color: var(--ant-color-text-secondary, #6b7280);
+    }
+
+    &__number {
+        display: inline-block;
+        min-width: 2.2em;
+        text-indent: 0;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.book-chapter-row__page {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-top: 6px;
+    font-size: var(--fs-rel-md);
+    color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    font-variant-numeric: tabular-nums;
+}
+
 .book-section-list {
     max-height: 60vh;
     overflow: auto;

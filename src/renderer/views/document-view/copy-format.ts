@@ -4,7 +4,17 @@ import { formatSermonDateShort } from '@renderer/utils/sermon-utils';
 export type CopyParagraph = {
     paragraphIndex: number;
     content: string;
+    /** The number readers see when it is not `paragraphIndex`; null shows none, as on book lines. */
+    displayNumber?: string | number | null;
 };
+
+export function getDisplayNumber(
+    paragraph: Pick<CopyParagraph, 'paragraphIndex' | 'displayNumber'>,
+): string | number | null {
+    return paragraph.displayNumber === undefined
+        ? paragraph.paragraphIndex
+        : paragraph.displayNumber;
+}
 
 export type CopyDocumentContext = {
     documentType: DocumentType;
@@ -12,6 +22,8 @@ export type CopyDocumentContext = {
     languageCode: string;
     sermonDateMs?: number;
     fallbackLanguage?: string | null;
+    /** Cites the copied ranges, as a book does by printed page or Stone number and footnote. */
+    describeSource?: (ranges: HighlightParagraphRange[]) => string;
 };
 
 function cleanCopyText(text: string): string {
@@ -32,11 +44,14 @@ function formatCopyLine(paragraph: CopyParagraph, range: HighlightParagraphRange
     const prefix = startsInsideParagraph ? '... ' : '';
     const suffix = endsInsideParagraph ? ' ...' : '';
 
-    return `${paragraph.paragraphIndex}. ${prefix}${selectedText}${suffix}`;
+    const displayNumber = getDisplayNumber(paragraph);
+    const numberPrefix = displayNumber === null ? '' : `${displayNumber}. `;
+    return `${numberPrefix}${prefix}${selectedText}${suffix}`;
 }
 
-function formatCopySource(context: CopyDocumentContext): string {
+function formatCopySource(context: CopyDocumentContext, ranges: HighlightParagraphRange[]): string {
     const sourcePrefix = '— ';
+    if (context.describeSource) return `${sourcePrefix}${context.describeSource(ranges)}`;
 
     if (context.documentType !== 'sermon' || context.sermonDateMs == null) {
         return `${sourcePrefix}${context.documentTitle}`;
@@ -66,7 +81,7 @@ export function formatDocumentSelectionForClipboard({
         })
         .filter((line): line is string => Boolean(line));
 
-    const source = formatCopySource(context);
+    const source = formatCopySource(context, ranges);
 
     if (lines.length === 0) {
         return source;

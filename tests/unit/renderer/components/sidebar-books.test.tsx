@@ -166,6 +166,40 @@ describe('SidebarBooks chapter picker', () => {
         expect(api.getChapters).toHaveBeenCalledWith(1, 'fr');
     });
 
+    it('shows each chapter’s printed start page once the pack has the edition’s data', async () => {
+        useBooksStore.setState({ installedRevision: 41 });
+        api.getChapters.mockResolvedValue(
+            CHURCH_AGES_CHAPTERS.map((chapter) =>
+                chapter.chapter === 0
+                    ? { ...chapter, pdf: { displayNumber: '' } }
+                    : {
+                          ...chapter,
+                          pdf: {
+                              displayNumber: chapter.label,
+                              startPage: String(chapter.chapter * 20),
+                          },
+                      },
+            ),
+        );
+        await openChurchAges();
+
+        const pages = [...document.querySelectorAll('.book-chapter-row')].map(
+            (row) => row.querySelector('.book-chapter-row__page')?.textContent ?? null,
+        );
+        expect(pages).toEqual([null, 'p. 20', 'p. 40', 'p. 60', 'p. 200', 'p. 260']);
+    });
+
+    it('asks for the chapters again after a pack install, which can bring the edition’s data', async () => {
+        useBooksStore.setState({ installedRevision: 42 });
+        await openChurchAges();
+        const calls = api.getChapters.mock.calls.length;
+        cleanup();
+
+        useBooksStore.setState({ installedRevision: 43 });
+        await openChurchAges();
+        expect(api.getChapters.mock.calls.length).toBe(calls + 1);
+    });
+
     it('filters by title without accents, by number, and says when nothing matches', async () => {
         await openChurchAges();
         const search = screen.getByRole('textbox', { name: 'Rechercher un chapitre' });

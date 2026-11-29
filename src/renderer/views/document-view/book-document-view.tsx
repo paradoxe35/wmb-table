@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Result } from 'antd';
 import { CloudDownloadOutlined } from '@ant-design/icons';
 import type { BookChapterContent, BookPackInfo } from '@shared/books.types';
-import { getDocumentIdentityKey } from '@shared/types';
+import { getDocumentIdentityKey, type HighlightParagraphRange } from '@shared/types';
 import { buildSegmentAnnouncement, getLanguageLabelNative } from '@shared/tts.types';
 import {
     useAppStore,
@@ -17,11 +17,13 @@ import BookPackDownload from '@renderer/components/book-pack-download';
 import {
     buildBookSourceTitle,
     buildBookChapterTabTitle,
-    formatBookChapterHeading,
+    describeBookSelection,
+    formatBookChapterDisplayHeading,
     formatBookChapterShortLabel,
     toBookDocumentParagraphs,
 } from '@renderer/lib/book-display';
 import { ParagraphList, type TtsControls } from './tts-controls';
+import { BookReferenceList } from './book-references';
 import DocumentBody from './document-body';
 import BookHeader from './book-header';
 import { useBookChapterNavigation } from './use-book-chapter-navigation';
@@ -40,7 +42,7 @@ import {
 } from './hooks';
 
 function BookContentHeader({ content }: { content: BookChapterContent }) {
-    const heading = formatBookChapterHeading(content.book.chapterName, content.chapter.label);
+    const heading = formatBookChapterDisplayHeading(content.book, content.chapter);
     return (
         <div className="sermon-content-header book-content-header" data-document-start dir="auto">
             <div className="book-content-header__book">{content.book.title}</div>
@@ -165,8 +167,13 @@ export default function BookDocumentView() {
         : '';
 
     const paragraphs = useMemo(
-        () => toBookDocumentParagraphs(content?.paragraphs ?? []),
-        [content?.paragraphs],
+        () =>
+            toBookDocumentParagraphs(
+                content?.paragraphs ?? [],
+                content?.book.languageCode ?? '',
+                content?.references?.notes,
+            ),
+        [content?.paragraphs, content?.book.languageCode, content?.references?.notes],
     );
     const pack = useBookPack(activeTab?.bookId, documentLanguage, error === 'pack-missing');
 
@@ -201,15 +208,24 @@ export default function BookDocumentView() {
     }, [activeTabKey, content, updateTabTitle]);
 
     const chapterHeading = content
-        ? formatBookChapterHeading(content.book.chapterName, content.chapter.label)
+        ? formatBookChapterDisplayHeading(content.book, content.chapter)
         : null;
     const introText = content
         ? [content.book.title, chapterHeading, content.chapter.title].filter(Boolean).join('. ')
         : undefined;
     const ttsLanguage = documentLanguage ?? '';
+    const printedNumbers = useMemo(
+        () => new Map(paragraphs.map((p) => [p.paragraphIndex, p.displayNumber])),
+        [paragraphs],
+    );
     const tts = useTts(paragraphs, ttsLanguage, ttsDocumentKey, {
         introText,
-        getSegmentLabel: (n) => buildSegmentAnnouncement('paragraph', n, ttsLanguage),
+        getSegmentLabel: (lineIndex) => {
+            const printed = Number(printedNumbers.get(lineIndex));
+            return Number.isInteger(printed) && printed > 0
+                ? buildSegmentAnnouncement('paragraph', printed, ttsLanguage)
+                : null;
+        },
     });
     const effectiveTts = useLanguageMatchedTts(tts, documentLanguage);
 
@@ -221,6 +237,8 @@ export default function BookDocumentView() {
             documentIdentity: activeDocumentIdentity,
             languageCode: content.book.languageCode,
             paragraphs,
+            describeSource: (ranges: HighlightParagraphRange[]) =>
+                describeBookSelection(content.book, content.chapter, paragraphs, ranges),
             canPlayFromParagraph: effectiveTts.canSpeak,
             playFromParagraph: effectiveTts.playFromParagraph,
         };
@@ -274,6 +292,9 @@ export default function BookDocumentView() {
                     highlightsByParagraph={highlightsByParagraph}
                 />
             </div>
+            {content?.references && content.references.notes.length > 0 && (
+                <BookReferenceList notes={content.references.notes} />
+            )}
         </DocumentBody>
     );
 }
