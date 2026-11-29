@@ -98,6 +98,8 @@ const unknownDocumentType: E2eCase = {
                 documentIdentity: { documentType: 'magazine', magazineId: 'm-1' },
             });
         })()`);
+        // An earlier case may have left History open; a reload lists the new entry either way.
+        await ctx.page.reload();
         const tabCount = `document.querySelectorAll('.chrome-tab').length`;
         const tabsBefore = await ctx.page.evaluate<number>(tabCount);
         const item = `[...document.querySelectorAll('.history-item')].find((row) => row.textContent.includes(${JSON.stringify(FUTURE_TITLE)}))`;
