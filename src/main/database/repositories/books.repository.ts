@@ -1,0 +1,146 @@
+import type Database from 'better-sqlite3';
+import { getBooksDb } from '../books-db';
+
+// Unlike sermons, `book.isar_id` is the key the text packs use (`book_id`), so it is the
+// book's stable id here. The other isar_ids are 64-bit and lose precision in JavaScript:
+// join on them in SQL only and address languages by `code`.
+
+/** "An Exposition of the Seven Church Ages" and "Spiritual Building Stones". */
+export const SUPPORTED_BOOK_IDS = [1, 2] as const;
+
+const SUPPORTED_BOOKS_SQL = `(${SUPPORTED_BOOK_IDS.join(', ')})`;
+const TEXT_PACKAGE_TYPE = '["text"]';
+
+export interface BookRow {
+    isar_id: number;
+    slug: string;
+    title: string;
+}
+
+export interface BookTitleRow {
+    title: string;
+    chapter_name: string | null;
+    short_chapter_name: string | null;
+    surfaces: string | null;
+    chapter_count: number;
+}
+
+export interface BookPackageRow {
+    file: string;
+    file_size: string;
+    url: string;
+}
+
+export interface BookChapterRow {
+    idx: number;
+    chapter_index: string | null;
+    title: string | null;
+}
+
+export interface BookSectionRow {
+    idx: number;
+    line_index: number;
+    title: string | null;
+}
+
+export interface BookLanguageRow {
+    code: string;
+    title: string;
+    stemmers_supported: number;
+}
+
+function withBooksDb<T>(fallback: T, read: (db: Database.Database) => T): T {
+    const db = getBooksDb();
+    return db ? read(db) : fallback;
+}
+
+export function getBooks(): BookRow[] {
+    return withBooksDb(
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT isar_id, slug, title FROM book
+                 WHERE isar_id IN ${SUPPORTED_BOOKS_SQL}
+                 ORDER BY isar_id`,
+                )
+                .all() as BookRow[],
+    );
+}
+
+export function getBookTitle(bookId: number, langCode: string): BookTitleRow | null {
+    return withBooksDb(null, (db) => {
+        const row = db
+            .prepare(
+                `SELECT t.title, t.chapter_name, t.short_chapter_name, t.surfaces,
+                        (SELECT COUNT(*) FROM book_chapter c WHERE c.book_title_isar_id = t.isar_id)
+                            AS chapter_count
+                 FROM book_title t
+                 JOIN book_language l ON l.isar_id = t.language_isar_id
+                 WHERE t.book_isar_id = ? AND l.code = ? AND t.book_isar_id IN ${SUPPORTED_BOOKS_SQL}
+                 LIMIT 1`,
+            )
+            .get(bookId, langCode) as BookTitleRow | undefined;
+        return row ?? null;
+    });
+}
+
+export function getTextPackage(langCode: string): BookPackageRow | null {
+    return withBooksDb(null, (db) => {
+        const row = db
+            .prepare(
+                `SELECT p.file, p.file_size, p.url
+                 FROM book_package p
+                 JOIN book_language l ON l.isar_id = p.language_isar_id
+                 WHERE l.code = ? AND p.type = ?
+                 ORDER BY p.position
+                 LIMIT 1`,
+            )
+            .get(langCode, TEXT_PACKAGE_TYPE) as BookPackageRow | undefined;
+        return row ?? null;
+    });
+}
+
+export function getBookLanguage(langCode: string): BookLanguageRow | null {
+    return withBooksDb(null, (db) => {
+        const row = db
+            .prepare('SELECT code, title, stemmers_supported FROM book_language WHERE code = ?')
+            .get(langCode) as BookLanguageRow | undefined;
+        return row ?? null;
+    });
+}
+
+export function getChapters(bookId: number, langCode: string): BookChapterRow[] {
+    return withBooksDb(
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT c.idx, c.chapter_index, c.title
+                 FROM book_chapter c
+                 JOIN book_title t ON t.isar_id = c.book_title_isar_id
+                 JOIN book_language l ON l.isar_id = t.language_isar_id
+                 WHERE t.book_isar_id = ? AND l.code = ? AND t.book_isar_id IN ${SUPPORTED_BOOKS_SQL}
+                 ORDER BY c.idx`,
+                )
+                .all(bookId, langCode) as BookChapterRow[],
+    );
+}
+
+export function getSections(bookId: number, langCode: string): BookSectionRow[] {
+    return withBooksDb(
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT c.idx, s.line_index, s.title
+                 FROM book_chapter_section s
+                 JOIN book_chapter c ON c.isar_id = s.chapter_isar_id
+                 JOIN book_title t ON t.isar_id = c.book_title_isar_id
+                 JOIN book_language l ON l.isar_id = t.language_isar_id
+                 WHERE t.book_isar_id = ? AND l.code = ? AND t.book_isar_id IN ${SUPPORTED_BOOKS_SQL}
+                 ORDER BY c.idx, s.position`,
+                )
+                .all(bookId, langCode) as BookSectionRow[],
+    );
+}

@@ -8,6 +8,7 @@ import * as schema from './schema';
 import * as syncSchema from './sync-schema';
 import * as bibleSchema from './bible-schema';
 import { initializeReferenceDb, closeReferenceDb } from './reference-db';
+import { initializeBooksDb, closeBooksDb } from './books-db';
 import * as bibleService from '@main/services/bible.service';
 import * as configRepo from './repositories/config.repository';
 import { getDatabaseDir } from '@main/lib/app-paths';
@@ -78,6 +79,7 @@ export function initializeDatabase(): void {
 
     // Reference database (read-only, bundled)
     initializeReferenceDb();
+    initializeBooksDb();
 
     // Bible database (read-only, bundled per language)
     const contentLanguage = configRepo.getContentLanguage();
@@ -182,6 +184,7 @@ function initializeSyncSchema(db: Database.Database): void {
 
 export function closeDatabase(): void {
     closeReferenceDb();
+    closeBooksDb();
     bibleService.closeBibleDb();
     bibleDb = null;
     if (syncSqlite) {

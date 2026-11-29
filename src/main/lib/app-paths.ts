@@ -22,6 +22,13 @@ export function getIndexesDir(): string {
     return dir;
 }
 
+/** Book text packs live outside `indexes/`, so they are never mistaken for sermon languages. */
+export function getBooksDir(): string {
+    const dir = join(APP_DIR, 'books');
+    mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
 export function getTtsCacheDir(): string {
     const dir = join(APP_DIR, 'tts-cache');
     mkdirSync(dir, { recursive: true });
