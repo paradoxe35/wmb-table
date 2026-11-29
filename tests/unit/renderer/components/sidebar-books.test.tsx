@@ -200,8 +200,34 @@ describe('SidebarBooks chapter picker', () => {
         expect(api.getChapters.mock.calls.length).toBe(calls + 1);
     });
 
+    it('keeps the chapter search as an icon until it is clicked, and folds it back when left empty', async () => {
+        await openChurchAges();
+        expect(screen.queryByRole('textbox', { name: 'Rechercher un chapitre' })).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Rechercher un chapitre' }));
+        const search = screen.getByRole('textbox', { name: 'Rechercher un chapitre' });
+        expect(document.activeElement).toBe(search);
+
+        fireEvent.change(search, { target: { value: '3' } });
+        fireEvent.blur(search);
+        expect(screen.getByRole('textbox', { name: 'Rechercher un chapitre' })).toBe(search);
+
+        fireEvent.keyDown(search, { key: 'Escape' });
+        await waitFor(() =>
+            expect(screen.queryByRole('textbox', { name: 'Rechercher un chapitre' })).toBeNull(),
+        );
+        expect(listedTitles()).toHaveLength(CHURCH_AGES_CHAPTERS.length);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Rechercher un chapitre' }));
+        fireEvent.blur(await screen.findByRole('textbox', { name: 'Rechercher un chapitre' }));
+        await waitFor(() =>
+            expect(screen.queryByRole('textbox', { name: 'Rechercher un chapitre' })).toBeNull(),
+        );
+    });
+
     it('filters by title without accents, by number, and says when nothing matches', async () => {
         await openChurchAges();
+        fireEvent.click(screen.getByRole('button', { name: 'Rechercher un chapitre' }));
         const search = screen.getByRole('textbox', { name: 'Rechercher un chapitre' });
 
         fireEvent.change(search, { target: { value: 'eglise ephese' } });

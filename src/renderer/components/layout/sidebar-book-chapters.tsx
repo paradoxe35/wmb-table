@@ -2,6 +2,7 @@ import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Divider, Empty, Input, Spin, Typography } from 'antd';
 import { LeftOutlined, SearchOutlined } from '@ant-design/icons';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { BookChapterSummary, BookSummary } from '@shared/books.types';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBookChapters } from '@renderer/hooks/use-book-chapters';
@@ -78,6 +79,9 @@ function ChapterList({
     );
 }
 
+const SEARCH_ICON_WIDTH = 28;
+const SEARCH_OPEN_WIDTH = 150;
+
 export default function SidebarBookChapters({
     book,
     onBack,
@@ -89,6 +93,15 @@ export default function SidebarBookChapters({
     const openDocumentRequest = useOpenDocumentRequest();
     const { chapters, status, retry } = useBookChapters(book.bookId, book.languageCode);
     const [query, setQuery] = useState('');
+    const [searchOpen, setSearchOpen] = useState(false);
+    const reduceMotion = useReducedMotion();
+    const searchShown = searchOpen || !!query;
+    const searchTransition = reduceMotion
+        ? { duration: 0 }
+        : { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const };
+    const closeSearchIfEmpty = () => {
+        if (!query) setSearchOpen(false);
+    };
     const visibleChapters = useMemo(() => filterBookChapters(chapters, query), [chapters, query]);
 
     const openChapter = (chapter: BookChapterSummary) => {
@@ -119,16 +132,61 @@ export default function SidebarBookChapters({
                 >
                     {book.title}
                 </Typography.Text>
-                <Input
-                    size="small"
-                    allowClear
-                    className="book-chapters__search"
-                    prefix={<SearchOutlined />}
-                    placeholder={t('Chapitre')}
-                    aria-label={t('Rechercher un chapitre')}
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                />
+                <motion.div
+                    className="book-chapters__search-slot"
+                    initial={false}
+                    animate={{ width: searchShown ? SEARCH_OPEN_WIDTH : SEARCH_ICON_WIDTH }}
+                    transition={searchTransition}
+                >
+                    <AnimatePresence initial={false} mode="popLayout">
+                        {searchShown ? (
+                            <motion.div
+                                key="field"
+                                className="book-chapters__search-field"
+                                initial={{ opacity: 0, x: 12 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: 12 }}
+                                transition={searchTransition}
+                            >
+                                <Input
+                                    size="small"
+                                    allowClear
+                                    autoFocus
+                                    className="book-chapters__search"
+                                    prefix={<SearchOutlined />}
+                                    placeholder={t('Chapitre')}
+                                    aria-label={t('Rechercher un chapitre')}
+                                    value={query}
+                                    onChange={(event) => setQuery(event.target.value)}
+                                    onBlur={closeSearchIfEmpty}
+                                    onKeyDown={(event) => {
+                                        if (event.key !== 'Escape') return;
+                                        setQuery('');
+                                        setSearchOpen(false);
+                                    }}
+                                />
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                key="icon"
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                transition={searchTransition}
+                            >
+                                <Button
+                                    type="text"
+                                    size="small"
+                                    className="book-chapters__search-toggle"
+                                    icon={<SearchOutlined />}
+                                    onClick={() => setSearchOpen(true)}
+                                    aria-label={t('Rechercher un chapitre')}
+                                    title={t('Rechercher un chapitre')}
+                                />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </motion.div>
             </div>
             <Divider style={{ margin: 0 }} />
             <ContainerScrollY>

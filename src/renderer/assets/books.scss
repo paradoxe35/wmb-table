@@ -117,17 +117,19 @@
         min-width: 0;
     }
 
-    &__search {
-        flex: 0 0 112px;
-        width: 112px;
-        transition:
-            flex-basis var(--transition-normal),
-            width var(--transition-normal);
+    &__search-slot {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: flex-end;
+        overflow: hidden;
+    }
 
-        &:focus-within {
-            flex-basis: 150px;
-            width: 150px;
-        }
+    &__search-field {
+        width: 100%;
+    }
+
+    &__search {
+        width: 100%;
     }
 }
 

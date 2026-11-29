@@ -15,6 +15,31 @@ async function waitFor(ctx: CaseContext, expression: string, label: string, time
 }
 
 /** Clicks until the element has focus: the first click can land while the picker still slides in. */
+/** The picker slides in, so a click on its search icon can land while it still moves: retry it. */
+async function openChapterSearch(ctx: CaseContext, label: string): Promise<void> {
+    const focused = `document.activeElement === document.querySelector('.book-chapters__search input')`;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        if (
+            await ctx.page.evaluate<boolean>(
+                `Boolean(document.querySelector('.book-chapters__search-toggle'))`,
+            )
+        ) {
+            await ctx.page.clickElement(
+                `document.querySelector('.book-chapters__search-toggle')`,
+                `${label} icon`,
+            );
+        }
+        if (
+            await waitFor(ctx, focused, `${label} to open`, 1500).then(
+                () => true,
+                () => false,
+            )
+        )
+            return;
+    }
+    await waitFor(ctx, focused, `${label} to open`);
+}
+
 async function focusByClick(ctx: CaseContext, element: string, label: string): Promise<void> {
     for (let attempt = 0; attempt < 5; attempt++) {
         await ctx.page.clickElement(element, label);
@@ -161,11 +186,14 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         `document.querySelector('.book-chapter-row__marker')`,
         'a chapter marker in the picker',
     );
-    await focusByClick(
-        ctx,
-        `document.querySelector('.book-chapters__search input')`,
-        'the chapter search',
+    ctx.check(
+        'the chapter search starts as an icon',
+        await ctx.page.evaluate<boolean>(
+            `Boolean(document.querySelector('.book-chapters__search-toggle')) && !document.querySelector('.book-chapters__search input')`,
+        ),
     );
+    await ctx.shot('picker-search-closed');
+    await openChapterSearch(ctx, 'the chapter search');
     await ctx.page.insertText('3');
     await waitFor(
         ctx,
@@ -269,11 +297,7 @@ async function readStone(ctx: CaseContext): Promise<void> {
         if (opened) break;
     }
     await waitFor(ctx, `document.querySelectorAll('.book-chapter-row').length > 5`, 'the stones');
-    await focusByClick(
-        ctx,
-        `document.querySelector('.book-chapters__search input')`,
-        'the stone search',
-    );
+    await openChapterSearch(ctx, 'the stone search');
     await ctx.page.insertText('62');
     await waitFor(
         ctx,
