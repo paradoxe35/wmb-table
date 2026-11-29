@@ -159,6 +159,51 @@ describe('searchBooks', () => {
         ]);
     });
 
+    describe('exact phrases', () => {
+        async function markedLines(libraryLang: string, query: string) {
+            const result = await searchBooks({ libraryLang, query, page: 1, mode: 'exact' });
+            return result.hits.flatMap((hit) =>
+                hit.lines.map((line) => ({
+                    at: `${hit.bookId}:${hit.chapter}:${line.lineIndex}`,
+                    marked: line.highlights.map((range) =>
+                        line.snippet.slice(range.start, range.end),
+                    ),
+                })),
+            );
+        }
+
+        it('marks the phrase, not each of its words elsewhere in the line', async () => {
+            expect(await markedLines('en', 'the revelation')).toEqual(
+                expect.arrayContaining([
+                    { at: '1:1:4', marked: ['the revelation'] },
+                    { at: '1:0:1', marked: ['the revelation'] },
+                ]),
+            );
+        });
+
+        it('marks a phrase that runs across emphasis markup and an apostrophe', async () => {
+            expect(await markedLines('en', "the lord's day")).toEqual([
+                { at: '1:1:3', marked: ['The Lord’s Day'] },
+                { at: '1:1:4', marked: ['the Lord’s day'] },
+            ]);
+            expect(await markedLines('fr', 'l’église par la puissance')).toEqual([
+                { at: '2:1:1', marked: ['l’Église par la puissance'] },
+            ]);
+        });
+
+        it('marks a hyphenated phrase as one span', async () => {
+            expect(await markedLines('fr', 'saint esprit')).toEqual([
+                { at: '1:2:4', marked: ['Saint-Esprit'] },
+            ]);
+        });
+
+        it('falls back to the near span when the line has the words only a little apart', async () => {
+            expect(await markedLines('fr', 'révèle église')).toEqual([
+                { at: '1:2:4', marked: ['révèle l’Église'] },
+            ]);
+        });
+    });
+
     it('normalises acute apostrophes in snippets and keeps highlights on the words', async () => {
         const result = await searchBooks({
             libraryLang: 'fr',

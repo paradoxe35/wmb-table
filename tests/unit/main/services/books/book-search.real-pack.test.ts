@@ -69,6 +69,22 @@ describe.skipIf(!hasPacks)('book search on the real packs', () => {
         ]);
     });
 
+    it.each<[string, string, number, number, string[]]>([
+        ['fr', 'agneau de dieu', 10, 13, ['Agneau de Dieu']],
+        ['fr', 'saint esprit', 166, 22, ['Saint-Esprit']],
+        ['en', 'lamb of god', 10, 12, ['Lamb of God']],
+    ])(
+        'marks the %s phrase "%s" in stone %i line %i only where its words are adjacent',
+        async (lang, query, chapter, lineIndex, expected) => {
+            const hits = await searchAllPages(lang, query, 'exact');
+            const stone = hits.find((hit) => hit.bookId === 2 && hit.chapter === chapter)!;
+            const line = stone.lines.find((candidate) => candidate.lineIndex === lineIndex)!;
+            expect(
+                line.highlights.map((range) => line.snippet.slice(range.start, range.end)),
+            ).toEqual(expected);
+        },
+    );
+
     it.each<[string, string, SearchMode]>([
         ['fr', 'nicolaïsme', 'all'],
         ['fr', 'nicolaïsme', 'exact'],
@@ -76,6 +92,10 @@ describe.skipIf(!hasPacks)('book search on the real packs', () => {
         ['fr', 'pergamme laodicée', 'any'],
         ['fr', 'sanctifcation baptême', 'all'],
         ['fr', 'l’église primitive', 'exact'],
+        ['fr', 'saint esprit', 'exact'],
+        ['fr', 'grâce de dieu', 'exact'],
+        ['en', 'lamb of god', 'exact'],
+        ['en', "god's word", 'exact'],
         ['en', 'nicolaitanism', 'all'],
         ['en', 'revelaton', 'all'],
         ['en', 'thyatria sardis', 'any'],

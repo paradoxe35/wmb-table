@@ -201,6 +201,59 @@ interface HighlightMatch {
     end: number;
 }
 
+export interface WordToken extends HighlightMatch {
+    text: string;
+}
+
+const WORD_TOKEN = /[\p{Alphabetic}\p{N}]+/gu;
+
+/** The words of `text` with their offsets, split as `tokenizeQuery` and Tantivy split them. */
+export function tokenizeWithOffsets(text: string): WordToken[] {
+    return Array.from(text.matchAll(WORD_TOKEN), (match) => ({
+        text: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
+    }));
+}
+
+/**
+ * How words are compared: `lowercase` is Tantivy's default tokenizer, where accents count;
+ * `accents-and-case` is SQLite FTS5's unicode61, which folds them.
+ */
+export type WordFolding = 'lowercase' | 'accents-and-case';
+
+function getWordFolder(folding: WordFolding): (word: string) => string {
+    return folding === 'lowercase' ? (word) => word.toLowerCase() : strNormalize;
+}
+
+/**
+ * Spans where the words of a multi-word exact query follow one another. Only letters and
+ * digits make words, so a space, an apostrophe or a comma between two of them keeps them
+ * adjacent, as they are to a phrase query. Empty for any other mode or query.
+ */
+export function findExactPhraseRanges(
+    text: string,
+    query: string,
+    mode: SearchMode,
+    folding: WordFolding = 'accents-and-case',
+): HighlightMatch[] {
+    if (mode !== 'exact') return [];
+    const fold = getWordFolder(folding);
+    const phrase = tokenizeQuery(query, mode).map(fold);
+    if (phrase.length < 2) return [];
+
+    const tokens = tokenizeWithOffsets(text);
+    const words = tokens.map((token) => fold(token.text));
+    const ranges: HighlightMatch[] = [];
+    for (let first = 0; first + phrase.length <= words.length; first++) {
+        if (!phrase.every((word, offset) => words[first + offset] === word)) continue;
+        const last = first + phrase.length - 1;
+        ranges.push({ start: tokens[first].start, end: tokens[last].end });
+        first = last;
+    }
+    return ranges;
+}
+
 function findWordMatches(normalized: string, words: string[]): HighlightMatch[] {
     const positions: HighlightMatch[] = [];
     for (const w of words) {
@@ -213,10 +266,11 @@ function findWordMatches(normalized: string, words: string[]): HighlightMatch[] 
 
 /**
  * Get highlight positions for text.
- * - exact: phrase span first, falls back to individual words if no span found
+ * - exact: the phrase where its words follow one another, else a span of the words in
+ *   order a little apart, else the individual words
  * - all/any: individual word occurrences
  *
- * The fallback ensures every matched paragraph has visible highlights
+ * The fallbacks ensure every matched paragraph has visible highlights
  * in both search results and document view.
  */
 export function getHighlightRanges(
@@ -230,6 +284,9 @@ export function getHighlightRanges(
     const normalized = strNormalizeNoLower(text);
 
     if (mode === 'exact' && words.length > 1) {
+        const phrase = findExactPhraseRanges(text, query, mode);
+        if (phrase.length > 0) return phrase;
+
         const regex = buildPhraseSpanRegex(words);
         if (regex) {
             const spans: HighlightMatch[] = [];

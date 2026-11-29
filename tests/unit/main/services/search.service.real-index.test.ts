@@ -5,6 +5,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { findExactPhraseRanges } from '@shared/searchable';
 import type { SearchMode } from '@shared/types';
 
 const INDEXES_DIR = process.env.TANTIVY_TEST_INDEXES ?? '';
@@ -54,7 +55,30 @@ describe.skipIf(!hasFrenchIndex)('sermon search highlights on the real French in
         await tantivy.terminateWorker();
     });
 
+    it.each(['agneau de dieu', 'saint esprit', 'l’église', "l'église primitive", 'jésus christ'])(
+        'marks only "%s" itself wherever its words are adjacent',
+        async (query) => {
+            const snippets = await markedSnippets(query, 'exact');
+            const adjacent = snippets.filter(
+                (snippet) =>
+                    findExactPhraseRanges(snippet.text, query, 'exact', 'lowercase').length > 0,
+            );
+            expect(adjacent.length).toBeGreaterThan(0);
+            const words = (text: string) =>
+                text
+                    .toLowerCase()
+                    .split(/[^\p{Alphabetic}\p{N}]+/u)
+                    .filter(Boolean)
+                    .join(' ');
+            for (const snippet of adjacent) {
+                expect(new Set(snippet.marked.map(words))).toEqual(new Set([words(query)]));
+            }
+        },
+    );
+
     it.each<[string, SearchMode]>([
+        ['grâce de dieu', 'exact'],
+        ['agneau de dieu', 'exact'],
         ['sanctifcation', 'all'],
         ['nicolaïsme', 'all'],
         ['pergamme laodicée', 'any'],

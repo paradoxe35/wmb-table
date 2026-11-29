@@ -96,6 +96,41 @@ async function markedParagraphs(langCode: string, query: string, mode: SearchMod
     return marked;
 }
 
+describe('searchSermons highlights in exact mode', () => {
+    it('marks the phrase where its words follow one another, not where they lie apart', async () => {
+        const marked = await markedParagraphs('fr', 'saint esprit', 'exact');
+        expect(marked.get('630318:1')).toEqual(['Saint-Esprit']);
+        expect(marked.get('630319:2')).toEqual(['Saint-Esprit']);
+    });
+
+    it('marks every adjacent occurrence and nothing in between', async () => {
+        const marked = await markedParagraphs('fr', 'grâce de dieu', 'exact');
+        expect(marked.get('630319:1')).toEqual(['grâce de Dieu', 'grâce de Dieu']);
+    });
+
+    it('falls back to the separate words when the phrase only matched with words between', async () => {
+        const marked = await markedParagraphs('fr', 'grâce de dieu', 'exact');
+        expect(marked.get('630318:2')?.length).toBeGreaterThan(0);
+    });
+
+    it('reads a straight apostrophe in the query as the curly one in the text', async () => {
+        const marked = await markedParagraphs('fr', "l'église du seigneur", 'exact');
+        expect(marked.get('630320:1')).toEqual(['l’église du Seigneur']);
+    });
+
+    it('keeps a phrase whole across a comma between its words', async () => {
+        const marked = await markedParagraphs('fr', 'Agneau de Dieu qui', 'exact');
+        expect(marked.get('630320:2')).toEqual(['Agneau de Dieu, qui']);
+    });
+
+    it('marks an English phrase only where it is adjacent', async () => {
+        const marked = await markedParagraphs('en', 'son of god', 'exact');
+        expect(marked.get('650718:2')).toEqual(['Son of God']);
+        const lamb = await markedParagraphs('en', 'lamb of god', 'exact');
+        expect(lamb.get('650718:1')).toEqual(['Lamb of God']);
+    });
+});
+
 describe('searchSermons highlights for typo matches', () => {
     it('marks the word a misspelt query found', async () => {
         const marked = await markedParagraphs('fr', 'sanctifcation', 'all');

@@ -41,8 +41,18 @@ describe('HighlightedText', () => {
         ).toEqual(['sanctification', 'baptême']);
     });
 
+    it('marks only the service phrase in a long snippet it shortens', () => {
+        const text = `${'Le Saint, l’Esprit de vérité. '.repeat(12)}Puis le Saint-Esprit est descendu. ${'Amen. '.repeat(40)}`;
+        const marked = marks(text, 'saint esprit', 'exact', [rangeOf(text, 'Saint-Esprit')], 350);
+        expect(marked).toEqual(['Saint-Esprit']);
+    });
+
     it('works the ranges out itself when the service gave none', () => {
-        expect(marks('Voici l’Agneau de Dieu.', 'agneau', 'all')).toEqual(['Agneau']);
-        expect(marks('Voici l’Agneau de Dieu.', 'agneau', 'all', [])).toEqual(['Agneau']);
+        expect(marks('Voici l’Agneau de Dieu.', 'agneau de dieu', 'exact')).toEqual([
+            'Agneau de Dieu',
+        ]);
+        expect(marks('Voici l’Agneau de Dieu.', 'agneau de dieu', 'exact', [])).toEqual([
+            'Agneau de Dieu',
+        ]);
     });
 });

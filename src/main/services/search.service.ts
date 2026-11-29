@@ -9,7 +9,7 @@ import * as tantivyService from '@main/services/tantivy.service';
 import * as referenceDataService from '@main/services/reference-data.service';
 import * as refRepo from '@main/database/repositories/reference.repository';
 import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
-import { getHighlightRanges } from '@shared/searchable';
+import { findExactPhraseRanges, getHighlightRanges } from '@shared/searchable';
 import type { HighlightRange, SearchMode, SearchSnippet } from '@shared/types';
 
 // ---------------------------------------------------------------------------
@@ -76,8 +76,10 @@ export interface IndexedLineHighlights {
 }
 
 /**
- * The ranges a search result marks in `shownText`. Typo matches are marked too, as
- * Tantivy's snippets mark exact terms only.
+ * The ranges a search result marks in `shownText`. A phrase is marked only where its words
+ * follow one another. The phrase query allows words in between, so when a line matched
+ * only that way its words are marked one by one rather than leaving it blank. Typo matches
+ * are marked too, as Tantivy's snippets mark exact terms only.
  */
 export function buildResultHighlights(
     shownText: string,
@@ -86,6 +88,9 @@ export function buildResultHighlights(
     mode: SearchMode,
 ): HighlightRange[] {
     const toShownRanges = indexed.toShownRanges ?? ((ranges: HighlightRange[]) => ranges);
+    const phrase = findExactPhraseRanges(indexed.text, query, mode, 'lowercase');
+    if (phrase.length > 0) return mergeOverlappingRanges(toShownRanges(phrase));
+
     return mergeOverlappingRanges([
         ...getHighlightRanges(shownText, query, mode),
         ...findFuzzyTermRanges(shownText, query, mode),

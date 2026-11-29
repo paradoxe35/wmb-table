@@ -1,9 +1,8 @@
-import { tokenizeQuery } from '@shared/searchable';
+import { tokenizeQuery, tokenizeWithOffsets } from '@shared/searchable';
 import type { HighlightRange, SearchMode } from '@shared/types';
 
 const MIN_WORD_LENGTH_ONE_TYPO = 5;
 const MIN_WORD_LENGTH_TWO_TYPOS = 9;
-const INDEX_TOKEN = /[\p{Alphabetic}\p{N}]+/gu;
 
 export function getAllowedTypoDistance(word: string): number {
     if (word.length >= MIN_WORD_LENGTH_TWO_TYPOS) return 2;
@@ -70,13 +69,12 @@ export function findFuzzyTermRanges(
     const terms = toFuzzyTerms(query, mode);
     if (terms.length === 0) return [];
 
-    const ranges: HighlightRange[] = [];
-    for (const match of text.matchAll(INDEX_TOKEN)) {
-        const token = Array.from(match[0].toLowerCase());
-        const matched = terms.some(
-            (term) => prefixEditDistance(term.letters, token) <= term.maxDistance,
-        );
-        if (matched) ranges.push({ start: match.index, end: match.index + match[0].length });
-    }
-    return ranges;
+    return tokenizeWithOffsets(text)
+        .filter((token) => {
+            const letters = Array.from(token.text.toLowerCase());
+            return terms.some(
+                (term) => prefixEditDistance(term.letters, letters) <= term.maxDistance,
+            );
+        })
+        .map(({ start, end }) => ({ start, end }));
 }
