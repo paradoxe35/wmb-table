@@ -412,6 +412,17 @@ describe('book tools', () => {
             );
         });
 
+        it('gives the AI apostrophes where the source typed acute accents', async () => {
+            const content = await run('fr', 'getBookContent', { bookId: 2, chapter: 1 });
+            expect(content.lines[1].content).toBe(
+                'Que sont ces Nicolaïtes? C’est ce qui s’est passé à Pergame.',
+            );
+            const search = await run('fr', 'searchBooks', { query: 'nicolaïsme' });
+            expect(search.results[0].matches[0].snippet).toBe(
+                'Que sont ces Nicolaïtes? C’est ce qui s’est passé à Pergame.',
+            );
+        });
+
         it('uses the unnumbered chapter title as its name', async () => {
             const result = await run('en', 'getBookContent', { bookId: 1, chapter: 0 });
             expect(result).toMatchObject({ chapterLabel: '', chapterName: 'Introduction' });
