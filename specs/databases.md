@@ -50,9 +50,9 @@ See [bible.md](./bible.md) for details.
 
 **Location:** `resources/database/books.sqlite` (bundled, read-only)
 
-Catalogue for the two books (Seven Church Ages and Spiritual Building Stones): titles per language, chapters, sections and text packages. 7 tables, about 5K rows. Opened read-only.
+Catalogue for the two books (Seven Church Ages and Spiritual Building Stones): titles per language, chapters, sections and text packages, plus the PDF layer (`book_pdf_layer`, `book_pdf_chapter`, `book_pdf_mark`, `book_pdf_reference`: printed pages, ¶ numbers, footnotes, Reference lists and heading positions of the official PDF editions). 11 tables, about 60K rows, 3.4 MB (1.1 MB gzipped). Opened read-only.
 
-Regenerated from the Android app's `books.isar` by the `reference-db-refresh` workflow (`books_tool` in `scripts/isar-to-sqlite.zip`), which opens a PR when the tables change.
+Regenerated from the Android app's `books.isar` by the `reference-db-refresh` workflow (`books_tool` in `scripts/isar-to-sqlite.zip`), which opens a PR when the tables change. The same workflow then rebuilds the PDF layer with `scripts/books-pdf-layer/build.py` (Python + PyMuPDF); only languages whose text or PDF pack changed are rebuilt.
 
 The book text is not in this file. It comes from book packs (one Tantivy index per language) downloaded on demand to `~/.wmb-table/books/<lang>`.
 
