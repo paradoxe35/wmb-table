@@ -91,4 +91,35 @@ describe('tabs.repository', () => {
         const result = tabsRepo.getTabs(LANG);
         expect(result[0].documentId).toBe('legacy-1');
     });
+
+    it('drops saved tabs of a document type this version does not know', () => {
+        getDb()
+            .insert(tabsTable)
+            .values({
+                id: `tabs-${LANG}`,
+                languageCode: LANG,
+                datas: JSON.stringify([
+                    { title: 'Future', documentId: 'm1', active: true, type: 'magazine' },
+                    { title: 'Broken', documentId: 'x', active: false },
+                    {
+                        title: 'Kept',
+                        documentId: 's1',
+                        translationId: 0,
+                        languageCode: 'en',
+                        active: false,
+                        type: 'sermon',
+                    },
+                ]),
+            })
+            .run();
+        expect(tabsRepo.getTabs(LANG).map((tab) => tab.title)).toEqual(['Kept']);
+    });
+
+    it('returns no tabs when the saved value is not a list', () => {
+        getDb()
+            .insert(tabsTable)
+            .values({ id: `tabs-${LANG}`, languageCode: LANG, datas: '{"type":"sermon"}' })
+            .run();
+        expect(tabsRepo.getTabs(LANG)).toEqual([]);
+    });
 });

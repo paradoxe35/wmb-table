@@ -33,6 +33,8 @@ import {
     getTabKey,
 } from '@shared/types';
 import { resolveUiLanguage } from '@shared/constants';
+import { isKnownDocumentType } from '@shared/document-type';
+import { notifyUnsupportedDocument } from '@renderer/lib/unsupported-document';
 
 export { useContainerHeight } from './use-container-height';
 export { useTabPersistence } from './use-tab-persistence';
@@ -298,6 +300,12 @@ export function useOpenDocumentRequest() {
 
     return useCallback(
         async (request: OpenDocumentRequest) => {
+            if (!isKnownDocumentType(request.documentType)) {
+                useDocumentTabsStore.getState().setPendingNavigation(null);
+                notifyUnsupportedDocument();
+                return;
+            }
+
             if (request.documentType === 'custom') {
                 snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
                 addTab({

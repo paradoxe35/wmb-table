@@ -932,6 +932,10 @@ const sw: Record<string, string> = {
     // ── Inline search bar ──
     'Aller au paragraphe': 'Nenda kwenye aya',
 
+    // ── Document types from newer versions ──
+    'Ce document nécessite une version plus récente de Wmb Table.':
+        'Hati hii inahitaji toleo jipya zaidi la Wmb Table.',
+
     // ── Langue label ──
     'Langue:': 'Lugha:',
 

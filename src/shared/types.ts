@@ -198,6 +198,8 @@ export function getDocumentIdentityKey(identity: DocumentIdentity): string {
         case 'book':
             return `book:${identity.bookLanguageCode}:${identity.bookId}:${identity.bookChapter}`;
     }
+    // A type from a newer app version still gets a stable key of its own.
+    return `unknown:${JSON.stringify(identity)}`;
 }
 
 export function documentIdentityEquals(left: DocumentIdentity, right: DocumentIdentity): boolean {

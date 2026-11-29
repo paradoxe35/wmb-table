@@ -16,6 +16,7 @@ import {
     normalizeBibleAbbreviation,
     tabMatches,
 } from '@shared/types';
+import { isKnownDocumentType } from '@shared/document-type';
 import { useTtsStore } from './tts.store';
 import { useAudioStore } from './audio.store';
 
@@ -226,6 +227,7 @@ export const useDocumentTabsStore = createStore<DocumentTabsState>((set) => ({
 
     addTab: (nextTab, maxTabs) =>
         set((state) => {
+            if (!isKnownDocumentType(nextTab.type)) return {};
             const exists = state.tabs.some((tab) => tabMatches(tab, nextTab));
             if (exists) {
                 return {
