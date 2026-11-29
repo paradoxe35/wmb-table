@@ -2,6 +2,7 @@ import { MOCK_CONTEXT_WINDOW, MOCK_MAX_COMPLETION_TOKENS } from './mock-llm/scen
 import { LONG_RESEARCH_TOOL_STEPS, OVERFLOW_TOOL_STEPS } from './mock-llm/scenarios';
 import { lastAssistantText, type CaseContext, type E2eCase } from './case-runner';
 import type { ChatFacts } from './driver/chat-page';
+import { bookCases } from './book-cases';
 import { lifecycleCases } from './lifecycle-cases';
 import { uiReviewCases } from './ui-review-cases';
 
@@ -914,3 +915,4 @@ const subagentStop: E2eCase = {
 
 cases.push(subagentStepLimit, subagentStop);
 cases.push(...uiReviewCases);
+cases.push(...bookCases);

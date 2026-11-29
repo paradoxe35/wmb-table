@@ -12,6 +12,7 @@ import {
     type Scenario,
     type ScenarioContext,
 } from './scenario';
+import { bookScenarios } from './book-scenarios';
 
 interface FoundSermon {
     sermonId: string;
@@ -536,7 +537,7 @@ const subAgentScenarios: Scenario[] = [
     },
 ];
 
-scenarios.push(...subAgentScenarios);
+scenarios.push(...subAgentScenarios, ...bookScenarios);
 
 const MARKDOWN_SHOWCASE = [
     '## Réponse avec du markdown',
