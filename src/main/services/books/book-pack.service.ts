@@ -20,6 +20,8 @@ import {
     writeBookPackManifest,
 } from './book-pack-manifest';
 
+/** Retries cover a reader still releasing its files (and Windows locks) when a pack folder goes. */
+const REMOVE_DIR_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 50 } as const;
 const PACK_INDEX_FOLDER = 'index/';
 const TANTIVY_LOCK_FILE = /^\.tantivy-.*\.lock$/;
 const LANGUAGE_CODE = /^[a-z]{2,8}$/;
@@ -58,7 +60,7 @@ async function removeArchives(langCode: string): Promise<void> {
 export async function swapBookPackDirectory(langCode: string, newDir: string): Promise<void> {
     const finalDir = tantivyService.getBookIndexPath(langCode);
     const previousDir = join(getBooksDir(), `.old-${langCode}`);
-    await rm(previousDir, { recursive: true, force: true });
+    await rm(previousDir, REMOVE_DIR_OPTIONS);
 
     await tantivyService.closeBookIndex(langCode);
     const hadPrevious = existsSync(finalDir);
@@ -70,7 +72,7 @@ export async function swapBookPackDirectory(langCode: string, newDir: string): P
         throw error;
     }
     await tantivyService.closeBookIndex(langCode);
-    await rm(previousDir, { recursive: true, force: true });
+    await rm(previousDir, REMOVE_DIR_OPTIONS);
 }
 
 async function downloadAndInstall(
@@ -84,7 +86,7 @@ async function downloadAndInstall(
     }
 
     const tmpDir = join(getBooksDir(), `.tmp-${langCode}`);
-    await rm(tmpDir, { recursive: true, force: true });
+    await rm(tmpDir, REMOVE_DIR_OPTIONS);
 
     try {
         const archive = await downloadPackArchive({
@@ -116,7 +118,7 @@ async function downloadAndInstall(
         await removeArchives(langCode);
         log.info(`[book-pack] Installed book pack "${langCode}"`);
     } catch (error) {
-        await rm(tmpDir, { recursive: true, force: true });
+        await rm(tmpDir, REMOVE_DIR_OPTIONS);
         throw error;
     }
 }
@@ -139,7 +141,7 @@ export function installBookPack(
 export async function deleteBookPack(langCode: string): Promise<void> {
     assertLanguageCode(langCode);
     await tantivyService.closeBookIndex(langCode);
-    await rm(tantivyService.getBookIndexPath(langCode), { recursive: true, force: true });
+    await rm(tantivyService.getBookIndexPath(langCode), REMOVE_DIR_OPTIONS);
     log.info(`[book-pack] Deleted book pack "${langCode}"`);
 }
 
