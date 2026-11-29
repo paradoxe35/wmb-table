@@ -128,4 +128,36 @@ describe('highlights.repository', () => {
         expect(result.total).toBe(3);
         expect(result.hasMore).toBe(true);
     });
+
+    it('keeps book highlights in every library language, since books fall back to English', () => {
+        const bookIdentity = {
+            documentType: 'book' as const,
+            bookId: 2,
+            bookChapter: 0,
+            bookLanguageCode: 'en',
+        };
+        highlightsRepo.create({
+            documentTitle: 'Let The Blood Be Applied',
+            documentIdentity: bookIdentity,
+            textSnippet: 'the Token',
+            color: '#FF0000',
+            languageCode: 'en',
+            paragraphs: [{ paragraphIndex: 3, startOffset: 0, endOffset: 9 }],
+        });
+        highlightsRepo.create({
+            documentTitle: 'English sermon',
+            documentIdentity: { documentType: 'sermon', sermonId: 'S-9', translationId: 0 },
+            textSnippet: 'text',
+            color: '#FF0000',
+            languageCode: 'en',
+            paragraphs: [{ paragraphIndex: 1, startOffset: 0, endOffset: 4 }],
+        });
+
+        const french = highlightsRepo.search('', 0, 20, 'fr');
+        expect(french.items.map((item) => item.documentTitle)).toEqual([
+            'Let The Blood Be Applied',
+        ]);
+        expect(highlightsRepo.getByDocument(bookIdentity)).toHaveLength(1);
+        expect(highlightsRepo.getByDocument({ ...bookIdentity, bookChapter: 1 })).toHaveLength(0);
+    });
 });

@@ -2,6 +2,8 @@ import * as referenceDataService from '@main/services/reference-data.service';
 import * as tantivyService from '@main/services/tantivy.service';
 import * as bibleRepo from '@main/database/repositories/bible.repository';
 import * as customDocRepo from '@main/database/repositories/custom-documents.repository';
+import * as booksService from '@main/services/books/books.service';
+import { bookMarkupToPlainText } from '@shared/book-markup';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import { formatDocumentTitle, getDocumentIdentityKey, type HighlightItem } from '@shared/types';
@@ -147,6 +149,21 @@ function fetchCustomDocContext(first: HighlightItem): Partial<DocumentContext> {
     return { paragraphContents };
 }
 
+async function fetchBookContext(first: HighlightItem): Promise<Partial<DocumentContext>> {
+    const paragraphContents = new Map<number, string>();
+    if (first.documentIdentity.documentType !== 'book') return { paragraphContents };
+    const { bookId, bookChapter, bookLanguageCode } = first.documentIdentity;
+    try {
+        const content = await booksService.getChapterContent(bookId, bookLanguageCode, bookChapter);
+        for (const paragraph of content?.paragraphs ?? []) {
+            paragraphContents.set(paragraph.lineIndex, bookMarkupToPlainText(paragraph.content));
+        }
+    } catch {
+        /* pack not installed */
+    }
+    return { paragraphContents };
+}
+
 async function fetchDocumentContext(items: HighlightItem[]): Promise<DocumentContext> {
     const first = items[0];
     let partial: Partial<DocumentContext> = {};
@@ -157,6 +174,8 @@ async function fetchDocumentContext(items: HighlightItem[]): Promise<DocumentCon
         partial = fetchBibleContext(first);
     } else if (first.documentIdentity.documentType === 'custom') {
         partial = fetchCustomDocContext(first);
+    } else if (first.documentIdentity.documentType === 'book') {
+        partial = await fetchBookContext(first);
     }
 
     return {
