@@ -11,7 +11,8 @@ import type { Suggestions, SearchMode } from '@shared/types';
 
 const { Text } = Typography;
 
-function buildSuggestionOptions(query: string, suggestions: Suggestions[]) {
+/** Suggestion counts are sermon documents, so they mean nothing in another corpus. */
+function buildSuggestionOptions(query: string, suggestions: Suggestions[], showCount: boolean) {
     return searchList(suggestions, query, (sgg) => sgg.searchText).map((sgg) => ({
         value: sgg.searchText,
         label: (
@@ -19,7 +20,7 @@ function buildSuggestionOptions(query: string, suggestions: Suggestions[]) {
                 <span>
                     <Text type="secondary">{sgg.searchText}</Text>
                 </span>
-                <span>{sgg.found}</span>
+                {showCount && <span>{sgg.found}</span>}
             </div>
         ),
     }));
@@ -53,7 +54,11 @@ export default function SearchInput({
     );
 
     const handleSearchAutoComplete = (value: string) => {
-        setOptions(value ? buildSuggestionOptions(value, suggestions.current) : []);
+        setOptions(
+            value
+                ? buildSuggestionOptions(value, suggestions.current, searchCorpus === 'sermons')
+                : [],
+        );
     };
 
     const onSelect = useCallback((value: string) => {

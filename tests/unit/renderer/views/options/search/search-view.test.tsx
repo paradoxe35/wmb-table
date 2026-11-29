@@ -100,6 +100,42 @@ describe('Search corpus select', () => {
     });
 });
 
+describe('Search suggestions', () => {
+    async function typeAndListSuggestions() {
+        await waitFor(() => expect(api.search.getSuggestions).toHaveBeenCalled());
+        await act(async () => undefined);
+        fireEvent.change(screen.getByPlaceholderText('Faites vos recherches ici'), {
+            target: { value: 'Saint' },
+        });
+        return screen.findAllByText('Saint-Esprit');
+    }
+
+    beforeEach(() => {
+        api.search.getSuggestions.mockResolvedValue([
+            {
+                id: 'sg1',
+                searchText: 'Saint-Esprit',
+                found: 1558,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+            },
+        ] as never);
+    });
+
+    it('shows how many sermons matched a suggestion', async () => {
+        render(<Search />);
+        await typeAndListSuggestions();
+        expect(screen.getByText('1558')).toBeTruthy();
+    });
+
+    it('hides the sermon count when searching another corpus', async () => {
+        setCorpus('books');
+        render(<Search />);
+        await typeAndListSuggestions();
+        expect(screen.queryByText('1558')).toBeNull();
+    });
+});
+
 describe('Sermon corpus', () => {
     it('searches sermons as before and records the suggestion', async () => {
         render(<Search />);
