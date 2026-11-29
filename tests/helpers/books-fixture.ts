@@ -273,6 +273,13 @@ export const FR_BOOK_LINES: BookLineFixture[] = [
         kind: 0,
         content: '*Nous sommes nés de l’Église* par la puissance de Dieu. ~[Le Signe - 63-0901M]~',
     },
+    {
+        bookId: 2,
+        chapter: 1,
+        lineIndex: 2,
+        kind: 0,
+        content: 'Que sont ces Nicolaïtes? *C´est* ce qui s ´est passé à Pergame.',
+    },
     { bookId: 4, chapter: 0, lineIndex: 1, kind: 0, content: 'L’Église dans un autre livre.' },
 ];
 

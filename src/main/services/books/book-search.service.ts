@@ -10,7 +10,14 @@ import type {
     BookSearchResult,
 } from '@shared/books.types';
 import type { SearchMode } from '@shared/types';
-import { getBookInfo, getChapters, resolveBookLanguage, toParagraphKind } from './books.service';
+import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
+import {
+    formatBookLineContent,
+    getBookInfo,
+    getChapters,
+    resolveBookLanguage,
+    toParagraphKind,
+} from './books.service';
 
 export const BOOK_SEARCH_PAGE_SIZE = 20;
 
@@ -53,13 +60,15 @@ function toSearchLine(
     query: string,
     mode: SearchMode,
 ): BookSearchLine {
-    const snippet = bookMarkupToPlainText(line.content);
+    const kind = toParagraphKind(line.contentKind);
+    const snippet = bookMarkupToPlainText(formatBookLineContent(kind, line.content));
     return {
         lineIndex: line.lineIndex,
-        kind: toParagraphKind(line.contentKind),
+        kind,
         snippet,
         highlights: mergeOverlappingRanges([
             ...getHighlightRanges(snippet, query, mode),
+            ...findFuzzyTermRanges(snippet, query, mode),
             ...mapBookMarkupRangesToPlain(line.content, line.highlights),
         ]),
         sectionTitle: findSectionTitle(chapter, line.lineIndex),

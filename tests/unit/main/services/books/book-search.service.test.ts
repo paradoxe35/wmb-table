@@ -129,6 +129,64 @@ describe('searchBooks', () => {
         ).toEqual(['Église']);
     });
 
+    it('marks words that match only through the typo-tolerant query', async () => {
+        const result = await searchBooks({
+            libraryLang: 'fr',
+            query: 'nicolaïsme',
+            page: 1,
+            mode: 'all',
+        });
+        const [hit] = result.hits;
+        expect(hit).toMatchObject({ bookId: 2, chapter: 1 });
+        const [line] = hit.lines;
+        expect(line.lineIndex).toBe(2);
+        expect(line.highlights.map((range) => line.snippet.slice(range.start, range.end))).toEqual([
+            'Nicolaïtes',
+        ]);
+    });
+
+    it('marks a typo match in "any" mode next to an exact word', async () => {
+        const result = await searchBooks({
+            libraryLang: 'fr',
+            query: 'pergame nicolaïsme',
+            page: 1,
+            mode: 'any',
+        });
+        const line = result.hits[0].lines.find((candidate) => candidate.lineIndex === 2)!;
+        expect(line.highlights.map((range) => line.snippet.slice(range.start, range.end))).toEqual([
+            'Nicolaïtes',
+            'Pergame',
+        ]);
+    });
+
+    it('normalises acute apostrophes in snippets and keeps highlights on the words', async () => {
+        const result = await searchBooks({
+            libraryLang: 'fr',
+            query: 'passé',
+            page: 1,
+            mode: 'all',
+        });
+        const [line] = result.hits[0].lines;
+        expect(line.snippet).toBe('Que sont ces Nicolaïtes? C’est ce qui s’est passé à Pergame.');
+        expect(line.highlights.map((range) => line.snippet.slice(range.start, range.end))).toEqual([
+            'passé',
+        ]);
+    });
+
+    it('title-cases heading snippets like the chapter view', async () => {
+        const result = await searchBooks({
+            libraryLang: 'fr',
+            query: 'seigneur',
+            page: 1,
+            mode: 'all',
+        });
+        const heading = result.hits[0].lines.find((line) => line.kind === 'heading')!;
+        expect(heading.snippet).toBe('Dans L’Esprit Au Jour Du Seigneur');
+        expect(
+            heading.highlights.map((range) => heading.snippet.slice(range.start, range.end)),
+        ).toEqual(['Seigneur']);
+    });
+
     it('searches each book in its own language and reports missing packs', async () => {
         const result = await searchBooks({
             libraryLang: 'af',
