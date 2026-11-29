@@ -28,6 +28,7 @@ export interface BookTitleRow {
 export interface BookPackageRow {
     file: string;
     file_size: string;
+    storage_path: string | null;
     url: string;
 }
 
@@ -89,7 +90,7 @@ export function getTextPackage(langCode: string): BookPackageRow | null {
     return withBooksDb(null, (db) => {
         const row = db
             .prepare(
-                `SELECT p.file, p.file_size, p.url
+                `SELECT p.file, p.file_size, p.storage_path, p.url
                  FROM book_package p
                  JOIN book_language l ON l.isar_id = p.language_isar_id
                  WHERE l.code = ? AND p.type = ?
@@ -98,6 +99,15 @@ export function getTextPackage(langCode: string): BookPackageRow | null {
             )
             .get(langCode, TEXT_PACKAGE_TYPE) as BookPackageRow | undefined;
         return row ?? null;
+    });
+}
+
+/** The upstream catalogue revision; it changes with any catalogue edit, not only with packs. */
+export function getBooksRevision(): number | null {
+    return withBooksDb(null, (db) => {
+        const row = db.prepare('SELECT number FROM books_revision LIMIT 1').get() as
+            { number: number | null } | undefined;
+        return row?.number ?? null;
     });
 }
 

@@ -13,6 +13,12 @@ import {
     type PackSourceType,
 } from '@main/lib/pack-archive';
 import type { InstalledBookPack } from '@shared/books.types';
+import {
+    buildBookPackManifest,
+    isBookPackOutdated,
+    readBookPackManifest,
+    writeBookPackManifest,
+} from './book-pack-manifest';
 
 const PACK_INDEX_FOLDER = 'index/';
 const TANTIVY_LOCK_FILE = /^\.tantivy-.*\.lock$/;
@@ -45,6 +51,28 @@ async function removeArchives(langCode: string): Promise<void> {
     await rm(getArchiveTempPath(langCode, 'github'), { force: true });
 }
 
+/**
+ * The new pack goes live only once fully extracted, and the old one is put back if the
+ * swap fails. The reader is released again afterwards in case a read reopened the old files.
+ */
+export async function swapBookPackDirectory(langCode: string, newDir: string): Promise<void> {
+    const finalDir = tantivyService.getBookIndexPath(langCode);
+    const previousDir = join(getBooksDir(), `.old-${langCode}`);
+    await rm(previousDir, { recursive: true, force: true });
+
+    await tantivyService.closeBookIndex(langCode);
+    const hadPrevious = existsSync(finalDir);
+    if (hadPrevious) await rename(finalDir, previousDir);
+    try {
+        await rename(newDir, finalDir);
+    } catch (error) {
+        if (hadPrevious) await rename(previousDir, finalDir);
+        throw error;
+    }
+    await tantivyService.closeBookIndex(langCode);
+    await rm(previousDir, { recursive: true, force: true });
+}
+
 async function downloadAndInstall(
     langCode: string,
     onProgress: (percentage: number) => void,
@@ -55,9 +83,7 @@ async function downloadAndInstall(
         throw new Error(`No book text pack is available for language "${langCode}"`);
     }
 
-    const booksDir = getBooksDir();
-    const tmpDir = join(booksDir, `.tmp-${langCode}`);
-    const finalDir = tantivyService.getBookIndexPath(langCode);
+    const tmpDir = join(getBooksDir(), `.tmp-${langCode}`);
     await rm(tmpDir, { recursive: true, force: true });
 
     try {
@@ -82,9 +108,11 @@ async function downloadAndInstall(
             throw new Error(`The book pack for "${langCode}" has no index`);
         }
 
-        await tantivyService.closeBookIndex(langCode);
-        await rm(finalDir, { recursive: true, force: true });
-        await rename(tmpDir, finalDir);
+        writeBookPackManifest(
+            tmpDir,
+            buildBookPackManifest(langCode, textPackage, booksRepo.getBooksRevision()),
+        );
+        await swapBookPackDirectory(langCode, tmpDir);
         await removeArchives(langCode);
         log.info(`[book-pack] Installed book pack "${langCode}"`);
     } catch (error) {
@@ -125,4 +153,28 @@ export function getInstalledBookPacks(): InstalledBookPack[] {
             sizeOnDisk: getDirectorySize(join(booksDir, entry.name)),
         }))
         .sort((left, right) => left.languageCode.localeCompare(right.languageCode));
+}
+
+/**
+ * True when the catalogue now lists a different pack than the installed one. A pack
+ * without a manifest (installed by an older build) is taken as current and gets one now.
+ */
+export function isBookPackUpdateAvailable(langCode: string): boolean {
+    if (!tantivyService.isBookIndexInstalled(langCode)) return false;
+    const textPackage = booksRepo.getTextPackage(langCode);
+    if (!textPackage) return false;
+
+    const packDir = tantivyService.getBookIndexPath(langCode);
+    const manifest = readBookPackManifest(packDir);
+    if (manifest) return isBookPackOutdated(manifest, textPackage);
+
+    try {
+        writeBookPackManifest(
+            packDir,
+            buildBookPackManifest(langCode, textPackage, booksRepo.getBooksRevision()),
+        );
+    } catch (error) {
+        log.warn(`[book-pack] Could not write the manifest of "${langCode}"`, error);
+    }
+    return false;
 }

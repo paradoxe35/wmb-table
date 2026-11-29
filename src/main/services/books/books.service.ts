@@ -10,6 +10,7 @@ import type {
     BookParagraphKind,
     BookSummary,
 } from '@shared/books.types';
+import { isBookPackUpdateAvailable } from './book-pack.service';
 import { formatBookTitle, toBookTitleCase } from './book-title-case';
 
 export const FALLBACK_BOOK_LANGUAGE = 'en';
@@ -87,6 +88,7 @@ export function getBooks(libraryLang: string | null): BookSummary[] {
                     fileName: textPackage.file,
                     fileSize: parseFileSizeLabel(textPackage.file_size),
                     installed: tantivyService.isBookIndexInstalled(resolved.languageCode),
+                    updateAvailable: isBookPackUpdateAvailable(resolved.languageCode),
                 },
             },
         ];

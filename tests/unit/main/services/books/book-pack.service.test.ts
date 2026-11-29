@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type Database from 'better-sqlite3';
@@ -49,6 +49,7 @@ const bookPacks = await import('@main/services/books/book-pack.service');
 let temp: ReturnType<typeof createTempDir>;
 let db: Database.Database;
 let frPackZip: Buffer;
+let frPackV2Zip: Buffer;
 
 function zipIndexFolder(indexDir: string): Buffer {
     const files = readdirSync(indexDir).map((name) => ({
@@ -74,6 +75,12 @@ beforeAll(async () => {
     const source = join(temp.path, 'source-fr');
     writeBookIndex(source, 'fr', 'french', FR_BOOK_LINES);
     frPackZip = zipIndexFolder(source);
+    const sourceV2 = join(temp.path, 'source-fr-v2');
+    writeBookIndex(sourceV2, 'fr', 'french', [
+        ...FR_BOOK_LINES,
+        { bookId: 1, chapter: 2, lineIndex: 5, kind: 0, content: 'Une ligne ajoutée.' },
+    ]);
+    frPackV2Zip = zipIndexFolder(sourceV2);
     db = createBooksFixtureDb();
     _setBooksDbForTesting(db);
     await tantivy.initializeTantivy();
@@ -246,5 +253,152 @@ describe('installed packs', () => {
         expect(tantivy.getInstalledLanguages()).toEqual([]);
         expect(tantivy.getLoadedLanguages()).toEqual([]);
         expect(readdirSync(join(dirs.root, 'indexes'))).toEqual([]);
+    });
+});
+
+describe('pack updates', () => {
+    const original = {
+        storagePath: 'production/books/v1/index-books-fr.zip',
+        fileSize: '11.68 MB',
+    };
+    const movedPath = 'production/books/v2/index-books-fr.zip';
+
+    function setFrPackage(storagePath: string, fileSize: string): void {
+        db.prepare(
+            "UPDATE book_package SET storage_path = ?, file_size = ? WHERE file = 'index-books-fr.zip'",
+        ).run(storagePath, fileSize);
+    }
+
+    function frManifestPath(): string {
+        return join(dirs.root, 'books', 'fr', 'pack-manifest.json');
+    }
+
+    function readFrManifest(): Record<string, unknown> {
+        return JSON.parse(readFileSync(frManifestPath(), 'utf8'));
+    }
+
+    beforeEach(() => {
+        setFrPackage(original.storagePath, original.fileSize);
+        archives.set('https://books.test/index-books-fr.zip', frPackZip);
+    });
+
+    afterAll(() => setFrPackage(original.storagePath, original.fileSize));
+
+    it('records what was installed in a manifest next to the index', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+
+        expect(readFrManifest()).toMatchObject({
+            languageCode: 'fr',
+            file: 'index-books-fr.zip',
+            fileSize: '11.68 MB',
+            storagePath: original.storagePath,
+            url: 'https://books.test/index-books-fr.zip',
+            booksRevision: 7,
+        });
+        expect(bookPacks.getInstalledBookPacks().map((pack) => pack.languageCode)).toEqual(['fr']);
+        expect(await tantivy.getBookChapterLines('fr', 1, 2)).toHaveLength(4);
+    });
+
+    it('says nothing for a pack that is not installed', () => {
+        setFrPackage(movedPath, original.fileSize);
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+        expect(bookPacks.isBookPackUpdateAvailable('zz')).toBe(false);
+    });
+
+    it('is current right after install', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+    });
+
+    it('flags a pack published under a new storage path', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        setFrPackage(movedPath, original.fileSize);
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(true);
+    });
+
+    it('flags a pack whose size changed', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        setFrPackage(original.storagePath, '11.70 MB');
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(true);
+    });
+
+    it('ignores a new catalogue revision alone', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        db.prepare('UPDATE books_revision SET number = 8').run();
+        try {
+            expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+        } finally {
+            db.prepare('UPDATE books_revision SET number = 7').run();
+        }
+    });
+
+    it('takes a pack without a manifest as current and writes its manifest', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        rmSync(frManifestPath());
+
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+        expect(readFrManifest()).toMatchObject({ storagePath: original.storagePath });
+
+        setFrPackage(movedPath, original.fileSize);
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(true);
+    });
+
+    it('treats an unreadable manifest like a missing one', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        writeFileSync(frManifestPath(), '{oops');
+
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+        expect(readFrManifest()).toMatchObject({ fileSize: original.fileSize });
+    });
+
+    it('updates an outdated pack in place, releases the reader and clears the flag', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        await tantivy.getBookChapterLines('fr', 1, 2);
+        setFrPackage(movedPath, '11.70 MB');
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(true);
+        archives.set('https://books.test/index-books-fr.zip', frPackV2Zip);
+
+        await bookPacks.installBookPack('fr', () => {});
+
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(false);
+        expect(readFrManifest()).toMatchObject({ storagePath: movedPath, fileSize: '11.70 MB' });
+        expect(tantivy.getLoadedBookLanguages()).toEqual([]);
+        expect(await tantivy.getBookChapterLines('fr', 1, 2)).toHaveLength(5);
+        expect(booksDirEntries()).toEqual(['fr']);
+    });
+
+    it('keeps the installed pack when the update download fails', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        setFrPackage(movedPath, original.fileSize);
+        archives.clear();
+
+        await expect(bookPacks.installBookPack('fr', () => {})).rejects.toThrow('404');
+
+        expect(await tantivy.getBookChapterLines('fr', 1, 2)).toHaveLength(4);
+        expect(bookPacks.isBookPackUpdateAvailable('fr')).toBe(true);
+        expect(booksDirEntries()).toEqual(['fr']);
+    });
+
+    it('keeps the installed pack when the update archive is corrupt', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        archives.set('https://books.test/index-books-fr.zip', Buffer.from('broken'));
+
+        await expect(bookPacks.installBookPack('fr', () => {})).rejects.toThrow();
+
+        expect(await tantivy.getBookChapterLines('fr', 1, 2)).toHaveLength(4);
+        expect(booksDirEntries()).toEqual(['fr']);
+    });
+
+    it('puts the old pack back when the swap fails', async () => {
+        await bookPacks.installBookPack('fr', () => {});
+        await tantivy.getBookChapterLines('fr', 1, 2);
+
+        await expect(
+            bookPacks.swapBookPackDirectory('fr', join(dirs.root, 'books', '.tmp-missing')),
+        ).rejects.toThrow();
+
+        expect(booksDirEntries()).toEqual(['fr']);
+        expect(readFrManifest()).toMatchObject({ storagePath: original.storagePath });
+        expect(await tantivy.getBookChapterLines('fr', 1, 2)).toHaveLength(4);
     });
 });

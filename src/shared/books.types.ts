@@ -8,6 +8,8 @@ export interface BookPackInfo {
     /** Download size in bytes, parsed from the catalogue label (e.g. "6.90 MB"). */
     fileSize: number;
     installed: boolean;
+    /** The catalogue lists a newer pack than the installed one. */
+    updateAvailable: boolean;
 }
 
 export interface BookInfo {
