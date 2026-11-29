@@ -43,16 +43,23 @@ export function formatBookChapterCount(
     return count === 1 ? t('1 chapitre') : t('{{count}} chapitres', { count });
 }
 
-/** One title for a book tab wherever it is opened from: "Exposé Des Sept Âges De L’Église — Chapitre 3". */
-export function buildBookTabTitle(bookTitle: string | undefined, chapterHeading: string): string {
-    return [bookTitle, chapterHeading].filter(Boolean).join(' — ');
+/**
+ * A book tab title leads with the chapter, so several open chapters still differ once the tab
+ * cuts them short: "L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église".
+ */
+export function buildBookTabTitle(bookTitle: string | undefined, chapterTitle: string): string {
+    return [chapterTitle, bookTitle].filter(Boolean).join(' — ');
 }
 
+/** One title for a book tab wherever it is opened from: picker, chapter arrows, links, search. */
 export function buildBookChapterTabTitle(
     book: (ChapterNames & Pick<BookInfo, 'title'>) | undefined,
     chapter: ChapterLabel,
 ): string {
-    return buildBookTabTitle(book?.title, formatBookChapterShortLabel(book, chapter));
+    return buildBookTabTitle(
+        book?.title,
+        chapter.title || formatBookChapterShortLabel(book, chapter),
+    );
 }
 
 /** The source line used when copying, highlighting or citing: "Book, Chapitre 3". */

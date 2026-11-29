@@ -107,7 +107,7 @@ describe('openBookWmbLink', () => {
             },
         });
         expect(openDocumentRequest).toHaveBeenCalledWith({
-            title: 'Exposé Des Sept Âges De L’Église — Chapitre 2',
+            title: 'La Vision De Patmos — Exposé Des Sept Âges De L’Église',
             ...identity,
         });
         expect(setPendingNavigation.mock.invocationCallOrder[0]).toBeLessThan(
@@ -124,7 +124,7 @@ describe('openBookWmbLink', () => {
         expect(setPendingNavigation).not.toHaveBeenCalled();
         expect(openDocumentRequest).toHaveBeenCalledWith(
             expect.objectContaining({
-                title: 'Exposé Des Sept Âges De L’Église — Introduction',
+                title: 'Introduction — Exposé Des Sept Âges De L’Église',
                 bookChapter: 0,
             }),
         );

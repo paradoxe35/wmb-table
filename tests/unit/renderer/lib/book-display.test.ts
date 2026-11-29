@@ -65,14 +65,36 @@ describe('chapter labels', () => {
 });
 
 describe('book titles', () => {
-    it('titles a tab with the book and the short chapter label, the same way links do', () => {
+    it('titles a tab with the chapter first, then the book, so open tabs differ when cut short', () => {
         expect(buildBookChapterTabTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[3])).toBe(
-            'Exposé Des Sept Âges De L’Église — Chapitre 3',
+            'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
         );
         expect(buildBookChapterTabTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[0])).toBe(
-            'Exposé Des Sept Âges De L’Église — Introduction',
+            'Introduction — Exposé Des Sept Âges De L’Église',
+        );
+        expect(
+            buildBookChapterTabTitle(
+                {
+                    title: 'Pierres De Construction Spirituelle',
+                    chapterName: 'Pierre De Construction Spirituelle',
+                    shortChapterName: 'Pierre',
+                },
+                { label: '5', title: 'La Pluie De L’Arrière-Saison' },
+            ),
+        ).toBe('La Pluie De L’Arrière-Saison — Pierres De Construction Spirituelle');
+    });
+
+    it('falls back to the chapter label when a chapter has no title, and to either part alone', () => {
+        expect(buildBookChapterTabTitle(STONES_EN_FALLBACK, { label: '6', title: '' })).toBe(
+            'Stone 6 — Spiritual Building Stones',
+        );
+        expect(buildBookChapterTabTitle(undefined, CHURCH_AGES_CHAPTERS[3])).toBe(
+            'L’Âge De L’Église D’Éphèse',
         );
         expect(buildBookTabTitle('', 'Stone 6')).toBe('Stone 6');
+        expect(buildBookTabTitle('Spiritual Building Stones', '')).toBe(
+            'Spiritual Building Stones',
+        );
     });
 
     it('cites the book with its full chapter name', () => {

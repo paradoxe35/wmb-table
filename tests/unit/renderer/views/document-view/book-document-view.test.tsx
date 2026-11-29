@@ -48,7 +48,7 @@ const { default: BookDocumentView } =
 
 const chapterTab = (overrides: Partial<BookTab> = {}): BookTab => ({
     type: 'book',
-    title: 'Exposé Des Sept Âges De L’Église — Chapitre 3',
+    title: 'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
     documentId: '1:3',
     bookId: 1,
     bookChapter: 3,
@@ -194,7 +194,7 @@ describe('BookDocumentView content', () => {
     it('titles the tab the shared way once the chapter has loaded', async () => {
         await renderChapter(chapterTab({ title: '1:3' }));
         expect(useDocumentTabsStore.getState().tabs[0].title).toBe(
-            'Exposé Des Sept Âges De L’Église — Chapitre 3',
+            'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
         );
     });
 });
@@ -297,7 +297,12 @@ describe('BookDocumentView header', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Chapitre suivant' }));
         expect(useDocumentTabsStore.getState().tabs).toMatchObject([
-            { bookChapter: 10, documentId: '1:10', active: true },
+            {
+                bookChapter: 10,
+                documentId: '1:10',
+                title: 'Résumé Des Âges — Exposé Des Sept Âges De L’Église',
+                active: true,
+            },
         ]);
     });
 });

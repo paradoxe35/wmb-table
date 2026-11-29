@@ -6,6 +6,7 @@ import type { BookSearchHit, BookSearchLine } from '@shared/books.types';
 import { buildBookDocumentId, getTabKey } from '@shared/types';
 import HighlightedText from '@renderer/components/highlighted-text';
 import { useOpenDocumentRequest } from '@renderer/hooks';
+import { buildBookChapterTabTitle } from '@renderer/lib/book-display';
 import { useFocusSearchMatch } from './use-focus-search-match';
 
 const { Text } = Typography;
@@ -18,10 +19,18 @@ export function formatBookChapterHeading(hit: BookSearchHit, chapterName: string
     return hit.chapterTitle ? `${label} · ${hit.chapterTitle}` : label;
 }
 
-function useOpenBookLine(hit: BookSearchHit, query: string, mode: SearchMode) {
+function useOpenBookLine(
+    hit: BookSearchHit,
+    chapterName: string | null,
+    query: string,
+    mode: SearchMode,
+) {
     const focusSearchMatch = useFocusSearchMatch();
     const openDocumentRequest = useOpenDocumentRequest();
-    const title = hit.chapterTitle || hit.bookTitle;
+    const title = buildBookChapterTabTitle(
+        { title: hit.bookTitle, chapterName, shortChapterName: null },
+        { label: hit.chapterLabel, title: hit.chapterTitle },
+    );
 
     return useCallback(
         (line: BookSearchLine) => {
@@ -101,7 +110,7 @@ function BookSearchResultItem({
 }) {
     const { t } = useTranslation();
     const [expanded, setExpanded] = useState(false);
-    const openLine = useOpenBookLine(hit, query, mode);
+    const openLine = useOpenBookLine(hit, chapterName, query, mode);
     const visibleLines = useMemo(
         () => (expanded ? hit.lines : hit.lines.slice(0, INITIAL_LINES)),
         [expanded, hit.lines],
