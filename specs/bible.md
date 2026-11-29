@@ -101,17 +101,19 @@ Verses saved in notes are **snapshots** — the full `BibleBook` object (id, boo
 
 ## IPC Channels
 
-| Channel                  | Args                | Returns              |
-| ------------------------ | ------------------- | -------------------- |
-| `bible:getIndexes`       | none                | `BibleIndex`         |
-| `bible:getBooks`         | `BookRequest`       | `BibleBook[]`        |
-| `bible:search`           | `query, pageNumber` | `BibleSearchResult`  |
-| `bible:getVersions`      | none                | `BibleVersionInfo[]` |
-| `bible:getAllVersions`   | none                | `BibleVersionInfo[]` |
-| `bible:getActiveVersion` | none                | `BibleVersionInfo`   |
-| `bible:switchVersion`    | `abbreviation`      | void                 |
-| `bible:downloadVersion`  | `abbreviation`      | void                 |
-| `bible:refreshIndex`     | none                | `BibleVersionInfo[]` |
+| Channel                  | Args                                   | Returns              |
+| ------------------------ | -------------------------------------- | -------------------- |
+| `bible:getIndexes`       | none                                   | `BibleIndex`         |
+| `bible:getBooks`         | `BookRequest`                          | `BibleBook[]`        |
+| `bible:search`           | `query, pageNumber, testament?, mode?` | `BibleSearchResult`  |
+| `bible:getVersions`      | none                                   | `BibleVersionInfo[]` |
+| `bible:getAllVersions`   | none                                   | `BibleVersionInfo[]` |
+| `bible:getActiveVersion` | none                                   | `BibleVersionInfo`   |
+| `bible:switchVersion`    | `abbreviation`                         | void                 |
+| `bible:downloadVersion`  | `abbreviation`                         | void                 |
+| `bible:refreshIndex`     | none                                   | `BibleVersionInfo[]` |
+
+`mode` is `all` (default), `any` or `exact`; it is turned into an FTS5 query by `buildFtsMatchQuery` in `src/main/database/fts-query.ts`.
 
 ## Push Channels
 

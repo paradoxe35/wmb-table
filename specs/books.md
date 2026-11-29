@@ -1,0 +1,144 @@
+# Books Architecture
+
+## Overview
+
+The app shows two books: **An Exposition of the Seven Church Ages** (`bookId` 1, slug `church-ages`) and **Spiritual Building Stones** (`bookId` 2, slug `spiritual-building-stones`). Other books in the source data are ignored: only ids 1 and 2 are returned, filtered in SQL and in Tantivy.
+
+The data comes in two parts:
+
+- **Catalogue**: `resources/database/books.sqlite`, bundled and read-only. Titles, languages, chapters, sections and text packages.
+- **Text**: one Tantivy index per language (a "book pack"), downloaded on demand to `~/.wmb-table/books/<lang>`. It holds both books for that language.
+
+## Catalogue Database (`books.sqlite`)
+
+Built from the Android app's `books.isar` by the `books_tool` in `scripts/isar-to-sqlite.zip` (slim mode). It keeps only the two books, their titles and languages, the `["text"]` packages, chapters and sections. Isar ids are copied as they are; they are 64-bit, so the app joins on them in SQL only and addresses languages by `code`.
+
+| Table                  | Purpose                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `book`                 | `isar_id`, `series_id`, `slug`, `title`                                                  |
+| `book_title`           | A book in one language: `title`, `chapter_name`, `short_chapter_name`, `surfaces` (JSON) |
+| `book_language`        | `code`, `title`, `native_title`, `is_rtl`, `stemmers_supported`, …                       |
+| `book_package`         | Text pack per language: `file`, `file_size` (label such as `11.68 MB`), `url`, `type`    |
+| `book_chapter`         | `idx` (the chapter id used everywhere), `chapter_index` (display label), `title`         |
+| `book_chapter_section` | `line_index` (1-based line in the pack) and `title`                                      |
+| `books_revision`       | Source revision number                                                                   |
+
+Indexes: `book_title_book_language`, `book_title_language`, `book_chapter_title_idx`.
+
+Notes:
+
+- `chapter_index` is a label, not a number: it can be `''` (the Introduction), `7`, `38A`, `38B`. It often differs from `idx`. The UI looks the label up from the chapter list.
+- Some titles are PDF-only (`surfaces = ["pdf"]`), and some text packages are listed at `0.00 MB` (empty index). Both count as "no text".
+
+Opened by `src/main/database/books-db.ts` (same path rules as `data.sqlite`). If the file is missing or cannot be opened, the app logs and returns empty results. Queries live in `src/main/database/repositories/books.repository.ts`.
+
+## Language Resolution
+
+Books follow the library language, **per book**:
+
+1. Use the library language when its title has `"text"` in `surfaces` and a `["text"]` package with a size above 0.
+2. Otherwise use English (`FALLBACK_BOOK_LANGUAGE`) and set `isFallback: true`. The sidebar shows an `EN` badge.
+
+`isFallback` is false when the library language is null or English. See `resolveBookLanguage` in `src/main/services/books/books.service.ts`.
+
+Book, chapter, section and heading titles are title-cased by `books/book-title-case.ts`.
+
+## Book Packs
+
+| Item         | Value                                                             |
+| ------------ | ----------------------------------------------------------------- |
+| Archive      | `index-books-<lang>.zip` (URL in `book_package.url`)              |
+| Fallback     | The same file name as a GitHub release asset                      |
+| Install path | `~/.wmb-table/books/<lang>`                                       |
+| Content      | A Tantivy index (`meta.json` and segments); `index/` is flattened |
+
+`src/main/services/books/book-pack.service.ts`:
+
+- Downloads only on user request, never automatically. Only the text pack is offered; no PDF.
+- Primary URL first, then the GitHub asset; downloads resume (`lib/pack-archive.ts`, shared with sermon language packs).
+- Refuses invalid language codes and languages with no text.
+- A second install call for the same language joins the first.
+- Lock files are skipped, `meta.json` is required, and a bad archive is deleted.
+- A loaded index is closed before it is replaced.
+
+The mirror script (`scripts/mirror-to-github-release.sh`, `--books`, `--force-push-books`) copies the packs to the release and skips empty packs.
+
+### Index fields
+
+`book_id`, `chapter_index` (the `idx`), `line_index`, `content_kind` (`text`, `heading`, `epigraph`) and `unstemmed_content` (raw markup).
+
+The Tantivy worker keeps book and sermon indexes in one cache, keyed `book:<lang>` and `sermon:<lang>`, with a residency budget of 1 per kind, so they do not evict each other.
+
+## Markup
+
+Pack lines carry light markup, parsed by `src/shared/book-markup.ts`:
+
+| Markup                 | Meaning                                             |
+| ---------------------- | --------------------------------------------------- |
+| `^…^`                  | Scripture or emphasis (shown in italics)            |
+| `*…*`                  | Bold passage                                        |
+| `~[Title - 63-0901E]~` | Sermon citation (link to the sermon in the library) |
+| `~[…]~` without an id  | Plain bracketed text (for example translator notes) |
+
+`parseBookMarkup` returns segments whose joined `text` is exactly the plain text, so highlight, search and TTS offsets match the rendered text. `bookMarkupToPlainText` is used by search snippets, the AI tools and exports.
+
+## Document Identity
+
+```ts
+type BookTab = BaseDocumentTab & {
+    type: 'book';
+    bookId: number;
+    bookChapter: number; // book_chapter.idx
+    bookLanguageCode: string; // after the English fallback
+};
+```
+
+| Key                 | Format                                          |
+| ------------------- | ----------------------------------------------- |
+| Identity / position | `book:<lang>:<bookId>:<chapter>`                |
+| Tab key             | `book:<bookId>:<chapter>:<lang>`                |
+| Paragraph reference | 1-based `line_index`                            |
+| Link                | `wmb://book/<bookId>/<lang>/<chapter>[/<line>]` |
+
+History entries are recorded under the library language. Highlights and subject items store the book identity and are synced; history is not.
+
+## IPC Channels
+
+| Channel                   | Args                              | Returns                      |
+| ------------------------- | --------------------------------- | ---------------------------- |
+| `books:getBooks`          | `libraryLang`                     | `BookSummary[]`              |
+| `books:getChapters`       | `bookId, langCode`                | `BookChapterSummary[]`       |
+| `books:getChapterContent` | `bookId, langCode, chapter`       | `BookChapterContent \| null` |
+| `books:search`            | `libraryLang, query, page, mode?` | `BookSearchResult`           |
+| `books:installPack`       | `langCode`                        | void                         |
+| `books:deletePack`        | `langCode`                        | void                         |
+| `books:getInstalledPacks` | none                              | `InstalledBookPack[]`        |
+
+- `getChapters` and `getChapterContent` take the resolved language (`BookSummary.languageCode`).
+- `getChapterContent` rejects with `Book pack "<lang>" is not installed` when the pack is missing.
+- `search` groups hits by chapter (20 per page) and lists languages whose pack is missing in `missingPackLanguages`.
+
+Types: `src/shared/books.types.ts`.
+
+## Push Channels
+
+| Channel                         | Payload                                        |
+| ------------------------------- | ---------------------------------------------- |
+| `push:bookPackDownloadProgress` | `{ languageCode: string, percentage: number }` |
+| `push:bookPackInstalled`        | `{ languageCode: string }`                     |
+| `push:bookPackInstallFailed`    | `{ languageCode: string, error: string }`      |
+
+## AI and MCP
+
+`src/main/services/ai/tools/book.tools.ts` adds four read-only tools, available in the chat and over MCP:
+
+- `getBooks({ languageCode? })`
+- `getBookChapters({ bookId, languageCode? })`
+- `searchBooks({ query, languageCode?, mode?, limit?, cursor? })`: grouped by chapter, snippets cut to about 300 characters, default limit 5
+- `getBookContent({ bookId, chapter, languageCode?, startLine?, maxLines? })`: plain text, at most 50 lines or 12,000 characters per page
+
+A missing pack returns `{ error, packMissing: true, languageCode }`. Answers cite lines as `[{bookTitle}, {chapterName}, §{lineNumber}](wmb://book/…)`.
+
+## Refreshing the Catalogue
+
+The `reference-db-refresh` workflow extracts `books.isar` next to `db.isar`, runs `books_tool compare` against the committed `books.sqlite`, and when the tables differ regenerates the file and opens a PR with a "Books database" summary. The comparison is on table contents, not bytes.
