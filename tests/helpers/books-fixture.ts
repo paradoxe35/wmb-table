@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { crc32 } from 'node:zlib';
 import {
     Document,
@@ -18,6 +18,9 @@ const BIG = 9_007_199_254_740_993n;
 const languageId = (n: number) => BIG + BigInt(n);
 const titleId = (n: number) => BIG * 2n + BigInt(n);
 const chapterId = (n: number) => -(BIG + BigInt(n));
+
+/** Real book packs a developer may have downloaded; the tests that need them skip when absent, as in CI. */
+export const REAL_BOOK_PACKS_DIR = resolve(process.cwd(), 'tmp/books-packs');
 
 const SCHEMA_SQL = `
 CREATE TABLE books_revision (isar_id INTEGER PRIMARY KEY, number INTEGER);

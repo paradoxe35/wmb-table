@@ -8,6 +8,7 @@ import {
     FR_BOOK_LINES,
     createBooksFixtureDb,
     createTempDir,
+    REAL_BOOK_PACKS_DIR,
     writeBookIndex,
 } from '../../../helpers/books-fixture';
 
@@ -30,7 +31,7 @@ vi.mock('@main/database/repositories/reference.repository', () => ({
 
 const tantivy = await import('@main/services/tantivy.service');
 
-const REAL_EN_PACK = resolve(__dirname, '../../../../../../../tmp/books-packs/en/index');
+const REAL_EN_PACK = join(REAL_BOOK_PACKS_DIR, 'en', 'index');
 
 let temp: ReturnType<typeof createTempDir>;
 let db: Database.Database;

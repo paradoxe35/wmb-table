@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { _setBooksDbForTesting } from '@main/database/books-db';
 import type { SearchMode } from '@shared/types';
-import { createTempDir } from '../../../../helpers/books-fixture';
+import { createTempDir, REAL_BOOK_PACKS_DIR } from '../../../../helpers/books-fixture';
 
 const { dirs } = vi.hoisted(() => ({ dirs: { root: '' } }));
 
@@ -23,9 +23,8 @@ vi.mock('@main/database/repositories/reference.repository', () => ({
     getLanguageByCode: () => null,
 }));
 
-const REAL_PACKS = resolve(__dirname, '../../../../../../../../tmp/books-packs');
 const CATALOGUE = resolve(__dirname, '../../../../../resources/database/books.sqlite');
-const hasPacks = ['en', 'fr'].every((lang) => existsSync(join(REAL_PACKS, lang, 'index')));
+const hasPacks = ['en', 'fr'].every((lang) => existsSync(join(REAL_BOOK_PACKS_DIR, lang, 'index')));
 
 const tantivy = await import('@main/services/tantivy.service');
 const { searchBooks } = await import('@main/services/books/book-search.service');
@@ -44,7 +43,7 @@ describe.skipIf(!hasPacks)('book search on the real packs', () => {
         dirs.root = temp.path;
         mkdirSync(join(temp.path, 'indexes'), { recursive: true });
         for (const lang of ['en', 'fr']) {
-            cpSync(join(REAL_PACKS, lang, 'index'), join(temp.path, 'books', lang), {
+            cpSync(join(REAL_BOOK_PACKS_DIR, lang, 'index'), join(temp.path, 'books', lang), {
                 recursive: true,
                 filter: (source) => !source.includes('.tantivy-'),
             });
