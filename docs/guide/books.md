@@ -64,6 +64,7 @@ Chaque ligne montre :
 
 - un petit rond avec le numéro du chapitre, ou `•` pour l’Introduction
 - le titre du chapitre
+- pour l’Exposé des sept âges de l’Église, la page où le chapitre commence dans l’édition imprimée, par exemple `p. 63`
 
 Le chapitre déjà ouvert est mis en évidence.
 
@@ -110,6 +111,30 @@ Dans le texte :
 
 Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de ce livre n’est pas téléchargé` avec le bouton de téléchargement. Le chapitre apparaît tout seul à la fin du téléchargement.
 
+## Pages et références de l’édition officielle
+
+Les éditions officielles en PDF n’ont pas de numéros de paragraphe. On cite les livres comme on les trouve dans ces éditions :
+
+- **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé des sept âges de l’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
+- **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre de construction spirituelle n° 62, [4] ».
+
+La lecture montre donc :
+
+- dans la marge, la page imprimée où commence un paragraphe, par exemple `p. 135`
+- un petit repère `│136` là où la page change au milieu d’un paragraphe
+- pour une Pierre, son numéro en en-tête (`Pierre de Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
+- dans l’édition espagnole de l’Exposé, les numéros de paragraphe qu’elle imprime
+
+Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés, ni lus à voix haute. Quand vous copiez un passage, la source indique la page ou la Pierre et la note.
+
+Ces informations existent pour les langues dont l’édition PDF a été analysée, et seulement si le texte téléchargé est celui qui a servi à l’analyse. Sinon, le livre s’affiche sans pages ni notes, et rien de faux n’est montré.
+
+<ScreenshotPlaceholder
+  file="fr-books-pages-and-references.png"
+  label="Pages imprimées et notes d’une Pierre"
+  hint="Montrer un chapitre de l’Exposé avec p. 63 dans la marge et un repère de page au milieu d’un paragraphe, puis une Pierre avec ses notes [1], [2] et la liste Références."
+/>
+
 ## Lecture à voix haute
 
 Si une voix est configurée, l’application peut lire le chapitre à haute voix.
@@ -134,13 +159,13 @@ Pour chercher dans les deux livres à la fois :
 2. choisissez `Livres` dans le sélecteur à côté du mode de recherche
 3. lancez votre recherche
 
-Les résultats sont regroupés par chapitre. Cliquez sur une ligne pour ouvrir le chapitre à ce passage.
+Les résultats sont regroupés par chapitre. Chaque ligne indique sa page (`p. 135`) ou, pour une Pierre, son numéro et sa note (`n° 62 · [4]`). Cliquez sur une ligne pour ouvrir le chapitre à ce passage.
 
 Si le texte d’une langue n’est pas téléchargé, un message vous invite à le télécharger depuis l’onglet `Livres`.
 
 ## Les livres et l’assistant
 
-L’assistant IA peut aussi chercher et lire dans les deux livres. Ses réponses contiennent des références cliquables qui ouvrent le chapitre au bon passage.
+L’assistant IA peut aussi chercher et lire dans les deux livres. Il les cite comme les éditions officielles, par page ou par numéro de Pierre et note, et ses références cliquables ouvrent le chapitre au bon passage.
 
 ## Voir aussi
 

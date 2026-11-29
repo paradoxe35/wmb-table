@@ -64,6 +64,7 @@ Cada línea muestra:
 
 - un pequeño círculo con el número del capítulo, o `•` para la Introducción
 - el título del capítulo
+- para Una Exposición de las Siete Edades de la Iglesia, la página donde empieza el capítulo en la edición impresa, por ejemplo `p. 61`
 
 El capítulo ya abierto aparece resaltado.
 
@@ -110,6 +111,29 @@ En el texto:
 
 Si el texto del libro no está descargado, la lectura muestra `El texto de este libro no está descargado` con el botón de descarga. El capítulo aparece solo al terminar la descarga.
 
+## Páginas y referencias de la edición oficial
+
+Las ediciones oficiales en PDF no tienen números de párrafo, salvo la edición española de las Siete Edades. Los libros se citan como aparecen en esas ediciones:
+
+- **Las Siete Edades de la Iglesia** por la página impresa; en español, también por el número de párrafo que imprime la edición, por ejemplo «Una Exposición de las Siete Edades de la Iglesia, ¶ 88 (p. 21)». La página depende del idioma.
+- **una Piedra de Construcción Espiritual** por su número y la nota que remite al sermón de origen, por ejemplo «Piedra de Construcción Espiritual n.º 62, [4]».
+
+Por eso la lectura muestra:
+
+- en el margen, la página impresa donde empieza un párrafo, por ejemplo `p. 21`, y en español el número de párrafo
+- una pequeña marca `│22` donde la página cambia en medio de un párrafo
+- para una Piedra, su número en el encabezado y notas como `[4]` en lugar de los sermones citados; haga clic en una nota para abrir el sermón, y al final de la Piedra la lista `Referencias` da el título, la fecha y los párrafos de cada sermón
+
+Estas marcas no forman parte del texto: no se copian, no se subrayan y no se leen en voz alta. Al copiar un pasaje, la fuente indica la página, o la Piedra y la nota.
+
+Esta información existe para los idiomas cuya edición PDF se ha analizado, y solo si el texto descargado es el que se usó en el análisis. Si no, el libro se muestra sin páginas ni notas, y nunca con datos erróneos.
+
+<ScreenshotPlaceholder
+  file="es-books-pages-and-references.png"
+  label="Páginas impresas y notas de una Piedra"
+  hint="Mostrar un capítulo de las Siete Edades con ¶ y p. en el margen, y una Piedra con sus notas [1], [2] y la lista Referencias."
+/>
+
 ## Lectura en voz alta
 
 Si hay una voz configurada, la aplicación puede leer el capítulo en voz alta.
@@ -134,13 +158,13 @@ Para buscar en los dos libros a la vez:
 2. elija `Libros` en el selector junto al modo de búsqueda
 3. inicie su búsqueda
 
-Los resultados se agrupan por capítulo. Haga clic en una línea para abrir el capítulo en ese pasaje.
+Los resultados se agrupan por capítulo. Cada línea indica su página (`p. 21`, o `¶ 88 (p. 21)`) o, para una Piedra, su número y su nota (`n.º 62 · [4]`). Haga clic en una línea para abrir el capítulo en ese pasaje.
 
 Si el texto de un idioma no está descargado, un mensaje le invita a descargarlo desde la pestaña `Libros`.
 
 ## Los libros y el asistente
 
-El asistente de IA también puede buscar y leer en los dos libros. Sus respuestas contienen referencias clicables que abren el capítulo en el pasaje correcto.
+El asistente de IA también puede buscar y leer en los dos libros. Los cita como las ediciones oficiales, por página o por número de Piedra y nota, y sus referencias clicables abren el capítulo en el pasaje correcto.
 
 ## Ver también
 

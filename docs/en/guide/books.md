@@ -64,6 +64,7 @@ Each row shows:
 
 - a small circle with the chapter number, or `•` for the Introduction
 - the chapter title
+- for An Exposition of the Seven Church Ages, the page where the chapter starts in the printed edition, for example `p. 66`
 
 The chapter already open is highlighted.
 
@@ -110,6 +111,30 @@ In the text:
 
 If the book text is not downloaded, the reading view shows `The text of this book is not downloaded` with the download button. The chapter appears by itself once the download finishes.
 
+## Pages and references of the official edition
+
+The official PDF editions have no paragraph numbers. The books are cited the way those editions print them:
+
+- **An Exposition of the Seven Church Ages** by printed page, for example "An Exposition of the Seven Church Ages, p. 135". The page depends on the language: page 135 in English is not page 135 in French.
+- **a Spiritual Building Stone** by its number and the footnote that points to the source sermon, for example "Spiritual Building Stone No. 62, [4]".
+
+So the reading view shows:
+
+- in the margin, the printed page where a paragraph starts, for example `p. 135`
+- a small `│136` mark where the page turns inside a paragraph
+- for a Stone, its number in the header (`Spiritual Building Stone No. 62`) and footnotes such as `[4]` in place of the cited sermons; click a footnote to open the sermon, and at the end of the Stone the `References` list gives the title, date and paragraphs of each sermon
+- in the Spanish edition of the Church Ages, the paragraph numbers it prints
+
+These marks are not part of the text: they are not copied, highlighted or read aloud. When you copy a passage, the source gives the page, or the Stone and footnote.
+
+This information exists for the languages whose PDF edition has been analysed, and only when the downloaded text is the one the analysis used. Otherwise the book shows without pages or footnotes, and nothing wrong is shown.
+
+<ScreenshotPlaceholder
+  file="en-books-pages-and-references.png"
+  label="Printed pages and the footnotes of a Stone"
+  hint="Show a Church Ages chapter with p. 66 in the margin and a page mark inside a paragraph, then a Stone with its footnotes [1], [2] and its References list."
+/>
+
 ## Reading aloud
 
 If a voice is configured, the app can read the chapter aloud.
@@ -134,13 +159,13 @@ To search both books at once:
 2. choose `Books` in the selector next to the search mode
 3. start your search
 
-Results are grouped by chapter. Click a line to open the chapter at that passage.
+Results are grouped by chapter. Each line shows its page (`p. 135`) or, for a Stone, its number and footnote (`No. 62 · [4]`). Click a line to open the chapter at that passage.
 
 If the text of a language is not downloaded, a message asks you to download it from the `Books` tab.
 
 ## The books and the assistant
 
-The AI assistant can also search and read both books. Its answers contain clickable references that open the chapter at the right passage.
+The AI assistant can also search and read both books. It cites them the way the official editions do, by page or by Stone number and footnote, and its clickable references open the chapter at the right passage.
 
 ## See also
 
