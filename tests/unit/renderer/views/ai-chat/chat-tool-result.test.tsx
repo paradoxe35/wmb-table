@@ -29,4 +29,17 @@ describe('ChatToolResult', () => {
 
         expect(container.textContent).toBe('In-depth research x2 · Research incomplete');
     });
+
+    it.each([
+        ['getBooks', 'Book list'],
+        ['getBookChapters', 'Book chapters'],
+        ['searchBooks', 'Book search'],
+        ['getBookContent', 'Reading book'],
+        ['researchTopic:searchBooks', '› Book search'],
+    ])('labels the book tool %s', async (name, label) => {
+        await i18n.changeLanguage('en');
+        const { container } = render(<ChatToolResult name={name} />);
+
+        expect(container.textContent).toBe(label);
+    });
 });

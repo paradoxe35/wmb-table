@@ -378,6 +378,14 @@ const sw: Record<string, string> = {
     'Documents personnalisés': 'Nyaraka maalum',
     'Lecture du document': 'Usomaji wa waraka',
 
+    // ── AI books ──
+    'Liste des livres': 'Orodha ya vitabu',
+    'Chapitres du livre': 'Sura za kitabu',
+    'Recherche dans les livres': 'Utafutaji katika vitabu',
+    'Lecture du livre': 'Usomaji wa kitabu',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        'Pakua maandishi ya kitabu hiki kutoka kichupo cha Vitabu ili ukisome.',
+
     // ── General tab ──
     'Langue active': 'lugha ya maudhui',
     'Langue de la bibliothèque': 'Lugha ya maktaba',
