@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
 import {
     bookChapterMarker,
+    buildBookChapterFullTitle,
     buildBookChapterTabTitle,
     buildBookSourceTitle,
-    buildBookTabTitle,
     filterBookChapters,
     formatBookChapterCount,
     formatBookChapterHeading,
@@ -65,35 +65,54 @@ describe('chapter labels', () => {
 });
 
 describe('book titles', () => {
-    it('titles a tab with the chapter first, then the book, so open tabs differ when cut short', () => {
+    it('titles a tab with the chapter title alone, the marker carrying the number', () => {
         expect(buildBookChapterTabTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[3])).toBe(
-            'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
+            'L’Âge De L’Église D’Éphèse',
         );
         expect(buildBookChapterTabTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[0])).toBe(
-            'Introduction — Exposé Des Sept Âges De L’Église',
+            'Introduction',
+        );
+        expect(buildBookChapterTabTitle(undefined, CHURCH_AGES_CHAPTERS[3])).toBe(
+            'L’Âge De L’Église D’Éphèse',
+        );
+    });
+
+    it('titles a chapter with no title by its short label', () => {
+        expect(buildBookChapterTabTitle(STONES_EN_FALLBACK, { label: '6', title: '' })).toBe(
+            'Stone 6',
+        );
+        expect(buildBookChapterTabTitle(undefined, { label: '6', title: '' })).toBe('6');
+    });
+
+    it('gives the full title with the chapter label and the book for tooltips and history', () => {
+        expect(buildBookChapterFullTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[3])).toBe(
+            'Chapitre 3 · L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
         );
         expect(
-            buildBookChapterTabTitle(
+            buildBookChapterFullTitle(
                 {
                     title: 'Pierres De Construction Spirituelle',
                     chapterName: 'Pierre De Construction Spirituelle',
                     shortChapterName: 'Pierre',
                 },
-                { label: '5', title: 'La Pluie De L’Arrière-Saison' },
+                { label: '6', title: 'La Pluie De L’Arrière-Saison' },
             ),
-        ).toBe('La Pluie De L’Arrière-Saison — Pierres De Construction Spirituelle');
+        ).toBe('Pierre 6 · La Pluie De L’Arrière-Saison — Pierres De Construction Spirituelle');
+        expect(buildBookChapterFullTitle(CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS[0])).toBe(
+            'Introduction — Exposé Des Sept Âges De L’Église',
+        );
     });
 
-    it('falls back to the chapter label when a chapter has no title, and to either part alone', () => {
-        expect(buildBookChapterTabTitle(STONES_EN_FALLBACK, { label: '6', title: '' })).toBe(
+    it('falls back to the bare label without chapter names, and leaves out a missing book', () => {
+        const noNames = { title: 'Livre', chapterName: null, shortChapterName: null };
+        expect(buildBookChapterFullTitle(noNames, CHURCH_AGES_CHAPTERS[3])).toBe(
+            '3 · L’Âge De L’Église D’Éphèse — Livre',
+        );
+        expect(buildBookChapterFullTitle(undefined, CHURCH_AGES_CHAPTERS[3])).toBe(
+            '3 · L’Âge De L’Église D’Éphèse',
+        );
+        expect(buildBookChapterFullTitle(STONES_EN_FALLBACK, { label: '6', title: '' })).toBe(
             'Stone 6 — Spiritual Building Stones',
-        );
-        expect(buildBookChapterTabTitle(undefined, CHURCH_AGES_CHAPTERS[3])).toBe(
-            'L’Âge De L’Église D’Éphèse',
-        );
-        expect(buildBookTabTitle('', 'Stone 6')).toBe('Stone 6');
-        expect(buildBookTabTitle('Spiritual Building Stones', '')).toBe(
-            'Spiritual Building Stones',
         );
     });
 

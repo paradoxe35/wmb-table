@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import DocumentTabs from '../../components/document-tabs';
 import { useAddDocumentTab } from '@renderer/hooks';
+import { useBookTabDetails } from '@renderer/hooks/use-book-tab-details';
 import {
     useDocumentTabsStore,
     useSermonStore,
@@ -52,13 +53,15 @@ export default function DocumentView() {
 
     // Record history when the active document changes (works for all document types)
     const prevHistorySignatureRef = useRef<string | null>(null);
+    const activeBookDetails = useBookTabDetails(activeTab);
+    const historyTitle = activeBookDetails?.fullTitle ?? activeTab?.title;
     useEffect(() => {
-        if (!contentLanguage || !activeTab || !activeDocumentIdentity) {
+        if (!contentLanguage || !historyTitle || !activeDocumentIdentity) {
             return;
         }
 
         const documentIdentityKey = getDocumentIdentityKey(activeDocumentIdentity);
-        const historySignature = `${documentIdentityKey}::${activeTab.title}`;
+        const historySignature = `${documentIdentityKey}::${historyTitle}`;
         if (historySignature === prevHistorySignatureRef.current) {
             return;
         }
@@ -67,13 +70,13 @@ export default function DocumentView() {
 
         window.api.app
             .addHistoryEntry(contentLanguage, {
-                documentTitle: activeTab.title,
+                documentTitle: historyTitle,
                 documentIdentity: activeDocumentIdentity,
             })
             .then(() => {
                 window.dispatchEvent(new Event(HISTORY_EVENT.historyUpdated));
             });
-    }, [activeTab, activeDocumentIdentity, contentLanguage]);
+    }, [historyTitle, activeDocumentIdentity, contentLanguage]);
 
     const isDocumentView = useAppStore((s) => s.mainView === 'document');
     const readingMode = useAppStore((s) => s.readingMode);

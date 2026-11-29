@@ -48,7 +48,7 @@ const { default: BookDocumentView } =
 
 const chapterTab = (overrides: Partial<BookTab> = {}): BookTab => ({
     type: 'book',
-    title: 'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
+    title: 'L’Âge De L’Église D’Éphèse',
     documentId: '1:3',
     bookId: 1,
     bookChapter: 3,
@@ -193,9 +193,7 @@ describe('BookDocumentView content', () => {
 
     it('titles the tab the shared way once the chapter has loaded', async () => {
         await renderChapter(chapterTab({ title: '1:3' }));
-        expect(useDocumentTabsStore.getState().tabs[0].title).toBe(
-            'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
-        );
+        expect(useDocumentTabsStore.getState().tabs[0].title).toBe('L’Âge De L’Église D’Éphèse');
     });
 });
 
@@ -300,7 +298,25 @@ describe('BookDocumentView header', () => {
             {
                 bookChapter: 10,
                 documentId: '1:10',
-                title: 'Résumé Des Âges — Exposé Des Sept Âges De L’Église',
+                title: 'Résumé Des Âges',
+                active: true,
+            },
+        ]);
+    });
+    it('moves the tab to the previous chapter in place', async () => {
+        await renderChapter();
+        await waitFor(() =>
+            expect(
+                (screen.getByRole('button', { name: 'Chapitre précédent' }) as HTMLButtonElement)
+                    .disabled,
+            ).toBe(false),
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Chapitre précédent' }));
+        expect(useDocumentTabsStore.getState().tabs).toMatchObject([
+            {
+                bookChapter: 2,
+                documentId: '1:2',
+                title: 'La Vision De Patmos',
                 active: true,
             },
         ]);

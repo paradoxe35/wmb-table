@@ -28,7 +28,7 @@ function useOpenBookLine(
     const focusSearchMatch = useFocusSearchMatch();
     const openDocumentRequest = useOpenDocumentRequest();
     const title = buildBookChapterTabTitle(
-        { title: hit.bookTitle, chapterName, shortChapterName: null },
+        { chapterName, shortChapterName: null },
         { label: hit.chapterLabel, title: hit.chapterTitle },
     );
 

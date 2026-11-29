@@ -353,7 +353,7 @@ describe('Book corpus', () => {
         fireEvent.click(screen.getByText('Le messager reçut le', { exact: false }));
 
         expect(openDocumentRequestMock).toHaveBeenCalledWith({
-            title: 'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
+            title: 'L’Âge De L’Église D’Éphèse',
             documentType: 'book',
             bookId: 1,
             bookChapter: 3,

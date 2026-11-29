@@ -194,7 +194,7 @@ describe('SidebarBooks chapter picker', () => {
                     bookId: 1,
                     bookChapter: 3,
                     bookLanguageCode: 'fr',
-                    title: 'L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église',
+                    title: 'L’Âge De L’Église D’Éphèse',
                     active: true,
                 },
             ]),

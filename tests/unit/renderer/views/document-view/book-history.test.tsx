@@ -5,6 +5,7 @@ import type { BookTab } from '@shared/types';
 import { buildBookDocumentIdentity } from '@shared/types';
 import { useAppStore } from '@renderer/stores/app.store';
 import { useDocumentTabsStore } from '@renderer/stores/document-tabs.store';
+import { STONES_EN_FALLBACK } from '../../../../helpers/renderer-books';
 
 vi.mock('@renderer/components/document-tabs', () => ({ default: () => null }));
 vi.mock('@renderer/views/document-view/similar-sermons-modal', () => ({ default: () => null }));
@@ -22,7 +23,7 @@ const { default: DocumentView } = await import('@renderer/views/document-view/do
 
 const stoneInEnglish: BookTab = {
     type: 'book',
-    title: 'Spiritual Building Stones — Stone 6',
+    title: 'Latter Rain',
     documentId: '2:5',
     bookId: 2,
     bookChapter: 5,
@@ -34,7 +35,15 @@ let addHistoryEntry: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
     addHistoryEntry = vi.fn(async () => undefined);
-    (window as unknown as { api: unknown }).api = { app: { addHistoryEntry } };
+    (window as unknown as { api: unknown }).api = {
+        app: { addHistoryEntry },
+        books: {
+            getChapters: vi.fn(async () => [
+                { chapter: 5, label: '6', title: 'Latter Rain', sections: [] },
+            ]),
+            getBooks: vi.fn(async () => [STONES_EN_FALLBACK]),
+        },
+    };
     useAppStore.setState({ contentLanguage: 'fr', mainView: 'document', readingMode: false });
     useDocumentTabsStore.setState({ tabs: [stoneInEnglish] });
 });
@@ -49,12 +58,13 @@ describe('DocumentView with a book tab', () => {
         screen.getByText('book view');
     });
 
-    it('records the chapter in the library language history, even when shown in English', async () => {
+    it('records the chapter with its label and book in the library language history, even when shown in English', async () => {
         render(<DocumentView />);
-        await waitFor(() => expect(addHistoryEntry).toHaveBeenCalledTimes(1));
-        expect(addHistoryEntry).toHaveBeenCalledWith('fr', {
-            documentTitle: 'Spiritual Building Stones — Stone 6',
-            documentIdentity: buildBookDocumentIdentity(2, 5, 'en'),
-        });
+        await waitFor(() =>
+            expect(addHistoryEntry).toHaveBeenLastCalledWith('fr', {
+                documentTitle: 'Stone 6 · Latter Rain — Spiritual Building Stones',
+                documentIdentity: buildBookDocumentIdentity(2, 5, 'en'),
+            }),
+        );
     });
 });

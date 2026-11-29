@@ -6,13 +6,10 @@ import type { BookChapterSummary, BookSummary } from '@shared/books.types';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBookChapters } from '@renderer/hooks/use-book-chapters';
 import { useDocumentTabsStore, selectActiveBookTab } from '@renderer/stores';
-import {
-    bookChapterMarker,
-    buildBookChapterTabTitle,
-    filterBookChapters,
-} from '@renderer/lib/book-display';
+import { buildBookChapterTabTitle, filterBookChapters } from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
 import ContainerScrollY from '../container-scroll-y';
+import { BookChapterMarker } from '../book-chapter-marker';
 
 const ChapterRow = memo(function ChapterRow({
     chapter,
@@ -31,9 +28,7 @@ const ChapterRow = memo(function ChapterRow({
             title={chapter.title}
             {...interactiveProps(() => onOpen(chapter))}
         >
-            <span className="book-chapter-row__marker" aria-hidden={!chapter.label}>
-                {bookChapterMarker(chapter.label)}
-            </span>
+            <BookChapterMarker label={chapter.label} className="book-chapter-row__marker" />
             <span className="book-chapter-row__title">{chapter.title}</span>
         </div>
     );

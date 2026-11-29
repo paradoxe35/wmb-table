@@ -44,22 +44,24 @@ export function formatBookChapterCount(
 }
 
 /**
- * A book tab title leads with the chapter, so several open chapters still differ once the tab
- * cuts them short: "L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église".
+ * The plain title of a book tab, its history entry key and de-duplication: the chapter title. The
+ * tab shows the chapter marker in front of it, so chapters whose titles start alike still differ.
  */
-export function buildBookTabTitle(bookTitle: string | undefined, chapterTitle: string): string {
-    return [chapterTitle, bookTitle].filter(Boolean).join(' — ');
+export function buildBookChapterTabTitle(
+    book: ChapterNames | undefined,
+    chapter: ChapterLabel,
+): string {
+    return chapter.title || formatBookChapterShortLabel(book, chapter);
 }
 
-/** One title for a book tab wherever it is opened from: picker, chapter arrows, links, search. */
-export function buildBookChapterTabTitle(
+/** "Chapitre 3 · L’Âge De L’Église D’Éphèse — Exposé Des Sept Âges De L’Église" */
+export function buildBookChapterFullTitle(
     book: (ChapterNames & Pick<BookInfo, 'title'>) | undefined,
     chapter: ChapterLabel,
 ): string {
-    return buildBookTabTitle(
-        book?.title,
-        chapter.title || formatBookChapterShortLabel(book, chapter),
-    );
+    const heading = chapter.label ? formatBookChapterShortLabel(book, chapter) : '';
+    const chapterPart = [heading, chapter.title].filter(Boolean).join(' · ');
+    return [chapterPart, book?.title].filter(Boolean).join(' — ');
 }
 
 /** The source line used when copying, highlighting or citing: "Book, Chapitre 3". */

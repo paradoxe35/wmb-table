@@ -56,11 +56,32 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     ).catch(() => false);
     ctx.check(`the chapter jumps to line ${line} and marks it`, blinked);
     ctx.check(`line ${line} is on screen`, await ctx.page.evaluate<boolean>(lineOnScreen(line)));
+    await waitFor(
+        ctx,
+        `document.querySelector('.chrome-tab[data-active="true"] .chrome-tab-book-marker')`,
+        'the chapter marker in the tab',
+    );
+    const tab = await ctx.page.evaluate<{
+        marker: string;
+        label: string;
+        tooltip: string;
+    }>(`(() => {
+        const tab = document.querySelector('.chrome-tab[data-active="true"]');
+        return {
+            marker: tab?.querySelector('.chrome-tab-book-marker')?.textContent ?? '',
+            label: tab?.querySelector('.chrome-tab-title')?.textContent ?? '',
+            tooltip: tab?.title ?? '',
+        };
+    })()`);
     ctx.check(
-        'the opened tab is a book tab titled "<book> — <chapter>"',
-        await ctx.page.evaluate<boolean>(
-            `[...document.querySelectorAll('.chrome-tab[data-active="true"]')].some((tab) => / — /.test(tab.title))`,
-        ),
+        'the opened tab leads with the chapter marker, then the chapter title alone',
+        /^\d+[A-Z]?$/.test(tab.marker) && tab.label.length > 0 && !tab.label.includes(' — '),
+        tab,
+    );
+    ctx.check(
+        'the tab tooltip names the chapter label, its title and the book',
+        tab.tooltip.includes(` ${tab.marker} · ${tab.label} — `),
+        tab,
     );
     await ctx.shot('link-at-line');
 }
