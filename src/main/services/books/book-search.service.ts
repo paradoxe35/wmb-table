@@ -1,8 +1,8 @@
 import * as booksRepo from '@main/database/repositories/books.repository';
 import * as tantivyService from '@main/services/tantivy.service';
-import { mergeOverlappingRanges } from '@main/services/search.service';
+import { buildResultHighlights } from '@main/services/search.service';
 import { bookMarkupToPlainText, mapBookMarkupRangesToPlain } from '@shared/book-markup';
-import { getHighlightRanges, tokenizeQuery } from '@shared/searchable';
+import { tokenizeQuery } from '@shared/searchable';
 import type {
     BookChapterSummary,
     BookSearchHit,
@@ -10,7 +10,6 @@ import type {
     BookSearchResult,
 } from '@shared/books.types';
 import type { SearchMode } from '@shared/types';
-import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
 import {
     formatBookLineContent,
     getBookInfo,
@@ -66,11 +65,16 @@ function toSearchLine(
         lineIndex: line.lineIndex,
         kind,
         snippet,
-        highlights: mergeOverlappingRanges([
-            ...getHighlightRanges(snippet, query, mode),
-            ...findFuzzyTermRanges(snippet, query, mode),
-            ...mapBookMarkupRangesToPlain(line.content, line.highlights),
-        ]),
+        highlights: buildResultHighlights(
+            snippet,
+            {
+                text: line.content,
+                ranges: line.highlights,
+                toShownRanges: (ranges) => mapBookMarkupRangesToPlain(line.content, ranges),
+            },
+            query,
+            mode,
+        ),
         sectionTitle: findSectionTitle(chapter, line.lineIndex),
     };
 }

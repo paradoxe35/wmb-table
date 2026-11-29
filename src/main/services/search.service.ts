@@ -8,8 +8,9 @@
 import * as tantivyService from '@main/services/tantivy.service';
 import * as referenceDataService from '@main/services/reference-data.service';
 import * as refRepo from '@main/database/repositories/reference.repository';
+import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
 import { getHighlightRanges } from '@shared/searchable';
-import type { SearchMode, SearchSnippet } from '@shared/types';
+import type { HighlightRange, SearchMode, SearchSnippet } from '@shared/types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,6 +67,32 @@ export function mergeOverlappingRanges(
     return merged;
 }
 
+export interface IndexedLineHighlights {
+    /** The text as Tantivy indexed it, which `toShownRanges` maps onto the text shown. */
+    text: string;
+    /** Tantivy's snippet ranges into `text`: every query term, wherever it occurs. */
+    ranges: HighlightRange[];
+    toShownRanges?: (ranges: HighlightRange[]) => HighlightRange[];
+}
+
+/**
+ * The ranges a search result marks in `shownText`. Typo matches are marked too, as
+ * Tantivy's snippets mark exact terms only.
+ */
+export function buildResultHighlights(
+    shownText: string,
+    indexed: IndexedLineHighlights,
+    query: string,
+    mode: SearchMode,
+): HighlightRange[] {
+    const toShownRanges = indexed.toShownRanges ?? ((ranges: HighlightRange[]) => ranges);
+    return mergeOverlappingRanges([
+        ...getHighlightRanges(shownText, query, mode),
+        ...findFuzzyTermRanges(shownText, query, mode),
+        ...toShownRanges(indexed.ranges),
+    ]);
+}
+
 /**
  * Search sermons using Tantivy's native query APIs.
  *
@@ -100,20 +127,17 @@ export async function searchSermons(opts: SearchSermonsOptions): Promise<SearchS
             const snippets = rawSnippets
                 .slice()
                 .sort((a, b) => a.paragraphIndex - b.paragraphIndex)
-                .map((snippet, matchIndex) => {
-                    const regexHighlights = getHighlightRanges(snippet.snippet, query, mode);
-                    const tantivyHighlights = snippet.highlights ?? [];
-
-                    return {
-                        paragraphIndex: snippet.paragraphIndex,
-                        snippet: snippet.snippet,
-                        matchIndex,
-                        highlights: mergeOverlappingRanges([
-                            ...regexHighlights,
-                            ...tantivyHighlights,
-                        ]),
-                    };
-                });
+                .map((snippet, matchIndex) => ({
+                    paragraphIndex: snippet.paragraphIndex,
+                    snippet: snippet.snippet,
+                    matchIndex,
+                    highlights: buildResultHighlights(
+                        snippet.snippet,
+                        { text: snippet.snippet, ranges: snippet.highlights ?? [] },
+                        query,
+                        mode,
+                    ),
+                }));
 
             const meta = referenceDataService.getSermonMeta(hit.translationId, langCode, sermonId);
             return {
