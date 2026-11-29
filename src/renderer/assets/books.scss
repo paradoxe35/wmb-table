@@ -40,14 +40,20 @@
     }
 }
 
-.book-language-badge,
-.book-update-badge {
+.book-language-badge {
     margin: 0;
     padding: 0 4px;
     font-size: var(--fs-rel-2xs);
     font-weight: 600;
     line-height: 16px;
     letter-spacing: 0.03em;
+}
+
+.book-update-badge {
+    margin: 0;
+    padding: 0 6px;
+    font-size: var(--fs-rel-2xl);
+    line-height: 18px;
 }
 
 .book-pack-download {
