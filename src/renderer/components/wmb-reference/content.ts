@@ -27,4 +27,15 @@ export type DocReferenceContent = {
     contentSnippet: string | null;
 };
 
-export type ReferenceContent = SermonReferenceContent | BibleReferenceContent | DocReferenceContent;
+export type BookReferenceContent = {
+    type: 'book';
+    bookTitle: string;
+    chapterHeading: string;
+    chapterTitle: string;
+    lineIndex: number | null;
+    lineText: string | null;
+    textInstalled: boolean;
+};
+
+export type ReferenceContent =
+    SermonReferenceContent | BibleReferenceContent | DocReferenceContent | BookReferenceContent;
