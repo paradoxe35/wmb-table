@@ -141,4 +141,17 @@ describe('registerBibleHandlers', () => {
             abbreviation: 'es-rv',
         });
     });
+
+    it('passes the search mode to the Bible search', async () => {
+        const bibleRepo = await import('@main/database/repositories/bible.repository');
+        const { registerBibleHandlers } = await import('@main/ipc/bible.ipc');
+        registerBibleHandlers();
+
+        const handler = registerHandlerMock.mock.calls.find(
+            ([channel]) => channel === BibleChannels.search,
+        )?.[1];
+        await handler({ sender: {} }, 'Saint-Esprit', 2, 'N', 'any');
+
+        expect(bibleRepo.search).toHaveBeenCalledWith('Saint-Esprit', 2, 'N', 'any');
+    });
 });

@@ -181,8 +181,8 @@ const api = {
         getIndexes: (bibleVersionAbbreviation?: string) =>
             invoke(BibleChannels.getIndexes, bibleVersionAbbreviation),
         getBooks: (request: BookRequest) => invoke(BibleChannels.getBooks, request),
-        search: (query: string, page: number, testament?: string) =>
-            invoke(BibleChannels.search, query, page, testament),
+        search: (query: string, page: number, testament?: string, mode?: SearchMode) =>
+            invoke(BibleChannels.search, query, page, testament, mode),
         getVersions: () => invoke(BibleChannels.getVersions),
         getAllVersions: () => invoke(BibleChannels.getAllVersions),
         getActiveVersion: () => invoke(BibleChannels.getActiveVersion),

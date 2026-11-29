@@ -97,4 +97,15 @@ describe('bible.repository', () => {
         expect(result.total).toBe(2);
         expect(result.end).toBe(true);
     });
+
+    it('search joins the words as the search mode asks', () => {
+        expect(bibleRepo.search('earth beginning', 1, undefined, 'all').total).toBe(1);
+        expect(bibleRepo.search('earth beginning', 1, undefined, 'any').total).toBe(2);
+        expect(bibleRepo.search('the earth', 1, undefined, 'exact').total).toBe(2);
+        expect(bibleRepo.search('earth the', 1, undefined, 'exact').total).toBe(0);
+    });
+
+    it('search keeps requiring every word when no mode is given', () => {
+        expect(bibleRepo.search('earth beginning', 1).total).toBe(1);
+    });
 });
