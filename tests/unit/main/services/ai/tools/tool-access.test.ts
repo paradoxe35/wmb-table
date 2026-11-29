@@ -20,7 +20,17 @@ describe('WRITE_TOOL_NAMES', () => {
     });
 
     it('classifies the read tools as reads', () => {
-        for (const name of ['searchSermons', 'getSermonContent', 'getNotes', 'getSubjectById']) {
+        for (const name of [
+            'searchSermons',
+            'getSermonContent',
+            'getNotes',
+            'getSubjectById',
+            'getBooks',
+            'getBookChapters',
+            'searchBooks',
+            'getBookContent',
+        ]) {
+            expect(toolNames).toContain(name);
             expect(isWriteTool(name)).toBe(false);
         }
     });
