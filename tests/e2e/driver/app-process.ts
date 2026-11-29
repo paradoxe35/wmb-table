@@ -98,7 +98,8 @@ export class AppProcess {
 
     async stop(): Promise<void> {
         await this.killGroup();
-        rmSync(this.profileDir, { recursive: true, force: true });
+        // A helper process killed with the group may still flush into the profile for a moment.
+        rmSync(this.profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
 
     private async waitForPage(debugPort: number): Promise<PageTarget> {
