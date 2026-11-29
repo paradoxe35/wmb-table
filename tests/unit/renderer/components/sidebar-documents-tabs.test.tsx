@@ -98,6 +98,7 @@ describe('the display setting', () => {
         expect(tabNames()).toHaveLength(4);
         expect(setShowMyDocumentsTab).toHaveBeenLastCalledWith(true);
         expect(localStorage.getItem('wmb-sidebar-documents')).toBeNull();
+        await waitFor(() => expect(toggle.classList.contains('ant-switch-loading')).toBe(false));
 
         fireEvent.click(toggle);
         await waitFor(() => expect(tabNames()).toHaveLength(3));
