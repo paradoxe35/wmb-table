@@ -63,7 +63,7 @@ Elle contient trois onglets :
 - `Bible`
 - `Livres`
 
-Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`). Si vous préférez les avoir aussi dans cette colonne, activez `Afficher « Mes documents » dans la barre latérale` dans `Paramètres` → `Vue document` : un quatrième onglet `Mes documents` apparaît alors.
+Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`).
 
 <ScreenshotPlaceholder
   file="fr-interface-overview-sidebar-tabs.png"

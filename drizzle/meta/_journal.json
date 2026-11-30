@@ -8,13 +8,6 @@
             "when": 1777418769605,
             "tag": "0000_lean_alex_power",
             "breakpoints": true
-        },
-        {
-            "idx": 1,
-            "version": "6",
-            "when": 1795971967490,
-            "tag": "0001_show_my_documents_tab",
-            "breakpoints": true
         }
     ]
 }

@@ -421,18 +421,6 @@
     }
 }
 
-// With "Mes documents" shown the sidebar has four tabs; keep each label on one line.
-.panel__group .tab-holder:has(> .tab:nth-child(4)) > .tab {
-    min-width: 0;
-    padding-inline: 6px;
-
-    > div {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-}
-
 .book-pack-download--progress {
     max-width: 260px;
     margin-inline: auto;

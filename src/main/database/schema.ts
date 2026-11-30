@@ -19,8 +19,6 @@ export const configurations = sqliteTable('configurations', {
     uiLanguage: text('ui_language'),
     sidebarHidden: integer('sidebar_hidden', { mode: 'boolean' }).notNull().default(false),
     themeMode: text('theme_mode'),
-    /** Null until set, so the renderer can migrate the value it kept in localStorage. */
-    showMyDocumentsTab: integer('show_my_documents_tab', { mode: 'boolean' }),
 });
 
 // ---------------------------------------------------------------------------

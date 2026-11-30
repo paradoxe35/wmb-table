@@ -5,10 +5,6 @@ import type { BookTab, DocumentTab } from '@shared/types';
 import { getTabKey } from '@shared/types';
 import { useAppStore } from '@renderer/stores/app.store';
 import { selectActiveBookTab, useDocumentTabsStore } from '@renderer/stores/document-tabs.store';
-import {
-    SIDEBAR_PANEL_TABS,
-    useSidebarDocumentsStore,
-} from '@renderer/stores/sidebar-documents.store';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import {
     readingPositionKeyForDocumentKey,
@@ -131,25 +127,5 @@ describe('book reading positions', () => {
         expect(resolveBookScrollPersistence(chapterThree, 'fr:1:2').restoreIdentity).toBeNull();
         expect(resolveBookScrollPersistence(chapterThree, 'fr:1:3').restoreIdentity).toBe('fr:1:3');
         expect(resolveBookScrollPersistence(null, null).readingPositionKey).toBeNull();
-    });
-});
-
-describe('the "Mes documents" sidebar setting', () => {
-    it('is off by default and no longer kept in localStorage', () => {
-        expect(useSidebarDocumentsStore.getState().showMyDocumentsTab).toBe(false);
-        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(true);
-        expect(localStorage.getItem('wmb-sidebar-documents')).toBeNull();
-        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(false);
-    });
-
-    it('goes back to the sermons tab when the shown tab is hidden', () => {
-        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(true);
-        useSidebarDocumentsStore.getState().setPanelTab(SIDEBAR_PANEL_TABS.myDocuments);
-        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(false);
-        expect(useSidebarDocumentsStore.getState().panelTab).toBe(SIDEBAR_PANEL_TABS.sermons);
-
-        useSidebarDocumentsStore.getState().setPanelTab(SIDEBAR_PANEL_TABS.books);
-        useSidebarDocumentsStore.getState().setShowMyDocumentsTab(false);
-        expect(useSidebarDocumentsStore.getState().panelTab).toBe(SIDEBAR_PANEL_TABS.books);
     });
 });

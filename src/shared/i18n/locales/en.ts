@@ -20,12 +20,10 @@ const en: Record<string, string> = {
     Prédications: 'Sermons',
     Bible: 'Bible',
     'Aucun document ajouté': 'No documents added',
-    'Ajouter un document': 'Add a document',
     'Choisir un document': 'Choose a document',
     'Choisir une date': 'Choose a date',
     'Mes documents': 'My documents',
     Gérer: 'Manage',
-    'Gérer mes documents': 'Manage my documents',
     Alphabet: 'Alphabet',
     Année: 'Year',
     Années: 'Years',
@@ -927,9 +925,6 @@ const en: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Unable to load this chapter',
     "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
     'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',
-    'Afficher « Mes documents » dans la barre latérale': 'Show “My documents” in the sidebar',
-    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
-        'Adds a tab for your imported documents. They are always available from File > My documents (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Error loading notes',

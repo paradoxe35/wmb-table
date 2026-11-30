@@ -267,8 +267,6 @@ const api = {
             invoke(AppChannels.setRememberReadingPosition, value),
         getMaxTabs: () => invoke(AppChannels.getMaxTabs),
         setMaxTabs: (value: number) => invoke(AppChannels.setMaxTabs, value),
-        getShowMyDocumentsTab: () => invoke(AppChannels.getShowMyDocumentsTab),
-        setShowMyDocumentsTab: (show: boolean) => invoke(AppChannels.setShowMyDocumentsTab, show),
         restart: () => invoke(AppChannels.restart),
         getUpdateStatus: () => invoke(AppChannels.getUpdateStatus),
         startDownloadUpdate: () => invoke(AppChannels.startDownloadUpdate),

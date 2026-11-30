@@ -20,7 +20,6 @@ import { useOpenDocumentRequest, useFormatSermonDate } from '@renderer/hooks';
 import PanelGroup from './components/documents-menu';
 import SidebarBibleBrowser from './sidebar-bible-browser';
 import SidebarBooks from './sidebar-books';
-import SidebarMyDocuments from './sidebar-my-documents';
 import { getTranslationLabel } from '@renderer/utils/sermon-utils';
 import { searchList, strNormalize } from '@renderer/utils/searchable';
 import { LANGUAGE_EVENT } from '@renderer/utils/events';
@@ -37,14 +36,7 @@ export default function SidebarDocuments() {
     const sidebarHidden = useAppStore((s) => s.sidebarHidden);
     const panelTab = useSidebarDocumentsStore((s) => s.panelTab);
     const setPanelTab = useSidebarDocumentsStore((s) => s.setPanelTab);
-    const showMyDocumentsTab = useSidebarDocumentsStore((s) => s.showMyDocumentsTab);
-    const tabs = [
-        { name: t('Prédications') },
-        { name: t('Bible') },
-        { name: t('Livres') },
-        ...(showMyDocumentsTab ? [{ name: t('Mes documents') }] : []),
-    ];
-    const activeTab = panelTab < tabs.length ? panelTab : SIDEBAR_PANEL_TABS.sermons;
+    const tabs = [{ name: t('Prédications') }, { name: t('Bible') }, { name: t('Livres') }];
 
     return (
         <div
@@ -62,7 +54,7 @@ export default function SidebarDocuments() {
         >
             <PanelGroup
                 tabs={tabs}
-                activeIndex={activeTab}
+                activeIndex={panelTab}
                 onChange={(i) => setPanelTab(i as SidebarPanelTab)}
             >
                 {(index: number) => {
@@ -78,7 +70,6 @@ export default function SidebarDocuments() {
                             {index === SIDEBAR_PANEL_TABS.sermons && <SermonsTab />}
                             {index === SIDEBAR_PANEL_TABS.bible && <SidebarBibleBrowser />}
                             {index === SIDEBAR_PANEL_TABS.books && <SidebarBooks />}
-                            {index === SIDEBAR_PANEL_TABS.myDocuments && <SidebarMyDocuments />}
                         </div>
                     );
                 }}

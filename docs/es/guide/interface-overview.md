@@ -55,7 +55,7 @@ Contiene tres pestañas:
 - `Biblia`
 - `Libros`
 
-Sus documentos personales se abren desde el menú `Archivo` → `Mis documentos` (`Ctrl+N`). Si prefiere tenerlos también en este panel, active `Mostrar «Mis documentos» en la barra lateral` en `Ajustes` → `Vista de lectura`: aparece entonces una cuarta pestaña `Mis documentos`.
+Sus documentos personales se abren desde el menú `Archivo` → `Mis documentos` (`Ctrl+N`).
 
 <ScreenshotPlaceholder
   file="es-interface-overview-sidebar-tabs.png"

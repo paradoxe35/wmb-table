@@ -63,15 +63,4 @@ describe('config.repository', () => {
         expect(configRepo.getSidebarStatus()).toEqual({ hidden: false });
         expect(configRepo.getConfig()?.sidebarHidden).toBe(false);
     });
-
-    it('keeps the "Mes documents" tab setting unset until saved, then persists it', () => {
-        expect(configRepo.getShowMyDocumentsTab()).toBeNull();
-        configRepo.ensureConfig();
-        expect(configRepo.getShowMyDocumentsTab()).toBeNull();
-
-        configRepo.setShowMyDocumentsTab(true);
-        expect(configRepo.getShowMyDocumentsTab()).toBe(true);
-        configRepo.setShowMyDocumentsTab(false);
-        expect(configRepo.getShowMyDocumentsTab()).toBe(false);
-    });
 });

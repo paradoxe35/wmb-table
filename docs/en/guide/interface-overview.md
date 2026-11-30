@@ -63,7 +63,7 @@ It contains three tabs:
 - `Bible`
 - `Books`
 
-Your personal documents open from the `File` → `My documents` menu (`Ctrl+N`). If you would rather have them in this panel too, turn on `Show “My documents” in the sidebar` in `Settings` → `Document View`: a fourth `My documents` tab then appears.
+Your personal documents open from the `File` → `My documents` menu (`Ctrl+N`).
 
 <ScreenshotPlaceholder
   file="en-interface-overview-sidebar-tabs.png"

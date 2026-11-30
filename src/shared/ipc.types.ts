@@ -256,8 +256,6 @@ export const AppChannels = {
     setRememberReadingPosition: 'app:setRememberReadingPosition',
     getMaxTabs: 'app:getMaxTabs',
     setMaxTabs: 'app:setMaxTabs',
-    getShowMyDocumentsTab: 'app:getShowMyDocumentsTab',
-    setShowMyDocumentsTab: 'app:setShowMyDocumentsTab',
     openExternal: 'app:openExternal',
     restart: 'app:restart',
     getUpdateStatus: 'app:getUpdateStatus',
@@ -581,8 +579,6 @@ export interface InvokeChannelMap {
     [AppChannels.setRememberReadingPosition]: { args: [boolean]; return: void };
     [AppChannels.getMaxTabs]: { args: []; return: number };
     [AppChannels.setMaxTabs]: { args: [number]; return: number };
-    [AppChannels.getShowMyDocumentsTab]: { args: []; return: boolean | null };
-    [AppChannels.setShowMyDocumentsTab]: { args: [boolean]; return: void };
     [AppChannels.openExternal]: { args: [string]; return: void };
     [AppChannels.restart]: { args: []; return: void };
     [AppChannels.getUpdateStatus]: { args: []; return: UpdaterNotification };

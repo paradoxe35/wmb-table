@@ -17,14 +17,6 @@ Open the `File` menu at the top of the window, then click `My documents`.
 
 You can also use the `Ctrl+N` shortcut.
 
-If you want your documents close at hand, you can also show them in the right panel:
-
-1. open `Settings`
-2. click `Document View`
-3. turn on `Show “My documents” in the sidebar`
-
-A fourth `My documents` tab then appears next to `Sermons`, `Bible`, and `Books`. This setting is off by default.
-
 <ScreenshotPlaceholder
   file="en-custom-documents-modal.png"
   label="PDF document management window"

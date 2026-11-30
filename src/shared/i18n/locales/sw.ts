@@ -21,12 +21,10 @@ const sw: Record<string, string> = {
     Prédications: 'Mahubiri',
     Bible: 'Biblia',
     'Aucun document ajouté': 'Hakuna waraka ulioongezwa',
-    'Ajouter un document': 'Ongeza waraka',
     'Choisir un document': 'Chagua waraka',
     'Choisir une date': 'Chagua tarehe',
     'Mes documents': 'Nyaraka zangu',
     Gérer: 'Dhibiti',
-    'Gérer mes documents': 'Dhibiti nyaraka zangu',
     Alphabet: 'Alfabeti',
     Année: 'Mwaka',
     Années: 'Miaka',
@@ -916,10 +914,6 @@ const sw: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
     "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
     'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',
-    'Afficher « Mes documents » dans la barre latérale':
-        'Onyesha “Nyaraka zangu” kwenye upau wa pembeni',
-    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
-        'Huongeza kichupo cha nyaraka ulizoingiza. Bado zinapatikana kupitia Faili > Nyaraka zangu (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Hitilafu wakati wa kupakia vidokezo',

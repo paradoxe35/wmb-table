@@ -20,12 +20,10 @@ const pt: Record<string, string> = {
     Prédications: 'Sermões',
     Bible: 'Bíblia',
     'Aucun document ajouté': 'Nenhum documento adicionado',
-    'Ajouter un document': 'Adicionar um documento',
     'Choisir un document': 'Escolher um documento',
     'Choisir une date': 'Escolher uma data',
     'Mes documents': 'Meus documentos',
     Gérer: 'Gerenciar',
-    'Gérer mes documents': 'Gerenciar meus documentos',
     Alphabet: 'Alfabeto',
     Année: 'Ano',
     Années: 'Anos',
@@ -918,10 +916,6 @@ const pt: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
     "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
     'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',
-    'Afficher « Mes documents » dans la barre latérale':
-        'Mostrar “Meus documentos” na barra lateral',
-    'Ajoute un onglet pour vos documents importés. Ils restent accessibles depuis Fichier > Mes documents (Ctrl+N).':
-        'Adiciona uma aba para os seus documentos importados. Eles continuam disponíveis em Arquivo > Meus documentos (Ctrl+N).',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Erro ao carregar as notas',

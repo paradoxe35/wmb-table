@@ -17,14 +17,6 @@ Ouvrez le menu `Fichier` en haut de la fenêtre, puis cliquez sur `Mes documents
 
 Vous pouvez aussi utiliser le raccourci `Ctrl+N`.
 
-Si vous voulez garder vos documents à portée de main, vous pouvez aussi les afficher dans la colonne de droite :
-
-1. ouvrez `Paramètres`
-2. cliquez sur `Vue document`
-3. activez `Afficher « Mes documents » dans la barre latérale`
-
-Un quatrième onglet `Mes documents` apparaît alors à côté de `Prédications`, `Bible` et `Livres`. Ce réglage est désactivé par défaut.
-
 <ScreenshotPlaceholder
   file="fr-custom-documents-modal.png"
   label="Fenêtre de gestion des documents PDF"

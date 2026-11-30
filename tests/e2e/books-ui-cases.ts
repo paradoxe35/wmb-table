@@ -159,9 +159,13 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
 async function browseBooks(ctx: CaseContext): Promise<void> {
     await ctx.page.clickElement(BOOKS_SIDEBAR_TAB, 'the Livres sidebar tab');
     await waitFor(ctx, `document.querySelectorAll('.book-list-item').length === 2`, 'two books');
+    const tabNames = await ctx.page.evaluate<string[]>(
+        `${SIDEBAR_TABS}.map((tab) => tab.textContent)`,
+    );
     ctx.check(
-        'the tab is named Livres',
-        (await ctx.page.evaluate<string>(`${BOOKS_SIDEBAR_TAB}.textContent`)) === 'Livres',
+        'the sidebar has exactly the Prédications, Bible and Livres tabs',
+        tabNames.join('|') === 'Prédications|Bible|Livres',
+        tabNames,
     );
     await ctx.shot('book-list');
 
