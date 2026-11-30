@@ -51,6 +51,21 @@ async function installVoice(app: DocsApp, cacheDir: string): Promise<void> {
         600_000,
     );
     cpSync(appModels, cachedModels, { recursive: true });
+    await removeOtherLanguageVoices(app);
+}
+
+/** The shared cache holds the voices of every guide language; a reader has only their own. */
+async function removeOtherLanguageVoices(app: DocsApp): Promise<void> {
+    await app.evaluate(
+        `(async () => {
+            const models = await window.api.tts.getProviderModels('sherpa');
+            for (const model of models) {
+                if (model.installed && !model.langCode.includes(${JSON.stringify(app.lang)})) {
+                    await window.api.tts.deleteProviderModel('sherpa', model.modelName);
+                }
+            }
+        })()`,
+    );
 }
 
 /** Installs the library and books, picks the languages and theme, and seeds the study data. */
