@@ -4,6 +4,8 @@ import * as bibleRepo from '@main/database/repositories/bible.repository';
 import * as customDocRepo from '@main/database/repositories/custom-documents.repository';
 import * as booksService from '@main/services/books/books.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { toPlainDocumentText } from '@shared/document-markup';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 import { formatListedParagraph } from '@shared/book-citation';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
@@ -67,7 +69,7 @@ function deduplicateByGroup(items: HighlightItem[]): DeduplicatedHighlight[] {
         result.push({
             paragraphIndex: item.paragraphIndex,
             label: highlightLabel(item),
-            textSnippet: item.textSnippet,
+            textSnippet: toPlainDocumentText(item.documentIdentity.documentType, item.textSnippet),
             color: item.color,
             comment: item.comment,
         });
@@ -121,7 +123,9 @@ async function fetchSermonContext(first: HighlightItem): Promise<Partial<Documen
             first.documentIdentity.translationId,
             sermon.dateMs,
         );
-        for (const p of paragraphs) paragraphContents.set(p.paragraphIndex, p.content);
+        for (const p of paragraphs) {
+            paragraphContents.set(p.paragraphIndex, sermonMarkupToPlainText(p.content));
+        }
     } catch {
         /* unavailable */
     }

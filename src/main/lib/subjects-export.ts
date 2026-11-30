@@ -1,6 +1,6 @@
 import * as referenceDataService from '@main/services/reference-data.service';
 import * as booksService from '@main/services/books/books.service';
-import { bookMarkupToPlainText } from '@shared/book-markup';
+import { toPlainDocumentText } from '@shared/document-markup';
 import { formatListedParagraph } from '@shared/book-citation';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
@@ -70,10 +70,7 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
         lines.push(`<div class="ref-meta">${escapeHtml(book.title)}</div>`);
     }
 
-    const text =
-        documentIdentity.documentType === 'book'
-            ? bookMarkupToPlainText(item.textContent)
-            : item.textContent;
+    const text = toPlainDocumentText(documentIdentity.documentType, item.textContent);
     if (text) {
         const prefix = paragraphLabel
             ? `<strong>${escapeHtml(paragraphLabel)}${documentIdentity.documentType === 'book' ? ' —' : '.'}</strong> `
