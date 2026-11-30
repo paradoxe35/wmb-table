@@ -99,6 +99,8 @@ pnpm docs:dev          # run the website and user guide locally
 
 `pnpm test:e2e` runs end-to-end tests against the built app (run `pnpm build` first). On Linux it needs Xvfb (`xvfb-run`).
 
+The [developer guide](dev-docs/README.md) covers the project layout, the bundled data and packs and how to regenerate them, testing and releases.
+
 ## License
 
 Wmb Table is open source under the MIT license.
