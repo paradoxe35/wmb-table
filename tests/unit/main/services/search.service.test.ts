@@ -62,6 +62,13 @@ const EN_LINES: SermonLineFixture[] = [
         content: 'The Lamb was slain, and the Son of God rose again.',
     },
     { sermonDate: 650719, paragraphIndex: 1, content: 'The Revelation of Jesus Christ is opened.' },
+    { sermonDate: 470301, paragraphIndex: 1, content: 'Hebrews 11, he said:' },
+    {
+        sermonDate: 470301,
+        paragraphIndex: 1,
+        content:
+            '^Now faith is the substance of things^ ^hoped for.^ ~[Congregation says, “^Amen^.”—Ed.]~',
+    },
 ];
 
 const tantivy = await import('@main/services/tantivy.service');
@@ -147,5 +154,36 @@ describe('searchSermons highlights for typo matches', () => {
     it('marks a typo in a one-word exact query', async () => {
         const marked = await markedParagraphs('fr', 'sanctifcation', 'exact');
         expect(marked.get('630319:2')).toEqual(['sanctification']);
+    });
+});
+
+describe('searchSermons snippets of marked-up paragraphs', () => {
+    async function findSnippet(query: string, mode: SearchMode) {
+        const result = await searchSermons({ langCode: 'en', query, mode, limit: 20, offset: 0 });
+        const snippet = result.matches.find((match) => match.tantivySermonDate === 470301)
+            ?.snippets[0];
+        if (!snippet) throw new Error(`no snippet for "${query}"`);
+        return {
+            text: snippet.snippet,
+            marked: snippet.highlights.map((range) =>
+                snippet.snippet.slice(range.start, range.end),
+            ),
+        };
+    }
+
+    it('shows the paragraph without its markup', async () => {
+        const { text } = await findSnippet('substance', 'all');
+        expect(text).toBe(
+            'Hebrews 11, he said:\nNow faith is the substance of things hoped for. [Congregation says, “Amen.”—Ed.]',
+        );
+    });
+
+    it('marks the words found, on the shown text', async () => {
+        expect((await findSnippet('substance', 'all')).marked).toEqual(['substance']);
+        expect((await findSnippet('things hoped', 'exact')).marked).toEqual(['things hoped']);
+        expect((await findSnippet('congregation amen', 'all')).marked).toEqual([
+            'Congregation',
+            'Amen',
+        ]);
     });
 });
