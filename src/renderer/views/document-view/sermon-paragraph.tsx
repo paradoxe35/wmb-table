@@ -15,7 +15,7 @@ import { getDisplayNumber, type CopyParagraph } from './copy-format';
 
 export type DocumentParagraph = Pick<SermonParagraphType, 'paragraphIndex' | 'content'> &
     Pick<CopyParagraph, 'displayNumber'> & {
-        /** Book markup; joined, the segments' text is exactly `content`. */
+        /** Book or sermon markup; joined, the segments' text is exactly `content`. */
         segments?: BookMarkupSegment[];
         variant?: 'heading' | 'epigraph';
         book?: BookParagraphMarks;
