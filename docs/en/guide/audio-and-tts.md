@@ -1,4 +1,4 @@
-# Audio Reading and Voices
+# Text-to-Speech and Voices
 
 <p class="lead">Wmb Table can read text aloud when you want to listen to a sermon, a Bible chapter, or a personal document. This page explains the settings in simple words.</p>
 

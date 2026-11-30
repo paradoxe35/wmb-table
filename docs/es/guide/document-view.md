@@ -311,4 +311,4 @@ Puede ver:
 - [Gestionar sus subrayados](/es/guide/highlights)
 - [Tomar notas](/es/guide/notes)
 - [Crear temas](/es/guide/subjects)
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Texto a voz y voces](/es/guide/audio-and-tts)

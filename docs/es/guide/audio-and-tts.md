@@ -1,4 +1,4 @@
-# Lectura en audio y voces
+# Texto a voz y voces
 
 <p class="lead">Wmb Table puede leer el texto en voz alta cuando usted quiere escuchar una predicación, un capítulo bíblico o un documento personal.</p>
 

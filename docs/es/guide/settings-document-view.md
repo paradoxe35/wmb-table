@@ -1,4 +1,4 @@
-# Ajustes de la vista de lectura
+# Configuración de la vista de lectura
 
 <p class="lead">La pestaña `Vista del documento` controla cómo Wmb Table abre sus lecturas, recuerda la posición y limita el número de pestañas abiertas.</p>
 
@@ -41,5 +41,5 @@ Cuando se alcanza el límite:
 ## Ver también
 
 - [Usar la vista de lectura](/es/guide/document-view)
-- [Vista general de ajustes](/es/guide/settings-overview)
+- [Vista general de la configuración](/es/guide/settings-overview)
 - [General](/es/guide/settings-general)

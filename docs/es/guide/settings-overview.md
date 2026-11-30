@@ -1,4 +1,4 @@
-# Vista general de ajustes
+# Vista general de la configuración
 
 <p class="lead">Esta página muestra claramente para qué sirven los ajustes de Wmb Table y cuándo abrir cada sección.</p>
 
@@ -109,10 +109,10 @@ Si quiere…
 ## Páginas detalladas
 
 - [General](/es/guide/settings-general)
-- [Ajustes de la vista de lectura](/es/guide/settings-document-view)
+- [Configuración de la vista de lectura](/es/guide/settings-document-view)
 - [Biblioteca](/es/guide/languages)
 - [Asistente](/es/guide/settings-assistant)
 - [Chat con IA](/es/guide/ai-chat)
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Texto a voz y voces](/es/guide/audio-and-tts)
 - [Copia de seguridad y sincronización](/es/guide/backup-and-sync)
 - [Actualizaciones](/es/guide/updates)

@@ -110,7 +110,7 @@ El chat con IA es especialmente útil cuando:
 
 ## Ver también
 
-- [Ajustes del Asistente](/es/guide/settings-assistant)
+- [Configuración del asistente](/es/guide/settings-assistant)
 - [Crear temas](/es/guide/subjects)
 - [Tomar notas](/es/guide/notes)
 - [Usar la Biblia](/es/guide/bible)

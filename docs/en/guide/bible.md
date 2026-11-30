@@ -63,6 +63,6 @@ If a voice is configured, the app can read the chapter aloud.
 
 ## See also
 
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)
 - [Creating Subjects](/en/guide/subjects)
 - [Searching](/en/guide/search)

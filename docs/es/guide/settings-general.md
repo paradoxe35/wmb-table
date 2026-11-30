@@ -78,8 +78,8 @@ Puede hacer clic para abrir el ajuste correcto, o cerrarla y la aplicación se l
 
 ## Ver también
 
-- [Vista general de ajustes](/es/guide/settings-overview)
-- [Ajustes de la vista de lectura](/es/guide/settings-document-view)
+- [Vista general de la configuración](/es/guide/settings-overview)
+- [Configuración de la vista de lectura](/es/guide/settings-document-view)
 - [Idiomas](/es/guide/languages)
 - [Copia de seguridad y sincronización](/es/guide/backup-and-sync)
 - [Actualizaciones](/es/guide/updates)

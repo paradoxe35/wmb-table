@@ -43,7 +43,7 @@ En el panel derecho, la pestaña `Libros` ofrece Una Exposición de las Siete Ed
 ## Lea después
 
 - [Instalación](/es/guide/installation)
-- [Vista general de ajustes](/es/guide/settings-overview)
+- [Vista general de la configuración](/es/guide/settings-overview)
 - [Entender la interfaz](/es/guide/interface-overview)
 - [Leer predicaciones](/es/guide/sermons)
 - [Tomar notas](/es/guide/notes)

@@ -70,7 +70,7 @@ Depending on the content and settings:
 - some sermons may have linked audio
 - otherwise the app can read the text with a configured voice
 
-See [Audio Reading and Voices](/en/guide/audio-and-tts).
+See [Text-to-Speech and Voices](/en/guide/audio-and-tts).
 
 ## See also
 

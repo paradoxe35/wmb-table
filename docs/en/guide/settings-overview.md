@@ -124,6 +124,6 @@ For a new user, the simplest order is:
 - [Library](/en/guide/languages)
 - [Assistant](/en/guide/settings-assistant)
 - [AI Chat](/en/guide/ai-chat)
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)
 - [Backup and Sync](/en/guide/backup-and-sync)
 - [Updates](/en/guide/updates)

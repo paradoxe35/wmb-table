@@ -71,7 +71,7 @@ Use it when you want to:
 If some important features are still not configured, Wmb Table may later show a small non-blocking notification at the top of the app to remind you about:
 
 - AI Assistant
-- Audio Reading
+- Text-to-Speech
 - Backup
 
 You can click the reminder to open the correct settings tab, or close it and let the app remind you again later.

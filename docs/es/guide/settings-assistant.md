@@ -1,4 +1,4 @@
-# Ajustes del Asistente
+# Configuración del asistente
 
 <p class="lead">La pestaña `Asistente` sirve para elegir el servicio de IA del chat y cómo debe funcionar dentro de Wmb Table.</p>
 
@@ -181,4 +181,4 @@ Conviene saber:
 
 - [Chat con IA](/es/guide/ai-chat)
 - [Idiomas](/es/guide/languages)
-- [Vista general de ajustes](/es/guide/settings-overview)
+- [Vista general de la configuración](/es/guide/settings-overview)

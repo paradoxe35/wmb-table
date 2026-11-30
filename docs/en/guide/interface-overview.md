@@ -80,7 +80,7 @@ Settings are separated into clear sections:
 Some important information can appear at the top without stopping your work, for example:
 
 - a reminder to configure AI Assistant
-- a reminder to configure Audio Reading
+- a reminder to configure Text-to-Speech
 - a reminder to enable Backup
 - an update message
 

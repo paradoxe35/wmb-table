@@ -161,7 +161,7 @@ Si quiere recordar solo lo principal:
 
 ## Ver también
 
-- [Vista general de ajustes](/es/guide/settings-overview)
+- [Vista general de la configuración](/es/guide/settings-overview)
 - [Tomar notas](/es/guide/notes)
 - [Crear temas](/es/guide/subjects)
 - [Preguntas y solución de problemas](/es/guide/troubleshooting)

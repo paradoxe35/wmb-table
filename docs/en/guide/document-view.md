@@ -311,4 +311,4 @@ You may see:
 - [Managing Your Highlights](/en/guide/highlights)
 - [Taking Notes](/en/guide/notes)
 - [Creating Subjects](/en/guide/subjects)
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)

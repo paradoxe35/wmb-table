@@ -46,6 +46,6 @@ El recorrido simple es:
 
 ## Ver también
 
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Texto a voz y voces](/es/guide/audio-and-tts)
 - [Crear temas](/es/guide/subjects)
 - [Buscar](/es/guide/search)
