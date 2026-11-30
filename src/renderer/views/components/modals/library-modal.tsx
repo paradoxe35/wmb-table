@@ -19,6 +19,7 @@ import {
     useSermonStore,
 } from '@renderer/stores';
 import { LANGUAGE_EVENT } from '@renderer/utils/events';
+import { formatBytes } from '@renderer/views/options/settings/tts-shared';
 import {
     buildDownloadErrorMessage,
     clearDownloadProgress,
@@ -47,12 +48,6 @@ type LanguageItem = {
     sizeOnDisk: number;
     filesize: number;
 };
-
-function formatSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function mergeLanguageItems(
     installed: InstalledLanguage[],
@@ -157,8 +152,8 @@ function LanguageRow({
                 <Text type="secondary" style={{ fontSize: 'var(--fs-rel-xl)' }}>
                     {lang.sermonsCount} {t('sermons')}
                     {lang.installed
-                        ? ` — ${formatSize(lang.sizeOnDisk)}`
-                        : ` — ${formatSize(lang.filesize)}`}
+                        ? ` — ${formatBytes(lang.sizeOnDisk, t)}`
+                        : ` — ${formatBytes(lang.filesize, t)}`}
                 </Text>
             </div>
             <div

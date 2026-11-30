@@ -470,6 +470,7 @@ const es: Record<string, string> = {
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',
+    Go: 'GB',
 
     // ── TTS provider browser ──
     Voix: 'Voz',

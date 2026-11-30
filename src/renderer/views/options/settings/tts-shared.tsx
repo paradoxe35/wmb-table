@@ -42,6 +42,12 @@ export function formatBytes(bytes: number, t: TFunction): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} ${t('Mo')}`;
 }
 
+/** Whole gigabytes only, so no decimal separator has to follow the language. */
+export function formatMegabytes(megabytes: number, t: TFunction): string {
+    if (megabytes < 1000 || megabytes % 1000 !== 0) return `${megabytes} ${t('Mo')}`;
+    return `${megabytes / 1000} ${t('Go')}`;
+}
+
 export function providerUpdate(
     settings: TtsSettings,
     provider: TtsProviderType,

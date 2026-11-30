@@ -31,7 +31,7 @@ import {
     type TtsSettings,
 } from '@shared/tts.types';
 import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG } from '@shared/tts.types';
-import { LocalityTag, FreeTag, Field, Hint, formatBytes } from './tts-shared';
+import { LocalityTag, FreeTag, Field, Hint, formatBytes, formatMegabytes } from './tts-shared';
 import { debounce, getErrorMessage } from '@renderer/utils/functions';
 import BrowserConfig from './tts-provider-browser';
 import SherpaConfig from './tts-provider-sherpa';
@@ -526,7 +526,7 @@ export default function TtsTab() {
                         />
                         <Statistic
                             title={t('Limite')}
-                            value={`${settings.cacheMaxSizeMb} ${t('Mo')}`}
+                            value={formatMegabytes(settings.cacheMaxSizeMb, t)}
                             valueStyle={{ fontSize: 'var(--fs-base)' }}
                         />
                         <Button
@@ -560,10 +560,10 @@ export default function TtsTab() {
                         marks={{
                             100: '100',
                             500: '500',
-                            1000: '1 Go',
+                            1000: formatMegabytes(1000, t),
                             2000: (
                                 <span style={{ textWrap: 'nowrap', paddingRight: '5px' }}>
-                                    {'2 Go'}
+                                    {formatMegabytes(2000, t)}
                                 </span>
                             ),
                         }}
