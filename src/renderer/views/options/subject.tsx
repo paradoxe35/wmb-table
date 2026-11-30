@@ -30,6 +30,7 @@ import {
     isParagraphReference,
 } from '@shared/types';
 import { formatListedParagraph } from '@shared/book-citation';
+import { toPlainDocumentText } from '@shared/document-markup';
 
 import { isKnownDocumentType } from '@shared/document-type';
 import { DeleteBtn } from '@renderer/components/delete-btn';
@@ -498,7 +499,8 @@ function ItemFromSelectedSubject({
             )}
             {item.textContent && (
                 <div className="subject-ref-card__body">
-                    {paragraphMark && <Text strong>{paragraphMark}</Text>} {item.textContent}
+                    {paragraphMark && <Text strong>{paragraphMark}</Text>}{' '}
+                    {toPlainDocumentText(documentIdentity.documentType, item.textContent)}
                 </div>
             )}
         </div>

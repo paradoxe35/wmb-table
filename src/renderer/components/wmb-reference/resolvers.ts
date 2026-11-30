@@ -1,4 +1,5 @@
 import { bookMarkupToPlainText } from '@shared/book-markup';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 import { buildBookCitation, formatBookCitation } from '@shared/book-citation';
 import type { BibleWmbRef, BookWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
 import { fetchBookChapterHeading } from '@renderer/hooks/book-wmb-link';
@@ -32,7 +33,7 @@ export async function resolveSermonFromWmb(ref: SermonWmbRef): Promise<SermonRef
             dateMs: meta?.dateMs ?? null,
             location: meta?.location ?? null,
             paragraphIndex: paragraph?.paragraphIndex ?? ref.paragraphIndex,
-            paragraphText: paragraph?.content ?? null,
+            paragraphText: paragraph ? sermonMarkupToPlainText(paragraph.content) : null,
         };
     } catch {
         return {

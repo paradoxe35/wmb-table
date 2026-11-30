@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { parseWmbLink, type WmbRef } from '@shared/wmb-link';
 import { isParagraphReference, type NoteItemReference } from '@shared/types';
 import { hasKnownDocumentType } from '@shared/document-type';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 
 import { useWmbLinkNavigate } from '@renderer/hooks/use-wmb-link';
 import {
@@ -180,7 +181,7 @@ async function mapNoteReferenceToContent(
             dateMs: sermon?.dateMs ?? null,
             location: sermon?.location ?? null,
             paragraphIndex,
-            paragraphText: note.textContent || null,
+            paragraphText: sermonMarkupToPlainText(note.textContent) || null,
         };
     }
 

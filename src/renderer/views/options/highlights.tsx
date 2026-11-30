@@ -22,6 +22,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { buildParagraphReference } from '@shared/types';
 import { formatListedParagraph } from '@shared/book-citation';
+import { toPlainDocumentText } from '@shared/document-markup';
 import type {
     ParagraphReference,
     DocumentType,
@@ -177,7 +178,10 @@ function HighlightListItem({
     const { t } = useTranslation();
     const { resolveTitle } = useDocumentPresentation();
 
-    let snippet = group.reference.textSnippet ?? '';
+    let snippet = toPlainDocumentText(
+        group.reference.documentIdentity.documentType,
+        group.reference.textSnippet ?? '',
+    );
     if (group.hasLeadingEllipsis && snippet) {
         snippet = `...${snippet}`;
     }
