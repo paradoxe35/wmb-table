@@ -1,7 +1,8 @@
+import { es } from './es';
 import { fr } from './fr';
 import type { StudyContent } from './types';
 
-const CONTENT: Record<string, StudyContent> = { fr };
+const CONTENT: Record<string, StudyContent> = { es, fr };
 
 export const LANGUAGES = Object.keys(CONTENT);
 
