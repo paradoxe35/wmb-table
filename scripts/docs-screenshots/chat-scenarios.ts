@@ -7,7 +7,7 @@ import {
     type Scenario,
     type ScenarioContext,
 } from '../../tests/e2e/mock-llm/scenario';
-import type { StudyContent } from './content/types';
+import type { SermonPassage, StudyContent } from './content/types';
 
 interface SermonParagraph {
     paragraphNumber?: number;
@@ -81,9 +81,10 @@ function link(label: string, url: string | undefined): string {
 export function chatScenarios(content: StudyContent): Scenario[] {
     const { chat, lang } = content;
     const [firstPassage, secondPassage] = chat.passages;
-    const readSermon = (sermonId: string, paragraph: number) =>
+    const readSermon = ({ sermonId, paragraph }: SermonPassage) =>
         toolCall('getSermonContent', {
             sermonId,
+            translationId: chat.translationId,
             languageCode: lang,
             startParagraph: paragraph,
             maxParagraphs: 1,
@@ -139,8 +140,8 @@ export function chatScenarios(content: StudyContent): Scenario[] {
                 ]),
             () =>
                 complete([
-                    readSermon(firstPassage.sermonId, firstPassage.paragraph),
-                    readSermon(secondPassage.sermonId, secondPassage.paragraph),
+                    readSermon(firstPassage),
+                    readSermon(secondPassage),
                     toolCall('getBiblePassage', {
                         bookCode: chat.verse.bookCode,
                         chapter: chat.verse.chapter,

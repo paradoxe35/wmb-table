@@ -24,14 +24,10 @@ Esto se refiere sobre todo a:
 
 ## Dónde abrirlo
 
-1. Abra `Ajustes`
+1. Abra `Configuración`
 2. Haga clic en `Copia de seguridad`
 
-<ScreenshotPlaceholder
-  file="es-settings-backup-tab.png"
-  label="Pestaña Copia de seguridad en ajustes"
-  hint="Mostrar el inicio de sesión con Google, el estado activo o en pausa, el interruptor de sincronización, la última actividad y un posible mensaje de error."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-backup-tab.png" alt="Pestaña Copia de seguridad en ajustes" width="748" height="463" />
 
 ## Qué significa sincronización
 

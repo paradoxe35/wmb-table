@@ -68,6 +68,22 @@ async function removeOtherLanguageVoices(app: DocsApp): Promise<void> {
     );
 }
 
+/** Downloads the content language's Bible when the app does not bundle one, as a reader would. */
+async function installBible(app: DocsApp, abbreviation: string): Promise<void> {
+    await app.evaluate(
+        `(async () => {
+            const abbreviation = ${JSON.stringify(abbreviation)};
+            if ((await window.api.bible.getActiveVersion())?.abbreviation === abbreviation) return;
+            const versions = await window.api.bible.refreshIndex();
+            const version = versions.find((candidate) => candidate.abbreviation === abbreviation);
+            if (!version) throw new Error('No Bible ' + abbreviation + ' in the Bible list');
+            if (!version.available) await window.api.bible.downloadVersion(abbreviation);
+            await window.api.bible.switchVersion(abbreviation);
+        })()`,
+        600_000,
+    );
+}
+
 /** Installs the library and books, picks the languages and theme, and seeds the study data. */
 export async function prepareProfile(
     app: DocsApp,
@@ -98,6 +114,10 @@ export async function prepareProfile(
             version: 0,
         }));
     })()`);
+    if (content.bibleVersion) {
+        console.log(`installing the ${content.bibleVersion} Bible...`);
+        await installBible(app, content.bibleVersion);
+    }
     await enableStudyAssistant(app, mockBaseUrl);
     console.log('installing a voice...');
     await installVoice(app, app.options.cacheDir);

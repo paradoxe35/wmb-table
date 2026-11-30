@@ -16,14 +16,10 @@ Es especialmente importante cuando una predicación no tiene audio propio.
 
 ## Dónde abrirla
 
-1. Abra `Ajustes`
-2. Haga clic en `Lectura en audio`
+1. Abra `Configuración`
+2. Haga clic en `Texto a voz`
 
-<ScreenshotPlaceholder
-  file="es-settings-tts-tab.png"
-  label="Pestaña Lectura en audio"
-  hint="Mostrar el proveedor activo, el botón Probar voz, la velocidad, el modo de resaltado y la zona de caché."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-tts-tab.png" alt="Pestaña Texto a voz" width="748" height="1705" />
 
 ## Proveedores disponibles
 
@@ -44,11 +40,7 @@ Para los proveedores de pago, puede obtener una clave API en:
 - ElevenLabs: [elevenlabs.io/app/developers/api-keys](https://elevenlabs.io/app/developers/api-keys)
 - OpenAI: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 
-<ScreenshotPlaceholder
-  file="es-settings-tts-provider-list.png"
-  label="Lista de proveedores de audio"
-  hint="Mostrar Voces del sistema, Sherpa, Edge TTS, Cartesia, ElevenLabs y OpenAI en la lista."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-tts-provider-list.png" alt="Lista de proveedores de audio" width="748" height="423" />
 
 ## Lectura mejorada
 

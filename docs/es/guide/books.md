@@ -13,11 +13,7 @@ Allí encontrará dos libros:
 
 Debajo de cada título, la aplicación indica el número de capítulos o de piedras.
 
-<ScreenshotPlaceholder
-  file="es-books-sidebar-list.png"
-  label="Pestaña Libros en el panel derecho"
-  hint="Mostrar los dos libros con su número de capítulos o piedras, incluido un libro con la etiqueta EN."
-/>
+<DocScreenshot src="/screenshots/es/es-books-sidebar-list.png" alt="Pestaña Libros en el panel derecho" width="720" height="356" />
 
 ## El idioma de los libros
 
@@ -75,11 +71,7 @@ Arriba de la lista:
 
 Haga clic en un capítulo para abrirlo en una pestaña.
 
-<ScreenshotPlaceholder
-  file="es-books-chapter-picker.png"
-  label="Lista de capítulos de un libro"
-  hint="Mostrar el botón de volver, el título del libro, el campo de búsqueda y la lista de capítulos con sus números, incluida la Introducción con •."
-/>
+<DocScreenshot src="/screenshots/es/es-books-chapter-picker.png" alt="Lista de capítulos de un libro" width="720" height="568" />
 
 ## Leer un capítulo
 
@@ -103,11 +95,7 @@ En el texto:
 - los títulos de sección y los epígrafes tienen su propio estilo
 - las predicaciones citadas son clicables y se abren en su biblioteca; si una predicación no está en su biblioteca, la cita queda en gris
 
-<ScreenshotPlaceholder
-  file="es-books-chapter-view.png"
-  label="Capítulo de un libro abierto en la lectura"
-  hint="Mostrar la pestaña con el número del capítulo, la cabecera con las flechas, los botones de lectura y de secciones, y un texto con un pasaje de la Escritura y una predicación citada."
-/>
+<DocScreenshot src="/screenshots/es/es-books-chapter-view.png" alt="Capítulo de un libro abierto en la lectura" width="1440" height="900" />
 
 Si el texto del libro no está descargado, la lectura muestra `El texto de este libro no está descargado` con el botón de descarga. El capítulo aparece solo al terminar la descarga.
 
@@ -128,11 +116,7 @@ Estas marcas no forman parte del texto: no se copian, no se subrayan y no se lee
 
 Esta información existe para los idiomas cuya edición PDF se ha analizado, y solo si el texto descargado es el que se usó en el análisis. Si no, el libro se muestra sin páginas ni notas, y nunca con datos erróneos.
 
-<ScreenshotPlaceholder
-  file="es-books-pages-and-references.png"
-  label="Páginas impresas y notas de una Piedra"
-  hint="Mostrar un capítulo de las Siete Edades con ¶ y p. en el margen, y una Piedra con sus notas [1], [2] y la lista Referencias."
-/>
+<DocScreenshot src="/screenshots/es/es-books-pages-and-references.png" alt="Páginas impresas y notas de una Piedra" width="880" height="1387" />
 
 ## Lectura en voz alta
 

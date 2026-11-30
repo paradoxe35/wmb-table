@@ -73,6 +73,8 @@ export interface ChatSeed {
     /** The book the answer cites (1: the Church Ages, 2: the Building Stones). */
     bookId: number;
     documentSearchQuery: string;
+    /** The translation the assistant reads when the library has several (the one with audio). */
+    translationId?: number;
     /** The two sermon paragraphs the answer quotes, in the answer's order. */
     passages: [SermonPassage, SermonPassage];
     verse: BibleVerseRef;
@@ -85,6 +87,8 @@ export interface ChatSeed {
 
 export interface StudyContent {
     lang: string;
+    /** A Bible to download (its abbreviation) when the app bundles none in this language. */
+    bibleVersion?: string;
     /** The sermon open in the reading screenshots. */
     mainSermonId: string;
     /** Opened as further tabs, in this order. */
