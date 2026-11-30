@@ -89,6 +89,22 @@ describe.skipIf(!hasFrenchIndex)('sermon search highlights on the real French in
         expect(snippets.filter((snippet) => snippet.marked.length === 0)).toEqual([]);
     });
 
+    it.each<[string, SearchMode]>([
+        ['ferme assurance', 'exact'],
+        ['assemblée amen', 'all'],
+        ['crois seulement', 'exact'],
+    ])('shows paragraphs found for "%s" without markup, marking the words', async (query, mode) => {
+        const snippets = await markedSnippets(query, mode);
+        expect(snippets.length).toBeGreaterThan(0);
+        for (const snippet of snippets) {
+            expect(snippet.text).not.toMatch(/[\^*]|~\[|\]~/);
+            expect(snippet.marked.length).toBeGreaterThan(0);
+            for (const marked of snippet.marked) {
+                expect(marked.trim()).not.toBe('');
+            }
+        }
+    });
+
     it('marks "sanctification" for the misspelt "sanctifcation"', async () => {
         const snippets = await markedSnippets('sanctifcation', 'all');
         for (const snippet of snippets) {

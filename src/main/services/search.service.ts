@@ -10,7 +10,13 @@ import * as referenceDataService from '@main/services/reference-data.service';
 import * as refRepo from '@main/database/repositories/reference.repository';
 import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
 import { findExactPhraseRanges, getHighlightRanges } from '@shared/searchable';
-import type { HighlightRange, SearchMode, SearchSnippet } from '@shared/types';
+import { mapSermonRangesToPlain, sermonMarkupToPlainText } from '@shared/sermon-markup';
+import type {
+    HighlightRange,
+    MatchingParagraphSnippet,
+    SearchMode,
+    SearchSnippet,
+} from '@shared/types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -98,6 +104,30 @@ export function buildResultHighlights(
     ]);
 }
 
+function toShownSnippet(
+    snippet: MatchingParagraphSnippet,
+    matchIndex: number,
+    query: string,
+    mode: SearchMode,
+): SearchSnippet {
+    const shownText = sermonMarkupToPlainText(snippet.snippet);
+    return {
+        paragraphIndex: snippet.paragraphIndex,
+        snippet: shownText,
+        matchIndex,
+        highlights: buildResultHighlights(
+            shownText,
+            {
+                text: snippet.snippet,
+                ranges: snippet.highlights ?? [],
+                toShownRanges: (ranges) => mapSermonRangesToPlain(snippet.snippet, ranges),
+            },
+            query,
+            mode,
+        ),
+    };
+}
+
 /**
  * Search sermons using Tantivy's native query APIs.
  *
@@ -132,17 +162,7 @@ export async function searchSermons(opts: SearchSermonsOptions): Promise<SearchS
             const snippets = rawSnippets
                 .slice()
                 .sort((a, b) => a.paragraphIndex - b.paragraphIndex)
-                .map((snippet, matchIndex) => ({
-                    paragraphIndex: snippet.paragraphIndex,
-                    snippet: snippet.snippet,
-                    matchIndex,
-                    highlights: buildResultHighlights(
-                        snippet.snippet,
-                        { text: snippet.snippet, ranges: snippet.highlights ?? [] },
-                        query,
-                        mode,
-                    ),
-                }));
+                .map((snippet, matchIndex) => toShownSnippet(snippet, matchIndex, query, mode));
 
             const meta = referenceDataService.getSermonMeta(hit.translationId, langCode, sermonId);
             return {

@@ -50,6 +50,8 @@ type ContextMenuContent = {
     languageCode: string;
     paragraphs: CopyParagraph[];
     describeSource?: CopyDocumentContext['describeSource'];
+    /** Moves selected ranges of the shown text onto the text highlights are saved on. */
+    toSavedRanges?: (ranges: HighlightParagraphRange[]) => HighlightParagraphRange[];
     sermonDateMs?: number;
     sermonTranslationId?: number;
     canPlayFromParagraph?: boolean;
@@ -305,7 +307,7 @@ export function useContextMenuItems(
                     const detail: OpenHighlightModalDetail = {
                         documentTitle,
                         documentIdentity,
-                        paragraphs: selParagraphs,
+                        paragraphs: content.toSavedRanges?.(selParagraphs) ?? selParagraphs,
                         textSnippet: ref.text.slice(0, 200),
                         languageCode,
                     };

@@ -6,6 +6,7 @@ import * as referenceDataService from '@main/services/reference-data.service';
 import * as refRepo from '@main/database/repositories/reference.repository';
 import { searchSermons } from '@main/services/search.service';
 import { DEFAULT_SEARCH_MODE } from '@shared/constants';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 import type { TantivySearchHit, SearchMode, SimilarSermonHit } from '@shared/types';
 
 const ITEMS_PER_PAGE = 20;
@@ -87,7 +88,7 @@ export function registerSearchHandlers(): void {
                     translationId: hit.translationId,
                     paragraphs: hit.paragraphs.map((p) => ({
                         paragraphIndex: p.paragraphIndex,
-                        snippet: p.snippet.slice(0, 300),
+                        snippet: sermonMarkupToPlainText(p.snippet).slice(0, 300),
                         score: p.score,
                     })),
                     score: hit.score,

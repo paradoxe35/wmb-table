@@ -24,6 +24,7 @@ import {
     resolveSermonSearchPage,
     sermonSearchToolInputSchema,
 } from './search-pagination';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 
 /** Everything searchSermons matches a query against, as one blob of text. */
 function sermonSearchText(sermon: SermonMeta): string {
@@ -201,7 +202,7 @@ export function buildSermonTools(defaultContentLanguage: string): Record<string,
 
                     const paragraphs: SermonParagraphResult[] = window.map((p) => ({
                         paragraphNumber: p.paragraphIndex,
-                        content: p.content,
+                        content: sermonMarkupToPlainText(p.content),
                         wmbUrl: buildSermonWmbLink({
                             type: 'sermon',
                             sermonId: meta.sermonId,
