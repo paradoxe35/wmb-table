@@ -16,17 +16,15 @@ Necesita principalmente:
 
 Cuando abre Wmb Table por primera vez, la aplicación primero le pide elegir un idioma.
 
+Esta primera ventana aparece en el idioma de su computadora. Si Wmb Table no está traducido a ese idioma, aparece en francés.
+
 1. Abra la aplicación.
 2. Espere a que aparezca la ventana de idiomas.
 3. Descargue el idioma que desea usar.
 4. Haga clic en ese idioma para activarlo.
 5. La aplicación cargará entonces las predicaciones de ese idioma.
 
-<ScreenshotPlaceholder
-  file="es-first-start-language-manager.png"
-  label="Ventana de idiomas en el primer inicio"
-  hint="Tomar la pantalla con la lista de idiomas, el botón de descarga y la etiqueta del idioma elegido."
-/>
+<DocScreenshot src="/screenshots/es/es-first-start-language-manager.png" alt="Ventana de idiomas en el primer inicio" width="560" height="598" />
 
 ## Lo que verá después
 

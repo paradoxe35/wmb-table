@@ -16,6 +16,8 @@ Vous aurez surtout besoin de ces éléments :
 
 Quand vous ouvrez Wmb Table pour la première fois, l’application vous demande d’abord de choisir une langue.
 
+Cette première fenêtre s’affiche dans la langue de votre ordinateur. Si Wmb Table n’est pas traduit dans cette langue, elle s’affiche en français.
+
 1. Ouvrez l’application.
 2. Attendez que la fenêtre de gestion des langues apparaisse.
 3. Téléchargez la langue que vous voulez utiliser.

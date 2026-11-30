@@ -5,7 +5,7 @@
 ## Dos idiomas, dos funciones
 
 - **Idioma de su biblioteca**: determina qué predicaciones se muestran, qué búsqueda se utiliza, qué versiones bíblicas están disponibles y en qué idioma se muestran los libros.
-- **Idioma de la interfaz**: cambia los menús, botones y textos de la aplicación. Puede elegir entre francés, inglés y español, o dejarlo en **Automático** para que siga el idioma de su biblioteca cuando sea posible.
+- **Idioma de la interfaz**: cambia los menús, botones y textos de la aplicación. Puede elegir entre francés, inglés y español, o dejarlo en **Automático** para que siga el idioma de su biblioteca cuando sea posible; si no, el de su computadora, y si no, el francés.
 
 Estos dos ajustes son independientes. Por ejemplo, puede leer predicaciones en suajili y mantener la interfaz en español.
 

@@ -16,6 +16,8 @@ You mainly need:
 
 When you open Wmb Table for the first time, the application first asks you to choose a language.
 
+This first window appears in your computer's language. If Wmb Table is not translated into that language, it appears in French.
+
 1. Open the application.
 2. Wait for the language window to appear.
 3. Download the language you want to use.
