@@ -17,11 +17,7 @@ Open the `File` menu at the top of the window, then click `My documents`.
 
 You can also use the `Ctrl+N` shortcut.
 
-<ScreenshotPlaceholder
-  file="en-custom-documents-modal.png"
-  label="PDF document management window"
-  hint="Show the document list, search, Add button, and view/delete actions."
-/>
+<DocScreenshot src="/screenshots/en/en-custom-documents-modal.png" alt="PDF document management window" width="560" height="345" />
 
 ## Adding a PDF
 

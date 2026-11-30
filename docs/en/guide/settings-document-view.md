@@ -14,11 +14,7 @@ This tab mainly contains two settings:
 - `Remember reading position`
 - `Maximum number of tabs`
 
-<ScreenshotPlaceholder
-  file="en-settings-document-view-tab.png"
-  label="Document View settings tab"
-  hint="Show the reading-position switch and the maximum-tabs input."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-document-view-tab.png" alt="Document View settings tab" width="748" height="387" />
 
 ## Remember reading position
 

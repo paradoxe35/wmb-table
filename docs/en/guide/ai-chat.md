@@ -35,11 +35,7 @@ The simple idea is this: instead of doing several separate searches yourself, yo
 
 `Assistant` is always in the left menu with the other tools.
 
-<ScreenshotPlaceholder
-  file="en-ai-chat-sidebar-entry.png"
-  label="Assistant entry in the left menu"
-  hint="Show the Assistant entry in the sidebar."
-/>
+<DocScreenshot src="/screenshots/en/en-ai-chat-sidebar-entry.png" alt="Assistant entry in the left menu" width="520" height="389" />
 
 ## What you see on the page
 
@@ -49,11 +45,7 @@ The AI chat page has three simple areas:
 - in the center, the messages
 - at the bottom, the place where you type your request
 
-<ScreenshotPlaceholder
-  file="en-ai-chat-main-screen.png"
-  label="Main AI chat screen"
-  hint="Show the conversation list on the left, the messages in the center, and the input box at the bottom."
-/>
+<DocScreenshot src="/screenshots/en/en-ai-chat-main-screen.png" alt="Main AI chat screen" width="1440" height="900" />
 
 ## Managing a conversation
 
@@ -96,13 +88,9 @@ AI chat works with information already inside Wmb Table:
 - your notes
 - your personal documents
 
-The app can also show small action tags under a reply to indicate what the assistant used.
+While the assistant is preparing its answer, small tags appear under the text to show what it is using: sermon search, reading a sermon, Bible passage, add to subject, add to note, and so on. They disappear when the answer is finished.
 
-<ScreenshotPlaceholder
-  file="en-ai-chat-tool-results.png"
-  label="AI tool action tags"
-  hint="Show an AI reply with small tags for sermon search, Bible passage, add to subject, or add to note."
-/>
+<DocScreenshot src="/screenshots/en/en-ai-chat-tool-results.png" alt="AI tool action tags" width="666" height="472" />
 
 ## Clickable references
 
@@ -112,11 +100,7 @@ By clicking one, you open the document directly at the right place. A book refer
 
 If a book's text is not downloaded, the assistant asks you to download it from the `Books` tab.
 
-<ScreenshotPlaceholder
-  file="en-ai-chat-reference-links.png"
-  label="Clickable references in AI chat"
-  hint="Show an AI response containing clickable tags for sermons, Bible, books, and documents."
-/>
+<DocScreenshot src="/screenshots/en/en-ai-chat-reference-links.png" alt="Clickable references in AI chat" width="666" height="469" />
 
 In the exported PDF, those references stay visible as blue reference markers, but they are not exported as clickable internal links.
 

@@ -14,11 +14,7 @@ You can browse the library:
 
 Click a title to open it in the center.
 
-<ScreenshotPlaceholder
-  file="en-sermons-sidebar-list.png"
-  label="Right panel with the sermon list"
-  hint="Show the year or alphabet filters and one selected sermon."
-/>
+<DocScreenshot src="/screenshots/en/en-sermons-sidebar-list.png" alt="Right panel with the sermon list" width="720" height="836" />
 
 ## Reading in the center
 

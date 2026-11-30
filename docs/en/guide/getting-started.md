@@ -22,11 +22,7 @@ When you open Wmb Table for the first time, the application first asks you to ch
 4. Click that language to make it active.
 5. The application will then load the sermons for that language.
 
-<ScreenshotPlaceholder
-  file="en-first-start-language-manager.png"
-  label="Language window at first launch"
-  hint="Take the screen with the language list, the download button, and the library language tag."
-/>
+<DocScreenshot src="/screenshots/en/en-first-start-language-manager.png" alt="Language window at first launch" width="560" height="598" />
 
 ## What you see next
 

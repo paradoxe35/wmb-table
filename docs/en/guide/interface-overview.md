@@ -6,11 +6,7 @@
 
 The main screen is divided into several areas.
 
-<ScreenshotPlaceholder
-  file="en-interface-overview-main-screen.png"
-  label="Full main screen"
-  hint="Take a wide screen showing the top bar, the left menu, the center area, and the right panel."
-/>
+<DocScreenshot src="/screenshots/en/en-interface-overview-main-screen.png" alt="Full main screen" width="1440" height="900" />
 
 ## 1. The top bar
 
@@ -25,12 +21,12 @@ The left menu contains the working pages:
 
 - `History`
 - `Search`
-- `Assistant`
 - `Subjects`
 - `Notes`
 - `Highlights`
+- `Assistant`
 - `Bible`
-- `Settings`
+- `Settings`, at the very bottom
 
 You can collapse this menu if you need more space.
 
@@ -65,11 +61,7 @@ It contains three tabs:
 
 Your personal documents open from the `File` → `My documents` menu (`Ctrl+N`).
 
-<ScreenshotPlaceholder
-  file="en-interface-overview-sidebar-tabs.png"
-  label="Right panel tabs"
-  hint="Show the Sermons, Bible, and Books tabs at the top of the right panel."
-/>
+<DocScreenshot src="/screenshots/en/en-interface-overview-sidebar-tabs.png" alt="Right panel tabs" width="324" height="356" />
 
 ## 6. Settings
 
@@ -77,9 +69,9 @@ Settings are separated into clear sections:
 
 - `General`
 - `Document View`
-- `Languages`
+- `Library`
+- `Text-to-Speech`
 - `Assistant`
-- `Audio Reading`
 - `Backup`
 - `Update`
 

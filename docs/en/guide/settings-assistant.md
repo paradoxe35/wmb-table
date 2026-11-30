@@ -7,18 +7,14 @@
 1. Open `Settings`
 2. Click `Assistant`
 
-<ScreenshotPlaceholder
-  file="en-settings-assistant-tab.png"
-  label="Assistant tab in settings"
-  hint="Show the provider choice, language behavior, and if possible the local model area."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-assistant-tab.png" alt="Assistant tab in settings" width="748" height="954" />
 
 ## What this tab lets you do
 
 In this tab, you can:
 
 - choose the service used for replies
-- set up a local model if you want to work without internet
+- use a model that runs on your computer with Ollama
 - enter the information needed for an online service
 - test the connection of a service
 - choose how the assistant follows your library language
@@ -32,16 +28,6 @@ Once the service is ready, the Assistant page shows the chat, without restarting
 ## Step 2: choose the service
 
 The app offers several choices.
-
-### Local
-
-`Local` works directly on your computer.
-
-It is useful if you want to:
-
-- work without internet
-- keep processing on your own machine
-- use a small model downloaded in advance
 
 ### OpenRouter
 
@@ -59,15 +45,20 @@ Use this for Google Gemini models.
 
 Use this for Claude models.
 
+### Ollama
+
+`Ollama` runs a model directly on your computer, with the free Ollama app.
+
+It is useful if you want to:
+
+- work without internet
+- keep processing on your own machine
+
 ### Custom provider
 
 You can also add a compatible provider if you have its address and model name.
 
-<ScreenshotPlaceholder
-  file="en-settings-assistant-provider-selector.png"
-  label="AI provider selector"
-  hint="Show the provider list with Local, OpenRouter, OpenAI, Gemini, Claude, and Add custom provider."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-assistant-provider-selector.png" alt="AI provider selector" width="748" height="432" />
 
 ## Step 3: if you choose an online service
 
@@ -127,35 +118,23 @@ Once your API key is entered, click on the `Model` field. A list of available mo
 
 If the test succeeds, the app will show that the connection is working.
 
-<ScreenshotPlaceholder
-  file="en-settings-assistant-cloud-provider.png"
-  label="Cloud provider configuration"
-  hint="Show the key field, model field, and Test connection button."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-assistant-cloud-provider.png" alt="Cloud provider configuration" width="724" height="568" />
 
-## Step 4: if you choose Local
+## Step 4: if you choose Ollama
 
-Local mode lets you download a model to your computer.
-
-At the moment, the app offers two models:
-
-- **Qwen 3.5 — Recommended**: good answer quality, fast and lightweight (~1.3 GB). Works on most computers.
-- **Qwen 3.5 — Lightweight**: very fast and very small (~550 MB). For older computers or those with limited memory.
+Ollama lets you use a model installed on your computer, without an API key.
 
 The simple path is:
 
-1. choose `Local`
-2. download a model (the recommended model is the best choice)
-3. select that model
-4. use the assistant
+1. install the Ollama app from [ollama.com](https://ollama.com) and download a model in it
+2. in Wmb Table, choose `Ollama`
+3. keep the suggested address, unless Ollama runs somewhere else
+4. choose the model from the list (or type its name)
+5. test the connection
 
-You can also turn on the graphics card option if your computer supports it.
+The API key is optional: it is only needed if you use Ollama online.
 
-<ScreenshotPlaceholder
-  file="en-settings-assistant-local-models.png"
-  label="Downloading and choosing a local model"
-  hint="Show the local model list with Download, Use, and the GPU option."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-assistant-local-models.png" alt="Setting up Ollama on your computer" width="724" height="583" />
 
 ## Step 5: language behavior
 
@@ -183,7 +162,7 @@ Come back here if:
 
 - the assistant does not respond
 - you want to switch services
-- you want to use local mode
+- you want to switch to Ollama on your computer
 - you want to use a different model
 - you want to change how the assistant handles languages
 

@@ -27,11 +27,7 @@ You can open it:
 - from settings
 - from the language shortcuts provided by the app
 
-<ScreenshotPlaceholder
-  file="en-languages-manager.png"
-  label="Language manager window"
-  hint="Show installed languages, available languages, downloading, and the active tag."
-/>
+<DocScreenshot src="/screenshots/en/en-languages-manager.png" alt="Language manager window" width="560" height="598" />
 
 ## Why this window matters
 

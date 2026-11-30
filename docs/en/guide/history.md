@@ -6,15 +6,16 @@
 
 In the left menu, click `History`.
 
-The application groups items by day.
+The application groups items by day and shows one day at a time, starting with today.
+
+To see another day:
+
+- use the arrows on either side of the date
+- or click the calendar icon to pick a date
 
 Items can be sermons, Bible chapters, book chapters, or personal documents. A tag shows their type; a book chapter has the `Book` tag and keeps the book name in its title.
 
-<ScreenshotPlaceholder
-  file="en-history-page.png"
-  label="History page grouped by date"
-  hint="Show several open dates with clickable items and times."
-/>
+<DocScreenshot src="/screenshots/en/en-history-page.png" alt="History page grouped by date" width="1440" height="900" />
 
 ## Opening an item from history
 

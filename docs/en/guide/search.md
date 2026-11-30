@@ -6,11 +6,7 @@
 
 In the left menu, click `Search`. The first time, it searches the sermons. After that, it keeps your last choice (sermons, Bible or books, and the search mode), even after you close the app.
 
-<ScreenshotPlaceholder
-  file="en-search-main-page.png"
-  label="Search page with input and results"
-  hint="Show the search box, search modes, and a list of results with snippets."
-/>
+<DocScreenshot src="/screenshots/en/en-search-main-page.png" alt="Search page with input and results" width="1440" height="900" />
 
 ## How to search
 
@@ -29,11 +25,7 @@ Next to the search box, a selector lets you choose where to search:
 
 When you change it, the last search runs again right away.
 
-<ScreenshotPlaceholder
-  file="en-search-corpus-select.png"
-  label="Sermons, Bible, or Books selector"
-  hint="Show the search box with the selector open on Sermons, Bible, and Books, next to the search mode."
-/>
+<DocScreenshot src="/screenshots/en/en-search-corpus-select.png" alt="Sermons, Bible, or Books selector" width="928" height="249" />
 
 ### In the Bible
 

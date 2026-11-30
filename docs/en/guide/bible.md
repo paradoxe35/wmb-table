@@ -17,11 +17,7 @@ The path is simple:
 2. choose a book
 3. choose a chapter
 
-<ScreenshotPlaceholder
-  file="en-bible-book-browser.png"
-  label="Bible navigation by testament, book, and chapter"
-  hint="Show an open testament, one selected book, and the chapter or verse list."
-/>
+<DocScreenshot src="/screenshots/en/en-bible-book-browser.png" alt="Bible navigation by testament, book, and chapter" width="1440" height="900" />
 
 ## Changing Bible version
 
@@ -50,11 +46,7 @@ The simple flow is:
 4. wait for the download to finish
 5. use that version like any other
 
-<ScreenshotPlaceholder
-  file="en-bible-remote-version-download.png"
-  label="Downloading a remote Bible version"
-  hint="Show one installed version and at least one version with a download button or progress indicator."
-/>
+<DocScreenshot src="/screenshots/en/en-bible-remote-version-download.png" alt="Downloading a remote Bible version" width="916" height="364" />
 
 ## Searching for a verse
 

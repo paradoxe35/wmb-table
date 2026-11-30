@@ -24,11 +24,7 @@ You can see for example:
 - backup status
 - update status
 
-<ScreenshotPlaceholder
-  file="en-settings-general-tab.png"
-  label="General settings tab"
-  hint="Take a screen showing appearance, text size, library language, interface language, installed languages, backup, and update."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-general-tab.png" alt="General settings tab" width="748" height="577" />
 
 ## Appearance
 

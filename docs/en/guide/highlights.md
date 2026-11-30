@@ -20,11 +20,7 @@ In the left menu, click `Highlights`.
 
 The page shows all your highlights, from newest to oldest.
 
-<ScreenshotPlaceholder
-  file="en-highlights-page.png"
-  label="Highlights page"
-  hint="Show the list of highlights with colors, document titles, text snippets, and pagination."
-/>
+<DocScreenshot src="/screenshots/en/en-highlights-page.png" alt="Highlights page" width="1440" height="900" />
 
 ## What you see for each highlight
 
@@ -95,11 +91,7 @@ The passage will then appear here, on the highlights page.
 
 The full reading guide is in [Using the reading view](/en/guide/document-view).
 
-<ScreenshotPlaceholder
-  file="en-highlights-create-from-reading.png"
-  label="Creating a highlight from the reading view"
-  hint="Show selected text with the right-click menu and the Highlight option."
-/>
+<DocScreenshot src="/screenshots/en/en-highlights-create-from-reading.png" alt="Creating a highlight from the reading view" width="916" height="420" />
 
 ## Synchronization
 

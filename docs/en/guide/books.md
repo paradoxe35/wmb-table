@@ -13,11 +13,7 @@ It lists two books:
 
 Under each title, the app shows the number of chapters or stones.
 
-<ScreenshotPlaceholder
-  file="en-books-sidebar-list.png"
-  label="Books tab in the right panel"
-  hint="Show both books with their number of chapters or stones, including one book with the EN badge."
-/>
+<DocScreenshot src="/screenshots/en/en-books-sidebar-list.png" alt="Books tab in the right panel" width="720" height="356" />
 
 ## Book language
 
@@ -75,11 +71,7 @@ At the top of the list:
 
 Click a chapter to open it in a tab.
 
-<ScreenshotPlaceholder
-  file="en-books-chapter-picker.png"
-  label="List of chapters in a book"
-  hint="Show the back button, the book title, the search box, and the chapter list with numbers, including the Introduction with •."
-/>
+<DocScreenshot src="/screenshots/en/en-books-chapter-picker.png" alt="List of chapters in a book" width="720" height="568" />
 
 ## Reading a chapter
 
@@ -103,11 +95,7 @@ In the text:
 - section headings and epigraphs have their own style
 - cited sermons are clickable and open in your library; if a sermon is not in your library, the citation stays grey
 
-<ScreenshotPlaceholder
-  file="en-books-chapter-view.png"
-  label="Book chapter open in the reading view"
-  hint="Show the tab with the chapter number, the header with the arrows, the reading and sections buttons, and text with a Scripture passage and a cited sermon."
-/>
+<DocScreenshot src="/screenshots/en/en-books-chapter-view.png" alt="Book chapter open in the reading view" width="1440" height="900" />
 
 If the book text is not downloaded, the reading view shows `The text of this book is not downloaded` with the download button. The chapter appears by itself once the download finishes.
 
@@ -129,11 +117,7 @@ These marks are not part of the text: they are not copied, highlighted or read a
 
 This information exists for the languages whose PDF edition has been analysed, and only when the downloaded text is the one the analysis used. Otherwise the book shows without pages or footnotes, and nothing wrong is shown.
 
-<ScreenshotPlaceholder
-  file="en-books-pages-and-references.png"
-  label="Printed pages and the footnotes of a Stone"
-  hint="Show a Church Ages chapter with p. 66 in the margin and a page mark inside a paragraph, then a Stone with its footnotes [1], [2] and its References list."
-/>
+<DocScreenshot src="/screenshots/en/en-books-pages-and-references.png" alt="Printed pages and the footnotes of a Stone" width="880" height="1396" />
 
 ## Reading aloud
 
