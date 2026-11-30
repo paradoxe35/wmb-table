@@ -1,6 +1,7 @@
 import './sentry';
 
 import { createRoot } from 'react-dom/client';
+import './system-languages';
 import './i18n';
 import './assets/context-menu.css';
 import './assets/ai-markdown.scss';

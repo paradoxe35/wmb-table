@@ -23,6 +23,7 @@ import {
     type PushEventMap,
 } from '@shared/ipc.types';
 import { DEFAULT_SEARCH_MODE, type UiLanguagePreference } from '@shared/constants';
+import { readSystemLanguagesArgument } from '@shared/system-languages';
 import type { ThemeMode } from '@shared/theme';
 import type {
     BookRequest,
@@ -289,6 +290,7 @@ const api = {
         addHistoryEntry: (langCode: string, entry: HistoryEntryCreateData) =>
             invoke(AppChannels.addHistoryEntry, langCode, entry),
         getHistoryItems: (historyId: string) => invoke(AppChannels.getHistoryItems, historyId),
+        systemLanguages: readSystemLanguagesArgument(process.argv),
         getUiLanguage: () => invoke(AppChannels.getUiLanguage),
         setUiLanguage: (pref: UiLanguagePreference) => invoke(AppChannels.setUiLanguage, pref),
         getThemeState: () => invoke(AppChannels.getThemeState),
