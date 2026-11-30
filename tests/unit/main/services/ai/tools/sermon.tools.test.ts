@@ -464,5 +464,23 @@ describe('sermon.tools', () => {
             expect(result.paragraphs).toEqual([]);
             expect(result.hasMore).toBe(false);
         });
+
+        it('returns the paragraph text without its markup', async () => {
+            getSermonParagraphsMock.mockResolvedValue([
+                {
+                    paragraphIndex: 1,
+                    content:
+                        '^Or la foi est une ferme assurance.^ ~[L’assemblée dit : “Amen.”—N.D.É.]~',
+                },
+            ]);
+
+            const result = (await read({})) as unknown as {
+                paragraphs: Array<{ content: string }>;
+            };
+
+            expect(result.paragraphs[0].content).toBe(
+                'Or la foi est une ferme assurance. [L’assemblée dit : “Amen.”—N.D.É.]',
+            );
+        });
     });
 });
