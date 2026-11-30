@@ -4,6 +4,8 @@ Takes the screenshots of the user guide (`docs/`) from the built app, in a throw
 
 Every screenshot is 1440×900 at scale 1 (or a crop of it), in the light theme, with the interface and the library in the page's language.
 
+The app starts on a computer set to the page's language (`LANG`, see `SYSTEM_LOCALES` in `docs-app.ts`), so the first-start window shows what a new reader of that language sees; nothing forces the interface language.
+
 ## One-time setup
 
 ```bash
@@ -30,7 +32,8 @@ The images go to `docs/public/screenshots/<lang>/<lang>-<name>.png`, the placeho
 
 1. Copy `content/fr.ts` to `content/<lang>.ts` and register it in `content/index.ts`. Keep the sermon ids, paragraph numbers and Bible book codes when they exist in that library; translate what a reader writes (notes, subjects, comments, the Assistant question and answer) and copy each `phrase` exactly as the paragraph reads in that language's translation (the run stops and prints the paragraph when a phrase is not found).
 2. Put the book pack in `tmp/books-packs/<lang>/index/`.
-3. Run the tool, look at every image, then run `apply-to-docs.ts`.
+3. Add the language's computer locale to `SYSTEM_LOCALES` in `docs-app.ts`.
+4. Run the tool, look at every image, then run `apply-to-docs.ts`.
 
 Menu labels are looked up in the app's own translations (`shots/ui-text.ts`), so the shots click what the reader sees in each language.
 

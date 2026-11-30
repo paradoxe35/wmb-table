@@ -7,6 +7,9 @@ import { TOOLS_DIR } from './optimize';
 
 export const VIEWPORT = { width: 1440, height: 900 };
 
+/** A new reader's computer in the page language, so the app picks that language by itself. */
+const SYSTEM_LOCALES: Record<string, string> = { fr: 'fr_FR', en: 'en_US', es: 'es_ES' };
+
 export interface Clip {
     x: number;
     y: number;
@@ -41,6 +44,7 @@ export class DocsApp {
             repoRoot: options.repoRoot,
             profileParent: join(options.repoRoot, 'tmp/docs-screenshots/profiles'),
             screen: `${VIEWPORT.width}x${VIEWPORT.height}x24`,
+            systemLocale: SYSTEM_LOCALES[options.lang],
         });
     }
 
@@ -57,22 +61,7 @@ export class DocsApp {
         this.installSymbolFont();
         this.session = await this.process.start();
         await this.cdp.waitFor('typeof window.api?.app?.isInitialized === "function"', 'preload');
-        await this.setUiLanguage();
         await this.reload();
-    }
-
-    /**
-     * Before a library is installed the app reads the interface language from its local store,
-     * not from the database, so the first-start window needs both.
-     */
-    private async setUiLanguage(): Promise<void> {
-        const lang = JSON.stringify(this.lang);
-        await this.evaluate(`(async () => {
-            await window.api.app.setUiLanguage(${lang});
-            const stored = JSON.parse(localStorage.getItem('wmb-theme') ?? '{"state":{},"version":0}');
-            stored.state.uiLanguagePreference = ${lang};
-            localStorage.setItem('wmb-theme', JSON.stringify(stored));
-        })()`);
     }
 
     /**
