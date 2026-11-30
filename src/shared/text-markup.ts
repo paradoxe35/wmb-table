@@ -204,7 +204,8 @@ export function mapRawRangesToPlain(
 
 /**
  * Maps a range of the plain text back onto the raw text. Scripture and emphasis markers at its
- * edges are left out, while an insertion keeps both its `~[` and `]~`.
+ * edges are left out, while an insertion keeps both its `~[` and `]~`. A range from the start
+ * still starts at 0, as the highlights list puts an ellipsis before any other.
  */
 export function mapPlainRangeToRaw(
     text: string,
@@ -218,7 +219,7 @@ export function mapPlainRangeToRaw(
         isScriptureOrEmphasisMarker(text[index]) && plainOffsets[index] === plainOffsets[index + 1];
 
     let rawStart = plainOffsets.indexOf(start);
-    while (rawStart < text.length && showsNothing(rawStart)) rawStart++;
+    while (start > 0 && rawStart < text.length && showsNothing(rawStart)) rawStart++;
     let rawEnd = plainOffsets.lastIndexOf(end);
     while (rawEnd > rawStart && showsNothing(rawEnd - 1)) rawEnd--;
     return { start: rawStart, end: Math.max(rawEnd, rawStart) };

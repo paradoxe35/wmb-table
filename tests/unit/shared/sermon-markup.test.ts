@@ -228,4 +228,10 @@ describe('sermon highlight offsets', () => {
         const raw = mapSermonRangeToRaw(EN_SONG_NOTE, { start: 5, end: 10_000 });
         expect(raw).toEqual({ start: 5, end: EN_SONG_NOTE.length });
     });
+
+    it('saves a selection from the start of the paragraph from offset 0', () => {
+        const raw = mapSermonRangeToRaw(EN_HEBREWS, { start: 0, end: 8 });
+        expect(raw.start).toBe(0);
+        expect(EN_HEBREWS.slice(raw.start, raw.end)).toBe('^By faith');
+    });
 });
