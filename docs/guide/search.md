@@ -8,11 +8,7 @@ Dans le menu de gauche, cliquez sur `Recherche`.
 
 Vous arriverez sur une page dédiée à la recherche. La première fois, elle cherche dans les prédications. Ensuite, elle garde votre dernier choix (prédications, Bible ou livres, et le mode de recherche), même après avoir fermé l’application.
 
-<ScreenshotPlaceholder
-  file="fr-search-main-page.png"
-  label="Page de recherche avec champ de saisie et résultats"
-  hint="Montrer le champ de recherche, les modes de recherche et une liste de résultats avec extraits."
-/>
+<DocScreenshot src="/screenshots/fr/fr-search-main-page.png" alt="Page de recherche avec champ de saisie et résultats" width="1440" height="900" />
 
 ## Comment lancer une recherche
 
@@ -31,11 +27,7 @@ Vous arriverez sur une page dédiée à la recherche. La première fois, elle ch
 
 Quand vous changez de choix, la dernière recherche est relancée tout de suite.
 
-<ScreenshotPlaceholder
-  file="fr-search-corpus-select.png"
-  label="Sélecteur Prédications, Bible ou Livres"
-  hint="Montrer le champ de recherche avec le sélecteur ouvert sur Prédications, Bible et Livres, à côté du mode de recherche."
-/>
+<DocScreenshot src="/screenshots/fr/fr-search-corpus-select.png" alt="Sélecteur Prédications, Bible ou Livres" width="928" height="249" />
 
 ### Dans la Bible
 

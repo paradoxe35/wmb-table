@@ -6,11 +6,7 @@
 
 L’écran principal est divisé en plusieurs zones.
 
-<ScreenshotPlaceholder
-  file="fr-interface-overview-main-screen.png"
-  label="Écran principal complet"
-  hint="Prendre un écran large montrant la barre du haut, le menu de gauche, la zone centrale et la colonne de droite."
-/>
+<DocScreenshot src="/screenshots/fr/fr-interface-overview-main-screen.png" alt="Écran principal complet" width="1440" height="900" />
 
 ## 1. La barre du haut
 
@@ -25,12 +21,12 @@ Le menu de gauche contient les pages de travail :
 
 - `Historique`
 - `Recherche`
-- `Assistant`
 - `Sujets`
 - `Notes`
 - `Soulignages`
+- `Assistant`
 - `Bible`
-- `Paramètres`
+- `Paramètres`, tout en bas
 
 Vous pouvez réduire ce menu si vous avez besoin de plus d’espace.
 
@@ -65,11 +61,7 @@ Elle contient trois onglets :
 
 Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`).
 
-<ScreenshotPlaceholder
-  file="fr-interface-overview-sidebar-tabs.png"
-  label="Onglets de la colonne de droite"
-  hint="Montrer les onglets Prédications, Bible et Livres en haut de la colonne de droite."
-/>
+<DocScreenshot src="/screenshots/fr/fr-interface-overview-sidebar-tabs.png" alt="Onglets de la colonne de droite" width="324" height="356" />
 
 ## 6. Les paramètres
 
@@ -77,9 +69,9 @@ Les paramètres sont séparés en plusieurs sections simples :
 
 - `Général`
 - `Vue document`
-- `Langues`
-- `Assistant`
+- `Bibliothèque`
 - `Lecture audio`
+- `Assistant`
 - `Sauvegarde`
 - `Mise à jour`
 

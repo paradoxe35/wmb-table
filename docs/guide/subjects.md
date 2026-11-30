@@ -25,11 +25,7 @@ La page est généralement divisée en deux parties :
 - à gauche, la liste des sujets
 - à droite, le contenu du sujet sélectionné
 
-<ScreenshotPlaceholder
-  file="fr-subjects-page.png"
-  label="Page des sujets avec liste et contenu"
-  hint="Montrer la création de sujet, la recherche de sujet et plusieurs références affichées à droite."
-/>
+<DocScreenshot src="/screenshots/fr/fr-subjects-page.png" alt="Page des sujets avec liste et contenu" width="1440" height="900" />
 
 ## Créer un sujet
 
@@ -59,17 +55,9 @@ Faites ceci :
 3. choisissez `Ajouter au sujet`
 4. choisissez le sujet voulu dans la liste
 
-<ScreenshotPlaceholder
-  file="fr-subject-add-from-reading-menu.png"
-  label="Ajouter un passage à un sujet depuis la lecture"
-  hint="Montrer un texte sélectionné dans la vue de lecture avec le menu de clic droit et l’option Ajouter au sujet."
-/>
+<DocScreenshot src="/screenshots/fr/fr-subject-add-from-reading-menu.png" alt="Ajouter un passage à un sujet depuis la lecture" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="fr-subject-select-modal-from-reading.png"
-  label="Fenêtre de choix du sujet"
-  hint="Montrer la fenêtre de sélection du sujet après avoir choisi Ajouter au sujet."
-/>
+<DocScreenshot src="/screenshots/fr/fr-subject-select-modal-from-reading.png" alt="Fenêtre de choix du sujet" width="500" height="353" />
 
 ## Réorganiser les références
 

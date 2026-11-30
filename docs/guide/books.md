@@ -13,11 +13,7 @@ Vous y trouvez deux livres :
 
 Sous chaque titre, l’application indique le nombre de chapitres ou de pierres.
 
-<ScreenshotPlaceholder
-  file="fr-books-sidebar-list.png"
-  label="Onglet Livres dans la colonne de droite"
-  hint="Montrer les deux livres avec leur nombre de chapitres ou de pierres, dont un livre avec le badge EN."
-/>
+<DocScreenshot src="/screenshots/fr/fr-books-sidebar-list.png" alt="Onglet Livres dans la colonne de droite" width="720" height="356" />
 
 ## La langue des livres
 
@@ -75,11 +71,7 @@ En haut de la liste :
 
 Cliquez sur un chapitre pour l’ouvrir dans un onglet.
 
-<ScreenshotPlaceholder
-  file="fr-books-chapter-picker.png"
-  label="Liste des chapitres d’un livre"
-  hint="Montrer le bouton retour, le titre du livre, le champ de recherche et la liste des chapitres avec leurs numéros, dont l’Introduction avec •."
-/>
+<DocScreenshot src="/screenshots/fr/fr-books-chapter-picker.png" alt="Liste des chapitres d’un livre" width="720" height="583" />
 
 ## Lire un chapitre
 
@@ -103,11 +95,7 @@ Dans le texte :
 - les titres de section et les épigraphes sont mis en forme à part
 - les prédications citées sont cliquables et s’ouvrent dans votre bibliothèque ; si une prédication n’est pas dans votre bibliothèque, la citation reste en gris
 
-<ScreenshotPlaceholder
-  file="fr-books-chapter-view.png"
-  label="Chapitre d’un livre ouvert dans la lecture"
-  hint="Montrer l’onglet avec le numéro du chapitre, l’en-tête avec les flèches, les boutons de lecture et de sections, et un texte avec un passage de l’Écriture et une prédication citée."
-/>
+<DocScreenshot src="/screenshots/fr/fr-books-chapter-view.png" alt="Chapitre d’un livre ouvert dans la lecture" width="1440" height="900" />
 
 Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de ce livre n’est pas téléchargé` avec le bouton de téléchargement. Le chapitre apparaît tout seul à la fin du téléchargement.
 
@@ -129,11 +117,7 @@ Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés
 
 Ces informations existent pour les langues dont l’édition PDF a été analysée, et seulement si le texte téléchargé est celui qui a servi à l’analyse. Sinon, le livre s’affiche sans pages ni notes, et rien de faux n’est montré.
 
-<ScreenshotPlaceholder
-  file="fr-books-pages-and-references.png"
-  label="Pages imprimées et notes d’une Pierre"
-  hint="Montrer un chapitre de l’Exposé avec p. 63 dans la marge et un repère de page au milieu d’un paragraphe, puis une Pierre avec ses notes [1], [2] et la liste Références."
-/>
+<DocScreenshot src="/screenshots/fr/fr-books-pages-and-references.png" alt="Pages imprimées et notes d’une Pierre" width="880" height="1362" />
 
 ## Lecture à voix haute
 

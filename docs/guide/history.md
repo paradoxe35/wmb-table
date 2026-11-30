@@ -6,7 +6,12 @@
 
 Dans le menu de gauche, cliquez sur `Historique`.
 
-L’application regroupe les éléments consultés par jour.
+L’application regroupe les éléments consultés par jour et affiche un jour à la fois, en commençant par aujourd’hui.
+
+Pour voir un autre jour :
+
+- utilisez les flèches de part et d’autre de la date
+- ou cliquez sur l’icône du calendrier pour choisir une date
 
 ## Ce que vous voyez
 
@@ -18,11 +23,7 @@ L’historique affiche en général :
 
 Les éléments peuvent être des prédications, des chapitres bibliques, des chapitres de livres ou des documents personnels. Une étiquette indique leur type ; un chapitre de livre porte l’étiquette `Livre` et garde le nom du livre dans son titre.
 
-<ScreenshotPlaceholder
-  file="fr-history-page.png"
-  label="Page de l’historique regroupée par date"
-  hint="Montrer plusieurs dates ouvertes avec des éléments cliquables et l’heure."
-/>
+<DocScreenshot src="/screenshots/fr/fr-history-page.png" alt="Page de l’historique regroupée par date" width="1440" height="900" />
 
 ## Ouvrir un élément depuis l’historique
 

@@ -7,18 +7,14 @@
 1. Ouvrez `Paramètres`
 2. Cliquez sur `Assistant`
 
-<ScreenshotPlaceholder
-  file="fr-settings-assistant-tab.png"
-  label="Onglet Assistant dans les paramètres"
-  hint="Montrer le choix du fournisseur, les réglages de langue et, si possible, le bloc du modèle local."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-assistant-tab.png" alt="Onglet Assistant dans les paramètres" width="748" height="954" />
 
 ## Ce que vous faites ici
 
 Dans cet onglet, vous pouvez :
 
 - choisir le service utilisé pour répondre
-- régler un modèle local si vous voulez travailler sans internet
+- utiliser un modèle qui tourne sur votre ordinateur avec Ollama
 - entrer les informations nécessaires pour un service en ligne
 - tester la connexion d'un service
 - choisir comment l'assistant suit la langue de votre bibliothèque
@@ -32,16 +28,6 @@ Dès que le service est prêt, la page Assistant affiche la discussion, sans red
 ## Étape 2 : choisir le service utilisé
 
 L'application propose plusieurs choix.
-
-### Local
-
-`Local` fonctionne directement sur votre ordinateur.
-
-Il est utile si vous voulez :
-
-- travailler sans connexion internet
-- garder le traitement sur votre machine
-- utiliser un petit modèle téléchargé à l'avance
 
 ### OpenRouter
 
@@ -59,15 +45,20 @@ Ce choix permet d'utiliser les modèles Gemini de Google.
 
 Ce choix permet d'utiliser les modèles Claude.
 
+### Ollama
+
+`Ollama` fait tourner un modèle directement sur votre ordinateur, avec l'application gratuite Ollama.
+
+Il est utile si vous voulez :
+
+- travailler sans connexion internet
+- garder le traitement sur votre machine
+
 ### Fournisseur personnalisé
 
 Vous pouvez aussi ajouter un service compatible si vous avez une adresse et un modèle à indiquer.
 
-<ScreenshotPlaceholder
-  file="fr-settings-assistant-provider-selector.png"
-  label="Choix du fournisseur IA"
-  hint="Montrer la liste des fournisseurs avec Local, OpenRouter, OpenAI, Gemini, Claude et Ajouter un fournisseur."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-assistant-provider-selector.png" alt="Choix du fournisseur IA" width="748" height="432" />
 
 ## Étape 3 : si vous choisissez un service en ligne
 
@@ -127,35 +118,23 @@ Quand votre clé API est entrée, cliquez sur le champ `Modèle`. Une liste de m
 
 Si le test est bon, l'application affiche que la connexion fonctionne.
 
-<ScreenshotPlaceholder
-  file="fr-settings-assistant-cloud-provider.png"
-  label="Réglage d'un fournisseur en ligne"
-  hint="Montrer la zone de clé, le champ du modèle et le bouton Tester la connexion."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-assistant-cloud-provider.png" alt="Réglage d'un fournisseur en ligne" width="724" height="568" />
 
-## Étape 4 : si vous choisissez Local
+## Étape 4 : si vous choisissez Ollama
 
-Le mode local vous permet de télécharger un modèle sur votre ordinateur.
-
-Aujourd'hui, l'application propose deux modèles :
-
-- **Qwen 3.5 — Recommandé** : bonne qualité de réponse, rapide et léger (~1,3 Go). Fonctionne sur la plupart des ordinateurs.
-- **Qwen 3.5 — Léger** : très rapide et très léger (~550 Mo). Pour les ordinateurs anciens ou avec peu de mémoire.
+Ollama permet d'utiliser un modèle installé sur votre ordinateur, sans clé API.
 
 L'idée simple est :
 
-1. choisir `Local`
-2. télécharger un modèle (le modèle recommandé est le meilleur choix)
-3. sélectionner ce modèle
-4. utiliser ensuite l'assistant
+1. installez l'application Ollama depuis [ollama.com](https://ollama.com) et téléchargez-y un modèle
+2. dans Wmb Table, choisissez `Ollama`
+3. laissez l'adresse proposée, sauf si Ollama tourne ailleurs
+4. choisissez le modèle dans la liste (ou tapez son nom)
+5. testez la connexion
 
-Vous pouvez aussi activer la carte graphique si votre ordinateur la supporte.
+La clé API est facultative : elle ne sert que si vous utilisez Ollama en ligne.
 
-<ScreenshotPlaceholder
-  file="fr-settings-assistant-local-models.png"
-  label="Téléchargement et choix d'un modèle local"
-  hint="Montrer la liste des modèles locaux avec Télécharger, Utiliser et l'option GPU."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-assistant-local-models.png" alt="Réglage d'Ollama sur votre ordinateur" width="724" height="583" />
 
 ## Étape 5 : comportement de la langue
 
@@ -189,7 +168,7 @@ Revenez ici si :
 
 - l'assistant ne répond pas
 - vous voulez changer de service
-- vous voulez passer en mode local
+- vous voulez passer à Ollama sur votre ordinateur
 - vous voulez utiliser un autre modèle
 - vous voulez modifier la manière dont l'assistant gère les langues
 

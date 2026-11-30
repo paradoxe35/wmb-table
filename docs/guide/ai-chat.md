@@ -35,11 +35,7 @@ L’idée simple est celle-ci : au lieu de refaire vous-même plusieurs recherch
 
 La discussion IA se trouve toujours dans la barre latérale de l’application, avec les autres outils.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-sidebar-entry.png"
-  label="Entrée Assistant dans le menu de gauche"
-  hint="Montrer l’entrée Assistant dans la barre latérale."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-sidebar-entry.png" alt="Entrée Assistant dans le menu de gauche" width="520" height="389" />
 
 ## Ce que vous voyez dans la page Assistant
 
@@ -49,11 +45,7 @@ La page de discussion IA contient trois zones simples :
 - au centre, les messages
 - en bas, la zone où vous écrivez votre demande
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-main-screen.png"
-  label="Page principale de discussion IA"
-  hint="Montrer la liste des conversations à gauche, les messages au centre et la zone de saisie en bas."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-main-screen.png" alt="Page principale de discussion IA" width="1440" height="900" />
 
 ## Gérer une conversation
 
@@ -96,13 +88,9 @@ La discussion IA travaille avec les informations déjà présentes dans Wmb Tabl
 - vos notes
 - vos documents personnels
 
-L’application peut aussi afficher de petits repères sous la réponse pour montrer ce que l’assistant a utilisé.
+Pendant que l’assistant prépare sa réponse, de petits repères s’affichent sous le texte pour montrer ce qu’il utilise : recherche de sermons, lecture d’un sermon, passage biblique, ajout au sujet, ajout à la note, etc. Ils disparaissent quand la réponse est terminée.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-tool-results.png"
-  label="Repères d’actions dans la discussion IA"
-  hint="Montrer une réponse IA avec les petites étiquettes indiquant recherche de sermons, passage biblique, ajout au sujet ou ajout à la note."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-tool-results.png" alt="Repères d’actions dans la discussion IA" width="666" height="500" />
 
 ## Références cliquables
 
@@ -112,11 +100,7 @@ En cliquant dessus, vous ouvrez directement le document au bon endroit. Une réf
 
 Si le texte d’un livre n’est pas téléchargé, l’assistant vous invite à le télécharger depuis l’onglet `Livres`.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-reference-links.png"
-  label="Références cliquables dans la discussion IA"
-  hint="Montrer une réponse IA contenant des étiquettes cliquables pour les sermons, la Bible, les livres et les documents."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-reference-links.png" alt="Références cliquables dans la discussion IA" width="666" height="492" />
 
 Dans le PDF exporté, ces références restent visibles comme repères bleus, mais elles ne sont pas exportées comme liens internes cliquables.
 

@@ -213,6 +213,32 @@
     color: var(--vp-c-text-2);
 }
 
+.doc-screenshot {
+    margin: 24px 0;
+}
+
+.doc-screenshot__link {
+    display: block;
+}
+
+.doc-screenshot__image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 12px;
+    box-shadow: var(--vp-shadow-2);
+    background: var(--vp-c-bg-soft);
+}
+
+.doc-screenshot__caption {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--vp-c-text-2);
+}
+
 .release-panel {
     margin: 34px 0 12px;
 }

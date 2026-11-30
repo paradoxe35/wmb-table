@@ -20,11 +20,7 @@ Dans le menu de gauche, cliquez sur `Soulignages`.
 
 La page affiche la liste de tous vos soulignages, du plus récent au plus ancien.
 
-<ScreenshotPlaceholder
-  file="fr-highlights-page.png"
-  label="Page des soulignages"
-  hint="Montrer la liste des soulignages avec les couleurs, les titres de documents, les extraits de texte et la pagination."
-/>
+<DocScreenshot src="/screenshots/fr/fr-highlights-page.png" alt="Page des soulignages" width="1440" height="900" />
 
 ## Ce que vous voyez pour chaque soulignage
 
@@ -95,11 +91,7 @@ Le passage apparaîtra ensuite ici, dans la page des soulignages.
 
 Le guide complet de la lecture se trouve dans [Utiliser la vue de lecture](/guide/document-view).
 
-<ScreenshotPlaceholder
-  file="fr-highlights-create-from-reading.png"
-  label="Créer un soulignage depuis la lecture"
-  hint="Montrer un texte sélectionné avec le menu clic droit et l'option Souligner."
-/>
+<DocScreenshot src="/screenshots/fr/fr-highlights-create-from-reading.png" alt="Créer un soulignage depuis la lecture" width="916" height="420" />
 
 ## Synchronisation
 

@@ -14,11 +14,7 @@ Dans cet onglet, vous trouverez surtout deux réglages :
 - `Mémoriser la position de lecture`
 - `Nombre maximum d'onglets`
 
-<ScreenshotPlaceholder
-  file="fr-settings-document-view-tab.png"
-  label="Onglet Vue document des paramètres"
-  hint="Montrer l’interrupteur de mémorisation de lecture et le champ du nombre maximum d’onglets."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-document-view-tab.png" alt="Onglet Vue document des paramètres" width="748" height="411" />
 
 ## Mémoriser la position de lecture
 

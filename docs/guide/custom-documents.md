@@ -17,11 +17,7 @@ Ouvrez le menu `Fichier` en haut de la fenêtre, puis cliquez sur `Mes documents
 
 Vous pouvez aussi utiliser le raccourci `Ctrl+N`.
 
-<ScreenshotPlaceholder
-  file="fr-custom-documents-modal.png"
-  label="Fenêtre de gestion des documents PDF"
-  hint="Montrer la liste des documents, la recherche, le bouton Ajouter et les actions voir/supprimer."
-/>
+<DocScreenshot src="/screenshots/fr/fr-custom-documents-modal.png" alt="Fenêtre de gestion des documents PDF" width="560" height="345" />
 
 ## Ajouter un PDF
 

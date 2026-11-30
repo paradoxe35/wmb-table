@@ -18,11 +18,7 @@ Dans cette vue, vous pouvez :
 - ajouter un passage à un sujet
 - lier un passage à une note
 
-<ScreenshotPlaceholder
-  file="fr-document-view-overview.png"
-  label="Vue de lecture complète"
-  hint="Montrer une prédication ouverte au centre avec les onglets, la barre d’actions du haut et plusieurs paragraphes visibles."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-overview.png" alt="Vue de lecture complète" width="1440" height="900" />
 
 ## Ce que vous voyez en haut
 
@@ -37,11 +33,7 @@ Selon le document ouvert, elle peut afficher :
 - le bouton pour aller directement à un paragraphe
 - le bouton de recherche dans le document
 
-<ScreenshotPlaceholder
-  file="fr-document-view-top-actions.png"
-  label="Barre d’actions de la vue de lecture"
-  hint="Montrer les boutons audio ou voix, traductions, zoom, numéro de paragraphe et recherche."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-top-actions.png" alt="Barre d’actions de la vue de lecture" width="916" height="111" />
 
 ## Utiliser les onglets
 
@@ -76,11 +68,7 @@ Selon le document, ce bouton ouvre :
 
 Une fenêtre s’ouvre alors avec une liste de numéros. Cliquez sur le numéro voulu pour vous rendre directement à cet endroit.
 
-<ScreenshotPlaceholder
-  file="fr-document-view-paragraph-picker.png"
-  label="Choix rapide d’un paragraphe"
-  hint="Montrer la fenêtre qui affiche une liste de numéros de paragraphes."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-paragraph-picker.png" alt="Choix rapide d’un paragraphe" width="560" height="382" />
 
 ## Chercher un mot dans le document ouvert
 
@@ -97,11 +85,7 @@ Vous pouvez aussi utiliser le raccourci `Ctrl + F` ou `Cmd + F`.
 
 Cette recherche sert surtout quand vous savez déjà quel document vous lisez et que vous cherchez seulement l’endroit exact.
 
-<ScreenshotPlaceholder
-  file="fr-document-view-inline-search.png"
-  label="Recherche dans le document ouvert"
-  hint="Montrer la barre de recherche au-dessus du texte avec un mot recherché et des passages mis en évidence."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-inline-search.png" alt="Recherche dans le document ouvert" width="916" height="564" />
 
 ## Agrandir ou réduire le texte
 
@@ -130,11 +114,7 @@ La lecture à voix haute est aussi utile pour :
 
 Pour commencer la lecture à un endroit précis, faites un clic droit sur un paragraphe puis choisissez `Lire à partir d'ici`.
 
-<ScreenshotPlaceholder
-  file="fr-document-view-audio-reading.png"
-  label="Lecture audio ou lecture à voix haute"
-  hint="Montrer le bouton d’écoute audio ou le bouton de voix dans la barre du haut, avec le menu clic droit contenant Lire à partir d'ici."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-audio-reading.png" alt="Lecture audio ou lecture à voix haute" width="916" height="684" />
 
 ## Changer de traduction d’un sermon
 
@@ -183,11 +163,7 @@ Les choix les plus importants sont :
 - `Ajouter à la note`
 - `Trouver des prédications similaires` (uniquement pour les prédications)
 
-<ScreenshotPlaceholder
-  file="fr-document-view-right-click-menu.png"
-  label="Menu du clic droit dans la vue de lecture"
-  hint="Montrer un texte sélectionné avec le menu qui contient Copier, Lire à partir d'ici, Souligner, Ajouter au sujet et Ajouter à la note."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-right-click-menu.png" alt="Menu du clic droit dans la vue de lecture" width="916" height="420" />
 
 ## Copier un passage
 
@@ -216,11 +192,7 @@ Le commentaire est facultatif. Il peut servir à vous rappeler pourquoi vous ave
 
 Tous vos soulignages sont ensuite consultables dans la page **Soulignages** du menu de gauche. Vous pouvez y rechercher, parcourir et revenir directement au document d'origine. Le guide complet se trouve dans [Gérer vos soulignages](/guide/highlights).
 
-<ScreenshotPlaceholder
-  file="fr-document-view-highlight-modal.png"
-  label="Fenêtre pour souligner un passage"
-  hint="Montrer la fenêtre Souligner avec le texte choisi, les couleurs et le champ commentaire."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-highlight-modal.png" alt="Fenêtre pour souligner un passage" width="500" height="441" />
 
 ## Ajouter un passage à un sujet
 
@@ -235,11 +207,7 @@ Dans la vue de lecture, retenez simplement ceci :
 
 Le guide complet se trouve dans [Créer des sujets](/guide/subjects).
 
-<ScreenshotPlaceholder
-  file="fr-document-view-subject-select.png"
-  label="Choix du sujet pour un passage"
-  hint="Montrer la fenêtre de sélection d’un sujet après le clic droit sur un paragraphe."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-subject-select.png" alt="Choix du sujet pour un passage" width="500" height="353" />
 
 ## Ajouter un passage à une note
 
@@ -255,11 +223,7 @@ Dans la vue de lecture, retenez cette idée simple :
 
 Le détail complet se trouve dans [Prendre des notes](/guide/notes).
 
-<ScreenshotPlaceholder
-  file="fr-document-view-note-reference-select.png"
-  label="Choisir la référence de note à relier"
-  hint="Montrer la fenêtre qui affiche la note en cours et la liste des références disponibles."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-note-reference-select.png" alt="Choisir la référence de note à relier" width="560" height="354" />
 
 ## Trouver des prédications similaires
 
@@ -285,11 +249,7 @@ Cette fonction est utile pour :
 - préparer une étude en trouvant des passages liés
 - découvrir des prédications que vous n'aviez pas encore lues sur un thème
 
-<ScreenshotPlaceholder
-  file="fr-document-view-similar-sermons.png"
-  label="Fenêtre des prédications similaires"
-  hint="Montrer la fenêtre modale avec l'extrait source, une liste de prédications avec paragraphes cliquables."
-/>
+<DocScreenshot src="/screenshots/fr/fr-document-view-similar-sermons.png" alt="Fenêtre des prédications similaires" width="730" height="856" />
 
 ## Différence entre prédication, Bible, livre et document personnel
 

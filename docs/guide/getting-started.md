@@ -22,11 +22,7 @@ Quand vous ouvrez Wmb Table pour la première fois, l’application vous demande
 4. Cliquez sur cette langue pour l’activer.
 5. L’application chargera ensuite les prédications de cette langue.
 
-<ScreenshotPlaceholder
-  file="fr-first-start-language-manager.png"
-  label="Fenêtre de choix des langues au premier démarrage"
-  hint="Prendre l’écran avec la liste des langues, le bouton de téléchargement et l’étiquette de la langue choisie."
-/>
+<DocScreenshot src="/screenshots/fr/fr-first-start-language-manager.png" alt="Fenêtre de choix des langues au premier démarrage" width="560" height="598" />
 
 ## Ce que vous voyez ensuite
 

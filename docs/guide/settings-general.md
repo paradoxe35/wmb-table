@@ -24,11 +24,7 @@ Vous y trouvez notamment :
 - l’état de la sauvegarde
 - l’état de la mise à jour
 
-<ScreenshotPlaceholder
-  file="fr-settings-general-tab.png"
-  label="Onglet Général des paramètres"
-  hint="Prendre l’écran montrant les cartes ou lignes de résumé avec apparence, taille du texte, langue de la bibliothèque, langue de l’interface, langues installées, sauvegarde et mise à jour."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-general-tab.png" alt="Onglet Général des paramètres" width="748" height="601" />
 
 ## Apparence
 

@@ -19,11 +19,7 @@ Cette fonction est particulièrement importante quand une prédication n’a pas
 1. Ouvrez `Paramètres`
 2. Cliquez sur `Lecture audio`
 
-<ScreenshotPlaceholder
-  file="fr-settings-tts-tab.png"
-  label="Onglet Lecture audio des paramètres"
-  hint="Montrer le fournisseur actif, le bouton Tester la voix, la vitesse, le mode de surlignage et la zone du cache."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-tts-tab.png" alt="Onglet Lecture audio des paramètres" width="748" height="1649" />
 
 ## Le parcours le plus simple
 
@@ -85,11 +81,7 @@ Voix en ligne de très bonne qualité. Compte nécessaire.
 
 Pour obtenir une clé API : [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 
-<ScreenshotPlaceholder
-  file="fr-settings-tts-provider-list.png"
-  label="Liste des fournisseurs de lecture audio"
-  hint="Montrer la liste avec Voix du système, Sherpa, Edge TTS, Cartesia, ElevenLabs et OpenAI."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-tts-provider-list.png" alt="Liste des fournisseurs de lecture audio" width="748" height="423" />
 
 ## Choisir une voix
 

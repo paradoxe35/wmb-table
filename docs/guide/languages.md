@@ -27,11 +27,7 @@ Vous pouvez ouvrir cette fenêtre :
 - depuis les paramètres
 - depuis les raccourcis prévus par l’application
 
-<ScreenshotPlaceholder
-  file="fr-languages-manager.png"
-  label="Fenêtre de gestion des langues"
-  hint="Montrer les langues installées, les langues disponibles, le téléchargement et la langue de la bibliothèque."
-/>
+<DocScreenshot src="/screenshots/fr/fr-languages-manager.png" alt="Fenêtre de gestion des langues" width="560" height="598" />
 
 ## Pourquoi cette fenêtre est importante
 

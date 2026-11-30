@@ -19,11 +19,7 @@ Le parcours est simple :
 
 Le chapitre s’ouvre ensuite dans la lecture.
 
-<ScreenshotPlaceholder
-  file="fr-bible-book-browser.png"
-  label="Navigation de la Bible par testament, livre et chapitre"
-  hint="Montrer un testament ouvert, un livre choisi et la liste des chapitres ou des versets."
-/>
+<DocScreenshot src="/screenshots/fr/fr-bible-book-browser.png" alt="Navigation de la Bible par testament, livre et chapitre" width="1440" height="900" />
 
 ## Changer de version biblique
 
@@ -52,11 +48,7 @@ Le fonctionnement est simple :
 4. attendez la fin du téléchargement
 5. utilisez ensuite cette version comme les autres
 
-<ScreenshotPlaceholder
-  file="fr-bible-remote-version-download.png"
-  label="Téléchargement d’une version biblique distante"
-  hint="Montrer une version déjà installée et au moins une version avec bouton de téléchargement ou progression."
-/>
+<DocScreenshot src="/screenshots/fr/fr-bible-remote-version-download.png" alt="Téléchargement d’une version biblique distante" width="916" height="364" />
 
 ## Rechercher un verset
 
