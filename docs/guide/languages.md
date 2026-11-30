@@ -5,7 +5,7 @@
 ## Deux langues, deux rôles
 
 - **La langue de votre bibliothèque** détermine quelles prédications sont affichées, quelle recherche est utilisée, quelles versions bibliques sont proposées et dans quelle langue les livres sont affichés.
-- **La langue de l’interface** change les menus, les boutons et les textes de l’application. Vous pouvez choisir entre le français, l’anglais et l’espagnol, ou laisser sur **Automatique** pour qu’elle suive la langue de votre bibliothèque quand c’est possible, sinon celle de votre ordinateur, sinon le français.
+- **La langue de l’interface** change les menus, les boutons et les textes de l’application. Vous pouvez choisir le français, l’anglais, l’espagnol, le portugais ou le swahili, ou laisser sur **Automatique** pour qu’elle suive la langue de votre bibliothèque quand c’est possible, sinon celle de votre ordinateur, sinon le français.
 
 Ces deux réglages sont indépendants. Par exemple, vous pouvez lire des prédications en swahili tout en gardant l’interface en français.
 

@@ -5,7 +5,7 @@
 ## Two languages, two roles
 
 - **Library language** determines which sermons are shown, which search is used, which Bible versions are available, and which language the books are shown in.
-- **Interface language** changes the menus, buttons, and labels of the application. You can choose between French, English, and Spanish, or leave it on **Automatic** so it follows your library language when possible, otherwise your computer's language, otherwise French.
+- **Interface language** changes the menus, buttons, and labels of the application. You can choose French, English, Spanish, Portuguese, or Swahili, or leave it on **Automatic** so it follows your library language when possible, otherwise your computer's language, otherwise French.
 
 These two settings are independent. For example, you can read sermons in Swahili while keeping the interface in English.
 
