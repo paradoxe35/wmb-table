@@ -23,7 +23,6 @@ import type {
     SubjectDocumentItem,
 } from '@shared/types';
 import { formatSermonDate, formatSermonDateShort } from '@renderer/utils/sermon-utils';
-import { capitalize } from 'lodash';
 import {
     buildBibleDocumentId,
     buildBookDocumentId,
@@ -426,7 +425,7 @@ export function useFormatSermonDate(languageOverride?: string | null) {
     const { language, fallbackLanguage } = useSermonDateLanguages(languageOverride);
 
     return useCallback(
-        (dateMs: number) => capitalize(formatSermonDate(dateMs, language, fallbackLanguage)),
+        (dateMs: number) => formatSermonDate(dateMs, language, fallbackLanguage),
         [language, fallbackLanguage],
     );
 }

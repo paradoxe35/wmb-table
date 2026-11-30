@@ -1,3 +1,4 @@
+import { upperFirst } from 'lodash';
 import { resolveDateLocale } from '@shared/constants';
 import { getLanguageDisplayName } from '@shared/tts.types';
 import type {
@@ -59,13 +60,15 @@ export function formatSermonDate(
     fallbackLocale?: string | null,
 ): string {
     const d = new Date(dateMs);
-    return d.toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-    });
+    return upperFirst(
+        d.toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            timeZone: 'UTC',
+        }),
+    );
 }
 
 /** Compact `dd/MMM/yy` with the locale's abbreviated month. */
