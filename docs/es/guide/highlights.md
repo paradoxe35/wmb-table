@@ -20,11 +20,7 @@ En el menú de la izquierda, haga clic en `Subrayados`.
 
 La página muestra todos sus subrayados, del más reciente al más antiguo.
 
-<ScreenshotPlaceholder
-  file="es-highlights-page.png"
-  label="Página de subrayados"
-  hint="Mostrar la lista de subrayados con colores, títulos de documentos, extractos de texto y paginación."
-/>
+<DocScreenshot src="/screenshots/es/es-highlights-page.png" alt="Página de subrayados" width="1440" height="900" />
 
 ## Lo que ve para cada subrayado
 
@@ -95,11 +91,7 @@ El pasaje aparecerá luego aquí, en la página de subrayados.
 
 La guía completa de lectura se encuentra en [Usar la vista de lectura](/es/guide/document-view).
 
-<ScreenshotPlaceholder
-  file="es-highlights-create-from-reading.png"
-  label="Crear un subrayado desde la lectura"
-  hint="Mostrar un texto seleccionado con el menú de clic derecho y la opción Souligner."
-/>
+<DocScreenshot src="/screenshots/es/es-highlights-create-from-reading.png" alt="Crear un subrayado desde la lectura" width="916" height="420" />
 
 ## Sincronización
 

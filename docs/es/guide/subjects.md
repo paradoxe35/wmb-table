@@ -17,11 +17,7 @@ Puede agregar pasajes de predicaciones, versículos bíblicos, pasajes de los li
 
 En el menú izquierdo, haga clic en `Temas`.
 
-<ScreenshotPlaceholder
-  file="es-subjects-page.png"
-  label="Página de temas con lista y contenido"
-  hint="Mostrar la creación de temas, la búsqueda y varias referencias a la derecha."
-/>
+<DocScreenshot src="/screenshots/es/es-subjects-page.png" alt="Página de temas con lista y contenido" width="1440" height="900" />
 
 ## Agregar un pasaje desde la vista de lectura
 
@@ -34,17 +30,9 @@ Haga esto:
 3. elija `Ajouter au sujet`
 4. elija el tema en la lista
 
-<ScreenshotPlaceholder
-  file="es-subject-add-from-reading-menu.png"
-  label="Agregar un pasaje a un tema desde la vista de lectura"
-  hint="Mostrar texto seleccionado en la vista de lectura con el menú de clic derecho y la opción Ajouter au sujet."
-/>
+<DocScreenshot src="/screenshots/es/es-subject-add-from-reading-menu.png" alt="Agregar un pasaje a un tema desde la vista de lectura" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="es-subject-select-modal-from-reading.png"
-  label="Ventana de selección del tema"
-  hint="Mostrar la ventana de selección del tema después de elegir Ajouter au sujet."
-/>
+<DocScreenshot src="/screenshots/es/es-subject-select-modal-from-reading.png" alt="Ventana de selección del tema" width="500" height="353" />
 
 ## Reordenar las referencias
 

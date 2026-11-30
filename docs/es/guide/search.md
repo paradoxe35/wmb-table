@@ -6,11 +6,7 @@
 
 En el menú izquierdo, haga clic en `Búsqueda`. La primera vez, busca en las predicaciones. Después, conserva su última elección (predicaciones, Biblia o libros, y el modo de búsqueda), incluso después de cerrar la aplicación.
 
-<ScreenshotPlaceholder
-  file="es-search-main-page.png"
-  label="Página de búsqueda con campo y resultados"
-  hint="Mostrar la caja de búsqueda, los modos de búsqueda y una lista de resultados con fragmentos."
-/>
+<DocScreenshot src="/screenshots/es/es-search-main-page.png" alt="Página de búsqueda con campo y resultados" width="1440" height="900" />
 
 ## Cómo buscar
 
@@ -29,11 +25,7 @@ Junto al campo de búsqueda, un selector le permite elegir dónde buscar:
 
 Cuando cambia la opción, la última búsqueda se vuelve a lanzar enseguida.
 
-<ScreenshotPlaceholder
-  file="es-search-corpus-select.png"
-  label="Selector Predicaciones, Biblia o Libros"
-  hint="Mostrar el campo de búsqueda con el selector abierto en Predicaciones, Biblia y Libros, junto al modo de búsqueda."
-/>
+<DocScreenshot src="/screenshots/es/es-search-corpus-select.png" alt="Selector Predicaciones, Biblia o Libros" width="928" height="249" />
 
 ### En la Biblia
 

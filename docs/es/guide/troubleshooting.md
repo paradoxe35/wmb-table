@@ -23,6 +23,6 @@ Pruebe esto:
 Revise:
 
 1. el volumen de la computadora
-2. `Ajustes > Lectura en audio`
+2. `Configuración > Texto a voz`
 3. la voz o proveedor elegido
 4. que la reproducción no esté en pausa
