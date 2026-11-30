@@ -30,6 +30,8 @@ pnpm test:e2e -- --scenario books --repeat 5 --shuffle
 
 The cases are in `tests/e2e/*-cases.ts`, registered in `tests/e2e/cases.ts`. Output, including screenshots, goes to `tmp/e2e-output/<time>`, and downloaded packs are cached in `tmp/e2e-cache`. AI cases use the mock LLM in `tests/e2e/mock-llm`.
 
+The app sees a French computer (`LANG=fr_FR.UTF-8`) whatever the machine's locale, because with no library and no language chosen the interface follows the computer's language. `AppProcess` takes `systemLocale` to start it as another computer would.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes and pull requests to `main`, `develop` and `stage`: format check, lint, typecheck, Vitest, the PDF layer builder tests, and the build.

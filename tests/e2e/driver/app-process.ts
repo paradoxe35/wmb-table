@@ -10,7 +10,11 @@ export interface AppProcessOptions {
     profileParent: string;
     screen?: string;
     startTimeoutMs?: number;
+    /** The computer's language the app sees, e.g. `es_ES`. French unless a run asks otherwise. */
+    systemLocale?: string;
 }
+
+const LOCALE_VARIABLES = new Set(['LANG', 'LANGUAGE', 'LC_ALL', 'LC_MESSAGES']);
 
 interface PageTarget {
     type: string;
@@ -79,7 +83,7 @@ export class AppProcess {
             {
                 cwd: repoRoot,
                 detached: true,
-                env: { ...process.env, HOME: this.homeDir, XDG_CONFIG_HOME: this.configDir },
+                env: this.appEnv(),
             },
         );
         this.child.stdout?.on('data', (data) => (this.output += data));
@@ -87,6 +91,18 @@ export class AppProcess {
         this.child.on('exit', (code, signal) => (this.exit = { code, signal }));
         const target = await this.waitForPage(debugPort);
         return CdpSession.connect(target.webSocketDebuggerUrl);
+    }
+
+    private appEnv(): NodeJS.ProcessEnv {
+        const env = Object.fromEntries(
+            Object.entries(process.env).filter(([key]) => !LOCALE_VARIABLES.has(key)),
+        );
+        return {
+            ...env,
+            LANG: `${this.options.systemLocale ?? 'fr_FR'}.UTF-8`,
+            HOME: this.homeDir,
+            XDG_CONFIG_HOME: this.configDir,
+        };
     }
 
     /** Process output plus the electron-log file, which holds the main-process log. */
