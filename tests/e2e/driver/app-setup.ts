@@ -48,7 +48,10 @@ function languageArchiveUrl(repoRoot: string, code: string): string {
     }
 }
 
-async function ensureCachedArchive(options: AppSetupOptions, code: string): Promise<string> {
+export async function ensureCachedArchive(
+    options: Pick<AppSetupOptions, 'repoRoot' | 'cacheDir'>,
+    code: string,
+): Promise<string> {
     const cached = join(options.cacheDir, `index-${code}.zip`);
     if (existsSync(cached)) return cached;
     mkdirSync(options.cacheDir, { recursive: true });

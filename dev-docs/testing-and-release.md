@@ -45,3 +45,5 @@ Run `node scripts/check-package-contents.mjs` after a local `pnpm package` too: 
 ## Website
 
 The user guide in `docs/` is deployed to Firebase Hosting by `.github/workflows/firebase-hosting.yml` on every push to `main`. Preview it with `pnpm docs:dev`.
+
+Its screenshots are taken from the built app by `pnpm docs:screenshots -- --lang <fr|en|es>`, in a throwaway profile seeded with study material; see [`scripts/docs-screenshots`](../scripts/docs-screenshots/README.md).

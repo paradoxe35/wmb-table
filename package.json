@@ -45,7 +45,8 @@
         "mirror:release": "bash scripts/mirror-to-github-release.sh",
         "docs:dev": "vitepress dev docs",
         "docs:build": "vitepress build docs",
-        "docs:preview": "vitepress preview docs"
+        "docs:preview": "vitepress preview docs",
+        "docs:screenshots": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./scripts/ts-aliases.mjs scripts/docs-screenshots/run.ts"
     },
     "dependencies": {
         "@ai-sdk/anthropic": "^4.0.108",
