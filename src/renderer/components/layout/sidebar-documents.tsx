@@ -20,7 +20,7 @@ import { useOpenDocumentRequest, useFormatSermonDate } from '@renderer/hooks';
 import PanelGroup from './components/documents-menu';
 import SidebarBibleBrowser from './sidebar-bible-browser';
 import SidebarBooks from './sidebar-books';
-import { getTranslationLabel } from '@renderer/utils/sermon-utils';
+import { getTranslationLabel, namedTranslations } from '@renderer/utils/sermon-utils';
 import { searchList, strNormalize } from '@renderer/utils/searchable';
 import { LANGUAGE_EVENT } from '@renderer/utils/events';
 import { interactiveProps } from '@renderer/utils/interactive';
@@ -321,7 +321,7 @@ const ItemOutline = React.memo<{
     formatDate: (dateMs: number) => string;
     onClick: () => void;
 }>(({ sermon, active, isEnglish, formatDate, onClick }) => {
-    const hasTranslations = sermon.availableTranslations && sermon.availableTranslations.length > 0;
+    const translationTags = namedTranslations(sermon.availableTranslations ?? []);
 
     return (
         <div
@@ -335,9 +335,9 @@ const ItemOutline = React.memo<{
                     <div className="sidebar-item__en-title">{sermon.enTitle}</div>
                 )}
                 <div className="sidebar-item__date">{formatDate(sermon.dateMs)}</div>
-                {hasTranslations && (
+                {translationTags.length > 0 && (
                     <div className="sidebar-item__tags">
-                        {sermon.availableTranslations.map((t) => (
+                        {translationTags.map((t) => (
                             <Tag key={t.translationId} color="blue" className="translation-tag">
                                 {getTranslationLabel(t)}
                             </Tag>

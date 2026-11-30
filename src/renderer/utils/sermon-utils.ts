@@ -14,6 +14,13 @@ export function getTranslationLabel(
     return translation.translationName ?? `T${translation.translationId}`;
 }
 
+/** The untranslated English original has no translator name, so it gets no tag. */
+export function namedTranslations<T extends Pick<AvailableTranslation, 'translationName'>>(
+    translations: T[],
+): T[] {
+    return translations.filter((translation) => translation.translationName != null);
+}
+
 /** Returns null when the sermon has no recording for this translation. */
 export function toAudioPlayRequest(
     meta: SermonMeta,
