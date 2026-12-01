@@ -25,6 +25,15 @@ const FR_NOTE_CLOSED_IN_NEXT_PARAGRAPH =
 const FR_BACKTICK_NOTES =
     'Vous avez mal aux pieds. `[La dame dit: "Oui." - N.D.E.]` C\'est exact. `["Oui."]` Et vous avez un grand désir.';
 const FR_BACKTICK_ASIDE = "^Laisse-moi abattre l'orgueil `(pour marcher avec les autres),`^";
+const FR_SHP_QUESTION =
+    'Genèse 2.7: "Il le forma de la poussière de la terre, et souffla dans ses narines."\n%1. Quelle est la différence, ou - ou quel rapport y a-t-il entre les Ecritures précitées? Quel rapport y a-t-il entre le premier et le second  homme?%';
+const FR_SHP_QUESTIONS_IN_A_LINE =
+    "Je pense que c'était cela: %Veuillez expliquer...% (Oui. Voyons voir. Oui.) %Veuillez expliquer comment... les diacres devraient... dans le sanctuaire?% Oui, voilà.";
+const FR_SHP_UNPAIRED_QUESTION =
+    'Eh bien, autre chose ici, qui va avec ça.\n%1b. Voudriez-vous expliquer comment Simon a su que le Saint-Esprit avait été donné dans Actes 8.18? C’est à Samarie.%\nEh bien, voilà une chose.\n%22% 1c. Et expliquez comment nous savons que certaines personnes, le jour de la Pentecôte, avaient parlé en galiléen?';
+const FR_PERCENTS =
+    "Ils croient la Parole à 95 %; tout comme Eve. Bien qu'elle croyait à 99,9%, mais c'est le 0,1 % qui causa toute la mort.";
+const ES_DOUBLE_PERCENT = '^Jefe soberano, %%Cristo al frente va,^';
 const FR_SONG_LINES =
     "J'abandonne tout, Seigneur.\n^... abandonne tout,^\n^Tout à Toi, mon Sauveur béni.^";
 
@@ -98,6 +107,31 @@ describe('sermonMarkupToPlainText', () => {
         );
     });
 
+    it('drops the percent signs the older French translation wraps its questions in', () => {
+        expect(sermonMarkupToPlainText(FR_SHP_QUESTION)).toBe(
+            'Genèse 2.7: "Il le forma de la poussière de la terre, et souffla dans ses narines."\n1. Quelle est la différence, ou - ou quel rapport y a-t-il entre les Ecritures précitées? Quel rapport y a-t-il entre le premier et le second  homme?',
+        );
+        expect(sermonMarkupToPlainText(FR_SHP_QUESTIONS_IN_A_LINE)).toBe(
+            "Je pense que c'était cela: Veuillez expliquer... (Oui. Voyons voir. Oui.) Veuillez expliquer comment... les diacres devraient... dans le sanctuaire? Oui, voilà.",
+        );
+    });
+
+    it('keeps every percent sign after a number, and a percent sign with no partner', () => {
+        expect(sermonMarkupToPlainText(FR_PERCENTS)).toBe(FR_PERCENTS);
+        expect(sermonMarkupToPlainText('Environ 99% des gens. Plus de 80 % de force.')).toBe(
+            'Environ 99% des gens. Plus de 80 % de force.',
+        );
+        expect(sermonMarkupToPlainText('à 50\u202f% et 100\u00a0%, puis %')).toBe(
+            'à 50\u202f% et 100\u00a0%, puis %',
+        );
+        expect(sermonMarkupToPlainText(ES_DOUBLE_PERCENT)).toBe(
+            'Jefe soberano, %%Cristo al frente va,',
+        );
+        expect(sermonMarkupToPlainText(FR_SHP_UNPAIRED_QUESTION)).toBe(
+            'Eh bien, autre chose ici, qui va avec ça.\n1b. Voudriez-vous expliquer comment Simon a su que le Saint-Esprit avait été donné dans Actes 8.18? C’est à Samarie.\nEh bien, voilà une chose.\n%22% 1c. Et expliquez comment nous savons que certaines personnes, le jour de la Pentecôte, avaient parlé en galiléen?',
+        );
+    });
+
     it('cleans a fragment of a paragraph, such as a snippet saved by an older version', () => {
         expect(sermonMarkupToPlainText('^Now faith is the substance')).toBe(
             'Now faith is the substance',
@@ -120,6 +154,11 @@ describe('sermonMarkupToPlainText', () => {
             FR_BACKTICK_NOTES,
             FR_BACKTICK_ASIDE,
             FR_SONG_LINES,
+            FR_SHP_QUESTION,
+            FR_SHP_QUESTIONS_IN_A_LINE,
+            FR_SHP_UNPAIRED_QUESTION,
+            FR_PERCENTS,
+            ES_DOUBLE_PERCENT,
         ]) {
             expectSegmentsJoinToPlainText(text);
         }
@@ -159,6 +198,23 @@ describe('parseSermonMarkup', () => {
             type: 'emphasis',
             text: 'Is not Isaiah’s meaning of “the beating of the swords into plowshares” to come to pass during the one-thousand-year reign of Christ?',
         });
+    });
+
+    it('sets a question of the older French translation in bold, as `*…*` in the others', () => {
+        expect(parseSermonMarkup(FR_SHP_QUESTIONS_IN_A_LINE)).toEqual([
+            { type: 'text', text: "Je pense que c'était cela: " },
+            { type: 'emphasis', text: 'Veuillez expliquer...' },
+            { type: 'text', text: ' (Oui. Voyons voir. Oui.) ' },
+            {
+                type: 'emphasis',
+                text: 'Veuillez expliquer comment... les diacres devraient... dans le sanctuaire?',
+            },
+            { type: 'text', text: ' Oui, voilà.' },
+        ]);
+        expect(parseSermonMarkup('%Une question *avec* un mot appuyé?% Réponse.')).toEqual([
+            { type: 'emphasis', text: 'Une question avec un mot appuyé?' },
+            { type: 'text', text: ' Réponse.' },
+        ]);
     });
 });
 
@@ -213,7 +269,14 @@ describe('sermon highlight offsets', () => {
     });
 
     it('round-trips every selection of a marked-up paragraph', () => {
-        for (const text of [EN_HEBREWS, EN_NOTE_INSIDE_SONG, FR_NESTED_NOTE, FR_BACKTICK_NOTES]) {
+        for (const text of [
+            EN_HEBREWS,
+            EN_NOTE_INSIDE_SONG,
+            FR_NESTED_NOTE,
+            FR_BACKTICK_NOTES,
+            FR_SHP_QUESTIONS_IN_A_LINE,
+            FR_PERCENTS,
+        ]) {
             const plain = sermonMarkupToPlainText(text);
             for (let start = 0; start < plain.length; start += 3) {
                 for (let end = start + 1; end <= plain.length; end += 7) {
@@ -227,6 +290,40 @@ describe('sermon highlight offsets', () => {
     it('clamps a selection past the end of the paragraph', () => {
         const raw = mapSermonRangeToRaw(EN_SONG_NOTE, { start: 5, end: 10_000 });
         expect(raw).toEqual({ start: 5, end: EN_SONG_NOTE.length });
+    });
+
+    it('shows a highlight saved before questions were bold on the same words', () => {
+        const plain = sermonMarkupToPlainText(FR_SHP_QUESTION);
+        const saved = [
+            rawRangeOf(FR_SHP_QUESTION, '%1. Quelle est la différence'),
+            rawRangeOf(FR_SHP_QUESTION, 'le premier et le second  homme?%'),
+            rawRangeOf(FR_SHP_QUESTION, 'narines."\n%1.'),
+            rawRangeOf(FR_SHP_QUESTION, 'Ecritures précitées'),
+        ];
+        expect(
+            mapSermonRangesToPlain(FR_SHP_QUESTION, saved).map(({ start, end }) =>
+                plain.slice(start, end),
+            ),
+        ).toEqual([
+            '1. Quelle est la différence',
+            'le premier et le second  homme?',
+            'narines."\n1.',
+            'Ecritures précitées',
+        ]);
+    });
+
+    it('saves a selected question without the percent signs at its edges', () => {
+        const plain = sermonMarkupToPlainText(FR_SHP_QUESTIONS_IN_A_LINE);
+        const selected = rawRangeOf(plain, 'Veuillez expliquer comment');
+        const raw = mapSermonRangeToRaw(FR_SHP_QUESTIONS_IN_A_LINE, selected);
+        expect(FR_SHP_QUESTIONS_IN_A_LINE.slice(raw.start, raw.end)).toBe(
+            'Veuillez expliquer comment',
+        );
+        const whole = rawRangeOf(plain, 'sanctuaire?');
+        const rawWhole = mapSermonRangeToRaw(FR_SHP_QUESTIONS_IN_A_LINE, whole);
+        expect(FR_SHP_QUESTIONS_IN_A_LINE.slice(rawWhole.start, rawWhole.end)).toBe('sanctuaire?');
+        const percent = rawRangeOf(FR_PERCENTS, '99,9%');
+        expect(mapSermonRangeToRaw(FR_PERCENTS, percent)).toEqual(percent);
     });
 
     it('saves a selection from the start of the paragraph from offset 0', () => {

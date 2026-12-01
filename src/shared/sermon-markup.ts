@@ -1,5 +1,6 @@
 import type { HighlightRange } from './types';
 import {
+    isInsideInsertion,
     isScriptureOrEmphasisMarker,
     mapPlainRangeToRaw,
     mapRawRangesToPlain,
@@ -14,7 +15,8 @@ import {
  * A sermon paragraph's markup (see `MarkupSegment`). Unlike a book line, a paragraph has several
  * lines, and its `~[…]~` notes nest and carry markup of their own (`~[Congregation sings ^Only
  * Believe^—Ed.]~`). An older French translation wraps its notes in backticks instead:
- * `` `[La dame dit: "Oui." - N.D.E.]` `` and `` `(…)` ``.
+ * `` `[La dame dit: "Oui." - N.D.E.]` `` and `` `(…)` ``, and the questions read out in percent
+ * signs where the others use `*…*`: `%1. Quelle est la différence… ?%`.
  *
  * Saved sermon highlights index the raw paragraph, so they move through `mapSermonRangesToPlain`
  * to be shown and back through `mapSermonRangeToRaw` to be saved.
@@ -26,6 +28,9 @@ const INSERTION_CLOSE = ']~';
 const BACKTICK = '`';
 const NOTE_START = /^[[(]/;
 const NOTE_END = /[\])][.,;:!?…]{0,3}$/;
+const QUESTION_MARKER = '%';
+const PERCENT_SIGN_AFTER = /\d[ \u00a0\u202f]*$/;
+const READABLE = /[\p{L}\p{N}]/u;
 
 function findBalancedInsertions(text: string, from = 0): MarkupInsertion[] {
     const insertions: MarkupInsertion[] = [];
@@ -65,6 +70,37 @@ function isNoteBacktick(text: string, index: number): boolean {
     );
 }
 
+function isPercentSign(text: string, index: number): boolean {
+    return PERCENT_SIGN_AFTER.test(text.slice(Math.max(0, index - 4), index));
+}
+
+/** A percent sign after a number stays as it is, and so does a pair with nothing to read between ("%%"). */
+function findQuestionMarkers(text: string, insertions: MarkupInsertion[]): Set<number> {
+    const candidates: number[] = [];
+    for (
+        let index = text.indexOf(QUESTION_MARKER);
+        index !== -1;
+        index = text.indexOf(QUESTION_MARKER, index + 1)
+    ) {
+        if (!isInsideInsertion(index, insertions) && !isPercentSign(text, index)) {
+            candidates.push(index);
+        }
+    }
+    const markers = new Set<number>();
+    for (let pair = 0; pair + 1 < candidates.length; pair += 2) {
+        const [open, close] = [candidates[pair], candidates[pair + 1]];
+        if (READABLE.test(text.slice(open + 1, close))) {
+            markers.add(open);
+            markers.add(close);
+        }
+    }
+    return markers;
+}
+
+function isSermonMarker(character: string): boolean {
+    return isScriptureOrEmphasisMarker(character) || character === QUESTION_MARKER;
+}
+
 const SERMON_DIALECT: MarkupDialect = {
     findInsertions: findBalancedInsertions,
     markupInsideInsertions: true,
@@ -72,6 +108,7 @@ const SERMON_DIALECT: MarkupDialect = {
         isScriptureOrEmphasisMarker(text[index]) ||
         isUnmatchedInsertionTilde(text, index) ||
         isNoteBacktick(text, index),
+    findEmphasisMarkers: findQuestionMarkers,
 };
 
 function scanSermonMarkup(text: string) {
@@ -94,5 +131,5 @@ export function mapSermonRangesToPlain(text: string, ranges: HighlightRange[]): 
 
 /** Maps a range of `sermonMarkupToPlainText(text)` onto the raw paragraph. */
 export function mapSermonRangeToRaw(text: string, range: HighlightRange): HighlightRange {
-    return mapPlainRangeToRaw(text, scanSermonMarkup(text).plainOffsets, range);
+    return mapPlainRangeToRaw(text, scanSermonMarkup(text).plainOffsets, range, isSermonMarker);
 }

@@ -81,6 +81,45 @@ describe('a sermon paragraph with markup', () => {
     });
 });
 
+describe('a question of the older French translation', () => {
+    const SHP_QUESTION =
+        'Genèse 2.7.\n%1. Quelle est la différence entre le premier et le second  homme?%';
+    const [shp] = toSermonDocumentParagraphs([
+        { paragraphIndex: 78, translationId: 2, sermonId: 0, content: SHP_QUESTION },
+    ]);
+
+    it('is shown in bold without its percent signs, with an older highlight on the same words', () => {
+        const start = SHP_QUESTION.indexOf('%1. Quelle');
+        const [highlight] = toShownSermonHighlights(
+            [shp],
+            new Map([
+                [
+                    78,
+                    [
+                        {
+                            ...savedHighlight('Faith'),
+                            paragraphIndex: 78,
+                            startOffset: start,
+                            endOffset: start + '%1. Quelle est'.length,
+                        },
+                    ],
+                ],
+            ]),
+        ).get(78)!;
+        const { container } = render(
+            <SermonParagraphView paragraph={shp} search={null} highlights={[highlight]} />,
+        );
+
+        expect(container.querySelector('.paragraph-content')!.textContent).toBe(
+            'Genèse 2.7.\n1. Quelle est la différence entre le premier et le second  homme?',
+        );
+        expect(container.querySelector('.book-emphasis')!.textContent).toBe(
+            '1. Quelle est la différence entre le premier et le second  homme?',
+        );
+        expect(container.querySelector('mark')!.textContent).toBe('1. Quelle est');
+    });
+});
+
 describe('highlighting a selection of a sermon paragraph', () => {
     function selectShownWords(container: HTMLElement, words: string): void {
         const content = container.querySelector('.paragraph-content')!;

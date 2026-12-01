@@ -28,6 +28,8 @@ export interface MarkupDialect {
     markupInsideInsertions: boolean;
     /** Whether the character at `index`, outside any insertion, is markup only and never shown. */
     isDroppedCharacter: (text: string, index: number) => boolean;
+    /** The dialect's own markers, outside any insertion, that pair up like `*…*` to set text in emphasis. */
+    findEmphasisMarkers?: (text: string, insertions: MarkupInsertion[]) => Set<number>;
 }
 
 export interface MarkupScan {
@@ -44,7 +46,7 @@ export function isScriptureOrEmphasisMarker(character: string): boolean {
     return character === SCRIPTURE_MARKER || character === EMPHASIS_MARKER;
 }
 
-function isInsideInsertion(index: number, insertions: MarkupInsertion[]): boolean {
+export function isInsideInsertion(index: number, insertions: MarkupInsertion[]): boolean {
     return insertions.some((insertion) => index >= insertion.start && index < insertion.end);
 }
 
@@ -120,6 +122,7 @@ export function scanMarkup(text: string, dialect: MarkupDialect): MarkupScan {
     const insertions = dialect.findInsertions(text);
     const scriptureMarkers = findPairedMarkers(text, SCRIPTURE_MARKER, insertions);
     const emphasisMarkers = findPairedMarkers(text, EMPHASIS_MARKER, insertions);
+    const dialectEmphasisMarkers = dialect.findEmphasisMarkers?.(text, insertions) ?? new Set();
 
     const builder = createSegmentBuilder();
     const plainOffsets: number[] = new Array(text.length + 1);
@@ -127,9 +130,10 @@ export function scanMarkup(text: string, dialect: MarkupDialect): MarkupScan {
     let buffer = '';
     let scripture = false;
     let emphasis = false;
+    let dialectEmphasis = false;
 
     const flush = () => {
-        builder.pushText(buffer, scripture, emphasis);
+        builder.pushText(buffer, scripture, emphasis || dialectEmphasis);
         buffer = '';
     };
 
@@ -170,10 +174,15 @@ export function scanMarkup(text: string, dialect: MarkupDialect): MarkupScan {
         }
 
         plainOffsets[index] = plainLength;
-        if (scriptureMarkers.has(index) || emphasisMarkers.has(index)) {
+        if (
+            scriptureMarkers.has(index) ||
+            emphasisMarkers.has(index) ||
+            dialectEmphasisMarkers.has(index)
+        ) {
             flush();
             if (scriptureMarkers.has(index)) scripture = !scripture;
-            else emphasis = !emphasis;
+            else if (emphasisMarkers.has(index)) emphasis = !emphasis;
+            else dialectEmphasis = !dialectEmphasis;
         } else if (!dialect.isDroppedCharacter(text, index)) {
             buffer += text[index];
             plainLength++;
@@ -211,12 +220,13 @@ export function mapPlainRangeToRaw(
     text: string,
     plainOffsets: number[],
     range: HighlightRange,
+    isMarker: (character: string) => boolean = isScriptureOrEmphasisMarker,
 ): HighlightRange {
     const plainLength = plainOffsets[text.length];
     const start = Math.min(Math.max(range.start, 0), plainLength);
     const end = Math.min(Math.max(range.end, start), plainLength);
     const showsNothing = (index: number) =>
-        isScriptureOrEmphasisMarker(text[index]) && plainOffsets[index] === plainOffsets[index + 1];
+        isMarker(text[index]) && plainOffsets[index] === plainOffsets[index + 1];
 
     let rawStart = plainOffsets.indexOf(start);
     while (start > 0 && rawStart < text.length && showsNothing(rawStart)) rawStart++;
