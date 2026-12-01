@@ -28,6 +28,18 @@ interface HighlightRange {
     comment?: string;
     highlightId?: string;
     type: 'search' | 'persistent' | 'tts';
+    joinsPrevious?: boolean;
+    joinsNext?: boolean;
+}
+
+function markClassName(range: HighlightRange, ...classNames: (string | false)[]): string {
+    return [
+        ...classNames,
+        range.joinsPrevious && 'mark--joins-previous',
+        range.joinsNext && 'mark--joins-next',
+    ]
+        .filter(Boolean)
+        .join(' ');
 }
 
 function mergeRanges(
@@ -49,12 +61,14 @@ function PersistentHighlight({
     comment,
     highlightId,
     reactKey,
+    className,
 }: {
     text: string;
     color: string;
     comment?: string;
     highlightId?: string;
     reactKey: string;
+    className: string;
 }) {
     const { t } = useTranslation();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -106,9 +120,9 @@ function PersistentHighlight({
     const markEl = (
         <mark
             key={reactKey}
+            className={className || undefined}
             style={{
                 backgroundColor: bgColor,
-                borderRadius: 2,
                 cursor: 'pointer',
             }}
         >
@@ -164,13 +178,16 @@ function renderWithRanges(
         const text = content.slice(start, end);
         if (range.type === 'tts') {
             result.push(
-                <mark key={`tts-${i}`} className="tts-active-sentence">
+                <mark key={`tts-${i}`} className={markClassName(range, 'tts-active-sentence')}>
                     {text}
                 </mark>,
             );
         } else if (range.type === 'search') {
             result.push(
-                <mark key={`s-${i}`} className={activeSearch ? 'mark-current' : undefined}>
+                <mark
+                    key={`s-${i}`}
+                    className={markClassName(range, activeSearch && 'mark-current') || undefined}
+                >
                     {text}
                 </mark>,
             );
@@ -183,6 +200,7 @@ function renderWithRanges(
                     color={range.color}
                     comment={range.comment}
                     highlightId={range.highlightId}
+                    className={markClassName(range)}
                 />,
             );
         }

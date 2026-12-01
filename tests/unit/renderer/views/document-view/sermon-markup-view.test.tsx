@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComponentProps } from 'react';
 import { cleanup, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@renderer/i18n';
@@ -39,14 +40,43 @@ function savedHighlight(words: string): HighlightItem {
     };
 }
 
-function renderParagraph(highlights: HighlightItem[] = []) {
+function renderParagraph(
+    highlights: HighlightItem[] = [],
+    props: Partial<ComponentProps<typeof SermonParagraphView>> = {},
+) {
     const shown = toShownSermonHighlights([paragraph], new Map([[1, highlights]]));
     return render(
         <div id={DOCUMENT_CONTAINER_ID}>
-            <SermonParagraphView paragraph={paragraph} search={null} highlights={shown.get(1)} />
+            <SermonParagraphView
+                paragraph={paragraph}
+                search={null}
+                highlights={shown.get(1)}
+                {...props}
+            />
         </div>,
     );
 }
+
+function shownRange(words: string): { start: number; end: number } {
+    const start = paragraph.content.indexOf(words);
+    return { start, end: start + words.length };
+}
+
+function markEdges(container: HTMLElement, selector: string) {
+    return [...container.querySelectorAll<HTMLElement>(selector)].map((mark) => ({
+        text: mark.textContent,
+        joinsPrevious: mark.classList.contains('mark--joins-previous'),
+        joinsNext: mark.classList.contains('mark--joins-next'),
+    }));
+}
+
+const SENTENCE_OVER_THREE_PIECES = 'hoped for, [Congregation says, “Amen.”—Ed.]';
+const PIECES_OF_THE_SENTENCE = [
+    { text: 'hoped for,', joinsPrevious: false, joinsNext: true },
+    { text: ' [Congregation says, “', joinsPrevious: true, joinsNext: true },
+    { text: 'Amen', joinsPrevious: true, joinsNext: true },
+    { text: '.”—Ed.]', joinsPrevious: true, joinsNext: false },
+];
 
 afterEach(() => {
     cleanup();
@@ -77,6 +107,47 @@ describe('a sermon paragraph with markup', () => {
             'substance of things hoped for,',
             ' [Congregation',
             'Faith',
+        ]);
+    });
+});
+
+describe('a highlight over several markup pieces', () => {
+    it('reads as one sentence: only its first and last piece have rounded ends', () => {
+        const { container } = renderParagraph([], {
+            ttsHighlight: {
+                isActive: true,
+                highlightRange: shownRange(SENTENCE_OVER_THREE_PIECES),
+            },
+        });
+
+        expect(markEdges(container, 'mark.tts-active-sentence')).toEqual(PIECES_OF_THE_SENTENCE);
+    });
+
+    it('joins the pieces of a search hit and of a saved highlight the same way', () => {
+        const range = shownRange(SENTENCE_OVER_THREE_PIECES);
+        const search = {
+            term: SENTENCE_OVER_THREE_PIECES,
+            mode: 'exact' as const,
+            matchedParagraphIndices: [1],
+            highlightsByParagraph: new Map([[1, [range]]]),
+        };
+        const searched = renderParagraph([], { search });
+        expect(markEdges(searched.container, 'mark')).toEqual(PIECES_OF_THE_SENTENCE);
+        cleanup();
+
+        const saved = renderParagraph([
+            savedHighlight('hoped for,^ ~[Congregation says, “^Amen^.”—Ed.]~'),
+        ]);
+        expect(markEdges(saved.container, 'mark')).toEqual(PIECES_OF_THE_SENTENCE);
+    });
+
+    it('keeps a highlight inside one piece rounded at both ends', () => {
+        const { container } = renderParagraph([], {
+            ttsHighlight: { isActive: true, highlightRange: shownRange('substance') },
+        });
+
+        expect(markEdges(container, 'mark.tts-active-sentence')).toEqual([
+            { text: 'substance', joinsPrevious: false, joinsNext: false },
         ]);
     });
 });

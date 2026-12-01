@@ -11,6 +11,12 @@ export interface OffsetRange {
     end: number;
 }
 
+/** A range cut down to one segment, and whether it goes on into the segment before or after. */
+export type ClippedRange<R extends OffsetRange> = R & {
+    joinsPrevious: boolean;
+    joinsNext: boolean;
+};
+
 type CitationSegment = Extract<BookMarkupSegment, { type: 'citation' }>;
 
 /** Cuts paragraph-wide ranges down to one segment and makes them relative to its start. */
@@ -18,13 +24,15 @@ export function clipRangesToSegment<R extends OffsetRange>(
     ranges: R[],
     segmentStart: number,
     segmentEnd: number,
-): R[] {
+): ClippedRange<R>[] {
     return ranges
         .filter((range) => range.end > segmentStart && range.start < segmentEnd)
         .map((range) => ({
             ...range,
             start: Math.max(range.start, segmentStart) - segmentStart,
             end: Math.min(range.end, segmentEnd) - segmentStart,
+            joinsPrevious: range.start < segmentStart,
+            joinsNext: range.end > segmentEnd,
         }));
 }
 

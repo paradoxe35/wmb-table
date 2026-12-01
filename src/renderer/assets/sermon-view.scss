@@ -136,11 +136,24 @@
         margin-left: calc(var(--paragraph-number-gutter) + 0.3em);
     }
 
+    // A mark takes no room of its own: padding would move the text when it appears and open a gap
+    // between the pieces of a highlight that runs over italic, bold or note text.
     mark {
         background-color: var(--ant-color-warning-bg, #ffe58f);
         color: var(--ant-color-text, inherit);
-        padding: 0 1px;
+        padding: 0;
         border-radius: 2px;
+        box-decoration-break: clone;
+
+        &.mark--joins-previous {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        &.mark--joins-next {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
 
         &.mark-current {
             background-color: var(--ant-color-warning, #fa8c16);
@@ -164,8 +177,6 @@
 .tts-active-sentence {
     background-color: var(--ant-color-warning-bg, #fff7e6);
     color: var(--ant-color-text, inherit);
-    border-radius: 2px;
-    padding: 0 2px;
 }
 
 [data-theme='dark'] {

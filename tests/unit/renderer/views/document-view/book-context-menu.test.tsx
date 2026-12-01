@@ -72,8 +72,17 @@ describe('clipRangesToSegment', () => {
 
     it('keeps the part of each range inside the segment, relative to its start', () => {
         expect(clipRangesToSegment(ranges, 4, 10)).toEqual([
-            { start: 0, end: 2, tag: 'a' },
-            { start: 4, end: 6, tag: 'b' },
+            { start: 0, end: 2, tag: 'a', joinsPrevious: true, joinsNext: false },
+            { start: 4, end: 6, tag: 'b', joinsPrevious: false, joinsNext: true },
+        ]);
+    });
+
+    it('tells whether a range goes on before or after the segment', () => {
+        expect(clipRangesToSegment(ranges, 2, 6)).toEqual([
+            { start: 0, end: 4, tag: 'a', joinsPrevious: false, joinsNext: false },
+        ]);
+        expect(clipRangesToSegment(ranges, 3, 5)).toEqual([
+            { start: 0, end: 2, tag: 'a', joinsPrevious: true, joinsNext: true },
         ]);
     });
 
