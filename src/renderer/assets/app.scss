@@ -775,14 +775,40 @@ body {
     container: settings-choice / inline-size;
 }
 
+// The picked choice is marked in the accent colour, which stands out in both themes; the ring is a
+// darker shade in light mode for contrast against the light track.
 .settings-choice.ant-segmented {
+    --settings-choice-ring: var(--ant-color-primary-active);
+    flex: none;
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: thin;
+
+    .ant-segmented-thumb,
+    .ant-segmented-item-selected {
+        background: var(--ant-color-primary-bg);
+        box-shadow: inset 0 0 0 1px var(--settings-choice-ring);
+    }
+
+    .ant-segmented-item-selected {
+        color: var(--settings-choice-ring);
+    }
+}
+
+[data-theme='dark'] .settings-choice.ant-segmented {
+    --settings-choice-ring: var(--ant-color-primary);
+}
+
+@keyframes settings-choice-thumb-done {
+    to {
+        opacity: 0;
+    }
 }
 
 // Too narrow for one row: the choices sit two by two instead of scrolling sideways. The sliding
-// thumb only knows rows, so the selected choice shows its own background instead.
+// thumb only knows rows, so it stays unseen and the checked radio marks the picked item. antd
+// marks the item only once the thumb's motion ends, and between two choices of one column nothing
+// would move, so a 1ms animation always ends it.
 @container settings-choice (max-width: 30em) {
     .settings-choice.ant-segmented {
         width: 100%;
@@ -798,8 +824,18 @@ body {
             text-align: center;
         }
 
+        .ant-segmented-item:has(> .ant-segmented-item-input:checked) {
+            background: var(--ant-color-primary-bg);
+            box-shadow: inset 0 0 0 1px var(--settings-choice-ring);
+            color: var(--settings-choice-ring);
+        }
+
         .ant-segmented-thumb {
-            display: none;
+            opacity: 0;
+        }
+
+        .ant-segmented-thumb-motion-appear-active {
+            animation: settings-choice-thumb-done 1ms;
         }
     }
 }
