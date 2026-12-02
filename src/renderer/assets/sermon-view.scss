@@ -153,6 +153,24 @@
     user-select: text;
 }
 
+// The padding gives the focus ring room inside the scroll area; the negative margin keeps the
+// buttons flush with the fields above.
+.document-number-grid {
+    --focus-room: 4px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.5em, 1fr));
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: var(--focus-room);
+    margin: calc(-1 * var(--focus-room));
+
+    .ant-btn {
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
 .document-context-menu__item-with-icon {
     display: inline-flex;
     align-items: center;

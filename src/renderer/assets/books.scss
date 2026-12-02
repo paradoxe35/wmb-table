@@ -648,19 +648,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    &__grid {
-        max-height: 300px;
-        overflow: auto;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-
-        .ant-btn {
-            min-width: 44px;
-            font-variant-numeric: tabular-nums;
-        }
-    }
-
     &__empty {
         color: var(--ant-color-text-secondary, #6b7280);
     }
