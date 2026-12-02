@@ -212,7 +212,7 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         `document.querySelector('.book-chapter-row--active .book-chapter-row__marker')`,
         'the active chapter marker in the picker',
     );
-    await checkPrintedPages(ctx);
+    const hasPages = await checkPrintedPages(ctx);
     await ctx.shot('chapter-3');
     if (await ctx.page.evaluate<boolean>(`Boolean(document.querySelector('.book-page-break'))`)) {
         await ctx.page.evaluate(
@@ -220,6 +220,7 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         );
         await ctx.shot('chapter-3-page-turn');
     }
+    if (hasPages) await goToPrintedPages(ctx);
 
     await ctx.page.clickElement(
         `document.querySelector('.book-chapters__header button')`,
@@ -245,7 +246,7 @@ interface PrintedPages {
  * With the PDF layer (once the catalogue ships it), chapter 3 starts on p. 66 of the English
  * edition and its pages are marked; without it the chapter reads as plain text.
  */
-async function checkPrintedPages(ctx: CaseContext): Promise<void> {
+async function checkPrintedPages(ctx: CaseContext): Promise<boolean> {
     const pages = await ctx.page.evaluate<PrintedPages>(`(() => {
         const contents = [...document.querySelectorAll('.sermon-paragraph--book .paragraph-content')];
         return {
@@ -256,7 +257,12 @@ async function checkPrintedPages(ctx: CaseContext): Promise<void> {
         };
     })()`);
     ctx.check('page marks never join the paragraph text', pages.textWithoutMarks, pages);
-    if (!pages.pickerPage) return;
+    const hasPages = await ctx.page.evaluate<boolean>(`Boolean(${PAGE_BUTTON})`);
+    ctx.check('the page button shows only with printed pages', hasPages === !!pages.pickerPage, {
+        hasPages,
+        pages,
+    });
+    if (!pages.pickerPage) return false;
     ctx.check(
         'the picker gives chapter 3 its printed start page',
         pages.pickerPage === 'p. 66',
@@ -267,6 +273,124 @@ async function checkPrintedPages(ctx: CaseContext): Promise<void> {
         pages.pageLabels[0] === 'p. 66' && pages.pageTurns > 0,
         pages,
     );
+    return true;
+}
+
+const PAGE_BUTTON = `document.querySelector('.book-page-button')`;
+const PAGE_PICKER = `[...document.querySelectorAll('.book-page-picker')].find((picker) => picker.getBoundingClientRect().width > 0)`;
+
+interface PageLanding {
+    chapterLabel: string;
+    headerPage: string;
+    /** Pixels from the top of the text to the flashing page start. */
+    flashTop: number | null;
+}
+
+const readPageLanding = (ctx: CaseContext) =>
+    ctx.page.evaluate<PageLanding>(`(() => {
+        const scroller = document.getElementById('page-container');
+        const flash = document.querySelector('.book-page-break--flash, .paragraph-highlight-blink');
+        return {
+            chapterLabel: document.querySelector('.bible-chapter-nav__title')?.textContent ?? '',
+            headerPage: ${PAGE_BUTTON}?.textContent ?? '',
+            flashTop: flash ? Math.round(flash.getBoundingClientRect().top - scroller.getBoundingClientRect().top) : null,
+        };
+    })()`);
+
+const landedNearTop = (landing: PageLanding) =>
+    landing.flashTop != null && landing.flashTop >= 0 && landing.flashTop <= 80;
+
+async function goToPage(ctx: CaseContext, page: string): Promise<void> {
+    await ctx.page.clickElement(PAGE_BUTTON, 'the page button');
+    await waitFor(
+        ctx,
+        `document.activeElement === ${PAGE_PICKER}?.querySelector('input')`,
+        'the page picker',
+    );
+    await ctx.page.insertText(page);
+    await ctx.page.pressEnter();
+}
+
+/** The page picker lands on a page turn of the open chapter, then on a page of another chapter. */
+async function goToPrintedPages(ctx: CaseContext): Promise<void> {
+    await ctx.page.evaluate(`document.getElementById('page-container').scrollTop = 0`);
+    await waitFor(ctx, `${PAGE_BUTTON}?.textContent === 'p. 66'`, 'the first page in the header');
+    await ctx.page.clickElement(PAGE_BUTTON, 'the page button');
+    await waitFor(ctx, PAGE_PICKER, 'the page picker');
+    const grid = await ctx.page.evaluate<{ first: string; last: string; current: string }>(`(() => {
+        const pages = [...${PAGE_PICKER}.querySelectorAll('.book-page-picker__grid button')];
+        return {
+            first: pages[0]?.textContent ?? '',
+            last: pages.at(-1)?.textContent ?? '',
+            current: ${PAGE_PICKER}.querySelector('[aria-current="page"]')?.textContent ?? '',
+        };
+    })()`);
+    ctx.check(
+        'the picker lists pages 66 to 109 of chapter 3, the first one current',
+        grid.first === '66' && grid.last === '109' && grid.current === '66',
+        grid,
+    );
+    await ctx.shot('page-picker');
+
+    await ctx.page.insertText('9999');
+    await ctx.page.pressEnter();
+    await waitFor(
+        ctx,
+        `${PAGE_PICKER}?.querySelector('[role="alert"]')`,
+        'the invalid page message',
+    );
+    const message = await ctx.page.evaluate<string>(
+        `${PAGE_PICKER}.querySelector('[role="alert"]').textContent`,
+    );
+    ctx.check(
+        'a page outside the book is explained with the pages it has',
+        message === 'La page 9999 n’est pas dans ce livre. Choisissez une page de 9 à 381.',
+        message,
+    );
+    await ctx.shot('page-picker-invalid');
+    await ctx.page.clickElement(
+        `[...document.querySelectorAll('.ant-modal-close')].find((close) => close.getBoundingClientRect().width > 0)`,
+        'the picker close button',
+    );
+    await waitFor(ctx, `!${PAGE_PICKER}`, 'the picker to close');
+
+    const turn = await ctx.page.evaluate<string>(
+        `document.querySelectorAll('.paragraph-content .book-page-break')[2]?.dataset.page ?? ''`,
+    );
+    await goToPage(ctx, turn);
+    await waitFor(
+        ctx,
+        `document.querySelector('.book-page-break--flash')`,
+        'the page turn to flash',
+    );
+    await waitFor(
+        ctx,
+        `${PAGE_BUTTON}?.textContent === 'p. ${turn}'`,
+        'the page in the header',
+        3000,
+    ).catch(() => false);
+    const sameChapter = await readPageLanding(ctx);
+    ctx.check(
+        `page ${turn} lands with its page-turn mark at the top of the text`,
+        landedNearTop(sameChapter) && sameChapter.headerPage === `p. ${turn}`,
+        { turn, sameChapter },
+    );
+    await ctx.shot('page-turn-landing');
+
+    await goToPage(ctx, '170');
+    await waitFor(
+        ctx,
+        `document.querySelector('.bible-chapter-nav__title')?.textContent?.endsWith(' 5')`,
+        'chapter 5',
+    );
+    await waitFor(ctx, `${PAGE_BUTTON}?.textContent === 'p. 170'`, 'page 170 in the header');
+    const otherChapter = await readPageLanding(ctx);
+    ctx.check(
+        'page 170 opens chapter 5 and lands on that page at the top of the text',
+        landedNearTop(otherChapter),
+        otherChapter,
+    );
+    await ctx.shot('page-in-other-chapter');
 }
 
 interface StoneView {
@@ -319,6 +443,10 @@ async function readStone(ctx: CaseContext): Promise<void> {
             stone,
         );
     }
+    ctx.check(
+        'a Building Stone has no page button: its pages restart in every stone',
+        !(await ctx.page.evaluate<boolean>(`Boolean(${PAGE_BUTTON})`)),
+    );
     await ctx.shot('stone-62');
     await ctx.page.evaluate(
         `document.querySelector('.book-references')?.scrollIntoView({ block: 'center' })`,

@@ -1,5 +1,14 @@
 import { byText, type Clip, type DocsApp } from '../docs-app';
-import { openSidebarTab, openTab, openTool, showReading, SIDEBAR_TABS } from './navigation';
+import {
+    closeModals,
+    OPEN_MODAL,
+    openSidebarTab,
+    openTab,
+    openTool,
+    showReading,
+    SIDEBAR_TABS,
+    waitForModal,
+} from './navigation';
 import type { Shot, ShotContext } from './types';
 
 const RIGHT_COLUMN = `${SIDEBAR_TABS}[0]?.closest('.panel__group')`;
@@ -228,6 +237,26 @@ export const libraryShots: Shot[] = [
                 `document.querySelectorAll('.book-references__entry')[4] ?? document.querySelector('.book-references')`,
             );
             return { images: [firstPage, pageTurn, stoneHeader, footnote, references] };
+        },
+    },
+    {
+        name: 'books-page-picker',
+        cleanup: (ctx) => closeModals(ctx.app),
+        async run(ctx) {
+            const { app } = ctx;
+            await openTab(app, await bookTabTitle(ctx));
+            await app.evaluate(`(() => {
+                const scroller = document.getElementById('page-container');
+                const turn = document.querySelectorAll('.book-page-break')[5];
+                scroller.scrollTop += turn.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 24;
+            })()`);
+            await app.settle(600);
+            await app.click(`document.querySelector('.book-page-button')`, 'the page button');
+            await waitForModal(app, 'the page picker');
+            const tabs = await app.boxOf(`document.querySelector('.chrome-tabs')`, 'the tabs');
+            const picker = await app.boxOf(OPEN_MODAL, 'the page picker');
+            const bottom = picker.y + picker.height + 32;
+            return { x: tabs.x, y: tabs.y, width: tabs.width, height: bottom - tabs.y };
         },
     },
 ];

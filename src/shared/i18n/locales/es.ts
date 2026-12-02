@@ -923,6 +923,17 @@ const es: Record<string, string> = {
     'Aucun chapitre trouvé': 'No se encontró ningún capítulo',
     'Sections du chapitre': 'Secciones del capítulo',
     'Ce chapitre n’a pas de sections': 'Este capítulo no tiene secciones',
+    'Aller à la page': 'Ir a la página',
+    Aller: 'Ir',
+    'Numéro de page': 'Número de página',
+    'Pages de ce chapitre': 'Páginas de este capítulo',
+    'Ce chapitre n’a pas de pages imprimées': 'Este capítulo no tiene páginas impresas',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Cualquier página del libro, de la {{first}} a la {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Escriba un número de página de {{first}} a {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'La página {{page}} no está en este libro. Elija una página de {{first}} a {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'El texto de este libro no está descargado',
     'Téléchargez le texte pour lire ce chapitre.': 'Descargue el texto para leer este capítulo.',
     'Ce chapitre est introuvable': 'No se encuentra este capítulo',

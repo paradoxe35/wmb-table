@@ -339,7 +339,7 @@ export class ChatPage {
         await this.cdp.send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased' });
     }
 
-    private async pressEnter(): Promise<void> {
+    async pressEnter(): Promise<void> {
         const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
         await this.cdp.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown', text: '\r' });
         await this.cdp.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });
