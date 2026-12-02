@@ -41,9 +41,18 @@ const READ_SIDEBAR = `(() => {
     const elements = [...sidebar.querySelectorAll('*')].filter((element) => element.getBoundingClientRect().width > 0);
     const notice = sidebar.querySelector('.book-pack-notice');
     const inset = (element) => (element ? Math.round(element.getBoundingClientRect().left - box.left) : null);
-    const itemLeft = inset(sidebar.querySelector('.sidebar-item'));
+    const insetRight = (element) => (element ? Math.round(box.right - element.getBoundingClientRect().right) : null);
+    const item = sidebar.querySelector('.sidebar-item');
+    const control = sidebar.querySelector('.ant-input-search, .ant-select, .book-pack-notice');
+    const itemLeft = inset(item);
     const list = sidebar.querySelector('.container-y, [data-testid="virtuoso-scroller"]');
     const noticeBox = notice?.getBoundingClientRect();
+    const badgeOnFirstLine = (element) => {
+        const title = element.querySelector('.book-pack-notice__title');
+        const badge = title.querySelector('.book-language-badge');
+        if (!badge) return null;
+        return badge.getBoundingClientRect().top - title.getBoundingClientRect().top < parseFloat(getComputedStyle(title).lineHeight);
+    };
     const button = notice?.querySelector('button')?.getBoundingClientRect();
     return {
         outside: elements
@@ -59,11 +68,14 @@ const READ_SIDEBAR = `(() => {
             .slice(0, 5),
         listBottomGap: list ? Math.round(box.bottom - list.getBoundingClientRect().bottom) : null,
         itemLeft,
-        controlLeft: inset(sidebar.querySelector('.ant-input-search, .ant-select, .book-pack-notice')),
+        controlLeft: inset(control),
+        itemRight: insetRight(item),
+        controlRight: insetRight(control),
         notice: noticeBox && {
             left: Math.round(noticeBox.left - box.left),
             right: Math.round(box.right - noticeBox.right),
             buttonInside: !button || (button.left >= noticeBox.left && button.right <= noticeBox.right - 8),
+            badgeOnFirstLine: badgeOnFirstLine(notice),
         },
     };
 })()`;
@@ -89,7 +101,14 @@ interface SidebarFacts {
     listBottomGap: number | null;
     itemLeft: number | null;
     controlLeft: number | null;
-    notice?: { left: number; right: number; buttonInside: boolean };
+    itemRight: number | null;
+    controlRight: number | null;
+    notice?: {
+        left: number;
+        right: number;
+        buttonInside: boolean;
+        badgeOnFirstLine: boolean | null;
+    };
 }
 
 async function setFontSize(ctx: CaseContext, option: string): Promise<void> {
@@ -146,6 +165,13 @@ function checkSidebar(ctx: CaseContext, sidebar: SidebarFacts, panel: string, wh
         sidebar.itemLeft !== null && sidebar.controlLeft === sidebar.itemLeft,
         sidebar,
     );
+    ctx.check(
+        `the ${panel} list ends as far from the right edge as the control above it ${when}`,
+        sidebar.itemRight !== null &&
+            sidebar.controlRight !== null &&
+            Math.abs(sidebar.itemRight - sidebar.controlRight) <= 1,
+        sidebar,
+    );
 }
 
 function checkNotice(ctx: CaseContext, sidebar: SidebarFacts, when: string) {
@@ -159,6 +185,11 @@ function checkNotice(ctx: CaseContext, sidebar: SidebarFacts, when: string) {
         notice,
     );
     ctx.check(`the Download button sits inside the notice ${when}`, !!notice?.buttonInside, notice);
+    ctx.check(
+        `the language badge stays on the first line of the notice title ${when}`,
+        notice?.badgeOnFirstLine === true,
+        notice,
+    );
 }
 
 const shellLayout: E2eCase = {
@@ -196,24 +227,179 @@ const shellLayout: E2eCase = {
             await ctx.page.resetViewport();
             await setFontSize(ctx, 'default');
             await ctx.page.clickElement(`${SIDEBAR_TABS}[0]`, 'the Prédications tab');
+            await setMenuExpanded(ctx, false);
         }
     },
 };
 
-const NARROW_WINDOWS = [
+const MENU_WINDOW_HEIGHTS = [400, 720];
+
+/** Where the menu icons sit, whether the main menu scrolls to its last item, and its edge fades. */
+const READ_MENU = `(async () => {
+    const main = document.querySelector('.sidebar-menu__main');
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const fades = () => {
+        const style = getComputedStyle(main);
+        return [style.getPropertyValue('--menu-fade-top'), style.getPropertyValue('--menu-fade-bottom')].map(parseFloat);
+    };
+    const iconLefts = (selector) =>
+        [...document.querySelectorAll(selector + ' .ant-menu-item .anticon')].map((icon) => Math.round(icon.getBoundingClientRect().left * 2) / 2);
+    const items = main.querySelectorAll('.ant-menu-item');
+    const last = items[items.length - 1];
+    main.scrollTop = 0;
+    await nextFrame();
+    const fadesAtTop = fades();
+    main.scrollTop = main.scrollHeight;
+    await nextFrame();
+    const fadesAtEnd = fades();
+    const lastBox = last.getBoundingClientRect();
+    const mainBox = main.getBoundingClientRect();
+    const lastReachable = lastBox.top >= mainBox.top - 0.5 && lastBox.bottom <= mainBox.bottom + 0.5;
+    const scrolls = main.scrollHeight > main.clientHeight;
+    main.scrollTop = 0;
+    return {
+        main: iconLefts('.sidebar-menu__main'),
+        footer: iconLefts('.sidebar-menu__footer'),
+        scrolls,
+        lastReachable,
+        fadesAtTop,
+        fadesAtEnd,
+    };
+})()`;
+
+interface MenuFacts {
+    main: number[];
+    footer: number[];
+    scrolls: boolean;
+    lastReachable: boolean;
+    fadesAtTop: [number, number];
+    fadesAtEnd: [number, number];
+}
+
+const menuAlignment: E2eCase = {
+    name: 'menu-alignment',
+    description:
+        'The left menu icons stay lined up with Settings whether or not the menu has to scroll in a short window',
+    async run(ctx) {
+        try {
+            for (const font of ['default', 'x-large']) {
+                await setFontSize(ctx, font);
+                for (const height of MENU_WINDOW_HEIGHTS) {
+                    await ctx.page.setViewport(933, height);
+                    for (const expanded of [false, true]) {
+                        await setMenuExpanded(ctx, expanded);
+                        await ctx.page.evaluate(
+                            `new Promise((resolve) => setTimeout(resolve, 400))`,
+                        );
+                        const menu = await ctx.page.evaluate<MenuFacts>(READ_MENU);
+                        const nav = expanded ? 'expanded' : 'collapsed';
+                        const when = `(${nav} menu, ${font} text, ${height}px high)`;
+                        const lefts = new Set([...menu.main, ...menu.footer]);
+                        ctx.check(
+                            `every menu icon lines up with the Settings icon ${when}`,
+                            menu.main.length > 0 && menu.footer.length > 0 && lefts.size === 1,
+                            menu,
+                        );
+                        ctx.check(
+                            `the last menu item can be scrolled into view ${when}`,
+                            menu.lastReachable,
+                            menu,
+                        );
+                        const [topAtTop, bottomAtTop] = menu.fadesAtTop;
+                        const [topAtEnd, bottomAtEnd] = menu.fadesAtEnd;
+                        if (height === MENU_WINDOW_HEIGHTS[0]) {
+                            ctx.check(
+                                `the menu scrolls in a short window ${when}`,
+                                menu.scrolls,
+                                menu,
+                            );
+                            ctx.check(
+                                `the menu fades only at the edge with more items to scroll to ${when}`,
+                                topAtTop === 0 &&
+                                    bottomAtTop > 0 &&
+                                    topAtEnd > 0 &&
+                                    bottomAtEnd === 0,
+                                menu,
+                            );
+                            await ctx.shot(`${font}-${nav}-${height}`);
+                        } else {
+                            ctx.check(
+                                `the menu does not fade when every item fits ${when}`,
+                                [topAtTop, bottomAtTop, topAtEnd, bottomAtEnd].every(
+                                    (fade) => fade === 0,
+                                ),
+                                menu,
+                            );
+                        }
+                    }
+                }
+            }
+        } finally {
+            await ctx.page.resetViewport();
+            await setFontSize(ctx, 'default');
+            await setMenuExpanded(ctx, false);
+        }
+    },
+};
+
+const HEADER_WINDOWS = [
+    { width: 600, height: 720, expanded: false },
+    { width: 700, height: 720, expanded: false },
     { width: 820, height: 720, expanded: false },
     { width: 933, height: 640, expanded: true },
+    { width: 1280, height: 720, expanded: false },
 ] as const;
 const DOCUMENT_KINDS = ['sermon', 'bible', 'book', 'custom'];
+const MAX_EMPTY_BAND = 8;
 
-/** Header buttons that stick out of the header, and how far the header scrolls sideways. */
+/** Header buttons that stick out, empty bands between rows, and button groups split over rows. */
 const READ_HEADER = `(() => {
     const header = document.querySelector('.mock-browser-content .sermon-header');
     if (!header) return null;
     const box = header.getBoundingClientRect();
+    const shown = (element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.opacity !== '0';
+    };
+    const pageLines = (button) => {
+        if (!button) return null;
+        const range = document.createRange();
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        const tops = new Set();
+        while (walker.nextNode()) {
+            range.selectNodeContents(walker.currentNode);
+            for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+        }
+        return tops.size;
+    };
+    const hasText = (element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+    const content = [...header.querySelectorAll('*')]
+        .filter((element) => element.matches('button, .ant-segmented, .bible-chapter-nav') || hasText(element))
+        .filter(shown)
+        .map((element) => element.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
+    const rows = [];
+    for (const rect of content) {
+        const last = rows[rows.length - 1];
+        if (last && rect.top < last.bottom) last.bottom = Math.max(last.bottom, rect.bottom);
+        else rows.push({ top: rect.top, bottom: rect.bottom });
+    }
+    const edges = [box.top, ...rows.flatMap((row) => [row.top, row.bottom]), box.bottom];
+    const gaps = [];
+    for (let i = 0; i < edges.length; i += 2) gaps.push(Math.round(edges[i + 1] - edges[i]));
+    const rowsOf = (group) => {
+        const boxes = [...group.querySelectorAll('button')].filter(shown).map((button) => button.getBoundingClientRect());
+        return boxes.some((a) => boxes.some((b) => b.top >= a.bottom)) ? 2 : 1;
+    };
     return {
         width: Math.round(box.width),
+        height: Math.round(box.height),
+        rows: rows.length,
+        largestGap: Math.max(...gaps),
         sideways: header.scrollWidth - header.clientWidth,
+        splitGroups: [...header.querySelectorAll('.sermon-header__group')].filter((group) => rowsOf(group) > 1).length,
+        pageLines: pageLines(header.querySelector('.book-page-button')),
         cut: [...header.querySelectorAll('button')]
             .filter((button) => {
                 const rect = button.getBoundingClientRect();
@@ -228,32 +414,68 @@ const READ_HEADER = `(() => {
     };
 })()`;
 
+const SCROLL_DOCUMENT_TO_END = `(() => {
+    const scroller = [...document.querySelectorAll('.mock-browser-content *')].find(
+        (element) => element.scrollHeight > element.clientHeight + 50 && ['auto', 'scroll'].includes(getComputedStyle(element).overflowY),
+    );
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+})()`;
+
 interface HeaderFacts {
     width: number;
+    height: number;
+    rows: number;
+    largestGap: number;
     sideways: number;
+    splitGroups: number;
+    pageLines: number | null;
     cut: string[];
     reachable: boolean;
 }
 
+interface OpenedDocuments {
+    languageCode: string;
+    customDocumentId: string;
+    previousTabs: unknown[];
+}
+
 /** One open tab of each document type, the way the app keeps tabs between sessions. */
-async function openOneOfEachDocument(ctx: CaseContext): Promise<void> {
+async function openOneOfEachDocument(
+    ctx: CaseContext,
+    bookChapter: 'first' | 'last' = 'first',
+): Promise<OpenedDocuments> {
     const pdf = buildSimplePdf(['Une note de culte.', 'Deuxième ligne.']).toString('base64');
-    await ctx.page.evaluate(`(async () => {
+    const opened = await ctx.page.evaluate<OpenedDocuments>(`(async () => {
         const lang = await window.api.app.getContentLanguage();
+        const previousTabs = await window.api.documents.getTabs(lang);
         const [sermon] = await window.api.documents.getSermonList(lang);
-        const custom = await window.api.app.createCustomDocument('Notes de culte', {
+        const title = 'Notes de culte ' + Date.now();
+        const custom = await window.api.app.createCustomDocument(title, {
             fileName: 'notes.pdf',
             mimeType: 'application/pdf',
             bytes: Uint8Array.from(atob(${JSON.stringify(pdf)}), (c) => c.charCodeAt(0)),
         }, lang);
         const version = (await window.api.bible.getActiveVersion()).abbreviation;
-        const [chapter] = await window.api.books.getChapters(1, 'en');
+        const chapters = await window.api.books.getChapters(1, 'en');
+        const chapter = chapters[${bookChapter === 'first' ? '0' : 'chapters.length - 1'}];
         await window.api.documents.saveTabs(lang, [
             { type: 'sermon', title: sermon.title, documentId: sermon.sermonId, translationId: sermon.translationId, languageCode: lang, active: true },
             { type: 'bible', title: 'Genesis 1', documentId: '01O:1', bibleBook: '01O', bibleChapter: '1', bibleVersionAbbreviation: version, active: false },
             { type: 'book', title: chapter.title, documentId: '1:' + chapter.chapter, bookId: 1, bookChapter: chapter.chapter, bookLanguageCode: 'en', active: false },
-            { type: 'custom', title: 'Notes de culte', documentId: custom.id, active: false },
+            { type: 'custom', title, documentId: custom.id, active: false },
         ]);
+        return { languageCode: lang, customDocumentId: custom.id, previousTabs };
+    })()`);
+    await ctx.page.reload();
+    return opened;
+}
+
+/** Waits out the app's delayed tab save first, so it cannot overwrite the restored tabs. */
+async function closeDocuments(ctx: CaseContext, opened: OpenedDocuments): Promise<void> {
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 800))`);
+    await ctx.page.evaluate(`(async () => {
+        await window.api.app.deleteCustomDocument(${JSON.stringify(opened.customDocumentId)});
+        await window.api.documents.saveTabs(${JSON.stringify(opened.languageCode)}, ${JSON.stringify(opened.previousTabs)});
     })()`);
     await ctx.page.reload();
 }
@@ -278,30 +500,61 @@ async function setMenuExpanded(ctx: CaseContext, expanded: boolean): Promise<voi
     if (collapsed === expanded) await ctx.page.clickElement(SIDER_TRIGGER, 'the collapse button');
 }
 
+function checkHeader(
+    ctx: CaseContext,
+    header: HeaderFacts | null,
+    when: string,
+    hasPageNumber: boolean,
+): void {
+    ctx.check(
+        `the header shows every control, Search and Reading mode included ${when}`,
+        !!header && header.cut.length === 0 && header.sideways <= 0 && header.reachable,
+        header,
+    );
+    ctx.check(
+        `the header has no empty band and keeps each group of buttons on one row ${when}`,
+        !!header && header.largestGap <= MAX_EMPTY_BAND && header.splitGroups === 0,
+        header,
+    );
+    if (hasPageNumber) {
+        ctx.check(
+            `the book page number stays on one line ${when}`,
+            header?.pageLines === 1,
+            header,
+        );
+    }
+}
+
 const documentHeaders: E2eCase = {
     name: 'document-headers',
     description:
-        'Sermon, Bible, book and imported document headers keep every control inside a narrow view',
+        'Sermon, Bible, book and imported document headers stay compact and keep every control in reach, wide or narrow',
     async run(ctx) {
-        await openOneOfEachDocument(ctx);
+        const opened = await openOneOfEachDocument(ctx);
         try {
             for (const font of ['default', 'x-large']) {
                 await setFontSize(ctx, font);
-                for (const { width, height, expanded } of NARROW_WINDOWS) {
+                for (const { width, height, expanded } of HEADER_WINDOWS) {
                     await ctx.page.setViewport(width, height);
                     await setMenuExpanded(ctx, expanded);
                     for (let index = 0; index < DOCUMENT_KINDS.length; index++) {
                         await showDocument(ctx, index);
-                        const header = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
-                        ctx.check(
-                            `the ${DOCUMENT_KINDS[index]} header shows every control, Search and Reading mode included (${width}px window, ${font} text)`,
-                            !!header &&
-                                header.cut.length === 0 &&
-                                header.sideways <= 0 &&
-                                header.reachable,
-                            header,
+                        const kind = DOCUMENT_KINDS[index];
+                        const when = `(${kind}, ${width}px window, ${font} text)`;
+                        const atTop = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
+                        checkHeader(ctx, atTop, when, kind === 'book');
+                        await ctx.page.evaluate(SCROLL_DOCUMENT_TO_END);
+                        await ctx.page.evaluate(
+                            `new Promise((resolve) => setTimeout(resolve, 400))`,
                         );
-                        if (index === 2) await ctx.shot(`${font}-${width}-book`);
+                        const scrolled = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
+                        checkHeader(ctx, scrolled, `${when}, scrolled`, kind === 'book');
+                        ctx.check(
+                            `the header keeps its height when the title appears on scroll ${when}`,
+                            !!atTop && !!scrolled && atTop.height === scrolled.height,
+                            { atTop: atTop?.height, scrolled: scrolled?.height },
+                        );
+                        await ctx.shot(`${font}-${width}-${kind}`);
                     }
                 }
                 await ctx.page.resetViewport();
@@ -309,8 +562,226 @@ const documentHeaders: E2eCase = {
         } finally {
             await ctx.page.resetViewport();
             await setFontSize(ctx, 'default');
+            await closeDocuments(ctx, opened);
         }
     },
 };
 
-export const layoutCases: E2eCase[] = [shellLayout, documentHeaders];
+const VISIBLE_MODAL = `[...document.querySelectorAll('.ant-modal')].find((modal) => modal.getBoundingClientRect().width > 0)`;
+const PICKER_BUTTONS = [
+    'button[aria-label="Sélectionnez un paragraphe"]',
+    'button[aria-label="Sélectionnez un verset"]',
+    '.book-page-button',
+    'button[aria-label="Sélectionnez un paragraphe"]',
+];
+
+/** How the number buttons fill the picker, measured against the field row above them. */
+const READ_NUMBER_GRID = `(() => {
+    const modal = ${VISIBLE_MODAL};
+    const grid = modal.querySelector('.document-number-grid');
+    const edge = modal.querySelector('.book-page-picker__form, .ant-segmented').getBoundingClientRect();
+    const box = grid.getBoundingClientRect();
+    const elements = [...grid.querySelectorAll('button')];
+    const buttons = elements.map((button) => button.getBoundingClientRect());
+    const firstRow = buttons.filter((button) => Math.abs(button.top - buttons[0].top) < 1);
+    const last = firstRow[firstRow.length - 1];
+    return {
+        columns: firstRow.length,
+        fullRow: buttons.length > firstRow.length,
+        leftGap: Math.round(firstRow[0].left - edge.left),
+        rightGap: Math.round(edge.right - last.right),
+        focusRoom: Math.round(Math.min(firstRow[0].left - box.left, box.right - last.right, buttons[0].top - box.top)),
+        sideways: grid.scrollWidth - grid.clientWidth,
+        widths: [...new Set(buttons.map((button) => Math.round(button.width)))],
+        cutText: elements.filter((button) => button.scrollWidth > button.clientWidth).length,
+        longest: Math.max(...elements.map((button) => button.textContent.length)),
+    };
+})()`;
+
+interface NumberGridFacts {
+    columns: number;
+    fullRow: boolean;
+    leftGap: number;
+    rightGap: number;
+    focusRoom: number;
+    sideways: number;
+    widths: number[];
+    cutText: number;
+    longest: number;
+}
+
+const numberPickers: E2eCase = {
+    name: 'number-pickers',
+    description:
+        'The paragraph, verse and page pickers spread their numbers over the full width, in equal columns',
+    async run(ctx) {
+        const opened = await openOneOfEachDocument(ctx, 'last');
+        try {
+            await ctx.page.setViewport(1280, 720);
+            for (const font of ['default', 'x-large']) {
+                await setFontSize(ctx, font);
+                for (let index = 0; index < DOCUMENT_KINDS.length; index++) {
+                    const kind = DOCUMENT_KINDS[index];
+                    await showDocument(ctx, index);
+                    const opener = `document.querySelector('.mock-browser-content .sermon-header ${PICKER_BUTTONS[index]}')`;
+                    await waitFor(ctx, opener, `the ${kind} picker button`);
+                    await ctx.page.clickElement(opener, `the ${kind} picker button`);
+                    await waitFor(
+                        ctx,
+                        `${VISIBLE_MODAL}?.querySelector('.document-number-grid button')`,
+                        `the ${kind} picker`,
+                    );
+                    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 400))`);
+                    const grid = await ctx.page.evaluate<NumberGridFacts>(READ_NUMBER_GRID);
+                    const when = `(${kind}, ${font} text)`;
+                    ctx.check(
+                        `the numbers line up with both ends of the row above them ${when}`,
+                        Math.abs(grid.leftGap) <= 1 &&
+                            (!grid.fullRow || Math.abs(grid.rightGap) <= 1),
+                        grid,
+                    );
+                    ctx.check(
+                        `the numbers sit in equal columns, never cut or scrolling sideways, with room for the focus ring ${when}`,
+                        grid.widths.length === 1 &&
+                            grid.cutText === 0 &&
+                            grid.sideways <= 0 &&
+                            grid.focusRoom >= 3,
+                        grid,
+                    );
+                    await ctx.shot(`${font}-${kind}`);
+                    await ctx.page.clickElement(
+                        `${VISIBLE_MODAL}.querySelector('.ant-modal-close')`,
+                        'the close button',
+                    );
+                    await waitFor(ctx, `!${VISIBLE_MODAL}`, `the ${kind} picker to close`);
+                }
+            }
+        } finally {
+            await ctx.page.resetViewport();
+            await setFontSize(ctx, 'default');
+            await closeDocuments(ctx, opened);
+        }
+    },
+};
+
+const SMALL_WINDOW = { width: 800, height: 500 } as const;
+
+/** Controls in an area that overlap one another, stick out of it, or scroll it sideways. */
+const readCrowding = (area: string, controls: string) => `(() => {
+    const root = document.querySelector(${JSON.stringify(area)});
+    if (!root) return null;
+    const box = root.getBoundingClientRect();
+    const name = (element) => element.tagName.toLowerCase() + '.' + String(element.getAttribute('class')).split(' ')[0] + (element.getAttribute('aria-label') ? '[' + element.getAttribute('aria-label') + ']' : '');
+    const visible = (element) => element.getBoundingClientRect().width > 0 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const shown = [...root.querySelectorAll(${JSON.stringify(controls)})].filter(visible);
+    const rects = shown.map((element) => element.getBoundingClientRect());
+    const overlapping = [];
+    rects.forEach((a, i) => rects.slice(i + 1).forEach((b, j) => {
+        const inside = shown[i].contains(shown[i + 1 + j]) || shown[i + 1 + j].contains(shown[i]);
+        if (!inside && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) {
+            overlapping.push(name(shown[i]) + ' / ' + name(shown[i + 1 + j]));
+        }
+    }));
+    const all = [...root.querySelectorAll('*')].filter(visible);
+    return {
+        overlapping: overlapping.slice(0, 5),
+        outside: all
+            .filter((element) => {
+                const rect = element.getBoundingClientRect();
+                return rect.left < box.left - 0.5 || rect.right > box.right + 0.5;
+            })
+            .map(name)
+            .slice(0, 5),
+        sideways: all
+            .filter((element) => element.scrollWidth > element.clientWidth + 1 && ['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
+            .map(name)
+            .slice(0, 5),
+    };
+})()`;
+
+interface CrowdingFacts {
+    overlapping: string[];
+    outside: string[];
+    sideways: string[];
+}
+
+async function showOption(ctx: CaseContext, key: string): Promise<void> {
+    await ctx.page.clickElement(
+        `document.querySelector('.sidebar-menu [data-menu-id$="-${key}"]')`,
+        `the ${key} menu item`,
+    );
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 600))`);
+}
+
+const smallWindowPages: E2eCase = {
+    name: 'small-window-pages',
+    description:
+        'In a small window the History date bar and the Settings choices neither overlap nor scroll sideways',
+    async run(ctx) {
+        const opened = await openOneOfEachDocument(ctx);
+        try {
+            await showDocument(ctx, 0);
+            for (const [font, expanded] of [
+                ['default', false],
+                ['default', true],
+                ['x-large', false],
+                ['x-large', true],
+            ] as const) {
+                await setFontSize(ctx, font);
+                await ctx.page.setViewport(SMALL_WINDOW.width, SMALL_WINDOW.height);
+                await setMenuExpanded(ctx, expanded);
+                const nav = expanded ? 'expanded' : 'collapsed';
+                const when = `(${SMALL_WINDOW.width}x${SMALL_WINDOW.height}, ${nav} menu, ${font} text)`;
+
+                await showOption(ctx, 'history');
+                await waitFor(
+                    ctx,
+                    `document.querySelector('.history-date-nav')`,
+                    'the History date bar',
+                );
+                const history = await ctx.page.evaluate<CrowdingFacts | null>(
+                    readCrowding('.history-date-nav', 'button, .history-date-label > *'),
+                );
+                ctx.check(
+                    `the History arrows, date and calendar do not overlap or stick out ${when}`,
+                    !!history && history.overlapping.length === 0 && history.outside.length === 0,
+                    history,
+                );
+                await ctx.shot(`${font}-${nav}-history`);
+
+                await showOption(ctx, 'settings');
+                await waitFor(
+                    ctx,
+                    `document.querySelector('.settings-page .ant-segmented')`,
+                    'the Settings choices',
+                );
+                const settings = await ctx.page.evaluate<CrowdingFacts | null>(
+                    readCrowding('.settings-page [role="tabpanel"]', '.ant-segmented-item'),
+                );
+                ctx.check(
+                    `nothing in Settings scrolls sideways, overlaps or sticks out ${when}`,
+                    !!settings &&
+                        settings.overlapping.length === 0 &&
+                        settings.outside.length === 0 &&
+                        settings.sideways.length === 0,
+                    settings,
+                );
+                await ctx.shot(`${font}-${nav}-settings`);
+                await ctx.page.resetViewport();
+            }
+        } finally {
+            await ctx.page.resetViewport();
+            await setFontSize(ctx, 'default');
+            await setMenuExpanded(ctx, false);
+            await closeDocuments(ctx, opened);
+        }
+    },
+};
+
+export const layoutCases: E2eCase[] = [
+    shellLayout,
+    menuAlignment,
+    documentHeaders,
+    numberPickers,
+    smallWindowPages,
+];
