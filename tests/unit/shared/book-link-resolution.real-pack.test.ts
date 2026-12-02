@@ -299,6 +299,11 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
             href: line.wmbUrl,
             label: line.citation,
         });
+        await expect(createBookLinkResolver('fr')(line.wmbUrl, line.citation)).resolves.toEqual({
+            status: 'resolved',
+            href: line.wmbUrl,
+            label: line.citation,
+        });
     });
 
     it('maps an English Stone to the French Stone with the same Reference list', async () => {
