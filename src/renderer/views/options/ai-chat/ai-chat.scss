@@ -78,6 +78,14 @@
     min-height: 36px;
     border-bottom: 1px solid var(--ant-color-split);
     flex-shrink: 0;
+
+    // A narrow pane shortens the title instead of breaking it inside a word.
+    > .ant-typography {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 .ai-chat__sidebar-search {
