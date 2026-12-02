@@ -6,6 +6,7 @@ const BOOK_LINK = /^wmb:\/\/book\/\d+\/en\/\d+\/\d+$/;
 
 const books: E2eCase = {
     name: 'books',
+    englishBooksOnly: true,
     description:
         'searchBooks then getBookContent on the seeded English pack, cited with a book link',
     async run(ctx) {

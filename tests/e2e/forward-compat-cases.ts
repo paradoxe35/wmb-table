@@ -34,6 +34,7 @@ async function showBookList(ctx: CaseContext): Promise<void> {
 
 const bookPackUpdate: E2eCase = {
     name: 'book-pack-update',
+    englishBooksOnly: true,
     description:
         'A seeded pack gets a manifest; an outdated manifest shows one update notice above the books',
     async run(ctx) {
@@ -104,6 +105,7 @@ const bookPackUpdate: E2eCase = {
 
 const bookPackDownloadNotice: E2eCase = {
     name: 'book-pack-download-notice',
+    englishBooksOnly: true,
     description:
         'A missing pack is offered once above the muted books; a click on a book points at it',
     async run(ctx) {

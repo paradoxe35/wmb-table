@@ -27,6 +27,8 @@ export interface CaseResult {
 export interface E2eCase {
     name: string;
     description: string;
+    /** Checks pages, numbers or links of the English books, so a run in another library skips it. */
+    englishBooksOnly?: boolean;
     run(ctx: CaseContext): Promise<void>;
 }
 

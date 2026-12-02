@@ -13,6 +13,24 @@ import type { CdpSession } from './cdp';
 
 export const MOCK_PROVIDER_ID = 'mock-llm';
 
+const REMINDER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The "did you know" reminders open over the sidebar once a session has run 90 s, at any point
+ * of a case, so the run snoozes them in the store their close button writes to.
+ */
+function snoozeFeatureReminders(): string {
+    const stored = {
+        state: {
+            used: { ai: false, tts: false, backup: false },
+            hiddenUntilByKey: { ai: null, tts: null, backup: null },
+            sessionHiddenUntil: Date.now() + REMINDER_SNOOZE_MS,
+        },
+        version: 0,
+    };
+    return `localStorage.setItem('wmb-feature-reminders', ${JSON.stringify(JSON.stringify(stored))})`;
+}
+
 export interface AppSetupOptions {
     repoRoot: string;
     cacheDir: string;
@@ -134,6 +152,7 @@ export async function setUpApp(
     const languageCode = await installLanguagePack(cdp, app, options);
     const bookPackSeeded = seedBookPack(app, options, 'en');
     if (languageCode !== 'en') seedBookPack(app, options, languageCode);
+    await cdp.evaluate(snoozeFeatureReminders());
     await cdp.evaluate(`(async () => {
         await window.api.app.setUiLanguage('fr');
         await window.api.app.setContentLanguage(${JSON.stringify(languageCode)});

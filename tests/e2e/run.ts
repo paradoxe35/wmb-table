@@ -18,7 +18,8 @@ const USAGE = `Usage: pnpm test:e2e [-- options]
   --shuffle           run the cases in a random order (each round shuffled again)
   --out <dir>         output folder (default tmp/e2e-output/<time>)
   --cache-dir <dir>   language pack cache (default tmp/e2e-cache)
-  --language <code>   sermon and book library language (default: the smallest pack)
+  --language <code>   sermon and book library language (default: the smallest pack);
+                      cases about the English books are skipped unless it is en
   --list              list the cases and exit`;
 
 interface RunOptions {
@@ -57,7 +58,9 @@ function parseOptions(): RunOptions | null {
     if (unknown.length > 0) throw new Error(`Unknown case(s): ${unknown.join(', ')}\n${USAGE}`);
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     return {
-        selected: names.length > 0 ? cases.filter((c) => names.includes(c.name)) : cases,
+        selected: (names.length > 0 ? cases.filter((c) => names.includes(c.name)) : cases).filter(
+            (c) => !c.englishBooksOnly || !values.language || values.language === 'en',
+        ),
         repeat: Math.max(1, Number(values.repeat)),
         shuffle: values.shuffle,
         outDir: resolve(values.out ?? join(repoRoot, 'tmp/e2e-output', stamp)),

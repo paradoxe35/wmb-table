@@ -156,17 +156,7 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     await ctx.shot('link-at-line');
 }
 
-const REMINDER_CLOSE = `document.querySelector('.ant-notification-notice-close')`;
-
-/** A "did you know" reminder opens over the sidebar once a session has run long enough. */
-async function dismissFeatureReminder(ctx: CaseContext): Promise<void> {
-    if (!(await ctx.page.evaluate<boolean>(`Boolean(${REMINDER_CLOSE})`))) return;
-    await ctx.page.clickElement(REMINDER_CLOSE, 'the reminder close button');
-    await waitFor(ctx, `!${REMINDER_CLOSE}`, 'the reminder to close');
-}
-
 async function browseBooks(ctx: CaseContext): Promise<void> {
-    await dismissFeatureReminder(ctx);
     await ctx.page.clickElement(BOOKS_SIDEBAR_TAB, 'the Livres sidebar tab');
     await waitFor(ctx, `document.querySelectorAll('.book-list-item').length === 2`, 'two books');
     const tabNames = await ctx.page.evaluate<string[]>(
@@ -193,7 +183,6 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         ),
     );
     await ctx.shot('picker-search-closed');
-    await dismissFeatureReminder(ctx);
     await openChapterSearch(ctx, 'the chapter search');
     await ctx.page.insertText('3');
     await waitFor(
@@ -203,7 +192,6 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
     );
     await ctx.shot('picker-filtered');
 
-    await dismissFeatureReminder(ctx);
     await ctx.page.clickElement(
         `document.querySelector('.book-chapter-row[data-chapter="3"]')`,
         'chapter 3',
@@ -502,7 +490,6 @@ async function closeTab(ctx: CaseContext, tab: string): Promise<void> {
 
 /** Closes the tabs the case opened, reselects the sidebar tab and brings the chat back. */
 export async function restoreAppState(ctx: CaseContext, before: AppState): Promise<void> {
-    await dismissFeatureReminder(ctx);
     const openedTab = `[...document.querySelectorAll('.chrome-tab')].find((tab) => !${JSON.stringify(before.documentTabs)}.includes(tab.title))`;
     while (await ctx.page.evaluate<boolean>(`Boolean(${openedTab})`)) {
         await closeTab(ctx, openedTab);
@@ -531,6 +518,7 @@ export async function runThenRestore(
 
 const booksUi: E2eCase = {
     name: 'books-ui',
+    englishBooksOnly: true,
     description:
         'A chat book link opens the chapter at its line; the Livres tab lists, filters and opens chapters',
     async run(ctx) {
