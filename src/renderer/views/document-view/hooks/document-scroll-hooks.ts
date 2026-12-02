@@ -162,6 +162,21 @@ export function useScrollAndZoom(
         lastRestoredKeyRef.current = null;
     }, [activeTabKey]);
 
+    // A link or page jump can land before the saved position has loaded; restoring it then would undo the landing.
+    const shownDocumentKey =
+        contentReady && activeTabKey && restoreIdentity
+            ? `${activeTabKey}::${restoreIdentity}`
+            : null;
+    const navigatedDocumentKeyRef = useRef<string | null>(null);
+    useLayoutEffect(() => {
+        const state = useDocumentTabsStore.getState();
+        navigatedDocumentKeyRef.current =
+            shownDocumentKey &&
+            pendingNavigationMatchesTab(state.pendingNavigation, selectActiveTab(state))
+                ? shownDocumentKey
+                : null;
+    }, [shownDocumentKey]);
+
     useLayoutEffect(() => {
         if (!restoreToken || !containerRef.current || !activeTab) {
             return;
@@ -175,7 +190,10 @@ export function useScrollAndZoom(
         // Skip scroll restoration when a pending navigation will handle scrolling.
         // Read as snapshot to avoid re-running this effect when pending state clears.
         const pending = useDocumentTabsStore.getState().pendingNavigation;
-        if (pendingNavigationMatchesTab(pending, activeTab)) {
+        if (
+            pendingNavigationMatchesTab(pending, activeTab) ||
+            navigatedDocumentKeyRef.current === shownDocumentKey
+        ) {
             return;
         }
         const pendingSearch = activeTabKey
@@ -211,7 +229,7 @@ export function useScrollAndZoom(
 
         restoreScroll();
         return () => cancelAnimationFrame(frameId);
-    }, [activeTab, activeTabKey, restoreScrollRatio, restoreToken, containerRef]);
+    }, [activeTab, activeTabKey, restoreScrollRatio, restoreToken, shownDocumentKey, containerRef]);
 
     useLayoutEffect(() => {
         const el = containerRef.current;

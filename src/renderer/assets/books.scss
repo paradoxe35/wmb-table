@@ -571,3 +571,90 @@
         flex: 1;
     }
 }
+
+@keyframes book-page-turn-flash {
+    0%,
+    100% {
+        background-color: transparent;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    }
+    20%,
+    70% {
+        background-color: var(--ant-color-primary-bg, rgba(24, 143, 255, 0.196));
+        color: var(--ant-color-primary, #1677ff);
+    }
+}
+
+.book-page-break--flash::before {
+    border-radius: 3px;
+    animation: book-page-turn-flash 2.4s ease-in-out;
+}
+
+.book-page-button {
+    font-variant-numeric: tabular-nums;
+}
+
+.sermon-header:has(.book-page-button) {
+    container-type: inline-size;
+}
+
+// The page stays one click away on a narrow window; only its number gives way.
+@container (max-width: 560px) {
+    .book-page-button__label {
+        display: none;
+    }
+}
+
+.book-page-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &__form {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px 8px;
+    }
+
+    &__help {
+        grid-column: 1 / -1;
+        font-size: var(--fs-sm, 12px);
+        color: var(--ant-color-text-secondary, #6b7280);
+
+        &--error {
+            color: var(--ant-color-error, #ff4d4f);
+        }
+    }
+
+    &__label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--ant-color-text, #1f1f1f);
+    }
+
+    &__span {
+        font-weight: 400;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__grid {
+        max-height: 300px;
+        overflow: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+
+        .ant-btn {
+            min-width: 44px;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    &__empty {
+        color: var(--ant-color-text-secondary, #6b7280);
+    }
+}

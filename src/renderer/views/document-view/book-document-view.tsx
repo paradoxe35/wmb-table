@@ -28,6 +28,7 @@ import { BookReferenceList } from './book-references';
 import DocumentBody from './document-body';
 import BookHeader from './book-header';
 import { useBookChapterNavigation } from './use-book-chapter-navigation';
+import { useBookPages } from './use-book-pages';
 import {
     buildBookChapterKey,
     resolveBookScrollPersistence,
@@ -201,7 +202,11 @@ export default function BookDocumentView() {
     const { highlightsByParagraph } = useDocumentHighlights(
         content ? (activeDocumentIdentity ?? undefined) : undefined,
     );
-    const { hasPrev, hasNext, goPrev, goNext } = useBookChapterNavigation(activeTab, content?.book);
+    const { chapters, hasPrev, hasNext, goPrev, goNext, goToChapter } = useBookChapterNavigation(
+        activeTab,
+        content?.book,
+    );
+    const pages = useBookPages(containerRef, activeTab, content, chapters, goToChapter);
 
     useEffect(() => {
         if (!activeTabKey || !content) return;
@@ -293,6 +298,7 @@ export default function BookDocumentView() {
                     onPrev={goPrev}
                     onNext={goNext}
                     sections={content?.chapter.sections ?? []}
+                    pages={pages}
                     tts={effectiveTts}
                     compactTitle={compactTitle}
                     showCompactTitle={showCompactTitle}

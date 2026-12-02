@@ -917,6 +917,17 @@ const sw: Record<string, string> = {
     'Aucun chapitre trouvé': 'Hakuna sura iliyopatikana',
     'Sections du chapitre': 'Sehemu za sura',
     'Ce chapitre n’a pas de sections': 'Sura hii haina sehemu',
+    'Aller à la page': 'Nenda kwenye ukurasa',
+    Aller: 'Nenda',
+    'Numéro de page': 'Namba ya ukurasa',
+    'Pages de ce chapitre': 'Kurasa za sura hii',
+    'Ce chapitre n’a pas de pages imprimées': 'Sura hii haina kurasa zilizochapishwa',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Ukurasa wowote wa kitabu, kuanzia {{first}} hadi {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Andika namba ya ukurasa kuanzia {{first}} hadi {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'Ukurasa {{page}} haumo katika kitabu hiki. Chagua ukurasa kuanzia {{first}} hadi {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'Maandishi ya kitabu hiki hayajapakuliwa',
     'Téléchargez le texte pour lire ce chapitre.': 'Pakua maandishi ili usome sura hii.',
     'Ce chapitre est introuvable': 'Sura hii haipatikani',

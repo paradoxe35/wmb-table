@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import '@renderer/i18n';
 import type { BookChapterContent } from '@shared/books.types';
 import type { BookTab, HighlightItem, SermonListItemWithTranslations } from '@shared/types';
@@ -21,7 +21,8 @@ import {
 } from '../../../../helpers/renderer-books';
 
 const scrollToParagraph = vi.fn((_container: unknown, _index: number) => true);
-vi.mock('@renderer/utils/scroll-to-paragraph', () => ({
+vi.mock('@renderer/utils/scroll-to-paragraph', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('@renderer/utils/scroll-to-paragraph')>()),
     scrollToParagraph: (container: unknown, index: number) => scrollToParagraph(container, index),
 }));
 
@@ -529,5 +530,212 @@ describe('BookDocumentView edition marks', () => {
             kind: 'paragraph',
             paragraphIndex: 23,
         });
+    });
+});
+
+describe('BookDocumentView page picker', () => {
+    const GO_TO_PAGE = 'Aller à la page';
+    const printedChapters = CHURCH_AGES_CHAPTERS.map((chapter) =>
+        chapter.chapter === 3
+            ? { ...chapter, pdf: { displayNumber: '3', startPage: '66', endPage: '67' } }
+            : chapter.chapter === 10
+              ? { ...chapter, pdf: { displayNumber: '10', startPage: '366', endPage: '381' } }
+              : chapter,
+    );
+    const chapterTen: BookChapterContent = {
+        ...CHAPTER_THREE_PRINTED,
+        chapter: printedChapters[4],
+        paragraphs: [
+            {
+                lineIndex: 1,
+                kind: 'text',
+                content: 'Le résumé des âges.',
+                reference: { page: '366', pageStart: true, pageBreaks: [], footnotes: [] },
+            },
+            {
+                lineIndex: 2,
+                kind: 'text',
+                content: 'Il en est ainsi, jusqu’à la fin.',
+                reference: {
+                    page: '366',
+                    pageStart: false,
+                    pageBreaks: [{ offset: 6, page: '367' }],
+                    footnotes: [],
+                },
+            },
+        ],
+    };
+    let revision = 1000;
+
+    beforeEach(() => {
+        revision += 1;
+        useBooksStore.setState({ installedRevision: revision });
+        content = CHAPTER_THREE_PRINTED;
+        api.books.getChapters.mockResolvedValue(printedChapters);
+        api.books.getChapterContent.mockImplementation(
+            async (_bookId: number, languageCode: string, chapter: number) =>
+                chapter === 10
+                    ? chapterTen
+                    : { ...content, book: { ...content.book, languageCode } },
+        );
+    });
+
+    async function openPicker() {
+        fireEvent.click(await screen.findByRole('button', { name: GO_TO_PAGE }));
+        return screen.findByRole('dialog');
+    }
+
+    function typePage(dialog: HTMLElement, text: string) {
+        const input = within(dialog).getByRole('textbox', { name: 'Numéro de page' });
+        fireEvent.change(input, { target: { value: text } });
+        fireEvent.submit(input.closest('form')!);
+    }
+
+    it('shows the current printed page in the header and lists the chapter pages', async () => {
+        const pageTurnLowerDown = vi
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: HTMLElement) {
+                const top = this.classList.contains('book-page-break') ? 400 : 0;
+                return { top, bottom: top + 20, left: 0, right: 0, height: 20 } as DOMRect;
+            });
+        onTestFinished(() => pageTurnLowerDown.mockRestore());
+        await renderChapter();
+        const button = await screen.findByRole('button', { name: GO_TO_PAGE });
+        await waitFor(() => expect(button.textContent).toBe('p. 66'));
+
+        const dialog = await openPicker();
+        const pages = within(dialog)
+            .getAllByRole('button', { name: /^p\. / })
+            .map((page) => [page.textContent, page.getAttribute('aria-current')]);
+        expect(pages).toEqual([
+            ['66', 'page'],
+            ['67', null],
+        ]);
+        expect(dialog.textContent).toContain('pp. 66–67');
+        expect(dialog.textContent).toContain('Toute page du livre, de 66 à 381');
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                within(dialog).getByRole('textbox', { name: 'Numéro de page' }),
+            ),
+        );
+    });
+
+    it('lands on a page that turns inside a paragraph and flashes its mark', async () => {
+        await renderChapter();
+        const dialog = await openPicker();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'p. 67' }));
+
+        await waitFor(() =>
+            expect(
+                paragraph(1)
+                    .querySelector('.book-page-break[data-page="67"]')
+                    ?.classList.contains('book-page-break--flash'),
+            ).toBe(true),
+        );
+    });
+
+    it('lands on the line a page starts with when the number is typed', async () => {
+        await renderChapter();
+        typePage(await openPicker(), '66');
+        await waitFor(() =>
+            expect(paragraph(1).classList.contains('paragraph-highlight-blink')).toBe(true),
+        );
+    });
+
+    it('opens the chapter of a page further in the book and lands on that page', async () => {
+        await renderChapter();
+        typePage(await openPicker(), 'p. 367');
+
+        await waitFor(() =>
+            expect(useDocumentTabsStore.getState().tabs[0]).toMatchObject({
+                bookChapter: 10,
+                documentId: '1:10',
+            }),
+        );
+        await screen.findByText(chapterTen.paragraphs[0].content);
+        await waitFor(() =>
+            expect(
+                paragraph(2)
+                    .querySelector('.book-page-break[data-page="367"]')
+                    ?.classList.contains('book-page-break--flash'),
+            ).toBe(true),
+        );
+        expect(useDocumentTabsStore.getState().pendingNavigation).toBeNull();
+        expect(scrollToParagraph).not.toHaveBeenCalled();
+    });
+
+    it('keeps the landing spot when the saved reading position arrives after it', async () => {
+        const layout = [
+            vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(5000),
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600),
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const top = this.matches('.book-page-break[data-page="367"]')
+                    ? 900 - (this.closest('#page-container')?.scrollTop ?? 0)
+                    : 0;
+                return { top, bottom: top + 20, left: 0, right: 0, height: 20 } as DOMRect;
+            }),
+        ];
+        onTestFinished(() => layout.forEach((spy) => spy.mockRestore()));
+        let savedPositionArrives = () => {};
+        api.documents.getReadingPosition.mockImplementation(
+            () => new Promise((resolve) => (savedPositionArrives = () => resolve(null))),
+        );
+        await renderChapter();
+        typePage(await openPicker(), '367');
+
+        const container = () => document.getElementById('page-container')!;
+        await waitFor(() => expect(container().scrollTop).toBe(900 - 48));
+        await waitFor(() => expect(useDocumentTabsStore.getState().pendingNavigation).toBeNull());
+        await act(async () => savedPositionArrives());
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(container().scrollTop).toBe(900 - 48);
+    });
+
+    it('explains a page that is not in the book, with the pages it has', async () => {
+        await renderChapter();
+        const dialog = await openPicker();
+
+        typePage(dialog, '400');
+        expect(within(dialog).getByRole('alert').textContent).toBe(
+            'La page 400 n’est pas dans ce livre. Choisissez une page de 66 à 381.',
+        );
+        typePage(dialog, 'abc');
+        expect(within(dialog).getByRole('alert').textContent).toBe(
+            'Saisissez un numéro de page de 66 à 381.',
+        );
+        typePage(dialog, '');
+        expect(within(dialog).getByRole('alert')).toBeTruthy();
+        expect(useDocumentTabsStore.getState().tabs[0].bookChapter).toBe(3);
+        expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('still takes a page number in a chapter the edition prints without pages', async () => {
+        content = CHAPTER_THREE;
+        await renderChapter();
+        const dialog = await openPicker();
+        expect(dialog.textContent).toContain('Ce chapitre n’a pas de pages imprimées');
+        expect(screen.getByRole('button', { name: GO_TO_PAGE }).textContent).toBe('');
+    });
+
+    it('has no page button without the edition data', async () => {
+        content = CHAPTER_THREE;
+        api.books.getChapters.mockResolvedValue(CHURCH_AGES_CHAPTERS);
+        await renderChapter();
+        await waitFor(() => expect(api.books.getChapters).toHaveBeenCalled());
+        expect(screen.queryByRole('button', { name: GO_TO_PAGE })).toBeNull();
+    });
+
+    it('has no page button for the Building Stones, whose pages restart in every stone', async () => {
+        content = STONE_62;
+        api.books.getChapters.mockResolvedValue([
+            { ...STONE_CHAPTERS[0], pdf: { displayNumber: '62', startPage: '1', endPage: '4' } },
+        ]);
+        await renderChapter(
+            chapterTab({ bookId: 2, bookChapter: 60, bookLanguageCode: 'en', documentId: '2:60' }),
+        );
+        await waitFor(() => expect(api.books.getChapters).toHaveBeenCalled());
+        expect(screen.queryByRole('button', { name: GO_TO_PAGE })).toBeNull();
     });
 });

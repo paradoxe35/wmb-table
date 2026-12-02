@@ -28,6 +28,21 @@ export function buildBookChapterKey(languageCode: string, bookId: number, chapte
     return `${languageCode}:${bookId}:${chapter}`;
 }
 
+/** Reads a chapter once: the view and a jump into it share what was read. */
+export async function readBookChapter(
+    bookId: number,
+    languageCode: string,
+    chapter: number,
+): Promise<BookChapterContent | null> {
+    forgetChaptersOfOlderPacks(useBooksStore.getState().installedRevision);
+    const key = buildBookChapterKey(languageCode, bookId, chapter);
+    const cached = chapterContentCache.get(key);
+    if (cached) return cached;
+    const content = await window.api.books.getChapterContent(bookId, languageCode, chapter);
+    if (content) remember(key, content);
+    return content;
+}
+
 type BookTabLocation = Pick<BookTab, 'bookId' | 'bookChapter' | 'bookLanguageCode'>;
 
 /** The reading position key equals the book's identity key: `book:<lang>:<bookId>:<chapter>`. */
@@ -81,15 +96,13 @@ export function useBookChapterContent(tab: BookTabLocation | null) {
         let cancelled = false;
         setContent(null);
         setLoading(true);
-        window.api.books
-            .getChapterContent(bookId, languageCode, chapter)
+        readBookChapter(bookId, languageCode, chapter)
             .then((next) => {
                 if (cancelled) return;
                 if (!next) {
                     setError('not-found');
                     return;
                 }
-                remember(key, next);
                 setContent(next);
             })
             .catch(async () => {
