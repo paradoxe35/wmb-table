@@ -46,12 +46,10 @@ describe('AI system prompt', () => {
         expect(prompt).toContain('download it from the Livres tab');
         expect(prompt).toContain('Format: `[{citation}]({wmbUrl})`');
         expect(prompt).toContain('never cite a book with §');
-        expect(prompt).toContain(
-            '[An Exposition of the Seven Church Ages, p. 135](wmb://book/1/en/4/100)',
-        );
-        expect(prompt).toContain(
-            '[Spiritual Building Stone No. 62, [4] “Is This The Sign Of The End, Sir” (62-1230E), par. 264-265](wmb://book/2/en/62/7)',
-        );
+        expect(prompt).toContain('copy both fields verbatim from the book tool result');
+        expect(prompt).toContain('[{book title}, ¶ {n} (p. {page})]({wmbUrl})');
+        expect(prompt).not.toMatch(/wmb:\/\/book\/\d/);
+        expect(prompt).not.toMatch(/An Exposition of the Seven Church Ages, p\./);
         expect(prompt).toContain('Never build, edit or guess a book link');
         expect(prompt).toContain('never turn sermon paragraph numbers into book pages');
         expect(prompt).toContain('a question about "l’Exposé"');
