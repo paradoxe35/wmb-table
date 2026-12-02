@@ -86,6 +86,7 @@ At the top of the reading view, you find:
 - reading aloud
 - zoom
 - the list of the chapter's sections, to jump straight to one
+- for An Exposition of the Seven Church Ages, the printed page you are reading, for example `p. 135`: click it to go to a page
 - search in the chapter
 - reading mode
 
@@ -104,7 +105,7 @@ If the book text is not downloaded, the reading view shows `The text of this boo
 
 The official PDF editions have no paragraph numbers. The books are cited the way those editions print them:
 
-- **An Exposition of the Seven Church Ages** by printed page, for example "An Exposition of the Seven Church Ages, p. 135". The page depends on the language: page 135 in English is not page 135 in French.
+- **An Exposition of the Seven Church Ages** by printed page, for example "An Exposition Of The Seven Church Ages, p. 135". The page depends on the language: page 135 in English is not page 135 in French.
 - **a Spiritual Building Stone** by its number and the footnote that points to the source sermon, for example "Spiritual Building Stone No. 62, [4]".
 
 So the reading view shows:
@@ -119,6 +120,23 @@ These marks are not part of the text: they are not copied, highlighted or read a
 This information exists for the languages whose PDF edition has been analysed, and only when the downloaded text is the one the analysis used. Otherwise the book shows without pages or footnotes, and nothing wrong is shown.
 
 <DocScreenshot src="/screenshots/en/en-books-pages-and-references.png" alt="Printed pages and the footnotes of a Stone" width="880" height="1396" />
+
+## Going to a page
+
+In An Exposition of the Seven Church Ages, the page button at the top of the reading view shows the printed page you are reading, for example `p. 135`. It changes as you scroll.
+
+Click it to open `Go to page`:
+
+- type a page number and press `Enter` (or click `Go`); any page of the book works, and if the page is in another chapter, that chapter opens right at that page
+- or click one of the pages of the open chapter; the page you are on is in blue
+
+The reading view stops at the start of the page, at the top of the screen. If the page starts in the middle of a paragraph, its small mark flashes blue so you find it at once.
+
+If the page is not in the book, a red message gives the pages you can choose, for example `Choose a page from 9 to 381`.
+
+The button does not show for the Spiritual Building Stones, which are cited by number, or when the book has no printed pages in your language.
+
+<DocScreenshot src="/screenshots/en/en-books-page-picker.png" alt="Go to page" width="892" height="369" />
 
 ## Reading aloud
 

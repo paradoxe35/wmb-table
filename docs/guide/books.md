@@ -86,6 +86,7 @@ En haut de la lecture, vous trouvez :
 - la lecture à voix haute
 - le zoom
 - la liste des sections du chapitre, pour aller directement à une section
+- pour l’Exposé des sept âges de l’Église, la page imprimée que vous lisez, par exemple `p. 135` : cliquez dessus pour aller à une page
 - la recherche dans le chapitre
 - le mode lecture
 
@@ -104,14 +105,14 @@ Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de 
 
 Les éditions officielles en PDF n’ont pas de numéros de paragraphe. On cite les livres comme on les trouve dans ces éditions :
 
-- **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé des sept âges de l’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
-- **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre de construction spirituelle n° 62, [4] ».
+- **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé Des Sept Âges De L’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
+- **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre De Construction Spirituelle n° 62, [4] ».
 
 La lecture montre donc :
 
 - dans la marge, la page imprimée où commence un paragraphe, par exemple `p. 135`
 - un petit repère `│136` là où la page change au milieu d’un paragraphe
-- pour une Pierre, son numéro en en-tête (`Pierre de Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
+- pour une Pierre, son numéro en en-tête (`Pierre De Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
 - dans l’édition espagnole de l’Exposé, les numéros de paragraphe qu’elle imprime
 
 Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés, ni lus à voix haute. Quand vous copiez un passage, la source indique la page ou la Pierre et la note.
@@ -119,6 +120,23 @@ Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés
 Ces informations existent pour les langues dont l’édition PDF a été analysée, et seulement si le texte téléchargé est celui qui a servi à l’analyse. Sinon, le livre s’affiche sans pages ni notes, et rien de faux n’est montré.
 
 <DocScreenshot src="/screenshots/fr/fr-books-pages-and-references.png" alt="Pages imprimées et notes d’une Pierre" width="880" height="1362" />
+
+## Aller à une page
+
+Dans l’Exposé des sept âges de l’Église, le bouton de page en haut de la lecture montre la page imprimée que vous lisez, par exemple `p. 135`. Il change pendant que vous faites défiler le texte.
+
+Cliquez dessus pour ouvrir `Aller à la page` :
+
+- tapez un numéro de page et appuyez sur `Entrée` (ou cliquez sur `Aller`) ; toutes les pages du livre sont acceptées, et si la page est dans un autre chapitre, ce chapitre s’ouvre directement à la bonne page
+- ou cliquez sur une des pages du chapitre ouvert ; la page où vous êtes est en bleu
+
+La lecture s’arrête au début de la page, en haut de l’écran. Si la page commence au milieu d’un paragraphe, son petit repère clignote en bleu pour que vous le trouviez tout de suite.
+
+Si la page n’existe pas dans le livre, un message en rouge donne les pages possibles, par exemple `Choisissez une page de 9 à 372`.
+
+Le bouton n’apparaît pas pour les Pierres de construction spirituelle, qui se citent par numéro, ni quand le livre n’a pas de pages imprimées dans votre langue.
+
+<DocScreenshot src="/screenshots/fr/fr-books-page-picker.png" alt="Aller à la page" width="892" height="369" />
 
 ## Lecture à voix haute
 

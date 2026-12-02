@@ -7,6 +7,7 @@ import type {
     DocumentTab,
     SermonTab,
 } from '@shared/types';
+import type { BookPageStop } from '@shared/books.types';
 import { createStore } from './create-store';
 import {
     buildBookDocumentId,
@@ -23,6 +24,8 @@ import { useAudioStore } from './audio.store';
 export type PendingNavigation = {
     target: DocumentIdentity;
     documentReference: DocumentReference;
+    /** A book page to land on, at the line the reference names. */
+    bookPage?: BookPageStop;
 } | null;
 
 interface DocumentTabsState {

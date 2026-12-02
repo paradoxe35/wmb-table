@@ -39,7 +39,7 @@ export function formatBookPages(languageCode: string, first: string, last?: stri
     return `${words.pages} ${first}–${last}`;
 }
 
-/** "Spiritual Building Stone No. 62", « Pierre de Construction Spirituelle n° 62 ». */
+/** "Spiritual Building Stone No. 62", « Pierre De Construction Spirituelle n° 62 ». */
 export function formatStoneNumber(
     languageCode: string,
     chapterName: string | null,

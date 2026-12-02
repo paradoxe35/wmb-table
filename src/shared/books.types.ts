@@ -62,6 +62,13 @@ export interface BookPageBreak {
     page: string;
 }
 
+/** Where a printed page begins: with a line (`offset` null) or inside it, at a plain-text offset. */
+export interface BookPageStop {
+    page: string;
+    lineIndex: number;
+    offset: number | null;
+}
+
 /**
  * A footnote [n] of a Building Stone, at plain-text offsets. When `end > start` it stands for the
  * `[Title - date]` sermon citation in that range; otherwise it sits at the point `start`.

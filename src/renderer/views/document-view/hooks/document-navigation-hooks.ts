@@ -6,6 +6,7 @@ import { paragraphContainsAllWords } from '@renderer/utils/searchable';
 import { scrollToParagraph } from '@renderer/utils/scroll-to-paragraph';
 import type { DocumentSearchParagraphMatch, HighlightRange, SearchMode } from '@shared/types';
 import { isParagraphReference } from '@shared/types';
+import { scrollToBookPage } from '../book-page-jump';
 
 // ---------------------------------------------------------------------------
 // Search highlight query
@@ -85,14 +86,20 @@ export function useReferenceNavigation(
             return;
         }
 
+        const bookPage = pendingNavigation.bookPage;
+        const land = () =>
+            bookPage
+                ? scrollToBookPage(containerRef.current, bookPage)
+                : scrollToParagraph(containerRef.current, paragraphIndex);
+
         // Try immediate scroll (before paint)
-        scrollToParagraph(containerRef.current, paragraphIndex);
+        land();
 
         // Fallback: retry with rAF if DOM isn't ready yet
         let raf = 0;
         let attemptsLeft = 120;
         const tryScroll = () => {
-            if (scrollToParagraph(containerRef.current, paragraphIndex)) {
+            if (land()) {
                 clearPendingNavigation(null);
                 return;
             }

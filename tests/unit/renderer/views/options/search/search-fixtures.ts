@@ -138,7 +138,7 @@ export const BOOKS: BookSummary[] = [
         slug: 'spiritual-building-stones',
         title: 'Pierres de Construction Spirituelle',
         languageCode: 'fr',
-        chapterName: 'Pierre de Construction Spirituelle',
+        chapterName: 'Pierre De Construction Spirituelle',
         shortChapterName: 'Pierre',
         chapterCount: 174,
         isFallback: false,

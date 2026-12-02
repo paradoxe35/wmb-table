@@ -2,12 +2,14 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Empty, Modal, Space, Tooltip } from 'antd';
 import {
+    FileTextOutlined,
     LeftOutlined,
     RightOutlined,
     SearchOutlined,
     UnorderedListOutlined,
 } from '@ant-design/icons';
 import type { BookSection } from '@shared/books.types';
+import { formatBookPages } from '@shared/book-citation';
 import { useDocumentTabsStore, useSearchStore, selectActiveTabKey } from '@renderer/stores';
 import { ReadingModeToggle } from '@renderer/components/reading-mode-toggle';
 import { DOCUMENT_CONTAINER_ID } from '@renderer/utils/events';
@@ -16,6 +18,8 @@ import { interactiveProps } from '@renderer/utils/interactive';
 import { TtsButton, ZoomControls, type TtsControls } from './tts-controls';
 import { DocumentHeaderTitle } from './document-header-title';
 import { useDocumentZoom } from './hooks';
+import { BookPagePicker } from './book-page-picker';
+import type { BookPages } from './use-book-pages';
 
 function BookSectionNavigator({
     open,
@@ -74,6 +78,7 @@ export default function BookHeader({
     onPrev,
     onNext,
     sections,
+    pages,
     tts,
     compactTitle,
     showCompactTitle,
@@ -85,16 +90,19 @@ export default function BookHeader({
     onPrev: () => void;
     onNext: () => void;
     sections: BookSection[];
+    pages: BookPages | null;
     tts: TtsControls;
     compactTitle: string;
     showCompactTitle: boolean;
 }) {
     const { t } = useTranslation();
     const [sectionsOpen, setSectionsOpen] = useState(false);
+    const [pagesOpen, setPagesOpen] = useState(false);
     const openSearchBar = useSearchStore((s) => s.openSearchBar);
     const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
     const { zoomIn, zoomOut } = useDocumentZoom(zoom);
     const closeSections = useCallback(() => setSectionsOpen(false), []);
+    const closePages = useCallback(() => setPagesOpen(false), []);
 
     return (
         <>
@@ -138,6 +146,24 @@ export default function BookHeader({
                             aria-label={t('Sections du chapitre')}
                         />
                     </Tooltip>
+                    {pages && (
+                        <Tooltip title={t('Aller à la page')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                className="book-page-button"
+                                icon={<FileTextOutlined />}
+                                onClick={() => setPagesOpen(true)}
+                                aria-label={t('Aller à la page')}
+                            >
+                                {pages.currentPage && (
+                                    <span className="book-page-button__label">
+                                        {formatBookPages(pages.languageCode, pages.currentPage)}
+                                    </span>
+                                )}
+                            </Button>
+                        </Tooltip>
+                    )}
                     <Tooltip title={t('Rechercher')}>
                         <Button
                             type="text"
@@ -151,6 +177,7 @@ export default function BookHeader({
                 </Space>
             </div>
             <BookSectionNavigator open={sectionsOpen} sections={sections} onClose={closeSections} />
+            {pages && <BookPagePicker open={pagesOpen} pages={pages} onClose={closePages} />}
         </>
     );
 }

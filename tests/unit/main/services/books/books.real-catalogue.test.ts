@@ -39,6 +39,33 @@ describe('books service on the bundled books.sqlite', () => {
         expect(churchAges.chapterCount).toBe(11);
     });
 
+    it.each([
+        ['fr', 'Chapitre', 'Pierre De Construction Spirituelle', 'Pierre'],
+        ['en', 'Chapter', 'Spiritual Building Stone', 'Stone'],
+        ['es', 'Capítulo', 'Bloque Espiritual', 'Bloque'],
+        ['pt', 'Capítulo', 'Pedra De Construção Espiritual', 'Pedra'],
+        ['ru', 'Глава', 'Духовно-Созидательный Камень', 'Камень'],
+        ['sw', 'Sura', 'Jiwe La Kiroho La Kujengea', 'Jiwe'],
+    ])('title-cases the %s chapter names like the book titles', (lang, chapter, stone, short) => {
+        const [churchAges, stones] = booksService.getBooks(lang);
+        expect([churchAges.chapterName, stones.chapterName, stones.shortChapterName]).toEqual([
+            chapter,
+            stone,
+            short,
+        ]);
+    });
+
+    it.each([
+        ['zh', '属灵建造的石头', '石头'],
+        ['hye', 'Հոգևոր Շինության Քար', 'Քար'],
+        ['ar', 'حجر البناء الروحي', 'حجر'],
+    ])('keeps the %s Stone name readable', (lang, stone, short) => {
+        expect(booksService.getBookInfo(2, lang)).toMatchObject({
+            chapterName: stone,
+            shortChapterName: short,
+        });
+    });
+
     it.each(['af', 'pl', 'bem'])('falls back to English for Building Stones in %s', (lang) => {
         expect(languagesOf(lang)).toEqual([
             [1, lang, false],

@@ -928,6 +928,17 @@ const en: Record<string, string> = {
     'Aucun chapitre trouvé': 'No chapter found',
     'Sections du chapitre': 'Chapter sections',
     'Ce chapitre n’a pas de sections': 'This chapter has no sections',
+    'Aller à la page': 'Go to page',
+    Aller: 'Go',
+    'Numéro de page': 'Page number',
+    'Pages de ce chapitre': 'Pages in this chapter',
+    'Ce chapitre n’a pas de pages imprimées': 'This chapter has no printed pages',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Any page of the book, from {{first}} to {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Enter a page number from {{first}} to {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'Page {{page}} is not in this book. Choose a page from {{first}} to {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'The text of this book is not downloaded',
     'Téléchargez le texte pour lire ce chapitre.': 'Download the text to read this chapter.',
     'Ce chapitre est introuvable': 'This chapter cannot be found',

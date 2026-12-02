@@ -48,6 +48,10 @@ export function useBookChapterNavigation(activeTab: BookTab | null, book: BookIn
 
     const goPrev = useCallback(() => navigateTo(previous), [navigateTo, previous]);
     const goNext = useCallback(() => navigateTo(next), [navigateTo, next]);
+    const goToChapter = useCallback(
+        (chapter: number) => navigateTo(chapters.find((item) => item.chapter === chapter) ?? null),
+        [navigateTo, chapters],
+    );
 
-    return { hasPrev: !!previous, hasNext: !!next, goPrev, goNext };
+    return { chapters, hasPrev: !!previous, hasNext: !!next, goPrev, goNext, goToChapter };
 }

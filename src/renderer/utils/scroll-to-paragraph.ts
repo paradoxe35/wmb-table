@@ -27,18 +27,22 @@ export function scrollToParagraph(container: HTMLElement | null, paragraphIndex:
 
     container.scrollTop = targetTop;
     noteUserJump(container);
+    flashElement(el);
+    return true;
+}
 
-    // Cancel any previous blink so two paragraphs never glow at once.
+/** Briefly draws the eye to an element; only one element flashes at a time. */
+export function flashElement(el: HTMLElement, className = BLINK_CLASS): void {
     activeBlinkCleanup?.();
 
-    // Restart the animation even if the class is already present (same paragraph re-navigated).
-    el.classList.remove(BLINK_CLASS);
+    // Restart the animation even if the class is already present (same element re-navigated).
+    el.classList.remove(className);
     void el.offsetWidth;
-    el.classList.add(BLINK_CLASS);
+    el.classList.add(className);
 
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const cleanup = () => {
-        el.classList.remove(BLINK_CLASS);
+        el.classList.remove(className);
         el.removeEventListener('animationend', cleanup);
         if (timeoutId !== null) {
             clearTimeout(timeoutId);
@@ -52,6 +56,4 @@ export function scrollToParagraph(container: HTMLElement | null, paragraphIndex:
     el.addEventListener('animationend', cleanup);
     timeoutId = setTimeout(cleanup, BLINK_FALLBACK_MS);
     activeBlinkCleanup = cleanup;
-
-    return true;
 }
