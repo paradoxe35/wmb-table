@@ -18,6 +18,7 @@ const USAGE = `Usage: pnpm test:e2e [-- options]
   --shuffle           run the cases in a random order (each round shuffled again)
   --out <dir>         output folder (default tmp/e2e-output/<time>)
   --cache-dir <dir>   language pack cache (default tmp/e2e-cache)
+  --language <code>   sermon and book library language (default: the smallest pack)
   --list              list the cases and exit`;
 
 interface RunOptions {
@@ -26,6 +27,7 @@ interface RunOptions {
     shuffle: boolean;
     outDir: string;
     cacheDir: string;
+    languageCode?: string;
 }
 
 function parseOptions(): RunOptions | null {
@@ -37,6 +39,7 @@ function parseOptions(): RunOptions | null {
             shuffle: { type: 'boolean', default: false },
             out: { type: 'string' },
             'cache-dir': { type: 'string' },
+            language: { type: 'string' },
             list: { type: 'boolean', default: false },
             help: { type: 'boolean', default: false },
         },
@@ -59,6 +62,7 @@ function parseOptions(): RunOptions | null {
         shuffle: values.shuffle,
         outDir: resolve(values.out ?? join(repoRoot, 'tmp/e2e-output', stamp)),
         cacheDir: resolve(values['cache-dir'] ?? join(repoRoot, 'tmp/e2e-cache')),
+        languageCode: values.language,
     };
 }
 
@@ -163,6 +167,7 @@ async function run(options: RunOptions): Promise<boolean> {
             cacheDir: options.cacheDir,
             mockBaseUrl: server.baseUrl,
             mockModelId: MOCK_MODEL_ID,
+            languageCode: options.languageCode,
         });
         console.log(`Mock LLM at ${server.baseUrl}, sermon language "${setup.languageCode}"`);
         if (!setup.bookPackSeeded)

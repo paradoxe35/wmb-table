@@ -84,13 +84,14 @@ async function installLanguagePack(
 }
 
 /**
- * Book packs are never downloaded by the app on its own; the e2e run seeds the English one the
- * way an install leaves it: the zip's `index/` folder flattened, without Tantivy lock files.
+ * Book packs are never downloaded by the app on its own; the e2e run seeds the English one, and
+ * the library language's when the repo has it, the way an install leaves them: the zip's
+ * `index/` folder flattened, without Tantivy lock files.
  */
-function seedBookPack(app: AppProcess, options: AppSetupOptions): boolean {
-    const source = join(options.repoRoot, 'tmp/books-packs/en/index');
+function seedBookPack(app: AppProcess, options: AppSetupOptions, language: string): boolean {
+    const source = join(options.repoRoot, `tmp/books-packs/${language}/index`);
     if (!existsSync(join(source, 'meta.json'))) return false;
-    const target = join(app.appDataDir, 'books', 'en');
+    const target = join(app.appDataDir, 'books', language);
     mkdirSync(target, { recursive: true });
     for (const file of readdirSync(source)) {
         if (!file.startsWith('.tantivy-')) copyFileSync(join(source, file), join(target, file));
@@ -131,7 +132,8 @@ export async function setUpApp(
 ): Promise<{ languageCode: string; bookPackSeeded: boolean }> {
     await cdp.waitFor('typeof window.api?.app?.isInitialized === "function"', 'preload API');
     const languageCode = await installLanguagePack(cdp, app, options);
-    const bookPackSeeded = seedBookPack(app, options);
+    const bookPackSeeded = seedBookPack(app, options, 'en');
+    if (languageCode !== 'en') seedBookPack(app, options, languageCode);
     await cdp.evaluate(`(async () => {
         await window.api.app.setUiLanguage('fr');
         await window.api.app.setContentLanguage(${JSON.stringify(languageCode)});

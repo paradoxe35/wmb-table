@@ -94,22 +94,34 @@ interface FoundVerse {
     verse: string | number;
 }
 
-/** `#lang=fr #bible=lsg` runs it on a French library; English and KJV by default. */
+/**
+ * `#lang=fr #bible=lsg` reads the French edition and Bible. `#broken=en` writes the broken link
+ * in another language than the tools gave, as the owner's answer did, and `#cross=en` adds a
+ * valid link into another edition.
+ */
 function linkEdition(ctx: ScenarioContext) {
-    return { lang: ctx.params.lang ?? BOOK_PACK_LANGUAGE, bible: ctx.params.bible ?? 'kjv' };
+    const lang = ctx.params.lang ?? BOOK_PACK_LANGUAGE;
+    return {
+        lang,
+        bible: ctx.params.bible ?? 'kjv',
+        broken: ctx.params.broken ?? lang,
+        cross: ctx.params.cross,
+    };
 }
 
-const SARDIS_TITLE: Record<string, string> = {
-    en: 'THE SARDISEAN CHURCH AGE',
-    fr: 'L’Âge de l’Église de SARDES',
+/** As the owner's answer wrote it: an English book title around the chapter title, sermon § as pages. */
+const OWNER_LABEL: Record<string, string> = {
+    en: 'An Exposition of the Seven Church Ages, « THE SARDISEAN CHURCH AGE », p. 89-90',
+    fr: "An Exposition of the Seven Church Ages, « L'Âge de l'Église de SARDES », p. 89-90",
 };
 
 /** The chapter the owner's answer linked to: the Church Ages has chapters 0 to 10 only. */
 export const missingChapterLink = (lang: string) => `wmb://book/1/${lang}/13/89`;
 export const unplaceableLink = (lang: string) => `wmb://book/1/${lang}/13/91`;
+export const crossEditionLink = (lang: string) => `wmb://book/1/${lang}/7/5`;
 
 function citeEverything(ctx: ScenarioContext) {
-    const { lang, bible } = linkEdition(ctx);
+    const { lang, bible, broken, cross } = linkEdition(ctx);
     const sermon = lastResultOf<{ results?: FoundSermonHit[] }>(ctx, 'searchSermons')?.results?.[0];
     const verse = lastResultOf<{ verses?: FoundVerse[] }>(ctx, 'getBiblePassage')?.verses?.[0];
     const line = lastResultOf<{ lines?: BookLine[] }>(ctx, 'getBookContent')?.lines?.find(
@@ -120,13 +132,16 @@ function citeEverything(ctx: ScenarioContext) {
     }
     const sermonLink = `wmb://sermon/${sermon.sermonId}/${sermon.languageCode}/${sermon.translationId}/2`;
     const bibleLink = `wmb://bible/${verse.bookCode}/${verse.chapter}/${verse.verse}/${bible}/${verse.bookName}`;
+    const crossChip = cross
+        ? ` It is the fifth age ([An Exposition Of The Seven Church Ages, p. 243](${crossEditionLink(cross)})).`
+        : '';
     return complete([
         pause(TOOL_STEP_PAUSE_MS),
         text(
             '## Sardis\n\n' +
                 `The age begins with the Reformation [${line.citation}](${line.wmbUrl}), ` +
-                `[An Exposition of the Seven Church Ages, « ${SARDIS_TITLE[lang] ?? SARDIS_TITLE.en} », p. 89-90](${missingChapterLink(lang)}).\n\n` +
-                `Sardis means "those that escape" ([p. 91](${unplaceableLink(lang)})).\n\n` +
+                `[${OWNER_LABEL[lang] ?? OWNER_LABEL.en}](${missingChapterLink(broken)}).\n\n` +
+                `Sardis means "those that escape" ([p. 91](${unplaceableLink(lang)})).${crossChip}\n\n` +
                 `"I know thy works" ([${verse.bookName} ${verse.chapter}:${verse.verse}](${bibleLink})), ` +
                 `as the prophet preached ([${sermon.title ?? sermon.sermonId}, §2](${sermonLink})).\n\n` +
                 'MOCK-BOOK-LINKS-DONE',
