@@ -91,6 +91,14 @@ describe('SidebarBooks list', () => {
     });
 });
 
+/** Leaves animation frames real, so the picker's slide is not stuck after the test. */
+function fakeTimeouts() {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] });
+}
+
+const notices = () => [...document.querySelectorAll<HTMLElement>('.book-pack-notice')];
+const noticeButtons = () => [...document.querySelectorAll<HTMLElement>('.book-pack-notice button')];
+
 describe('SidebarBooks download', () => {
     beforeEach(() => {
         const frenchPack = notInstalled(CHURCH_AGES_FR).pack;
@@ -100,47 +108,153 @@ describe('SidebarBooks download', () => {
         ];
     });
 
-    it('offers only the text download, with its size, and never starts by itself', async () => {
+    it('offers one download above the list, with its size, and none on the books', async () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        const buttons = screen.getAllByRole('button', { name: /Texte seul · 11.7 Mo/ });
-        expect(buttons).toHaveLength(2);
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].textContent).toContain(
+            'Le texte des livres n’est pas encore téléchargé',
+        );
+        expect(notices()[0].textContent).toContain('11.7 Mo');
+        expect(noticeButtons().map((button) => button.textContent)).toEqual(['Télécharger']);
+        expect(noticeButtons()[0].classList.contains('ant-btn-primary')).toBe(true);
+        expect(document.querySelectorAll('.book-list-item button')).toHaveLength(0);
+        expect(document.querySelector('.book-list-item [role="progressbar"]')).toBeNull();
+        expect(notices()[0].querySelector('.book-language-badge')).toBeNull();
         expect(document.body.textContent).not.toMatch(/PDF/);
         expect(api.installPack).not.toHaveBeenCalled();
     });
 
-    it('serves both books with one download and shows its progress on both', async () => {
+    it('shows the books as unavailable until the text is there', async () => {
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        for (const bookId of [1, 2]) {
+            expect(row(bookId).classList.contains('book-list-item--not-installed')).toBe(true);
+            expect(row(bookId).getAttribute('aria-disabled')).toBe('true');
+        }
+    });
+
+    it('points a click on a book without text at the download and does not start it', async () => {
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        fakeTimeouts();
+        fireEvent.click(row(1));
+
+        expect(document.querySelector('.book-chapters')).toBeNull();
+        expect(api.installPack).not.toHaveBeenCalled();
+        expect(notices()[0].classList.contains('book-pack-notice--attention')).toBe(true);
+        expect(document.activeElement).toBe(noticeButtons()[0]);
+        act(() => vi.advanceTimersByTime(1300));
+        expect(notices()[0].classList.contains('book-pack-notice--attention')).toBe(false);
+
+        fireEvent.keyDown(row(2), { key: 'Enter' });
+        expect(notices()[0].classList.contains('book-pack-notice--attention')).toBe(true);
+        expect(document.querySelector('.book-chapters')).toBeNull();
+    });
+
+    it('serves both books with one download and shows a single progress', async () => {
         api.installPack.mockReturnValue(new Promise(() => undefined));
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        fireEvent.click(screen.getAllByRole('button', { name: /Texte seul/ })[0]);
+        fireEvent.click(noticeButtons()[0]);
 
         expect(api.installPack).toHaveBeenCalledTimes(1);
         expect(api.installPack).toHaveBeenCalledWith('fr');
-        act(() => useBooksStore.getState().setPackProgress('fr', 40));
-        expect(screen.getAllByRole('status')).toHaveLength(2);
-        expect(row(1).textContent).toContain('40%');
-        expect(screen.queryAllByRole('button', { name: /Texte seul/ })).toHaveLength(0);
+        expect(noticeButtons()).toHaveLength(0);
+        expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+        expect(notices()[0].textContent).toContain('Téléchargement du texte…');
     });
 
-    it('shows a failure with a retry, and refreshes the list once installed', async () => {
-        api.installPack.mockRejectedValueOnce(new Error('offline'));
+    it('says it is preparing until bytes arrive, then counts them, then installs', async () => {
+        api.installPack.mockReturnValue(new Promise(() => undefined));
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        fireEvent.click(screen.getAllByRole('button', { name: /Texte seul/ })[0]);
-        await waitFor(() => expect(row(1).textContent).toContain('Le téléchargement a échoué.'));
+        fireEvent.click(noticeButtons()[0]);
+        const bar = () => screen.getByRole('progressbar');
+
+        expect(notices()[0].textContent).toContain('Préparation…');
+        expect(notices()[0].textContent).not.toMatch(/0 ?%/);
+        expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+
+        act(() => useBooksStore.getState().setPackProgress('fr', 36));
+        expect(notices()[0].textContent).toContain('4.2 Mo sur 11.7 Mo');
+        expect(bar().getAttribute('aria-valuenow')).toBe('36');
+        expect(bar().getAttribute('aria-valuetext')).toBe('4.2 Mo sur 11.7 Mo');
+
+        act(() => useBooksStore.getState().setPackProgress('fr', 100));
+        expect(notices()[0].textContent).toContain('Installation…');
+        expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+    });
+
+    it('shows a failure with its detail and a retry', async () => {
+        api.installPack.mockRejectedValueOnce(new Error('getaddrinfo ENOTFOUND'));
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        fireEvent.click(noticeButtons()[0]);
+
+        await waitFor(() =>
+            expect(notices()[0].textContent).toContain('Le téléchargement a échoué.'),
+        );
+        expect(notices()[0].textContent).toContain(
+            'Vérifiez votre connexion Internet, puis réessayez.',
+        );
+        expect(notices()[0].textContent).not.toContain('ENOTFOUND');
+        fireEvent.focus(notices()[0].querySelector('.book-pack-notice__error')!);
+        await screen.findByText('getaddrinfo ENOTFOUND');
+        expect(noticeButtons().map((button) => button.textContent)).toEqual(['Réessayer']);
+
+        fireEvent.click(noticeButtons()[0]);
+        expect(api.installPack).toHaveBeenCalledTimes(2);
+    });
+
+    it('says the text is ready, opens the books, then lets the notice go', async () => {
+        let finish: () => void = () => {};
+        api.installPack.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        fireEvent.click(noticeButtons()[0]);
+        act(() => useBooksStore.getState().setPackProgress('fr', 60));
 
         books = [CHURCH_AGES_FR, STONES_EN_FALLBACK];
-        fireEvent.click(screen.getAllByRole('button', { name: /Réessayer/ })[0]);
+        fakeTimeouts();
+        await act(async () => finish());
         await waitFor(() => expect(api.getBooks).toHaveBeenCalledTimes(2));
-        await waitFor(() => expect(document.querySelector('.book-pack-download')).toBeNull());
+        await waitFor(() =>
+            expect(row(1).classList.contains('book-list-item--not-installed')).toBe(false),
+        );
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].textContent).toBe('Le texte des livres est prêt');
+        expect(noticeButtons()).toHaveLength(0);
+
+        act(() => vi.advanceTimersByTime(4100));
+        expect(notices()).toHaveLength(0);
+        vi.useRealTimers();
+        fireEvent.click(row(1));
+        await screen.findByText('La Vision De Patmos');
     });
 
-    it('does not open the chapter picker of a book whose text is not downloaded', async () => {
+    it('offers a download per pack and names each language when two are missing', async () => {
+        books = [notInstalled(CHURCH_AGES_FR), notInstalled(STONES_EN_FALLBACK)];
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        fireEvent.click(row(1));
-        expect(document.querySelector('.book-chapters')).toBeNull();
+        expect(notices().map((notice) => notice.dataset.packLanguage)).toEqual(['fr', 'en']);
+        expect(
+            notices().map((notice) => notice.querySelector('.book-language-badge')?.textContent),
+        ).toEqual(['FR', 'EN']);
+
+        fireEvent.click(row(2));
+        expect(notices()[1].classList.contains('book-pack-notice--attention')).toBe(true);
+        expect(notices()[0].classList.contains('book-pack-notice--attention')).toBe(false);
+    });
+
+    it('names the fallback language when only its pack is missing', async () => {
+        books = [CHURCH_AGES_FR, notInstalled(STONES_EN_FALLBACK)];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        expect(notices()).toHaveLength(1);
+        expect(notices()[0].querySelector('.book-language-badge')?.textContent).toBe('EN');
+        expect(row(1).classList.contains('book-list-item--not-installed')).toBe(false);
+        expect(row(2).classList.contains('book-list-item--not-installed')).toBe(true);
     });
 });
 
@@ -293,11 +407,6 @@ describe('SidebarBooks chapter picker', () => {
 });
 
 describe('SidebarBooks pack update', () => {
-    const notices = () => [...document.querySelectorAll<HTMLElement>('.book-pack-update')];
-    const updateButtons = () => [
-        ...document.querySelectorAll<HTMLElement>('.book-pack-update button'),
-    ];
-
     const outdated = (book: BookSummary): BookSummary => ({
         ...book,
         pack: { ...book.pack, updateAvailable: true },
@@ -309,20 +418,18 @@ describe('SidebarBooks pack update', () => {
         expect(notices()).toHaveLength(0);
     });
 
-    it('offers the update once above the list, not on the books', async () => {
+    it('offers the update in the same place as the download, quieter, not on the books', async () => {
         books = [outdated(CHURCH_AGES_FR), STONES_EN_FALLBACK];
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
 
         expect(notices()).toHaveLength(1);
-        expect(notices()[0].textContent).toBe('Nouvelle versionMettre à jour');
-        expect(notices()[0].querySelector('[title]')?.getAttribute('title')).toBe(
-            'Nouvelle version du texte',
-        );
+        expect(notices()[0].classList.contains('book-pack-notice--update')).toBe(true);
+        expect(notices()[0].textContent).toBe('Nouvelle version du texte11.7 MoMettre à jour');
         expect(row(1).querySelector('button')).toBeNull();
-        expect(updateButtons()).toHaveLength(1);
-        expect(updateButtons()[0].textContent).toBe('Mettre à jour');
-        expect(updateButtons()[0].classList.contains('ant-btn-primary')).toBe(false);
+        expect(row(1).classList.contains('book-list-item--not-installed')).toBe(false);
+        expect(noticeButtons()).toHaveLength(1);
+        expect(noticeButtons()[0].classList.contains('ant-btn-primary')).toBe(false);
         expect(api.installPack).not.toHaveBeenCalled();
     });
 
@@ -336,7 +443,7 @@ describe('SidebarBooks pack update', () => {
         books = [outdated(CHURCH_AGES_FR), stonesFr];
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        expect(updateButtons()).toHaveLength(1);
+        expect(noticeButtons()).toHaveLength(1);
     });
 
     it('names the language of a fallback pack', async () => {
@@ -345,9 +452,22 @@ describe('SidebarBooks pack update', () => {
         await screen.findByText(CHURCH_AGES_FR.title);
         expect(notices()).toHaveLength(1);
         expect(notices()[0].querySelector('.book-language-badge')?.textContent).toBe('EN');
-        expect(notices()[0].querySelector('[title]')?.getAttribute('title')).toMatch(
-            /^Nouvelle version du texte \(.+\)$/,
-        );
+    });
+
+    it('lists a missing pack and an outdated one side by side, each named', async () => {
+        books = [outdated(CHURCH_AGES_FR), notInstalled(STONES_EN_FALLBACK)];
+        render(<SidebarBooks />);
+        await screen.findByText(CHURCH_AGES_FR.title);
+        expect(
+            notices().map((notice) => [
+                notice.dataset.packLanguage,
+                notice.querySelector('.book-language-badge')?.textContent,
+                notice.querySelector('button')?.textContent,
+            ]),
+        ).toEqual([
+            ['fr', 'FR', 'Mettre à jour'],
+            ['en', 'EN', 'Télécharger'],
+        ]);
     });
 
     it('updates without opening the picker, keeps the book readable, and refreshes after', async () => {
@@ -357,37 +477,39 @@ describe('SidebarBooks pack update', () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
 
-        fireEvent.click(updateButtons()[0]);
+        fireEvent.click(noticeButtons()[0]);
         expect(api.installPack).toHaveBeenCalledWith('fr');
         expect(document.querySelector('.book-chapters')).toBeNull();
-        expect(document.querySelector('.book-pack-update[role="status"]')).not.toBeNull();
+        expect(notices()[0].textContent).toContain('Mise à jour du texte…');
+        expect(screen.getByRole('progressbar')).toBeTruthy();
 
         books = [CHURCH_AGES_FR, STONES_EN_FALLBACK];
         await act(async () => finish());
         await waitFor(() => expect(api.getBooks).toHaveBeenCalledTimes(2));
-        await waitFor(() => expect(notices()).toHaveLength(0));
+        await waitFor(() => expect(notices()[0]?.textContent).toBe('Texte des livres mis à jour'));
 
         fireEvent.click(await screen.findByText(CHURCH_AGES_FR.title));
         await screen.findByText('La Vision De Patmos');
     });
 
-    it('keeps the update keyboard press away from the row', async () => {
+    it('keeps the update keyboard press away from the rows', async () => {
         books = [outdated(CHURCH_AGES_FR)];
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        fireEvent.keyDown(updateButtons()[0], { key: 'Enter' });
+        fireEvent.keyDown(noticeButtons()[0], { key: 'Enter' });
         expect(document.querySelector('.book-chapters')).toBeNull();
     });
 
-    it('says when the update failed and lets the user retry', async () => {
+    it('says when the update failed, that the text still works, and lets the user retry', async () => {
         books = [outdated(CHURCH_AGES_FR)];
         api.installPack.mockRejectedValueOnce(new Error('offline'));
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
-        fireEvent.click(updateButtons()[0]);
+        fireEvent.click(noticeButtons()[0]);
         await waitFor(() => expect(notices()[0].textContent).toContain('La mise à jour a échoué.'));
-        expect(updateButtons()[0].textContent).toBe('Réessayer');
-        fireEvent.click(updateButtons()[0]);
+        expect(notices()[0].textContent).toContain('Le texte actuel reste utilisable.');
+        expect(noticeButtons()[0].textContent).toBe('Réessayer');
+        fireEvent.click(noticeButtons()[0]);
         expect(api.installPack).toHaveBeenCalledTimes(2);
     });
 });

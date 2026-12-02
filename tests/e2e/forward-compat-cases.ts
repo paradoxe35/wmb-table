@@ -1,12 +1,13 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CaseContext, E2eCase } from './case-runner';
 
 const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
 const SERMONS_SIDEBAR_TAB = `${SIDEBAR_TABS}[0]`;
 const BOOKS_SIDEBAR_TAB = `${SIDEBAR_TABS}[2]`;
-const UPDATE_NOTICES = `document.querySelectorAll('.book-pack-update')`;
-const UPDATE_BUTTONS = `document.querySelectorAll('.book-pack-update button')`;
+const UPDATE_NOTICES = `document.querySelectorAll('.book-pack-notice--update')`;
+const UPDATE_BUTTONS = `document.querySelectorAll('.book-pack-notice--update button')`;
+const DOWNLOAD_NOTICES = `document.querySelectorAll('.book-pack-notice--download')`;
 const FUTURE_TITLE = 'Magazine de demain';
 const UNSUPPORTED_MESSAGE = 'Ce document nécessite une version plus récente de Wmb Table.';
 
@@ -60,7 +61,7 @@ const bookPackUpdate: E2eCase = {
             ctx.check(
                 'one quiet update notice for the shared English pack, none on the books',
                 facts.notices.length === 1 &&
-                    facts.notices[0].includes('Nouvelle version') &&
+                    facts.notices[0].includes('Nouvelle version du texte') &&
                     facts.buttons[0] === 'Mettre à jour' &&
                     !facts.primary &&
                     facts.buttonsInRows === 0,
@@ -90,6 +91,85 @@ const bookPackUpdate: E2eCase = {
                 (await ctx.page.evaluate<number>(`${UPDATE_BUTTONS}.length`)) === 0,
             );
         } finally {
+            await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
+            await ctx.page.open();
+        }
+    },
+};
+
+const bookPackDownloadNotice: E2eCase = {
+    name: 'book-pack-download-notice',
+    description:
+        'A missing pack is offered once above the muted books; a click on a book points at it',
+    async run(ctx) {
+        const packDir = join(ctx.appDataDir, 'books', 'en');
+        const hiddenDir = join(ctx.appDataDir, 'books', '.e2e-hidden-en');
+        await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
+        renameSync(packDir, hiddenDir);
+        try {
+            await showBookList(ctx);
+            await waitFor(ctx, `${DOWNLOAD_NOTICES}.length === 1`, 'the download notice');
+            const facts = await ctx.page.evaluate<{
+                text: string;
+                buttons: string[];
+                primary: boolean;
+                buttonsInRows: number;
+                mutedRows: number;
+                progressBars: number;
+            }>(`({
+                text: ${DOWNLOAD_NOTICES}[0].textContent,
+                buttons: [...${DOWNLOAD_NOTICES}[0].querySelectorAll('button')].map((b) => b.textContent),
+                primary: ${DOWNLOAD_NOTICES}[0].querySelector('button').classList.contains('ant-btn-primary'),
+                buttonsInRows: document.querySelectorAll('.book-list-item button').length,
+                mutedRows: document.querySelectorAll('.book-list-item--not-installed').length,
+                progressBars: document.querySelectorAll('[role="progressbar"]').length,
+            })`);
+            ctx.check(
+                'one download notice with the size and a primary button, none on the muted books',
+                facts.text.includes('Le texte des livres n’est pas encore téléchargé') &&
+                    /\d Mo/.test(facts.text) &&
+                    facts.text.includes('EN') &&
+                    facts.buttons.length === 1 &&
+                    facts.buttons[0] === 'Télécharger' &&
+                    facts.primary &&
+                    facts.buttonsInRows === 0 &&
+                    facts.mutedRows === 2 &&
+                    facts.progressBars === 0,
+                facts,
+            );
+
+            await ctx.page.clickElement(
+                `document.querySelector('[data-book-id="1"]')`,
+                'a book without its text',
+            );
+            await waitFor(
+                ctx,
+                `${DOWNLOAD_NOTICES}[0].classList.contains('book-pack-notice--attention')`,
+                'the notice to catch the eye',
+                3000,
+            );
+            await ctx.shot('download-notice');
+            const after = await ctx.page.evaluate<{
+                focused: boolean;
+                picker: boolean;
+                progressBars: number;
+            }>(`({
+                focused: document.activeElement === ${DOWNLOAD_NOTICES}[0].querySelector('button'),
+                picker: Boolean(document.querySelector('.book-chapters')),
+                progressBars: document.querySelectorAll('[role="progressbar"]').length,
+            })`);
+            ctx.check(
+                'a click on the book focuses the download, opens nothing and downloads nothing',
+                after.focused && !after.picker && after.progressBars === 0,
+                after,
+            );
+        } finally {
+            renameSync(hiddenDir, packDir);
+            await showBookList(ctx);
+            ctx.check(
+                'the notice goes once the pack is back',
+                (await ctx.page.evaluate<number>(`${DOWNLOAD_NOTICES}.length`)) === 0,
+            );
             await ctx.page.clickElement(SERMONS_SIDEBAR_TAB, 'the Prédications sidebar tab');
             await ctx.page.open();
         }
@@ -146,4 +226,8 @@ const unknownDocumentType: E2eCase = {
     },
 };
 
-export const forwardCompatCases: E2eCase[] = [bookPackUpdate, unknownDocumentType];
+export const forwardCompatCases: E2eCase[] = [
+    bookPackUpdate,
+    bookPackDownloadNotice,
+    unknownDocumentType,
+];

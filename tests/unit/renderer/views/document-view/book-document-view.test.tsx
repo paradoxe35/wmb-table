@@ -338,10 +338,54 @@ describe('BookDocumentView when the text is missing', () => {
         render(<BookDocumentView />);
 
         await screen.findByText('Le texte de ce livre n’est pas téléchargé');
-        const download = await screen.findByRole('button', { name: /Texte seul · 11.7 Mo/ });
+        const download = await screen.findByRole('button', { name: /Télécharger \(11.7 Mo\)/ });
+        expect(download.classList.contains('ant-btn-primary')).toBe(true);
         fireEvent.click(download);
         expect(api.books.installPack).toHaveBeenCalledWith('fr');
         await screen.findByText(content.chapter.title, { selector: 'h2' });
+    });
+
+    it('falls back to a plain download and a percentage when the size is unknown', async () => {
+        api.books.getChapterContent.mockRejectedValue(new Error('Book pack "fr" is not installed'));
+        api.books.getInstalledPacks.mockResolvedValue([]);
+        api.books.getBooks.mockRejectedValue(new Error('db closed'));
+        useDocumentTabsStore.setState({
+            tabs: [chapterTab({ bookChapter: 7, documentId: '1:7' })],
+        });
+        render(<BookDocumentView />);
+
+        expect((await screen.findByRole('button', { name: /Télécharger/ })).textContent).toBe(
+            'Télécharger',
+        );
+        act(() => useBooksStore.getState().setPackProgress('fr', 40));
+        screen.getByText('40 %');
+    });
+
+    it('follows the download with the same progress and retry as the Books tab', async () => {
+        api.books.getChapterContent.mockRejectedValue(new Error('Book pack "fr" is not installed'));
+        api.books.getInstalledPacks.mockResolvedValue([]);
+        api.books.installPack.mockRejectedValueOnce(new Error('offline'));
+        useDocumentTabsStore.setState({
+            tabs: [chapterTab({ bookChapter: 7, documentId: '1:7' })],
+        });
+        render(<BookDocumentView />);
+        await screen.findByText('Le texte de ce livre n’est pas téléchargé');
+
+        act(() =>
+            useBooksStore.setState({ packStatus: { fr: { state: 'downloading', percentage: 0 } } }),
+        );
+        expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
+        screen.getByText('Préparation…');
+        act(() => useBooksStore.getState().setPackProgress('fr', 50));
+        expect(screen.getByRole('progressbar').getAttribute('aria-valuetext')).toBe(
+            '5.8 Mo sur 11.7 Mo',
+        );
+        expect(screen.queryByRole('button', { name: /Télécharger/ })).toBeNull();
+
+        act(() => useBooksStore.getState().markPackFailed('fr', 'offline'));
+        screen.getByText('Le téléchargement a échoué.');
+        fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
+        expect(api.books.installPack).toHaveBeenCalledWith('fr');
     });
 
     it('offers a retry when the chapter cannot be read for another reason', async () => {

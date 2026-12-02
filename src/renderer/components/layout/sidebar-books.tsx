@@ -5,12 +5,13 @@ import { ReadOutlined } from '@ant-design/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { BookSummary } from '@shared/books.types';
 import { getLanguageDisplayName } from '@shared/tts.types';
-import BookPackDownload, { BookPackUpdateNotice } from '@renderer/components/book-pack-download';
+import { BookPackNotice } from '@renderer/components/book-pack-download';
 import { formatBookChapterCount } from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
 import ContainerScrollY from '../container-scroll-y';
 import SidebarBookChapters from './sidebar-book-chapters';
 import { useSidebarBooks } from './use-sidebar-books';
+import { useBookPackNotices } from './use-book-pack-notices';
 
 const FLASH_DURATION_MS = 1200;
 
@@ -18,10 +19,13 @@ const BookListItem = memo(function BookListItem({
     book,
     flashing,
     onSelect,
+    onUnavailable,
 }: {
     book: BookSummary;
     flashing: boolean;
     onSelect: (book: BookSummary) => void;
+    /** A click on a book whose text is missing points at its download instead. */
+    onUnavailable: (book: BookSummary) => void;
 }) {
     const { t } = useTranslation();
     const installed = book.pack.installed;
@@ -33,10 +37,16 @@ const BookListItem = memo(function BookListItem({
     ]
         .filter(Boolean)
         .join(' ');
-    const selectProps = installed ? interactiveProps(() => onSelect(book)) : {};
+    const activate = installed ? () => onSelect(book) : () => onUnavailable(book);
 
     return (
-        <div className={className} data-book-id={book.bookId} title={book.title} {...selectProps}>
+        <div
+            className={className}
+            data-book-id={book.bookId}
+            title={book.title}
+            aria-disabled={!installed || undefined}
+            {...interactiveProps(activate)}
+        >
             <div className="sidebar-item__left">
                 <div className="book-list-item__title">{book.title}</div>
                 <div className="sidebar-item__date book-list-item__meta">
@@ -54,7 +64,6 @@ const BookListItem = memo(function BookListItem({
                         </Tooltip>
                     )}
                 </div>
-                {!installed && <BookPackDownload pack={book.pack} />}
             </div>
         </div>
     );
@@ -94,6 +103,8 @@ export default function SidebarBooks() {
     const { status, books, contentLanguage, retry } = useSidebarBooks();
     const [selectedBookId, setSelectedBookId] = useState<number | null>(null);
     const [flashBookId, setFlashBookId] = useState<number | null>(null);
+    const [attention, setAttention] = useState({ languageCode: '', count: 0 });
+    const notices = useBookPackNotices(books);
     const selectedBook = books.find((book) => book.bookId === selectedBookId) ?? null;
 
     useEffect(() => {
@@ -111,37 +122,42 @@ export default function SidebarBooks() {
         setFlashBookId(null);
     }, []);
 
+    const handleUnavailable = useCallback((book: BookSummary) => {
+        setAttention((previous) => ({
+            languageCode: book.pack.languageCode,
+            count: previous.count + 1,
+        }));
+    }, []);
+
     const handleBack = useCallback(() => {
         setFlashBookId(selectedBookId);
         setSelectedBookId(null);
     }, [selectedBookId]);
 
     const listState = books.length > 0 ? null : status === 'ready' ? 'empty' : status;
-    const outdatedPacks = [
-        ...new Map(
-            books
-                .filter((book) => book.pack.installed && book.pack.updateAvailable)
-                .map((book) => [book.pack.languageCode, book.pack]),
-        ).values(),
-    ];
     const namePacks =
-        outdatedPacks.length > 1 ||
-        outdatedPacks.some((pack) => pack.languageCode !== contentLanguage);
+        notices.length > 1 || notices.some(({ pack }) => pack.languageCode !== contentLanguage);
 
     return (
         <div className="sidebar-books">
-            <div className="document-list" style={{ flex: 1 }}>
-                <ContainerScrollY>
-                    {outdatedPacks.map((pack) => (
-                        <BookPackUpdateNotice
+            {notices.length > 0 && (
+                <div className="sidebar-books__notices">
+                    {notices.map(({ pack, kind, finished }) => (
+                        <BookPackNotice
                             key={pack.languageCode}
                             pack={pack}
-                            languageLabel={
-                                namePacks ? getLanguageDisplayName(pack.languageCode) : undefined
-                            }
+                            kind={kind}
+                            finished={finished}
                             showLanguage={namePacks}
+                            attention={
+                                attention.languageCode === pack.languageCode ? attention.count : 0
+                            }
                         />
                     ))}
+                </div>
+            )}
+            <div className="document-list" style={{ flex: 1 }}>
+                <ContainerScrollY>
                     {listState ? (
                         <BooksListState status={listState} onRetry={retry} />
                     ) : (
@@ -151,6 +167,7 @@ export default function SidebarBooks() {
                                 book={book}
                                 flashing={flashBookId === book.bookId}
                                 onSelect={handleSelect}
+                                onUnavailable={handleUnavailable}
                             />
                         ))
                     )}

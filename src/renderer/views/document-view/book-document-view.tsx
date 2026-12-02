@@ -14,7 +14,7 @@ import {
     selectActiveTabKey,
 } from '@renderer/stores';
 import { useTts } from '@renderer/hooks/use-tts';
-import BookPackDownload from '@renderer/components/book-pack-download';
+import { BookPackDownloadAction } from '@renderer/components/book-pack-download';
 import {
     buildBookSourceTitle,
     buildBookChapterTabTitle,
@@ -98,7 +98,7 @@ function BookChapterProblem({
                 icon={<CloudDownloadOutlined />}
                 title={t('Le texte de ce livre n’est pas téléchargé')}
                 subTitle={t('Téléchargez le texte pour lire ce chapitre.')}
-                extra={pack && <BookPackDownload pack={pack} size="middle" />}
+                extra={pack && <BookPackDownloadAction pack={pack} />}
             />
         );
     }
