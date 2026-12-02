@@ -156,7 +156,17 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
     await ctx.shot('link-at-line');
 }
 
+const REMINDER_CLOSE = `document.querySelector('.ant-notification-notice-close')`;
+
+/** A "did you know" reminder opens over the sidebar once a session has run long enough. */
+async function dismissFeatureReminder(ctx: CaseContext): Promise<void> {
+    if (!(await ctx.page.evaluate<boolean>(`Boolean(${REMINDER_CLOSE})`))) return;
+    await ctx.page.clickElement(REMINDER_CLOSE, 'the reminder close button');
+    await waitFor(ctx, `!${REMINDER_CLOSE}`, 'the reminder to close');
+}
+
 async function browseBooks(ctx: CaseContext): Promise<void> {
+    await dismissFeatureReminder(ctx);
     await ctx.page.clickElement(BOOKS_SIDEBAR_TAB, 'the Livres sidebar tab');
     await waitFor(ctx, `document.querySelectorAll('.book-list-item').length === 2`, 'two books');
     const tabNames = await ctx.page.evaluate<string[]>(
@@ -183,6 +193,7 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
         ),
     );
     await ctx.shot('picker-search-closed');
+    await dismissFeatureReminder(ctx);
     await openChapterSearch(ctx, 'the chapter search');
     await ctx.page.insertText('3');
     await waitFor(
@@ -192,6 +203,7 @@ async function browseBooks(ctx: CaseContext): Promise<void> {
     );
     await ctx.shot('picker-filtered');
 
+    await dismissFeatureReminder(ctx);
     await ctx.page.clickElement(
         `document.querySelector('.book-chapter-row[data-chapter="3"]')`,
         'chapter 3',
@@ -458,28 +470,42 @@ async function readStone(ctx: CaseContext): Promise<void> {
     );
 }
 
-interface AppState {
+export interface AppState {
     sidebarTab: number;
     documentTabs: string[];
 }
 
-const readAppState = (ctx: CaseContext) =>
+export const readAppState = (ctx: CaseContext) =>
     ctx.page.evaluate<AppState>(`({
         sidebarTab: Math.max(0, ${SIDEBAR_TABS}.findIndex((tab) => tab.classList.contains('active'))),
         documentTabs: [...document.querySelectorAll('.chrome-tab')].map((tab) => tab.title),
     })`);
 
-/** Closes the tabs the case opened, reselects the sidebar tab and brings the chat back. */
-async function restoreAppState(ctx: CaseContext, before: AppState): Promise<void> {
-    const openedTab = `[...document.querySelectorAll('.chrome-tab')].find((tab) => !${JSON.stringify(before.documentTabs)}.includes(tab.title))`;
-    const tabCount = `document.querySelectorAll('.chrome-tab').length`;
-    while (await ctx.page.evaluate<boolean>(`Boolean(${openedTab})`)) {
-        const count = await ctx.page.evaluate<number>(tabCount);
+const TAB_COUNT = `document.querySelectorAll('.chrome-tab').length`;
+
+/** The tabs slide after one closes, so a click can land between them: retry it. */
+async function closeTab(ctx: CaseContext, tab: string): Promise<void> {
+    const count = await ctx.page.evaluate<number>(TAB_COUNT);
+    for (let attempt = 0; attempt < 5; attempt++) {
+        if ((await ctx.page.evaluate<number>(TAB_COUNT)) < count) return;
         await ctx.page.clickElement(
-            `${openedTab}?.querySelector('.chrome-tab-close')`,
+            `${tab}?.querySelector('.chrome-tab-close')`,
             'the close button of a tab the case opened',
         );
-        await waitFor(ctx, `${tabCount} < ${count}`, 'the tab to close');
+        const closed = await waitFor(ctx, `${TAB_COUNT} < ${count}`, 'the tab to close', 1500)
+            .then(() => true)
+            .catch(() => false);
+        if (closed) return;
+    }
+    await waitFor(ctx, `${TAB_COUNT} < ${count}`, 'the tab to close');
+}
+
+/** Closes the tabs the case opened, reselects the sidebar tab and brings the chat back. */
+export async function restoreAppState(ctx: CaseContext, before: AppState): Promise<void> {
+    await dismissFeatureReminder(ctx);
+    const openedTab = `[...document.querySelectorAll('.chrome-tab')].find((tab) => !${JSON.stringify(before.documentTabs)}.includes(tab.title))`;
+    while (await ctx.page.evaluate<boolean>(`Boolean(${openedTab})`)) {
+        await closeTab(ctx, openedTab);
     }
     await ctx.page.clickElement(
         `${SIDEBAR_TABS}[${before.sidebarTab}]`,
@@ -488,18 +514,31 @@ async function restoreAppState(ctx: CaseContext, before: AppState): Promise<void
     await ctx.page.open();
 }
 
+/** Restores the app even when the case fails, without hiding the failure behind a restore error. */
+export async function runThenRestore(
+    ctx: CaseContext,
+    before: AppState,
+    body: () => Promise<void>,
+): Promise<void> {
+    try {
+        await body();
+    } catch (error) {
+        await restoreAppState(ctx, before).catch(() => undefined);
+        throw error;
+    }
+    await restoreAppState(ctx, before);
+}
+
 const booksUi: E2eCase = {
     name: 'books-ui',
     description:
         'A chat book link opens the chapter at its line; the Livres tab lists, filters and opens chapters',
     async run(ctx) {
         const before = await readAppState(ctx);
-        try {
+        await runThenRestore(ctx, before, async () => {
             await openLinkFromChat(ctx);
             await browseBooks(ctx);
-        } finally {
-            await restoreAppState(ctx, before);
-        }
+        });
         const after = await readAppState(ctx);
         ctx.check(
             'the case leaves the tabs and sidebar as it found them',
