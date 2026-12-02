@@ -27,28 +27,29 @@ Each book is handled on its own: one can be in your language while the other is 
 
 The book text is not included at first. You download it yourself, once per language.
 
+While it is missing, a box at the top of the `Books` tab says `The book text is not downloaded yet`, with the download size and a `Download` button. The books below it are shown in gray.
+
 1. open the `Books` tab
-2. under the book, click the `Text only` button, which also shows the download size
-3. wait for the download to finish
-4. the book can then be opened
+2. in the box at the top, click `Download`
+3. the box shows the progress: `Preparing…`, then the amount received (for example `4.2 MB of 11.7 MB`) with a bar, then `Installing…`
+4. at the end, `The book text is ready` shows for a moment, then the box goes away and the books can be opened
 
 Good to know:
 
 - one download serves both books in the same language
-- nothing is downloaded until you click
+- nothing is downloaded until you click: clicking a gray book does not start the download, it only makes the box blink and moves the keyboard focus to the `Download` button
 - only the text is offered, not the PDF
-- if the download fails, `The download failed.` appears with a `Retry` button
-
-Until the text is downloaded, the book cannot be opened.
+- if the download fails, the box shows `The download failed.` with a `Retry` button; hover over the message to see the error details
+- if two languages are involved, for example when a book is shown in English, there is one box per language, each with a badge such as `EN`
 
 ## Updating the text
 
-When a new version of a language's text is published, a quiet `New version` line appears once at the top of the book list, with a small `Update` button: both books share the same downloaded text.
+When a new version of a language's text is published, a quieter box appears in the same place, at the top of the book list: `New text version`, with the size and an `Update` button. Both books share the same downloaded text, so there is only one box per language.
 
-- click `Update` to download the new version
+- click `Update` to download the new version; the progress shows as for the first download
 - you can keep reading during the download: the old text stays in place until the new one is ready
-- if the download fails, the old text still works and a `Retry` button appears
-- open chapters are reloaded with the new text
+- if the update fails, the box says so, the old text still works and a `Retry` button appears
+- at the end, `Book text updated` shows for a moment, and open chapters are reloaded with the new text
 
 The check uses the list of books that comes with the app, so an update can show up after you update Wmb Table.
 
@@ -97,7 +98,7 @@ In the text:
 
 <DocScreenshot src="/screenshots/en/en-books-chapter-view.png" alt="Book chapter open in the reading view" width="1440" height="900" />
 
-If the book text is not downloaded, the reading view shows `The text of this book is not downloaded` with the download button. The chapter appears by itself once the download finishes.
+If the book text is not downloaded, the reading view shows `The text of this book is not downloaded` with a `Download` button that shows the size. The progress shows in its place, and the chapter appears by itself once the download finishes.
 
 ## Pages and references of the official edition
 

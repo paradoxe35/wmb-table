@@ -27,28 +27,29 @@ Cada libro se trata por separado: uno puede estar en su idioma y el otro en ingl
 
 El texto de los libros no viene incluido al principio. Usted lo descarga, una vez por idioma.
 
+Mientras falte, un recuadro arriba de la pestaña `Libros` indica `El texto de los libros aún no está descargado`, con el tamaño de la descarga y un botón `Descargar`. Los libros aparecen en gris debajo.
+
 1. abra la pestaña `Libros`
-2. debajo del libro, haga clic en el botón `Solo texto`, que también indica el tamaño de la descarga
-3. espere a que termine la descarga
-4. después ya puede abrir el libro
+2. en el recuadro de arriba, haga clic en `Descargar`
+3. el recuadro muestra el avance: `Preparando…`, luego la cantidad recibida (por ejemplo `4.2 MB de 11.7 MB`) con una barra, y luego `Instalando…`
+4. al final, `El texto de los libros está listo` aparece un momento; después el recuadro desaparece y los libros se pueden abrir
 
 Conviene saber:
 
 - una sola descarga sirve para los dos libros del mismo idioma
-- no se descarga nada sin su clic
+- no se descarga nada sin su clic: hacer clic en un libro gris no inicia la descarga, solo hace parpadear el recuadro y lleva el teclado al botón `Descargar`
 - solo se ofrece el texto, sin PDF
-- si la descarga falla, aparece `La descarga falló.` con un botón `Reintentar`
-
-Mientras el texto no esté descargado, el libro no se puede abrir.
+- si la descarga falla, el recuadro muestra `La descarga falló.` con un botón `Reintentar`; pase el ratón sobre el mensaje para ver el detalle del error
+- si hay dos idiomas, por ejemplo cuando un libro se muestra en inglés, hay un recuadro por idioma, cada uno con una insignia como `EN`
 
 ## Actualizar el texto
 
-Cuando se publica una nueva versión del texto de un idioma, aparece una vez, arriba de la lista de libros, una línea discreta `Nueva versión` con un pequeño botón `Actualizar`: los dos libros comparten el mismo texto descargado.
+Cuando se publica una nueva versión del texto de un idioma, aparece un recuadro más discreto en el mismo lugar, arriba de la lista de libros: `Nueva versión del texto`, con el tamaño y un botón `Actualizar`. Los dos libros comparten el mismo texto descargado, así que hay un solo recuadro por idioma.
 
-- haga clic en `Actualizar` para descargar la nueva versión
+- haga clic en `Actualizar` para descargar la nueva versión; el avance se muestra como en la primera descarga
 - puede seguir leyendo durante la descarga: el texto anterior se mantiene hasta que el nuevo esté listo
-- si la descarga falla, el texto anterior sigue funcionando y aparece un botón `Reintentar`
-- los capítulos abiertos se vuelven a cargar con el nuevo texto
+- si la actualización falla, el recuadro lo indica, el texto anterior sigue funcionando y aparece un botón `Reintentar`
+- al final, `Texto de los libros actualizado` aparece un momento y los capítulos abiertos se vuelven a cargar con el nuevo texto
 
 La comprobación usa la lista de libros incluida en la aplicación, así que una actualización puede aparecer después de actualizar Wmb Table.
 
@@ -97,7 +98,7 @@ En el texto:
 
 <DocScreenshot src="/screenshots/es/es-books-chapter-view.png" alt="Capítulo de un libro abierto en la lectura" width="1440" height="900" />
 
-Si el texto del libro no está descargado, la lectura muestra `El texto de este libro no está descargado` con el botón de descarga. El capítulo aparece solo al terminar la descarga.
+Si el texto del libro no está descargado, la lectura muestra `El texto de este libro no está descargado` con un botón `Descargar` que indica el tamaño. El avance aparece en su lugar y el capítulo aparece solo al terminar la descarga.
 
 ## Páginas y referencias de la edición oficial
 

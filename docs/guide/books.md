@@ -27,28 +27,29 @@ Chaque livre est traité séparément : l’un peut être dans votre langue et l
 
 Le texte des livres n’est pas inclus au départ. Vous le téléchargez vous-même, une fois par langue.
 
+Tant qu’il manque, un encadré en haut de l’onglet `Livres` indique `Le texte des livres n’est pas encore téléchargé`, avec la taille du téléchargement et un bouton `Télécharger`. Les livres sont affichés en gris en dessous.
+
 1. ouvrez l’onglet `Livres`
-2. sous le livre, cliquez sur le bouton `Texte seul`, qui indique aussi la taille du téléchargement
-3. attendez la fin du téléchargement
-4. le livre peut ensuite être ouvert
+2. dans l’encadré du haut, cliquez sur `Télécharger`
+3. l’encadré montre l’avancement : `Préparation…`, puis la quantité reçue (par exemple `4.2 Mo sur 11.7 Mo`) avec une barre, puis `Installation…`
+4. à la fin, `Le texte des livres est prêt` s’affiche un instant, puis l’encadré disparaît et les livres peuvent être ouverts
 
 Bon à savoir :
 
 - un seul téléchargement sert pour les deux livres de la même langue
-- rien n’est téléchargé sans votre clic
+- rien n’est téléchargé sans votre clic : cliquer sur un livre gris ne lance pas le téléchargement, il fait seulement clignoter l’encadré et place le clavier sur le bouton `Télécharger`
 - seul le texte est proposé, sans PDF
-- si le téléchargement échoue, le message `Le téléchargement a échoué.` s’affiche avec un bouton `Réessayer`
-
-Tant que le texte n’est pas téléchargé, le livre ne peut pas être ouvert.
+- si le téléchargement échoue, l’encadré affiche `Le téléchargement a échoué.` avec un bouton `Réessayer` ; passez la souris sur le message pour voir le détail de l’erreur
+- si deux langues sont concernées, par exemple quand un livre est affiché en anglais, il y a un encadré par langue, chacun avec un badge comme `EN`
 
 ## Mettre à jour le texte
 
-Quand une nouvelle version du texte d’une langue est publiée, une ligne discrète `Nouvelle version` apparaît une seule fois en haut de la liste des livres, avec un petit bouton `Mettre à jour` : les deux livres partagent le même texte téléchargé.
+Quand une nouvelle version du texte d’une langue est publiée, un encadré plus discret apparaît au même endroit, en haut de la liste des livres : `Nouvelle version du texte`, avec la taille et un bouton `Mettre à jour`. Les deux livres partagent le même texte téléchargé, il n’y a donc qu’un seul encadré par langue.
 
-- cliquez sur `Mettre à jour` pour télécharger la nouvelle version
+- cliquez sur `Mettre à jour` pour télécharger la nouvelle version ; l’avancement s’affiche comme pour le premier téléchargement
 - vous pouvez continuer à lire pendant le téléchargement : l’ancien texte reste en place jusqu’à ce que le nouveau soit prêt
-- si le téléchargement échoue, l’ancien texte reste utilisable et le bouton `Réessayer` s’affiche
-- les chapitres ouverts sont rechargés avec le nouveau texte
+- si la mise à jour échoue, l’encadré l’indique, l’ancien texte reste utilisable et le bouton `Réessayer` s’affiche
+- à la fin, `Texte des livres mis à jour` s’affiche un instant, et les chapitres ouverts sont rechargés avec le nouveau texte
 
 La vérification se fait avec la liste des livres fournie avec l’application. Une mise à jour peut donc apparaître après une mise à jour de Wmb Table.
 
@@ -97,7 +98,7 @@ Dans le texte :
 
 <DocScreenshot src="/screenshots/fr/fr-books-chapter-view.png" alt="Chapitre d’un livre ouvert dans la lecture" width="1440" height="900" />
 
-Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de ce livre n’est pas téléchargé` avec le bouton de téléchargement. Le chapitre apparaît tout seul à la fin du téléchargement.
+Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de ce livre n’est pas téléchargé` avec un bouton `Télécharger` qui indique la taille. L’avancement s’affiche à sa place, et le chapitre apparaît tout seul à la fin du téléchargement.
 
 ## Pages et références de l’édition officielle
 
