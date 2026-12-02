@@ -13,14 +13,11 @@ import { type HistoryData, type HistoryDataItem } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useDocumentPresentation, useOpenDocumentRequest } from '@renderer/hooks';
 import { HISTORY_EVENT } from '@renderer/utils/events';
+import { formatCalendarDay } from '@renderer/utils/sermon-utils';
 import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
-
-function titleCase(str: string): string {
-    return str.replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 // ---------------------------------------------------------------------------
 // Open history item by document type
@@ -43,7 +40,7 @@ function useHistoryItemOpen() {
 // ---------------------------------------------------------------------------
 
 export default function History() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const [histories, setHistories] = useState<HistoryData[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -145,7 +142,9 @@ export default function History() {
 
     const canGoPrev = selectedIndex < histories.length - 1;
     const canGoNext = selectedIndex > 0;
-    const selectedDate = titleCase(selectedHistory?.date ?? '');
+    const selectedDate = selectedHistory
+        ? formatCalendarDay(selectedHistory.milliseconds, i18n.language)
+        : '';
 
     const isToday = useMemo(() => {
         if (!selectedHistory) return false;
