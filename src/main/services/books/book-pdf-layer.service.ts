@@ -1,7 +1,7 @@
 import * as booksRepo from '@main/database/repositories/books.repository';
 import * as referenceRepo from '@main/database/repositories/reference.repository';
 import * as tantivyService from '@main/services/tantivy.service';
-import { getBookCitationStyle } from '@shared/book-citation';
+import { getBookCitationStyle, withStoneLetter } from '@shared/book-citation';
 import type {
     BookChapterPdf,
     BookChapterReferences,
@@ -32,8 +32,8 @@ export function isPdfLayerUsable(bookId: number, langCode: string): boolean {
     );
 }
 
-function toChapterPdf(row: booksRepo.BookPdfChapterRow): BookChapterPdf {
-    const pdf: BookChapterPdf = { displayNumber: row.display_number ?? '' };
+function toChapterPdf(row: booksRepo.BookPdfChapterRow, label: string): BookChapterPdf {
+    const pdf: BookChapterPdf = { displayNumber: withStoneLetter(row.display_number ?? '', label) };
     const startPage = toPrintedPage(row.start_page);
     const endPage = toPrintedPage(row.end_page);
     if (startPage) pdf.startPage = startPage;
@@ -44,10 +44,13 @@ function toChapterPdf(row: booksRepo.BookPdfChapterRow): BookChapterPdf {
 /** Empty when the layer does not apply to the installed pack. */
 export function getChapterPdfMap(bookId: number, langCode: string): Map<number, BookChapterPdf> {
     if (!isPdfLayerUsable(bookId, langCode)) return new Map();
+    const labels = new Map(
+        booksRepo.getChapters(bookId, langCode).map((row) => [row.idx, row.chapter_index ?? '']),
+    );
     return new Map(
         booksRepo
             .getPdfChapters(bookId, langCode)
-            .map((row) => [row.chapter_idx, toChapterPdf(row)]),
+            .map((row) => [row.chapter_idx, toChapterPdf(row, labels.get(row.chapter_idx) ?? '')]),
     );
 }
 

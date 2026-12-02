@@ -7,6 +7,8 @@ import {
     formatListedParagraph,
     formatStoneNumber,
     getBookCitationStyle,
+    getChapterCitationNumber,
+    withStoneLetter,
 } from '@shared/book-citation';
 import type { BookLineReference } from '@shared/books.types';
 
@@ -48,6 +50,50 @@ describe('book citations', () => {
             'Pierre De Construction Spirituelle n° 38A',
         );
     });
+
+    it.each([
+        ['101', '101A', '101A'],
+        ['101', '101B', '101B'],
+        ['38', '38B', '38B'],
+        ['62', '62', '62'],
+        ['62', '', '62'],
+        ['38', '37', '38'],
+        ['', '', ''],
+    ])('cites the Stone printed %s with label %s as %s', (printed, label, cited) => {
+        expect(withStoneLetter(printed, label)).toBe(cited);
+    });
+
+    it('cites a chapter by its edition number, else by its catalogue label', () => {
+        expect(getChapterCitationNumber({ label: '101B', pdf: { displayNumber: '101B' } })).toBe(
+            '101B',
+        );
+        expect(getChapterCitationNumber({ label: '38A', pdf: { displayNumber: '' } })).toBe('38A');
+        expect(getChapterCitationNumber({ label: '38A' })).toBe('38A');
+    });
+
+    it.each([
+        [
+            'fr',
+            'Pierre De Construction Spirituelle',
+            '101A',
+            'Pierre De Construction Spirituelle n° 101A',
+        ],
+        [
+            'fr',
+            'Pierre De Construction Spirituelle',
+            '101B',
+            'Pierre De Construction Spirituelle n° 101B',
+        ],
+        ['en', 'Spiritual Building Stone', '38B', 'Spiritual Building Stone No. 38B'],
+        ['es', 'Bloque Espiritual', '62A', 'Bloque Espiritual n.º 62A'],
+    ])(
+        'keeps the Stone letter in a copied %s source: %s %s',
+        (lang, chapterName, number, source) => {
+            const citation = buildBookCitation(2, lang, number, reference({ footnotes: [] }));
+            expect(formatBookSource(citation, { ...names, chapterName })).toBe(source);
+            expect(formatBookCitation(citation)).toBe(source.slice(chapterName.length + 1));
+        },
+    );
 
     it('cites the page a line starts on, or the pages it runs across', () => {
         const line = reference({ pageBreaks: [{ offset: 40, page: '136' }] });

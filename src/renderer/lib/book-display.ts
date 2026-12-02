@@ -13,6 +13,7 @@ import {
     formatBookSource,
     formatStoneNumber,
     getBookCitationStyle,
+    getChapterCitationNumber,
 } from '@shared/book-citation';
 import {
     bookMarkupToPlainText,
@@ -133,7 +134,7 @@ export function formatBookChapterDisplayHeading(
     book: BookInfo,
     chapter: Pick<BookChapterSummary, 'label' | 'pdf'>,
 ): string | null {
-    const displayNumber = chapter.pdf?.displayNumber || chapter.label;
+    const displayNumber = getChapterCitationNumber(chapter);
     if (getBookCitationStyle(book.bookId) === 'stone' && displayNumber) {
         return formatStoneNumber(book.languageCode, book.chapterName, displayNumber);
     }
@@ -151,7 +152,7 @@ export function describeBookSelection(
     ranges: readonly HighlightParagraphRange[],
 ): string {
     const byIndex = new Map(paragraphs.map((paragraph) => [paragraph.paragraphIndex, paragraph]));
-    const displayNumber = chapter.pdf?.displayNumber || chapter.label;
+    const displayNumber = getChapterCitationNumber(chapter);
     const citations = ranges.map((range) =>
         buildBookCitation(
             book.bookId,

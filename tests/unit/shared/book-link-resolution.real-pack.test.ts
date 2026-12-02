@@ -43,6 +43,10 @@ const { buildBookTools } = await import('@main/services/ai/tools/book.tools');
 const { resolveBookLink } = await import('@shared/book-link-resolution');
 const { findSameStone, sermonDatesIn } = await import('@shared/stone-identity');
 const { createBookLinkResolver } = await import('@main/services/books/book-link-resolver');
+const { withBookCitations } = await import('@main/services/books/book-line-citations');
+const { formatBookCitation } = await import('@shared/book-citation');
+const { buildBookDocumentIdentity } = await import('@shared/types');
+const { formatBookChapterDisplayHeading } = await import('@renderer/lib/book-display');
 
 const catalogue = {
     getBooks: async (lang: string | null) => booksService.getBooks(lang),
@@ -376,6 +380,63 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
             ),
         ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
     });
+
+    it.each([
+        ['fr', 224, 'Pierre De Construction Spirituelle n° 101A'],
+        ['fr', 225, 'Pierre De Construction Spirituelle n° 101B'],
+        ['fr', 38, 'Pierre De Construction Spirituelle n° 38A'],
+        ['en', 37, 'Spiritual Building Stone No. 38B'],
+        ['en', 132, 'Spiritual Building Stone No. 132A'],
+        ['es', 38, 'Bloque Espiritual n.º 38A'],
+        ['en', 62, 'Spiritual Building Stone No. 62'],
+    ])(
+        'cites the %s Stone at index %i with its letter, as its tab and header show it',
+        async (lang, chapter, stone) => {
+            const summary = booksService.getChapters(2, lang).find((c) => c.chapter === chapter)!;
+            const book = booksService.getBookInfo(2, lang)!;
+            const [line] = await readLines(lang, { bookId: 2, chapter, maxLines: 1 });
+            const [listed] = await withBookCitations([{ lineIndex: line.lineKey }], (item) => ({
+                identity: buildBookDocumentIdentity(2, chapter, lang),
+                lineIndex: item.lineIndex,
+            }));
+
+            expect(stone.endsWith(summary.label)).toBe(true);
+            expect(formatBookChapterDisplayHeading(book, summary)).toBe(stone);
+            expect(line.citation.startsWith(stone)).toBe(true);
+            expect(stone.endsWith(formatBookCitation(listed.bookCitation!))).toBe(true);
+            await expect(
+                resolveLink(`wmb://book/2/${lang}/9999/1`, line.citation, lang),
+            ).resolves.toEqual({
+                status: 'resolved',
+                href: `wmb://book/2/${lang}/${chapter}`,
+                label: stone,
+            });
+        },
+    );
+
+    it('still opens a linked Stone cited without its letter, and cites it with the letter', async () => {
+        await expect(
+            resolveLink('wmb://book/2/fr/225/1', 'Pierre De Construction Spirituelle n° 101', 'fr'),
+        ).resolves.toMatchObject({
+            status: 'resolved',
+            href: 'wmb://book/2/fr/225/1',
+            label: expect.stringMatching(/^Pierre De Construction Spirituelle n° 101B\b/),
+        });
+    });
+
+    it.each([
+        ['en', 'Spiritual Building Stone No. 38'],
+        ['en', 'Spiritual Building Stone No. 132'],
+        ['es', 'Bloque Espiritual n.º 132'],
+    ])(
+        'does not guess a %s Stone from a number two lettered Stones share: %s',
+        async (lang, label) => {
+            await expect(resolveLink(`wmb://book/2/${lang}/9999/1`, label, lang)).resolves.toEqual({
+                status: 'unresolved',
+                reason: 'chapter',
+            });
+        },
+    );
 
     it('does not take a Tamil label for the Introduction, whose title is the book title', async () => {
         const [book] = booksService.getBooks('ta').filter((candidate) => candidate.bookId === 1);

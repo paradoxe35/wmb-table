@@ -39,7 +39,10 @@ export interface BookSection {
 
 /** Where a chapter sits in the official PDF edition of its language. */
 export interface BookChapterPdf {
-    /** The number the edition prints: the Building Stone number ("62", "38A"), or the chapter. */
+    /**
+     * The number the edition prints: the Building Stone number ("62"), with the catalogue's
+     * letter where the edition prints one number for two Stones ("101A", "101B"); or the chapter.
+     */
     displayNumber: string;
     startPage?: string;
     endPage?: string;

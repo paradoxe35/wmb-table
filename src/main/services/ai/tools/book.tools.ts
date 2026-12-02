@@ -7,6 +7,7 @@ import { bookMarkupToPlainText } from '@shared/book-markup';
 import {
     formatBookLineSource,
     getBookCitationStyle,
+    getChapterCitationNumber,
     type BookCitationContext,
 } from '@shared/book-citation';
 import type {
@@ -203,7 +204,7 @@ function citationContext(
         bookTitle: book.title,
         chapterName: book.chapterName,
         chapterHeading: formatChapterName(book, chapter),
-        displayNumber: chapter.pdf?.displayNumber ?? chapter.label,
+        displayNumber: getChapterCitationNumber(chapter),
         notes,
     };
 }
