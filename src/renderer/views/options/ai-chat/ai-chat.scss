@@ -102,6 +102,12 @@
     @include thin-scrollbar;
 }
 
+.ai-chat__sidebar-empty {
+    display: block;
+    padding: 16px 10px;
+    font-size: var(--fs-rel-base);
+}
+
 .ai-chat__sidebar-loading {
     display: flex;
     align-items: center;
@@ -1096,6 +1102,12 @@ textarea.ai-chat__input-textarea:focus-visible {
 
     .ai-chat__sidebar-list {
         padding-inline: 4px;
+    }
+
+    // Small enough that the longest word ("conversaciones") still fits whole at x-large text.
+    .ai-chat__sidebar-empty {
+        padding-inline: 6px;
+        font-size: var(--fs-rel-sm);
     }
 
     .ai-chat__conv-item {
