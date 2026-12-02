@@ -1,6 +1,10 @@
 import { bookMarkupToPlainText } from '@shared/book-markup';
 import { sermonMarkupToPlainText } from '@shared/sermon-markup';
-import { buildBookCitation, formatBookCitation } from '@shared/book-citation';
+import {
+    buildBookCitation,
+    formatBookCitation,
+    getChapterCitationNumber,
+} from '@shared/book-citation';
 import type { BibleWmbRef, BookWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
 import { fetchBookChapterHeading } from '@renderer/hooks/book-wmb-link';
 
@@ -101,7 +105,7 @@ async function fetchBookLine(
             buildBookCitation(
                 content.book.bookId,
                 content.book.languageCode,
-                content.chapter.pdf?.displayNumber ?? content.chapter.label,
+                getChapterCitationNumber(content.chapter),
                 line.reference,
             ),
         );

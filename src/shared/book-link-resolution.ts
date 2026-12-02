@@ -3,6 +3,7 @@ import {
     formatBookChapterHeading,
     formatBookLineSource,
     getBookCitationStyle,
+    getChapterCitationNumber,
     type BookCitationContext,
 } from './book-citation';
 import type {
@@ -88,10 +89,6 @@ function parseCitedStoneNumber(label: string): string | null {
     );
 }
 
-function stoneNumber(chapter: BookChapterSummary): string {
-    return chapter.pdf?.displayNumber || chapter.label;
-}
-
 /** "101" names Stone 101, but not one of 101A and 101B: those editions print both as 101. */
 function stoneCitedAs(
     chapters: readonly BookChapterSummary[],
@@ -102,7 +99,8 @@ function stoneCitedAs(
     if (/[A-Z]$/.test(cited)) return undefined;
     const sameNumber = chapters.filter(
         (chapter) =>
-            stoneNumber(chapter) === cited || chapter.label.replace(/[A-Z]$/i, '') === cited,
+            getChapterCitationNumber(chapter) === cited ||
+            chapter.label.replace(/[A-Z]$/i, '') === cited,
     );
     return sameNumber.length === 1 ? sameNumber[0] : undefined;
 }
@@ -169,7 +167,7 @@ function citationContext(
         bookTitle: book.title,
         chapterName: book.chapterName,
         chapterHeading: formatBookChapterHeading(book.chapterName, chapter.label) ?? chapter.title,
-        displayNumber: stoneNumber(chapter),
+        displayNumber: getChapterCitationNumber(chapter),
         notes,
     };
 }

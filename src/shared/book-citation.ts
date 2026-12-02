@@ -1,4 +1,4 @@
-import type { BookLineReference, BookReferenceNote } from './books.types';
+import type { BookChapterSummary, BookLineReference, BookReferenceNote } from './books.types';
 
 /**
  * Readers cite the books from the official PDF editions, which print no paragraph numbers
@@ -37,6 +37,23 @@ export function formatBookPages(languageCode: string, first: string, last?: stri
     const words = wordsFor(languageCode);
     if (!last || last === first) return `${words.page} ${first}`;
     return `${words.pages} ${first}–${last}`;
+}
+
+const LETTERED_NUMBER = /^(\d+)[A-Z]$/i;
+
+/**
+ * Some editions print one number for two Stones (101 for 101A and 101B); the catalogue's
+ * label keeps the letter that tells them apart, so a citation names the right one.
+ */
+export function withStoneLetter(printedNumber: string, label: string): string {
+    return LETTERED_NUMBER.exec(label)?.[1] === printedNumber ? label : printedNumber;
+}
+
+/** The number a chapter is cited by: the edition's, else the catalogue's label. */
+export function getChapterCitationNumber(
+    chapter: Pick<BookChapterSummary, 'label' | 'pdf'>,
+): string {
+    return chapter.pdf?.displayNumber || chapter.label;
 }
 
 /** "Spiritual Building Stone No. 62", « Pierre De Construction Spirituelle n° 62 ». */
