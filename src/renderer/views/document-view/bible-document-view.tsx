@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Space, Tooltip } from 'antd';
+import { Button, Tooltip } from 'antd';
 import { LeftOutlined, NumberOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import {
     useDocumentTabsStore,
@@ -256,29 +256,33 @@ function BibleHeader({
                     </div>
                 </div>
                 <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
-                <Space size="small" className="sermon-header__side sermon-header__side--right">
-                    {tts && <TtsButton tts={tts} />}
-                    <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                    <Tooltip title={t('Sélectionnez un verset')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<NumberOutlined />}
-                            onClick={() => setParagraphModalOpen(true)}
-                            aria-label={t('Sélectionnez un verset')}
-                        />
-                    </Tooltip>
-                    <Tooltip title={t('Rechercher')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<SearchOutlined />}
-                            onClick={() => activeTabKey && openSearchBar(activeTabKey)}
-                            aria-label={t('Rechercher')}
-                        />
-                    </Tooltip>
-                    <ReadingModeToggle />
-                </Space>
+                <div className="sermon-header__side sermon-header__side--right">
+                    <div className="sermon-header__group">{tts && <TtsButton tts={tts} />}</div>
+                    <div className="sermon-header__group">
+                        <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+                    </div>
+                    <div className="sermon-header__group">
+                        <Tooltip title={t('Sélectionnez un verset')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<NumberOutlined />}
+                                onClick={() => setParagraphModalOpen(true)}
+                                aria-label={t('Sélectionnez un verset')}
+                            />
+                        </Tooltip>
+                        <Tooltip title={t('Rechercher')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<SearchOutlined />}
+                                onClick={() => activeTabKey && openSearchBar(activeTabKey)}
+                                aria-label={t('Rechercher')}
+                            />
+                        </Tooltip>
+                        <ReadingModeToggle />
+                    </div>
+                </div>
             </div>
             <ParagraphNavigatorModal
                 open={paragraphModalOpen}

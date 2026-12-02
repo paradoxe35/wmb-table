@@ -39,6 +39,7 @@
 
     &--right {
         justify-content: flex-end;
+        gap: 8px;
     }
 
     &--placeholder {
@@ -46,25 +47,53 @@
     }
 }
 
-// When the sides no longer fit beside the title, the controls wrap below instead of being cut.
+.sermon-header__group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+// Too narrow for the title between the sides: the groups of controls flow on centred rows.
 @container document-view (max-width: 40em) {
     .sermon-header {
         display: flex;
         flex-wrap: wrap;
-        row-gap: 4px;
+        justify-content: center;
+        gap: 4px 8px;
+        padding: 6px 8px;
     }
 
-    .sermon-header .document-header-title {
-        flex: 1 1 0;
+    .sermon-header .document-header-title,
+    .sermon-header__side--placeholder {
+        display: none;
     }
 
     .sermon-header__side {
         min-width: 0;
+        max-width: 100%;
 
         &--right {
-            flex-wrap: wrap;
-            margin-left: auto;
+            display: contents;
         }
+    }
+
+    .sermon-header__group {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .sermon-header .bible-chapter-nav {
+        max-width: 100%;
+    }
+
+    .sermon-header .bible-chapter-nav__title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }
 
