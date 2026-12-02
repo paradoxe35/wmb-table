@@ -315,6 +315,16 @@
     color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
 }
 
+// Every marker of a book is as wide as its longest number (Stones run to "101A"), so the
+// titles start in one column.
+.book-chapters[data-marker-length='3'] .book-chapter-row__marker {
+    flex-basis: max(28px, 2.4em);
+}
+
+.book-chapters[data-marker-length='4'] .book-chapter-row__marker {
+    flex-basis: max(28px, 3em);
+}
+
 .book-chapter-row {
     display: flex;
     align-items: flex-start;
@@ -342,6 +352,7 @@
     &__marker {
         flex: 0 0 28px;
         height: 28px;
+        border-radius: 14px;
         font-size: var(--fs-rel-md);
     }
 

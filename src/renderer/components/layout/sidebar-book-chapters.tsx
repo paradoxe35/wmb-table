@@ -7,7 +7,11 @@ import type { BookChapterSummary, BookSummary } from '@shared/books.types';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBookChapters } from '@renderer/hooks/use-book-chapters';
 import { useDocumentTabsStore, selectActiveBookTab } from '@renderer/stores';
-import { buildBookChapterTabTitle, filterBookChapters } from '@renderer/lib/book-display';
+import {
+    bookChapterMarker,
+    buildBookChapterTabTitle,
+    filterBookChapters,
+} from '@renderer/lib/book-display';
 import { interactiveProps } from '@renderer/utils/interactive';
 import { formatBookPages, getBookCitationStyle } from '@shared/book-citation';
 import ContainerScrollY from '../container-scroll-y';
@@ -103,6 +107,10 @@ export default function SidebarBookChapters({
         if (!query) setSearchOpen(false);
     };
     const visibleChapters = useMemo(() => filterBookChapters(chapters, query), [chapters, query]);
+    const longestMarker = useMemo(
+        () => Math.max(0, ...chapters.map((chapter) => bookChapterMarker(chapter.label).length)),
+        [chapters],
+    );
 
     const openChapter = (chapter: BookChapterSummary) => {
         void openDocumentRequest({
@@ -115,7 +123,7 @@ export default function SidebarBookChapters({
     };
 
     return (
-        <div className="book-chapters">
+        <div className="book-chapters" data-marker-length={Math.min(longestMarker, 4)}>
             <div className="book-chapters__header">
                 <Button
                     type="text"
