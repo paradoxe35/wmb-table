@@ -11,6 +11,13 @@ import { followPause, noteUserJump, noteUserScroll } from '@renderer/utils/user-
 import { SCROLL_SETTLE_MS } from '@renderer/views/document-view/follow-reading';
 import type { HighlightItem } from '@shared/types';
 
+// A glide is recorded as a smooth scrollBy, so each check sees every move of the view
+vi.mock('@renderer/utils/scroll-glide', () => ({
+    glideScrollBy: (scroller: Element, delta: number) =>
+        scroller.scrollBy({ top: delta, behavior: 'smooth' }),
+    stopGlide: () => {},
+}));
+
 /** jsdom has no layout, so `Range.getClientRects` is missing; the tests give it one. */
 function stubRangeRects(measure: (this: Range) => DOMRectList): void {
     Object.defineProperty(Range.prototype, 'getClientRects', {

@@ -1,3 +1,5 @@
+import { stopGlide } from './scroll-glide';
+
 /**
  * What the reader did to the document view, so follow reading never fights them:
  * - `scroll` (wheel, keys, drag): following waits inside the paragraph and resumes at the next one;
@@ -15,11 +17,13 @@ const moving = new WeakMap<Element, () => void>();
 const JUMP_MOVE_FALLBACK_MS = 3_000;
 
 export function noteUserScroll(scroller: Element, now = performance.now()): void {
+    stopGlide(scroller);
     lastScrollAt.set(scroller, now);
     if (pauses.get(scroller) !== 'jump') pauses.set(scroller, 'scroll');
 }
 
 export function noteUserJump(scroller: Element): void {
+    stopGlide(scroller);
     pauses.set(scroller, 'jump');
     moving.get(scroller)?.();
     const settled = () => {
