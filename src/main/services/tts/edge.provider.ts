@@ -51,6 +51,17 @@ function edgeVoiceToTtsVoice(v: EdgeVoiceEntry): TtsVoice {
     };
 }
 
+function voiceLanguage(voiceId: string): string {
+    return voiceId.split('-')[0].toLowerCase();
+}
+
+/** The voice a language gets by default: its first male voice, else its first voice. */
+function defaultVoice(voices: EdgeVoiceEntry[], language: string): string | undefined {
+    const matches = voices.filter((v) => v.Locale.split('-')[0].toLowerCase() === language);
+    const male = matches.find((v) => v.Gender.toLowerCase() === 'male');
+    return (male ?? matches[0])?.ShortName;
+}
+
 // ── Rate conversion ──
 
 function rateToEdgeFormat(rate: number): string {
@@ -115,7 +126,7 @@ function toFinalError(error: unknown): unknown {
 export class EdgeProvider implements TtsProvider {
     readonly type: TtsProviderType = 'edge';
     readonly trimSilence = trimMp3Silence;
-    private voiceId = 'fr-FR-DeniseNeural';
+    private voiceId?: string;
 
     private async fetchVoices(): Promise<EdgeVoiceEntry[]> {
         return voiceCache.getOrFetch(async () => {
@@ -159,8 +170,30 @@ export class EdgeProvider implements TtsProvider {
         return { supported: true };
     }
 
+    /**
+     * Edge still answers some voices it dropped from its list (fr-FR-HenriNeural, fr-FR-DeniseNeural…),
+     * but each time at random in that voice or in another one, so the voice changed from one sentence
+     * to the next. Such a voice is replaced by the one its language gets by default.
+     */
+    private async listedVoice(voiceId: string | undefined, language: string): Promise<string> {
+        let voices: EdgeVoiceEntry[];
+        try {
+            voices = await this.fetchVoices();
+        } catch (error) {
+            if (voiceId) return voiceId;
+            throw error;
+        }
+        if (voiceId && voices.some((v) => v.ShortName === voiceId)) return voiceId;
+        const chosen = defaultVoice(
+            voices,
+            voiceId ? voiceLanguage(voiceId) : voiceLanguageCode(language),
+        );
+        if (!chosen) throw new Error(`Edge TTS has no voice for ${voiceId ?? language}`);
+        return chosen;
+    }
+
     async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
-        const voice = request.voiceId ?? this.voiceId;
+        const voice = await this.listedVoice(request.voiceId || this.voiceId, request.language);
         const rate = rateToEdgeFormat(request.rate ?? 1);
         const locale = voice.split('-').slice(0, 2).join('-');
 
@@ -213,21 +246,13 @@ export class EdgeProvider implements TtsProvider {
         cfg?: TtsProviderSettings,
     ): Promise<Partial<TtsProviderSettings> | null> {
         const code = voiceLanguageCode(langCode);
-
-        if (cfg?.voiceId) {
-            const voiceLocale = cfg.voiceId.split('-')[0].toLowerCase(); // Edge voice IDs are already ISO (e.g. fr-FR-DeniseNeural)
-            if (voiceLocale === code) return null;
+        const current = cfg?.voiceId;
+        if (current && voiceLanguage(current) === code) {
+            const voices = await this.fetchVoices().catch(() => null);
+            if (!voices || voices.some((v) => v.ShortName === current)) return null;
+            return { voiceId: defaultVoice(voices, code) ?? '' };
         }
-
-        const voices = await this.fetchVoices();
-        const matches = voices.filter((v) => v.Locale.split('-')[0].toLowerCase() === code);
-        if (matches.length === 0) {
-            return { voiceId: '' };
-        }
-
-        const male = matches.find((v) => v.Gender.toLowerCase() === 'male');
-        const chosen = male ?? matches[0];
-        return { voiceId: chosen.ShortName };
+        return { voiceId: defaultVoice(await this.fetchVoices(), code) ?? '' };
     }
 
     setConfig(settings: TtsProviderSettings): void {

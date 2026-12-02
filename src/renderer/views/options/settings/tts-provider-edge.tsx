@@ -36,7 +36,7 @@ export default function EdgeConfig({ settings, info, onUpdate }: EdgeConfigProps
                 <Select
                     showSearch
                     style={{ width: '100%' }}
-                    value={cfg.voiceId ?? 'fr-FR-DeniseNeural'}
+                    value={cfg.voiceId || undefined}
                     onChange={(v) => onUpdate(providerUpdate(settings, 'edge', 'voiceId', v))}
                     options={voiceGroups}
                     filterOption={(input, option) =>
