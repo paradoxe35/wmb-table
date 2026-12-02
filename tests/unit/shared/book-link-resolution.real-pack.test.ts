@@ -41,6 +41,7 @@ const tantivy = await import('@main/services/tantivy.service');
 const booksService = await import('@main/services/books/books.service');
 const { buildBookTools } = await import('@main/services/ai/tools/book.tools');
 const { resolveBookLink } = await import('@shared/book-link-resolution');
+const { createBookLinkResolver } = await import('@main/services/books/book-link-resolver');
 
 const catalogue = {
     getBooks: async (lang: string | null) => booksService.getBooks(lang),
@@ -224,6 +225,19 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
             status: 'resolved',
             href: 'wmb://book/1/en/7',
             label: 'An Exposition Of The Seven Church Ages, Chapter 7',
+        });
+    });
+
+    it('gives the PDF export the same repaired link as the chips', async () => {
+        await expect(
+            createBookLinkResolver('fr')(
+                'wmb://book/1/en/13/89',
+                'An Exposition of the Seven Church Ages, « L’Âge de l’Église de SARDES », p. 89-90',
+            ),
+        ).resolves.toEqual({
+            status: 'resolved',
+            href: 'wmb://book/1/fr/7',
+            label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
         });
     });
 
