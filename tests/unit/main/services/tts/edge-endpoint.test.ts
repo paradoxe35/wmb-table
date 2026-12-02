@@ -8,6 +8,8 @@ vi.mock('electron-log', () => ({
 const MSEDGE_SOCKET = { endpoint: 'msedge' };
 let msedgeAnswer: Error | null = null;
 let msedgeConnections = 0;
+/** What happens on an open connection; a string is the error the synthesis fails with. */
+let streamAnswer: string | null = null;
 
 vi.mock('node-edge-tts', () => ({
     EdgeTTS: class {
@@ -17,12 +19,22 @@ vi.mock('node-edge-tts', () => ({
             if (msedgeAnswer) throw msedgeAnswer;
             return MSEDGE_SOCKET;
         }
+        async *streamAudio(_text: string) {
+            const socket = await this._connectWebSocket();
+            if (streamAnswer) throw new Error(streamAnswer);
+            yield socket;
+        }
     },
 }));
 
 const { EdgeTTS } = await import('node-edge-tts');
-const { BING_CONNECT_TIMEOUT_MS, BING_ENDPOINT, createEdgeTts, loadBingConnector } =
-    await import('@main/services/tts/edge-endpoint');
+const {
+    BING_CONNECT_TIMEOUT_MS,
+    BING_COOL_DOWN_MS,
+    BING_ENDPOINT,
+    createEdgeTts,
+    loadBingConnector,
+} = await import('@main/services/tts/edge-endpoint');
 type BingConnector = NonNullable<ReturnType<typeof loadBingConnector>>;
 
 type BingAnswer = 'open' | 'refuse' | 'close' | 'hang';
@@ -64,10 +76,11 @@ const drm = {
 };
 const bing = { drm, WebSocket: FakeSocket } as unknown as BingConnector;
 
-const connect = (connector: BingConnector | null = bing) =>
-    createEdgeTts({ voice: 'fr-BE-GerardNeural' }, connector)._connectWebSocket();
+const tts = (connector: BingConnector | null = bing) =>
+    createEdgeTts({ voice: 'fr-BE-GerardNeural' }, connector);
 
-/** Runs a connection through its timers. */
+const connect = (connector: BingConnector | null = bing) => tts(connector)._connectWebSocket();
+
 async function settle<T>(work: Promise<T>): Promise<T> {
     const result = work.then(
         (value) => ({ value }),
@@ -79,12 +92,26 @@ async function settle<T>(work: Promise<T>): Promise<T> {
     return outcome.value;
 }
 
+async function synthesize(edge = tts()) {
+    const chunks: unknown[] = [];
+    for await (const chunk of edge.streamAudio('Au commencement était la Parole.')) {
+        chunks.push(chunk);
+    }
+    return chunks;
+}
+
+/** Moves well past any cool-down an earlier test left behind. */
+let clock = Date.now();
+
 beforeEach(() => {
     FakeSocket.answer = 'open';
     FakeSocket.created = [];
     msedgeAnswer = null;
     msedgeConnections = 0;
+    streamAnswer = null;
     vi.useFakeTimers();
+    clock += 2 * BING_COOL_DOWN_MS;
+    vi.setSystemTime(clock);
 });
 
 afterEach(() => {
@@ -167,6 +194,54 @@ describe('Edge TTS endpoint', () => {
         expect(Object.getPrototypeOf(tts)).toBe(EdgeTTS.prototype);
         expect(await settle(tts._connectWebSocket())).toBe(MSEDGE_SOCKET);
         expect(FakeSocket.created).toHaveLength(0);
+    });
+});
+
+describe('Bing cool-down', () => {
+    it('skips Bing for a while after it did not answer in time', async () => {
+        FakeSocket.answer = 'hang';
+        await settle(connect());
+        FakeSocket.answer = 'open';
+        expect(await settle(connect())).toBe(MSEDGE_SOCKET);
+        expect(FakeSocket.created).toHaveLength(1);
+    });
+
+    it('does not skip Bing after a plain refusal', async () => {
+        FakeSocket.answer = 'refuse';
+        await settle(connect());
+        FakeSocket.answer = 'open';
+        expect(await settle(connect())).toBe(FakeSocket.created[1]);
+    });
+
+    it('sends the retry of a synthesis that failed on an open Bing connection to msedge', async () => {
+        const edge = tts();
+        streamAnswer = 'WebSocket closed before turn.end (code 1006)';
+        await expect(settle(synthesize(edge))).rejects.toThrow('closed before turn.end');
+        expect(msedgeConnections).toBe(0);
+        streamAnswer = null;
+        expect(await settle(synthesize(edge))).toEqual([MSEDGE_SOCKET]);
+        expect(FakeSocket.created).toHaveLength(1);
+    });
+
+    it('leaves Bing alone when a synthesis fails on msedge', async () => {
+        FakeSocket.answer = 'refuse';
+        streamAnswer = 'Timed out waiting for Edge TTS';
+        await expect(settle(synthesize())).rejects.toThrow('Timed out waiting');
+        FakeSocket.answer = 'open';
+        streamAnswer = null;
+        await settle(synthesize());
+        expect(FakeSocket.created).toHaveLength(2);
+        expect(msedgeConnections).toBe(1);
+    });
+
+    it('uses Bing again once the cool-down is over', async () => {
+        FakeSocket.answer = 'hang';
+        await settle(connect());
+        FakeSocket.answer = 'open';
+        await vi.advanceTimersByTimeAsync(BING_COOL_DOWN_MS - BING_CONNECT_TIMEOUT_MS - 1);
+        expect(await connect()).toBe(MSEDGE_SOCKET);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(await settle(connect())).toBe(FakeSocket.created[1]);
     });
 });
 

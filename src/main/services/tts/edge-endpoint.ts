@@ -11,6 +11,7 @@ import { EdgeTTS } from 'node-edge-tts';
 export const BING_ENDPOINT =
     'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
 export const BING_CONNECT_TIMEOUT_MS = 5_000;
+export const BING_COOL_DOWN_MS = 10 * 60_000;
 
 type EdgeOptions = ConstructorParameters<typeof EdgeTTS>[0];
 type EdgeSocket = Awaited<ReturnType<EdgeTTS['_connectWebSocket']>>;
@@ -56,7 +57,6 @@ function isEdgeDrm(value: unknown): value is EdgeDrm {
     );
 }
 
-/** Null when the library's internals are not what this override expects. */
 export function loadBingConnector(load: ModuleLoader = requireBesideEdgeTts): BingConnector | null {
     try {
         if (typeof EdgeTTS.prototype._connectWebSocket !== 'function') return null;
@@ -69,7 +69,13 @@ export function loadBingConnector(load: ModuleLoader = requireBesideEdgeTts): Bi
     }
 }
 
-/** The same query parameters and headers the library sends, with Bing's parameter names. */
+let bingSkippedUntil = 0;
+
+/** A Bing that hangs, or opens and then fails, would otherwise do so again on every retry. */
+function coolDownBing(): void {
+    bingSkippedUntil = Date.now() + BING_COOL_DOWN_MS;
+}
+
 function openBingSocket({ drm, WebSocket }: BingConnector): Promise<BingSocket> {
     const query = new URLSearchParams({
         TrustedClientToken: drm.TRUSTED_CLIENT_TOKEN,
@@ -90,6 +96,7 @@ function openBingSocket({ drm, WebSocket }: BingConnector): Promise<BingSocket> 
     });
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
+            coolDownBing();
             reject(new Error('Timed out while connecting to Bing'));
             socket.terminate();
         }, BING_CONNECT_TIMEOUT_MS);
@@ -112,6 +119,8 @@ function openBingSocket({ drm, WebSocket }: BingConnector): Promise<BingSocket> 
 }
 
 class BingFirstEdgeTTS extends EdgeTTS {
+    private connectedToBing = false;
+
     constructor(
         options: EdgeOptions,
         private readonly bing: BingConnector,
@@ -120,14 +129,27 @@ class BingFirstEdgeTTS extends EdgeTTS {
     }
 
     override async _connectWebSocket(): Promise<EdgeSocket> {
+        this.connectedToBing = false;
+        if (Date.now() < bingSkippedUntil) return super._connectWebSocket();
         try {
-            return (await openBingSocket(this.bing)) as EdgeSocket;
+            const socket = (await openBingSocket(this.bing)) as EdgeSocket;
+            this.connectedToBing = true;
+            return socket;
         } catch (error) {
             log.info(
                 'Edge TTS: Bing endpoint failed, using the default one:',
                 error instanceof Error ? error.message : error,
             );
             return super._connectWebSocket();
+        }
+    }
+
+    override async *streamAudio(text: string): ReturnType<EdgeTTS['streamAudio']> {
+        try {
+            yield* super.streamAudio(text);
+        } catch (error) {
+            if (this.connectedToBing) coolDownBing();
+            throw error;
         }
     }
 }
