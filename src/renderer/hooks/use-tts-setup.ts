@@ -14,6 +14,7 @@ import {
     SEGMENT_GAP_MS,
     type TtsIncompatibilityReason,
     type TtsLastPosition,
+    type TtsSettings,
 } from '@shared/tts.types';
 
 function getIncompatibilityMessage(
@@ -38,6 +39,11 @@ function getIncompatibilityMessage(
         default:
             return t('Ce fournisseur ne peut pas lire cette langue.');
     }
+}
+
+function synthesisKeyOf(settings: TtsSettings | null): string {
+    const cfg = settings?.providers[settings.activeProvider ?? DEFAULT_TTS_PROVIDER];
+    return `${settings?.activeProvider}:${cfg?.voiceId}:${cfg?.model}`;
 }
 
 /**
@@ -104,8 +110,16 @@ export function useTtsSetup(): void {
 
     // Stop playback when synthesis-affecting settings change (voice, model, provider)
     // so the user doesn't hear stale audio from the old config on resume.
-    const synthesisKey = `${settings?.activeProvider}:${activeProviderCfg?.voiceId}:${activeProviderCfg?.model}`;
+    const synthesisKey = synthesisKeyOf(settings);
     const synthesisKeyRef = useRef(synthesisKey);
+
+    // The main process saved a voice it picked for a reading: that reading already uses it.
+    useEffect(() => {
+        return window.api.on.ttsSettingsChanged((saved) => {
+            synthesisKeyRef.current = synthesisKeyOf(saved);
+            setSettings(saved);
+        });
+    }, [setSettings]);
     useEffect(() => {
         if (synthesisKeyRef.current !== synthesisKey) {
             synthesisKeyRef.current = synthesisKey;

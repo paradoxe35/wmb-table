@@ -357,6 +357,7 @@ export const PushChannels = {
     ttsPlaybackState: 'push:ttsPlaybackState',
     ttsModelDownloadProgress: 'push:ttsModelDownloadProgress',
     ttsSegmentAudio: 'push:ttsSegmentAudio',
+    ttsSettingsChanged: 'push:ttsSettingsChanged',
     aiStreamChunk: 'push:aiStreamChunk',
     aiStreamComplete: 'push:aiStreamComplete',
     aiStreamCancel: 'push:aiStreamCancel',
@@ -714,6 +715,7 @@ export interface PushEventMap {
     [PushChannels.ttsPlaybackState]: TtsPlaybackState;
     [PushChannels.ttsModelDownloadProgress]: TtsModelDownloadProgress;
     [PushChannels.ttsSegmentAudio]: TtsSegmentAudio;
+    [PushChannels.ttsSettingsChanged]: TtsSettings;
     [PushChannels.aiStreamChunk]: AiStreamChunkEvent;
     [PushChannels.aiStreamComplete]: AiStreamCompleteEvent;
     [PushChannels.aiStreamCancel]: AiStreamCancelEvent;

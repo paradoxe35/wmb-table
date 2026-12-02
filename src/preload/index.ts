@@ -449,6 +449,9 @@ const api = {
         ) => onPush(PushChannels.ttsModelDownloadProgress, cb),
         ttsSegmentAudio: (cb: (p: PushEventMap[typeof PushChannels.ttsSegmentAudio]) => void) =>
             onPush(PushChannels.ttsSegmentAudio, cb),
+        ttsSettingsChanged: (
+            cb: (p: PushEventMap[typeof PushChannels.ttsSettingsChanged]) => void,
+        ) => onPush(PushChannels.ttsSettingsChanged, cb),
         aiStreamChunk: (cb: (p: PushEventMap[typeof PushChannels.aiStreamChunk]) => void) =>
             onPush(PushChannels.aiStreamChunk, cb),
         aiStreamComplete: (cb: (p: PushEventMap[typeof PushChannels.aiStreamComplete]) => void) =>

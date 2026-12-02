@@ -36,6 +36,8 @@ export interface TtsProvider {
         langCode: string,
         cfg?: TtsProviderSettings,
     ): Partial<TtsProviderSettings> | null | Promise<Partial<TtsProviderSettings> | null>;
+    /** The voice a synthesis with this voice would really use, when the provider may replace it. */
+    effectiveVoiceId?(voiceId: string | undefined, language: string): Promise<string | undefined>;
     // Voice cloning (optional — providers set supportsVoiceCloning: true)
     cloneVoice?(request: TtsVoiceCloneRequest): Promise<TtsVoiceCloneResult>;
     listClonedVoices?(): Promise<TtsVoice[]>;
