@@ -3,6 +3,7 @@ import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import type { AiConversation, AiMessage } from '@shared/ai.types';
 import type { ResolvedBookLink } from '@shared/book-link-resolution';
+import { repairWmbMarkdownLinks } from '@shared/wmb-link';
 
 /** Checks a book link the way the chat's chips do, so the PDF cites what the chips show. */
 export type BookLinkResolver = (href: string, label: string) => Promise<ResolvedBookLink>;
@@ -66,12 +67,10 @@ function formatDateTime(isoDate: string): string {
 }
 
 function sanitizeWmbLinks(content: string): string {
-    return content
-        .replace(/`(\[[^\]]+\]\(wmb:\/\/[^)]+\))`/g, '$1')
-        .replace(
-            /\]\(wmb:\/\/([^)]+)\)/g,
-            (_, path: string) => `](${EXPORTED_WMB_PREFIX}${path.replace(/ /g, '%20')})`,
-        );
+    return repairWmbMarkdownLinks(content).replace(
+        /\]\(wmb:\/\/([^)]+)\)/g,
+        (_, path: string) => `](${EXPORTED_WMB_PREFIX}${path.replace(/ /g, '%20')})`,
+    );
 }
 
 function isMeaningfulMessage(message: AiMessage): boolean {

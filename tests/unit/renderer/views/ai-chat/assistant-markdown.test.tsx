@@ -57,6 +57,16 @@ describe('AssistantMarkdown', () => {
         expect(html).toContain('63-0318 §12');
     });
 
+    it('turns a reference a model wrapped in 【】 brackets into a chip', () => {
+        const html = render(
+            'Période【Exposé Des Sept Âges De L’Église, p. 237】(wmb://book/1/fr/7/26) et 【Jean 3:16】(wmb://bible/43N/3/16/lsg/Jean).',
+        );
+
+        expect(html).toContain('data-href="wmb://book/1/fr/7/26"');
+        expect(html).toContain('data-href="wmb://bible/43N/3/16/lsg/Jean"');
+        expect(html).not.toContain('【');
+    });
+
     it('opens web and mail links in a new window, which main hands to the OS', () => {
         const html = render('[Docs](https://wmb-table.web.app/) et [Écrire](mailto:a@example.com)');
 

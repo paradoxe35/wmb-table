@@ -80,6 +80,19 @@ describe('the PDF of a conversation', () => {
         ]);
     });
 
+    it('cites a reference a model wrapped in 【】 brackets like the chips', async () => {
+        const html = await buildAiConversationExportHtml(
+            CONVERSATION,
+            [answer('Période【p. 89-90】(wmb://book/1/en/13/89).')],
+            async (href) => RESOLUTIONS[href],
+        );
+
+        expect(html).toContain(
+            '<span class="reference-link">Exposé Des Sept Âges De L’Église, Chapitre 7</span>',
+        );
+        expect(html).not.toContain('wmb://');
+    });
+
     it('keeps the model label when the catalogue cannot be read', async () => {
         const html = await buildAiConversationExportHtml(
             CONVERSATION,

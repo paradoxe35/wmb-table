@@ -158,3 +158,13 @@ export function parseWmbLink(href: string): WmbRef | null {
             return null;
     }
 }
+
+/**
+ * Turns the reference links models write in other shapes into Markdown links: one wrapped in
+ * a code span, or one whose label is in 【】 brackets instead of [].
+ */
+export function repairWmbMarkdownLinks(content: string): string {
+    return content
+        .replace(/`(\[[^\]]+\]\(wmb:\/\/[^)]+\))`/g, '$1')
+        .replace(/【([^】]+)】\((wmb:\/\/[^)]+)\)/g, '[$1]($2)');
+}
