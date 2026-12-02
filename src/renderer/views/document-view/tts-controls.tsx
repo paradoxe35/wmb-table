@@ -24,6 +24,7 @@ import {
     msSinceUserScroll,
     resumeFollowing,
 } from '@renderer/utils/user-scroll';
+import { glideScrollBy } from '@renderer/utils/scroll-glide';
 
 // ── Shared TTS controls interface ──
 
@@ -279,7 +280,8 @@ const TtsParagraph = memo(function TtsParagraph({
                 reason === 'segment' &&
                 Math.abs(delta) <= viewportHeight &&
                 !prefersReducedMotion();
-            scroller.scrollBy({ top: delta, behavior: smooth ? 'smooth' : 'instant' });
+            if (smooth) glideScrollBy(scroller, delta);
+            else scroller.scrollBy({ top: delta, behavior: 'instant' });
         };
 
         // When returning from options, the document panel was display:none.
