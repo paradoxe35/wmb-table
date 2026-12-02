@@ -310,6 +310,35 @@ body {
     overflow: hidden;
 }
 
+@property --menu-fade-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --menu-fade-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes menu-scroll-fade {
+    0% {
+        --menu-fade-top: 0px;
+        --menu-fade-bottom: 24px;
+    }
+    10% {
+        --menu-fade-top: 24px;
+    }
+    90% {
+        --menu-fade-bottom: 24px;
+    }
+    100% {
+        --menu-fade-top: 24px;
+        --menu-fade-bottom: 0px;
+    }
+}
+
 // When the window is too short for every item, the main items scroll and the footer stays.
 .sidebar-menu {
     display: flex;
@@ -322,6 +351,25 @@ body {
         overflow-x: hidden;
         overflow-y: auto;
         @include thin-scrollbar;
+    }
+
+    // The fade shows only when the menu scrolls: without overflow the scroll timeline is inactive.
+    &__main {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 var(--menu-fade-top),
+            #000 calc(100% - var(--menu-fade-bottom)),
+            transparent
+        );
+        animation: menu-scroll-fade linear both;
+        animation-timeline: scroll(self);
+    }
+
+    // Collapsed icons are centred, so a scrollbar would push them left of the footer icons;
+    // the fade is the scroll cue there instead.
+    .ant-layout-sider-collapsed &__main {
+        scrollbar-width: none;
     }
 
     &__footer {
