@@ -54,6 +54,11 @@ export interface BookChapterSummary {
     sections: BookSection[];
     /** Only when the installed pack is the one the PDF layer was built for. */
     pdf?: BookChapterPdf;
+    /**
+     * The sermons a Building Stone's Reference list cites ("63-0324"), sorted. The same Stone
+     * cites the same sermons in every edition, unlike its number or its place in the book.
+     */
+    sermonDates?: string[];
 }
 
 /** A printed page that starts inside a line, at a plain-text offset. */

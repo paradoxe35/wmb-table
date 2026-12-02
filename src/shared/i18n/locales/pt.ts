@@ -939,6 +939,7 @@ const pt: Record<string, string> = {
     'Livre introuvable dans la bibliothèque': 'O livro não está na biblioteca',
     'Page seule : passage ambigu': 'Só uma página: passagem ambígua',
     'Chapitre introuvable': 'Capítulo não encontrado',
+    'Pierre absente de votre édition': 'Pedra ausente da sua edição',
     'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
     "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
     'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',

@@ -2,6 +2,8 @@ import * as booksRepo from '@main/database/repositories/books.repository';
 import * as tantivyService from '@main/services/tantivy.service';
 import { parseFileSizeLabel } from '@main/lib/pack-archive';
 import { bookMarkupToPlainText, normalizeBookText } from '@shared/book-markup';
+import { getBookCitationStyle } from '@shared/book-citation';
+import { sermonDatesIn } from '@shared/stone-identity';
 import type {
     BookChapterContent,
     BookChapterSummary,
@@ -122,6 +124,8 @@ export function getChapters(bookId: number, langCode: string): BookChapterSummar
     }
 
     const pdfByChapter = getChapterPdfMap(bookId, langCode);
+    const sermonDates =
+        getBookCitationStyle(bookId) === 'stone' ? getStoneSermonDates(langCode) : new Map();
     return booksRepo.getChapters(bookId, langCode).map((chapter) => {
         const summary: BookChapterSummary = {
             chapter: chapter.idx,
@@ -130,8 +134,26 @@ export function getChapters(bookId: number, langCode: string): BookChapterSummar
             sections: sectionsByChapter.get(chapter.idx) ?? [],
         };
         const pdf = pdfByChapter.get(chapter.idx);
-        return pdf ? { ...summary, pdf } : summary;
+        const dates = sermonDates.get(chapter.idx);
+        return { ...summary, ...(pdf && { pdf }), ...(dates && { sermonDates: dates }) };
     });
+}
+
+/** The catalogue's Reference lists name a Stone in any edition, whatever pack is installed. */
+function getStoneSermonDates(langCode: string): Map<number, string[]> {
+    const byChapter = new Map<number, Set<string>>();
+    for (const row of booksRepo.getPdfReferenceDates(langCode)) {
+        const dates = sermonDatesIn(row.date);
+        const found = dates.length > 0 ? dates : sermonDatesIn(row.raw);
+        const chapterDates = byChapter.get(row.chapter_idx) ?? new Set<string>();
+        for (const date of found) chapterDates.add(date);
+        byChapter.set(row.chapter_idx, chapterDates);
+    }
+    return new Map(
+        [...byChapter].flatMap(([chapter, dates]) =>
+            dates.size > 0 ? [[chapter, [...dates].sort()] as const] : [],
+        ),
+    );
 }
 
 export function toParagraphKind(contentKind: number): BookParagraphKind {

@@ -12,6 +12,7 @@ import type {
     BookReferenceNote,
     BookSummary,
 } from './books.types';
+import { findSameStone } from './stone-identity';
 import { buildBookWmbLink, type BookWmbRef } from './wmb-link';
 
 const FALLBACK_LANGUAGE = 'en';
@@ -27,8 +28,11 @@ export interface BookCatalogue {
     ): Promise<BookChapterContent | null>;
 }
 
-/** Why a link cannot be placed: no such book, no chapter found, or a page with no chapter. */
-export type UnresolvedBookLinkReason = 'book' | 'chapter' | 'page-only';
+/**
+ * Why a link cannot be placed: no such book, no chapter found, a page with no chapter, or a
+ * Stone of another edition that no Stone of the library's edition provably matches.
+ */
+export type UnresolvedBookLinkReason = 'book' | 'chapter' | 'page-only' | 'other-edition';
 
 /**
  * `unresolved`: the catalogue has no such book or chapter. `unverified`: the catalogue could
@@ -77,22 +81,43 @@ function parseCitedParagraph(label: string): string | null {
     return /¶\s*(\d+)/u.exec(label)?.[1] ?? null;
 }
 
-/** The Building Stone number a label cites: "No. 62", "n° 62", "n.º 62", "Nr. 62". */
+/** The Building Stone a label cites, letter included: "No. 62", "n° 132B", "n.º 62", "Nr. 62". */
 function parseCitedStoneNumber(label: string): string | null {
-    return /(?:No\.|n°|n\.º|Nr\.)\s*(\d+)/iu.exec(label)?.[1] ?? null;
+    return (
+        /(?:No\.|n°|n\.º|Nr\.)\s*(\d+[A-Z]?)(?![\p{L}\d])/iu.exec(label)?.[1]?.toUpperCase() ?? null
+    );
 }
 
 function stoneNumber(chapter: BookChapterSummary): string {
     return chapter.pdf?.displayNumber || chapter.label;
 }
 
+/** "101" names Stone 101, but not one of 101A and 101B: those editions print both as 101. */
+function stoneCitedAs(
+    chapters: readonly BookChapterSummary[],
+    cited: string,
+): BookChapterSummary | undefined {
+    const exact = chapters.filter((chapter) => chapter.label.toUpperCase() === cited);
+    if (exact.length > 0) return exact.length === 1 ? exact[0] : undefined;
+    if (/[A-Z]$/.test(cited)) return undefined;
+    const sameNumber = chapters.filter(
+        (chapter) =>
+            stoneNumber(chapter) === cited || chapter.label.replace(/[A-Z]$/i, '') === cited,
+    );
+    return sameNumber.length === 1 ? sameNumber[0] : undefined;
+}
+
+/** A chapter titled like its book (the Tamil Introduction) would match every label. */
 function chapterByTitle(
     chapters: readonly BookChapterSummary[],
     label: string,
+    bookTitle?: string,
 ): BookChapterSummary | undefined {
     const normalizedLabel = ` ${normalizeForMatch(label)} `;
+    const normalizedBook = bookTitle ? normalizeForMatch(bookTitle) : null;
     return chapters
         .filter((chapter) => normalizeForMatch(chapter.title).length >= MIN_MATCHED_TITLE_LENGTH)
+        .filter((chapter) => normalizeForMatch(chapter.title) !== normalizedBook)
         .filter((chapter) => normalizedLabel.includes(` ${normalizeForMatch(chapter.title)} `))
         .sort((a, b) => b.title.length - a.title.length)[0];
 }
@@ -197,10 +222,11 @@ class LinkPlacer {
 
     /** The Church Ages chapters are numbered alike in every edition, so any edition's title names one. */
     private async chapterIndexNamedInLabel(): Promise<number | undefined> {
+        const english = await this.englishEdition();
         const named =
-            chapterByTitle(this.home.chapters, this.label) ??
-            chapterByTitle(this.linkChapters, this.label) ??
-            chapterByTitle((await this.englishEdition())?.chapters ?? [], this.label);
+            chapterByTitle(this.home.chapters, this.label, this.home.book.title) ??
+            chapterByTitle(this.linkChapters, this.label, this.home.book.title) ??
+            chapterByTitle(english?.chapters ?? [], this.label, english?.book.title);
         return named?.chapter;
     }
 
@@ -219,17 +245,27 @@ class LinkPlacer {
             : 'chapter';
     }
 
-    /** A Stone the library edition lacks is read in English, like the library's fallback books. */
+    /**
+     * A Stone stays in its own edition unless one of the library's edition is provably the same
+     * Stone: numbers and places differ between editions (38A and 38B swap, 101A and 101B both
+     * print 101). With no such twin it opens in its own edition when that text is downloaded.
+     */
     async placeStone(): Promise<PlacedChapter | UnresolvedBookLinkReason> {
-        const number = this.linked ? stoneNumber(this.linked) : parseCitedStoneNumber(this.label);
-        if (!number) return this.unplaced();
-        const numbered = (edition: Edition | undefined) =>
-            edition?.chapters.find((candidate) => stoneNumber(candidate) === number);
-        const inLibrary = numbered(this.home);
-        if (inLibrary) return this.placed(this.home, inLibrary);
-        const english = await this.englishEdition();
-        const inEnglish = numbered(english);
-        return english && inEnglish ? this.placed(english, inEnglish) : 'chapter';
+        const linkHasBook = this.linkChapters.length > 0;
+        const cited = parseCitedStoneNumber(this.label);
+        const chapters = linkHasBook ? this.linkChapters : this.home.chapters;
+        const stone = this.linked ?? (cited ? stoneCitedAs(chapters, cited) : undefined);
+        if (!stone) return this.unplaced();
+        if (!linkHasBook || this.ref.languageCode === this.home.book.languageCode) {
+            return this.placed(this.home, stone);
+        }
+
+        const twin = findSameStone(stone, this.linkChapters, this.home.chapters);
+        if (twin) return this.placed(this.home, twin);
+        const own = await editionIn(this.catalogue, this.ref.bookId, this.ref.languageCode);
+        return own?.book.languageCode === this.ref.languageCode && own.book.pack.installed
+            ? this.placed(own, stone)
+            : 'other-edition';
     }
 }
 

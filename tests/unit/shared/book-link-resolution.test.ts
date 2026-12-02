@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { BookChapterContent } from '@shared/books.types';
+import type { BookChapterContent, BookChapterSummary, BookSummary } from '@shared/books.types';
 import { parseCitedPages, resolveBookLink, type BookCatalogue } from '@shared/book-link-resolution';
-import { CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS, CHAPTER_THREE } from '../../helpers/renderer-books';
+import {
+    CHURCH_AGES_FR,
+    CHURCH_AGES_CHAPTERS,
+    CHAPTER_THREE,
+    STONES_EN_FALLBACK,
+} from '../../helpers/renderer-books';
 
 const CHAPTERS = CHURCH_AGES_CHAPTERS.filter((chapter) => chapter.chapter !== 13);
 
@@ -101,5 +106,67 @@ describe('resolveBookLink', () => {
         await expect(resolveBookLink(ref(3, 4), 'p. 66', 'fr', broken)).resolves.toEqual({
             status: 'unverified',
         });
+    });
+});
+
+describe('resolveBookLink for Building Stones of another edition', () => {
+    const stoneBook = (languageCode: string, installed: boolean): BookSummary => ({
+        ...STONES_EN_FALLBACK,
+        languageCode,
+        isFallback: false,
+        pack: { ...STONES_EN_FALLBACK.pack, languageCode, installed },
+    });
+    const stone = (chapter: number, label: string, sermonDates: string[]): BookChapterSummary => ({
+        chapter,
+        label,
+        title: `Stone ${label}`,
+        sections: [],
+        sermonDates,
+    });
+    const STONES: Record<string, BookChapterSummary[]> = {
+        fr: [stone(10, '38A', ['63-0324', '65-0725']), stone(11, '38B', ['56-0408', '64-0802'])],
+        en: [stone(37, '38B', ['56-0408', '64-0802']), stone(38, '38A', ['52-0725', '62-1230'])],
+    };
+    const stones = (englishInstalled: boolean): BookCatalogue => ({
+        getBooks: vi.fn(async (language: string | null) => [
+            stoneBook(language === 'en' ? 'en' : 'fr', language === 'en' ? englishInstalled : true),
+        ]),
+        getChapters: vi.fn(async (_bookId: number, language: string) => STONES[language] ?? []),
+        getChapterContent: vi.fn(async (_bookId: number, language: string, chapter: number) => ({
+            book: stoneBook(language, true),
+            chapter: STONES[language].find((candidate) => candidate.chapter === chapter)!,
+            paragraphs: [{ lineIndex: 4, kind: 'text' as const, content: 'Texte' }],
+        })),
+    });
+    const stoneRef = (languageCode: string, chapter: number, line?: number) => ({
+        type: 'book' as const,
+        bookId: 2,
+        languageCode,
+        chapter,
+        ...(line != null && { line }),
+    });
+
+    it('opens the French Stone citing the same sermons, whatever its number or place', async () => {
+        await expect(
+            resolveBookLink(stoneRef('en', 37, 4), 'Stone 38', 'fr', stones(true)),
+        ).resolves.toMatchObject({ status: 'resolved', href: 'wmb://book/2/fr/11' });
+    });
+
+    it('opens a Stone with no provable French twin in English when that text is downloaded', async () => {
+        await expect(
+            resolveBookLink(stoneRef('en', 38, 4), 'Stone 38', 'fr', stones(true)),
+        ).resolves.toMatchObject({ status: 'resolved', href: 'wmb://book/2/en/38/4' });
+    });
+
+    it('disables it when the English text is not downloaded either', async () => {
+        await expect(
+            resolveBookLink(stoneRef('en', 38, 4), 'Stone 38', 'fr', stones(false)),
+        ).resolves.toEqual({ status: 'unresolved', reason: 'other-edition' });
+    });
+
+    it('keeps a French Stone link as it is, even when another Stone prints its number', async () => {
+        await expect(
+            resolveBookLink(stoneRef('fr', 11, 2), 'n° 38', 'fr', stones(true)),
+        ).resolves.toMatchObject({ status: 'resolved', href: 'wmb://book/2/fr/11' });
     });
 });

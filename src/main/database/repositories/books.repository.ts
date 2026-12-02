@@ -275,3 +275,25 @@ export function getPdfReferences(langCode: string, chapter: number): BookPdfRefe
                 .all(langCode, chapter) as BookPdfReferenceRow[],
     );
 }
+
+export interface BookPdfReferenceDateRow {
+    chapter_idx: number;
+    date: string | null;
+    raw: string;
+}
+
+/** Every Building Stone's Reference list of one edition, for matching Stones across editions. */
+export function getPdfReferenceDates(langCode: string): BookPdfReferenceDateRow[] {
+    return withPdfTable(
+        'book_pdf_reference',
+        [],
+        (db) =>
+            db
+                .prepare(
+                    `SELECT chapter_idx, date, raw FROM book_pdf_reference
+                     WHERE language_code = ?
+                     ORDER BY chapter_idx, n`,
+                )
+                .all(langCode) as BookPdfReferenceDateRow[],
+    );
+}

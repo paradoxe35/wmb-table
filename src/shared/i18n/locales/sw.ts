@@ -937,6 +937,7 @@ const sw: Record<string, string> = {
     'Livre introuvable dans la bibliothèque': 'Kitabu hakimo maktabani',
     'Page seule : passage ambigu': 'Ukurasa pekee: kifungu hakieleweki',
     'Chapitre introuvable': 'Sura haikupatikana',
+    'Pierre absente de votre édition': 'Jiwe halimo katika toleo lako',
     'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
     "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
     'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',

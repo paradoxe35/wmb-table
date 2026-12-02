@@ -41,6 +41,7 @@ const tantivy = await import('@main/services/tantivy.service');
 const booksService = await import('@main/services/books/books.service');
 const { buildBookTools } = await import('@main/services/ai/tools/book.tools');
 const { resolveBookLink } = await import('@shared/book-link-resolution');
+const { findSameStone, sermonDatesIn } = await import('@shared/stone-identity');
 const { createBookLinkResolver } = await import('@main/services/books/book-link-resolver');
 
 const catalogue = {
@@ -57,6 +58,26 @@ async function readLines(library: string, input: Record<string, unknown>): Promi
     const tool = buildBookTools(library).getBookContent;
     const output: Output = await tool.execute(tool.inputSchema.parse(input));
     return output.lines;
+}
+
+/** The sermons a chapter's own text cites ("[Title - 63-0901E]"): a check made without the Reference list. */
+const textDates = new Map<string, Promise<Set<string>>>();
+
+function chapterSermonDates(lang: string, chapter: number): Promise<Set<string>> {
+    const key = `${lang}:${chapter}`;
+    if (!textDates.has(key)) textDates.set(key, readChapterSermonDates(lang, chapter));
+    return textDates.get(key)!;
+}
+
+async function readChapterSermonDates(lang: string, chapter: number): Promise<Set<string>> {
+    const content = await booksService.getChapterContent(2, lang, chapter);
+    return new Set(
+        (content?.paragraphs ?? []).flatMap((paragraph) =>
+            [...paragraph.content.matchAll(/~\[[^\]]*\]~/g)].flatMap(([marker]) =>
+                sermonDatesIn(marker),
+            ),
+        ),
+    );
 }
 
 function bookRef(href: string): BookWmbRef {
@@ -269,27 +290,10 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
         },
     );
 
-    it('opens a Building Stone the French edition lacks in the English edition', async () => {
-        const english = booksService.getChapters(2, 'en');
-        const french = booksService.getChapters(2, 'fr');
-        const number = (chapter: (typeof english)[number]) =>
-            chapter.pdf?.displayNumber || chapter.label;
-        const missing = english.find(
-            (stone) => !french.some((candidate) => number(candidate) === number(stone)),
-        )!;
-        const [line] = await readLines('en', { bookId: 2, chapter: missing.chapter, maxLines: 1 });
+    it('keeps a French Stone link whose printed number another Stone shares (101A, 101B)', async () => {
+        const [line] = await readLines('fr', { bookId: 2, chapter: 225, maxLines: 1 });
+        expect(line.wmbUrl).toBe(`wmb://book/2/fr/225/${line.lineKey}`);
 
-        await expect(
-            resolveLink(
-                'wmb://book/2/fr/9999/1',
-                `Pierre De Construction Spirituelle n° ${number(missing)}`,
-                'fr',
-            ),
-        ).resolves.toEqual({
-            status: 'resolved',
-            href: `wmb://book/2/en/${missing.chapter}`,
-            label: `Spiritual Building Stone No. ${number(missing)}`,
-        });
         await expect(resolveLink(line.wmbUrl, line.citation, 'fr')).resolves.toEqual({
             status: 'resolved',
             href: line.wmbUrl,
@@ -297,22 +301,123 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
         });
     });
 
-    it('opens an English Building Stone link in the French edition when it has that Stone', async () => {
+    it('maps an English Stone to the French Stone with the same Reference list', async () => {
+        const english = booksService.getChapters(2, 'en');
         const french = booksService.getChapters(2, 'fr');
-        const stone = french[10];
-        const displayNumber = stone.pdf?.displayNumber || stone.label;
-        const english = booksService
-            .getChapters(2, 'en')
-            .find((chapter) => (chapter.pdf?.displayNumber || chapter.label) === displayNumber)!;
+        const stone = english.find(
+            (candidate) => findSameStone(candidate, english, french) && candidate.chapter > 100,
+        )!;
+        const twin = findSameStone(stone, english, french)!;
 
         await expect(
-            resolveLink(`wmb://book/2/en/${english.chapter}/1`, 'Stone', 'fr'),
-        ).resolves.toEqual({
+            resolveLink(`wmb://book/2/en/${stone.chapter}/1`, 'Stone', 'fr'),
+        ).resolves.toMatchObject({ status: 'resolved', href: `wmb://book/2/fr/${twin.chapter}` });
+    });
+
+    it('opens English Stone 38B, which no French Stone provably matches, in English rather than French 38', async () => {
+        const [line] = await readLines('en', { bookId: 2, chapter: 37, maxLines: 1 });
+
+        await expect(resolveLink(line.wmbUrl, line.citation, 'fr')).resolves.toEqual({
             status: 'resolved',
-            href: `wmb://book/2/fr/${stone.chapter}`,
-            label: `Pierre De Construction Spirituelle n° ${displayNumber}`,
+            href: line.wmbUrl,
+            label: line.citation,
         });
     });
+
+    it('opens an English Stone with no provable French twin in English, its text being installed', async () => {
+        const english = booksService.getChapters(2, 'en');
+        const french = booksService.getChapters(2, 'fr');
+        const loner = english.find((stone) => !findSameStone(stone, english, french))!;
+        const [line] = await readLines('en', { bookId: 2, chapter: loner.chapter, maxLines: 1 });
+
+        await expect(resolveLink(line.wmbUrl, line.citation, 'fr')).resolves.toEqual({
+            status: 'resolved',
+            href: line.wmbUrl,
+            label: line.citation,
+        });
+    });
+
+    it('never sends a French Stone number the French edition lacks to the English Stone of that number', async () => {
+        const french = booksService.getChapters(2, 'fr');
+        const missing = booksService
+            .getChapters(2, 'en')
+            .find((stone) => !french.some((candidate) => candidate.label === stone.label))!;
+
+        await expect(
+            resolveLink(
+                'wmb://book/2/fr/9999/1',
+                `Pierre De Construction Spirituelle n° ${missing.label}`,
+                'fr',
+            ),
+        ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
+    });
+
+    it.each([
+        ['n° 132B', 133],
+        ['No. 132A', 132],
+        ['n° 101', 101],
+    ])('reads the Stone %s with its letter from a label', async (cited, chapter) => {
+        await expect(
+            resolveLink('wmb://book/2/en/9999/1', `Spiritual Building Stone ${cited}`, 'en'),
+        ).resolves.toMatchObject({ href: `wmb://book/2/en/${chapter}` });
+    });
+
+    it('does not guess between two Stones printed with the same number', async () => {
+        await expect(
+            resolveLink(
+                'wmb://book/2/fr/9999/1',
+                'Pierre De Construction Spirituelle n° 101',
+                'fr',
+            ),
+        ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
+    });
+
+    it('does not take a Tamil label for the Introduction, whose title is the book title', async () => {
+        const [book] = booksService.getBooks('ta').filter((candidate) => candidate.bookId === 1);
+
+        await expect(
+            resolveLink('wmb://book/1/ta/99/1', `${book.title}, p. 120`, 'ta'),
+        ).resolves.toEqual({ status: 'unresolved', reason: 'page-only' });
+    });
+
+    it('maps every Stone it can between the English, French and Spanish editions onto the Stone whose text cites the most of the same sermons', async () => {
+        const mismatches: string[] = [];
+        let mapped = 0;
+        for (const [from, to] of [
+            ['en', 'fr'],
+            ['en', 'es'],
+            ['fr', 'es'],
+            ['fr', 'en'],
+        ]) {
+            const source = booksService.getChapters(2, from);
+            const target = booksService.getChapters(2, to);
+            const targetTexts = new Map(
+                await Promise.all(
+                    target.map(
+                        async (stone) =>
+                            [stone.chapter, await chapterSermonDates(to, stone.chapter)] as const,
+                    ),
+                ),
+            );
+            for (const stone of source) {
+                const twin = findSameStone(stone, source, target);
+                if (!twin) continue;
+                mapped += 1;
+                const own = await chapterSermonDates(from, stone.chapter);
+                if (own.size === 0) continue;
+                const overlap = (dates: Set<string>) =>
+                    [...own].filter((date) => dates.has(date)).length /
+                    new Set([...own, ...dates]).size;
+                const best = Math.max(...[...targetTexts.values()].map(overlap));
+                if (overlap(targetTexts.get(twin.chapter)!) < best || best === 0) {
+                    mismatches.push(`${from}/${stone.chapter} -> ${to}/${twin.chapter}`);
+                }
+            }
+        }
+
+        expect(mapped).toBeGreaterThan(300);
+        expect(mismatches).toEqual([]);
+    }, 120_000);
 
     it('repairs a Spanish line key from the ¶ number the edition prints', async () => {
         const lines = await readLines('es', { bookId: 1, chapter: 3, maxLines: 50 });

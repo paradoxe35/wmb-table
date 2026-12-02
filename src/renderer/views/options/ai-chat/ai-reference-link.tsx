@@ -45,6 +45,8 @@ function useUnresolvedReason(reason: UnresolvedBookLinkReason): string {
             return t('Page seule : passage ambigu');
         case 'chapter':
             return t('Chapitre introuvable');
+        case 'other-edition':
+            return t('Pierre absente de votre édition');
     }
 }
 
