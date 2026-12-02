@@ -4,7 +4,11 @@ import * as booksService from '@main/services/books/books.service';
 import * as bookSearchService from '@main/services/books/book-search.service';
 import * as tantivyService from '@main/services/tantivy.service';
 import { bookMarkupToPlainText } from '@shared/book-markup';
-import { getBookCitationStyle } from '@shared/book-citation';
+import {
+    formatBookLineSource,
+    getBookCitationStyle,
+    type BookCitationContext,
+} from '@shared/book-citation';
 import type {
     BookChapterSummary,
     BookInfo,
@@ -14,11 +18,7 @@ import type {
 import type { HighlightRange, SearchMode } from '@shared/types';
 import { tokenizeQuery } from '@shared/searchable';
 import { buildBookWmbLink } from '@shared/wmb-link';
-import {
-    annotateBookLineForModel,
-    citeBookLineForModel,
-    type BookCitationContext,
-} from './book-tool-citations';
+import { annotateBookLineForModel } from './book-tool-citations';
 import type {
     AiToolDefinition,
     BookContentToolResponse,
@@ -231,7 +231,7 @@ function toSearchToolHit(hit: BookSearchHit): BookSearchToolHit {
         chapterTitle: hit.chapterTitle,
         matches: hit.lines.slice(0, MATCHES_PER_CHAPTER).map((line) => ({
             lineKey: line.lineIndex,
-            citation: context ? citeBookLineForModel(context, line.reference) : hit.bookTitle,
+            citation: context ? formatBookLineSource(context, line.reference) : hit.bookTitle,
             sectionTitle: line.sectionTitle ?? undefined,
             snippet: excerptAroundMatch(line.snippet, line.highlights),
             wmbUrl: lineLink(hit.bookId, hit.languageCode, hit.chapter, line.lineIndex),
@@ -449,7 +449,7 @@ export function buildBookTools(defaultContentLanguage: string): Record<string, A
                             lineKey: line.lineIndex,
                             kind: line.kind,
                             content: line.content,
-                            citation: citeBookLineForModel(context, line.reference),
+                            citation: formatBookLineSource(context, line.reference),
                             wmbUrl: lineLink(bookId, lang, chapter, line.lineIndex),
                         })),
                         ...(notes.length > 0

@@ -1,0 +1,304 @@
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import Database from 'better-sqlite3';
+import { stepCountIs, streamText } from 'ai';
+import { _setBooksDbForTesting } from '@main/database/books-db';
+import { parseWmbLink, type BookWmbRef } from '@shared/wmb-link';
+import { createTempDir, REAL_BOOK_PACKS_DIR } from '../../../../helpers/books-fixture';
+import {
+    callTool,
+    createScriptedModel,
+    promptToolResults,
+    say,
+    step,
+} from '../../../../helpers/mock-model';
+
+const { dirs } = vi.hoisted(() => ({ dirs: { root: '' } }));
+
+vi.mock('node:worker_threads', async () => ({
+    Worker: (await import('../../../../helpers/fake-tantivy-worker')).FakeTantivyWorker,
+    parentPort: null,
+}));
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
+vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock('@main/lib/app-paths', () => ({
+    getIndexesDir: () => `${dirs.root}/indexes`,
+    getBooksDir: () => `${dirs.root}/books`,
+}));
+vi.mock('@main/database/repositories/reference.repository', () => ({
+    getAllLanguages: () => [],
+    getLanguageByCode: () => null,
+}));
+
+const PACK_LANGUAGES = ['en', 'fr', 'es'];
+const CATALOGUE = resolve(__dirname, '../../../../../resources/database/books.sqlite');
+const hasPacks = PACK_LANGUAGES.every((lang) =>
+    existsSync(join(REAL_BOOK_PACKS_DIR, lang, 'index')),
+);
+
+const tantivy = await import('@main/services/tantivy.service');
+const booksService = await import('@main/services/books/books.service');
+const { buildBookTools } = await import('@main/services/ai/tools/book.tools');
+const { resolveBookLink } = await import('@renderer/views/options/ai-chat/resolve-book-link');
+
+const catalogue = {
+    getBooks: async (lang: string | null) => booksService.getBooks(lang),
+    getChapters: async (bookId: number, lang: string) => booksService.getChapters(bookId, lang),
+    getChapterContent: (bookId: number, lang: string, chapter: number) =>
+        booksService.getChapterContent(bookId, lang, chapter),
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Output = any;
+
+async function readLines(library: string, input: Record<string, unknown>): Promise<Output[]> {
+    const tool = buildBookTools(library).getBookContent;
+    const output: Output = await tool.execute(tool.inputSchema.parse(input));
+    return output.lines;
+}
+
+function bookRef(href: string): BookWmbRef {
+    const ref = parseWmbLink(href);
+    if (ref?.type !== 'book') throw new Error(`not a book link: ${href}`);
+    return ref;
+}
+
+function resolveLink(href: string, label: string, library: string) {
+    return resolveBookLink(bookRef(href), label, library, catalogue);
+}
+
+describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and packs', () => {
+    beforeAll(async () => {
+        temp = createTempDir('wmb-book-links-real-');
+        dirs.root = temp.path;
+        mkdirSync(join(temp.path, 'indexes'), { recursive: true });
+        for (const lang of PACK_LANGUAGES) {
+            cpSync(join(REAL_BOOK_PACKS_DIR, lang, 'index'), join(temp.path, 'books', lang), {
+                recursive: true,
+                filter: (source) => !source.includes('.tantivy-'),
+            });
+        }
+        db = new Database(CATALOGUE, { readonly: true });
+        _setBooksDbForTesting(db);
+        await tantivy.initializeTantivy();
+    });
+
+    afterAll(async () => {
+        await tantivy.terminateWorker();
+        _setBooksDbForTesting(null);
+        db?.close();
+        temp?.cleanup();
+    });
+
+    let temp: ReturnType<typeof createTempDir>;
+    let db: Database.Database;
+
+    it.each(['fr', 'en', 'es'])(
+        'keeps a %s link copied from getBookContent, cited as the tool cites it',
+        async (library) => {
+            const [, line] = await readLines(library, { bookId: 1, chapter: 7, maxLines: 2 });
+
+            await expect(resolveLink(line.wmbUrl, line.citation, library)).resolves.toEqual({
+                status: 'resolved',
+                href: line.wmbUrl,
+                label: line.citation,
+            });
+        },
+    );
+
+    it('resolves every link of a scripted answer that read the books, cited right and wrong', async () => {
+        const scripted = createScriptedModel([
+            step([callTool('searchBooks', { query: 'Sardes', limit: 3 })]),
+            step([callTool('getBookContent', { bookId: 1, chapter: 7, maxLines: 3 })]),
+            step([say('placeholder')]),
+        ]);
+        const result = streamText({
+            model: scripted.model,
+            prompt: 'Quels sont les points essentiels de l’âge de Sardes selon l’exposé du prophète ?',
+            tools: buildBookTools('fr'),
+            stopWhen: stepCountIs(3),
+        });
+        await result.text;
+        const read = promptToolResults(scripted.calls[2].prompt).at(-1)!.output as Output;
+        const line = (read.value ?? read).lines[1];
+        const answer = [
+            `[${line.citation}](${line.wmbUrl})`,
+            '[An Exposition of the Seven Church Ages, « L’Âge de l’Église de SARDES », p. 89-90](wmb://book/1/fr/13/89)',
+            '[p. 91](wmb://book/1/fr/13/91)',
+        ].join(' ');
+
+        const links = [...answer.matchAll(/\[(.+?)\]\((wmb:\/\/book\/[^)]+)\)/g)];
+        const resolved = await Promise.all(
+            links.map(([, label, href]) => resolveLink(href, label, 'fr')),
+        );
+
+        expect(resolved).toEqual([
+            { status: 'resolved', href: line.wmbUrl, label: line.citation },
+            {
+                status: 'resolved',
+                href: 'wmb://book/1/fr/7',
+                label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
+            },
+            { status: 'unresolved' },
+        ]);
+        expect(line.wmbUrl).toMatch(/^wmb:\/\/book\/1\/fr\/7\/\d+$/);
+    });
+
+    it('opens Sardis at its start for the link the owner got: chapter 13, an English title, sermon paragraphs as pages', async () => {
+        const resolved = await resolveLink(
+            'wmb://book/1/fr/13/5',
+            'An Exposition of the Seven Church Ages, « L’Âge de l’Église de SARDES », p. 89-90',
+            'fr',
+        );
+
+        expect(resolved).toEqual({
+            status: 'resolved',
+            href: 'wmb://book/1/fr/7',
+            label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
+        });
+    });
+
+    it('finds the chapter from its English title in a French library', async () => {
+        const resolved = await resolveLink(
+            'wmb://book/1/fr/13',
+            'An Exposition of the Seven Church Ages, The Sardisean Church Age, p. 235',
+            'fr',
+        );
+        const [first] = await readLines('fr', { bookId: 1, chapter: 7, maxLines: 1 });
+
+        expect(resolved).toEqual({
+            status: 'resolved',
+            href: first.wmbUrl,
+            label: 'Exposé Des Sept Âges De L’Église, p. 235',
+        });
+    });
+
+    it('cannot place a page alone when the chapter does not exist', async () => {
+        await expect(resolveLink('wmb://book/1/fr/13/91', 'p. 91', 'fr')).resolves.toEqual({
+            status: 'unresolved',
+        });
+    });
+
+    it('relabels a valid link from the passage it opens, not from the model text', async () => {
+        const lines = await readLines('fr', { bookId: 1, chapter: 7, startLine: 90, maxLines: 1 });
+
+        await expect(
+            resolveLink(lines[0].wmbUrl, 'An Exposition of the Seven Church Ages, p. 89-90', 'fr'),
+        ).resolves.toMatchObject({ href: lines[0].wmbUrl, label: lines[0].citation });
+    });
+
+    it('keeps a page range that starts on the linked line', async () => {
+        const lines = await readLines('fr', { bookId: 1, chapter: 7, maxLines: 30 });
+        const line = lines.find((candidate) => /^Exposé.*, p\. \d+$/.test(candidate.citation));
+        const page = Number(/p\. (\d+)/.exec(line.citation)![1]);
+
+        await expect(
+            resolveLink(line.wmbUrl, `Exposé, pp. ${page}–${page + 2}`, 'fr'),
+        ).resolves.toMatchObject({
+            href: line.wmbUrl,
+            label: `Exposé Des Sept Âges De L’Église, pp. ${page}–${page + 2}`,
+        });
+    });
+
+    it('repairs a line key that is not in the chapter from the cited page', async () => {
+        const resolved = await resolveLink(
+            'wmb://book/1/fr/7/99999',
+            'Exposé Des Sept Âges De L’Église, p. 240',
+            'fr',
+        );
+
+        expect(resolved).toMatchObject({ label: expect.stringMatching(/p\. 240|pp\. 2\d\d–240/) });
+        const lines = await readLines('fr', {
+            bookId: 1,
+            chapter: 7,
+            startLine: bookRef((resolved as { href: string }).href).line,
+            maxLines: 1,
+        });
+        expect(lines[0].content).toContain('[p. 240]');
+    });
+
+    it('falls back to the library language when the link names a language without the book', async () => {
+        const resolved = await resolveLink('wmb://book/1/xx/7/3', 'p. 243', 'en');
+        const [first] = await readLines('en', { bookId: 1, chapter: 7, maxLines: 1 });
+
+        expect(resolved).toEqual({
+            status: 'resolved',
+            href: first.wmbUrl,
+            label: 'An Exposition Of The Seven Church Ages, p. 243',
+        });
+    });
+
+    it.each([
+        ['fr', 'Pierre De Construction Spirituelle'],
+        ['en', 'Spiritual Building Stone'],
+    ])(
+        'cites a %s Building Stone with its number and footnote source',
+        async (library, chapterName) => {
+            const [line] = await readLines(library, { bookId: 2, chapter: 5, maxLines: 1 });
+
+            const resolved = await resolveLink(line.wmbUrl, 'whatever', library);
+
+            expect(resolved).toEqual({
+                status: 'resolved',
+                href: line.wmbUrl,
+                label: line.citation,
+            });
+            expect(line.citation).toContain(chapterName);
+        },
+    );
+
+    it('finds a Building Stone from its number when the chapter key is wrong', async () => {
+        const chapters = booksService.getChapters(2, 'en');
+        const stone = chapters[61];
+        const displayNumber = stone.pdf?.displayNumber ?? stone.label;
+
+        const resolved = await resolveLink(
+            'wmb://book/2/en/9999/1',
+            `Spiritual Building Stone No. ${displayNumber}, [1]`,
+            'en',
+        );
+
+        expect(resolved).toMatchObject({
+            status: 'resolved',
+            href: `wmb://book/2/en/${stone.chapter}`,
+            label: `Spiritual Building Stone No. ${displayNumber}`,
+        });
+    });
+
+    it('keeps an English fallback Building Stone link in an Afrikaans library', async () => {
+        const [line] = await readLines('af', { bookId: 2, chapter: 5, maxLines: 1 });
+        expect(line.wmbUrl).toMatch(/^wmb:\/\/book\/2\/en\/5\//);
+
+        await expect(resolveLink(line.wmbUrl, line.citation, 'af')).resolves.toEqual({
+            status: 'resolved',
+            href: line.wmbUrl,
+            label: line.citation,
+        });
+    });
+
+    it('moves a Building Stone link written in the library language to the English fallback', async () => {
+        const stone = booksService.getChapters(2, 'en')[5];
+        const displayNumber = stone.pdf?.displayNumber ?? stone.label;
+
+        await expect(
+            resolveLink('wmb://book/2/af/5/1', `Building Stone No. ${displayNumber}`, 'af'),
+        ).resolves.toEqual({
+            status: 'resolved',
+            href: `wmb://book/2/en/${stone.chapter}`,
+            label: `Spiritual Building Stone No. ${displayNumber}`,
+        });
+    });
+
+    it('cites the Spanish Church Ages with the paragraph number the edition prints', async () => {
+        const lines = await readLines('es', { bookId: 1, chapter: 3, maxLines: 50 });
+        const line = lines.find((candidate) => candidate.citation.includes('¶'));
+        expect(line.citation).toMatch(
+            /^Una Exposición De Las Siete Edades De La Iglesia, ¶ \d+ \(pp?\. /,
+        );
+
+        await expect(resolveLink(line.wmbUrl, 'Una Exposición', 'es')).resolves.toMatchObject({
+            label: line.citation,
+        });
+    });
+});

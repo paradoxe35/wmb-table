@@ -1,4 +1,4 @@
-import type { BookLineReference } from './books.types';
+import type { BookLineReference, BookReferenceNote } from './books.types';
 
 /**
  * Readers cite the books from the official PDF editions, which print no paragraph numbers
@@ -151,4 +151,45 @@ export function formatBookSource(
     }
     const cited = formatBookCitation(citation);
     return cited ? `${names.bookTitle}, ${cited}` : `${names.bookTitle}, ${names.chapterHeading}`;
+}
+
+export interface BookCitationContext {
+    bookId: number;
+    languageCode: string;
+    bookTitle: string;
+    /** The catalogue's chapter name, e.g. "Spiritual Building Stone". */
+    chapterName: string | null;
+    /** What to cite when the edition's data is missing, e.g. "Chapter 3". */
+    chapterHeading: string;
+    displayNumber: string;
+    notes?: BookReferenceNote[];
+}
+
+/**
+ * How a book line is cited as a source, the label of a link to it:
+ * "An Exposition of the Seven Church Ages, p. 135",
+ * "Spiritual Building Stone No. 62, [4] “The Seventh Seal” (63-0324E), par. 23".
+ */
+export function formatBookLineSource(
+    context: BookCitationContext,
+    reference: BookLineReference | undefined,
+    throughPage?: string,
+): string {
+    const citation = buildBookCitation(
+        context.bookId,
+        context.languageCode,
+        context.displayNumber,
+        reference,
+    );
+    if (throughPage && citation.firstPage) citation.lastPage = throughPage;
+    const source = formatBookSource(citation, context);
+    if (citation.style !== 'stone' || citation.footnotes.length === 0) return source;
+
+    const notes = new Map((context.notes ?? []).map((note) => [note.n, note]));
+    const sources = citation.footnotes.flatMap((n) => {
+        const note = notes.get(n);
+        return note ? [`[${n}] ${note.raw}`] : [];
+    });
+    if (sources.length === 0) return source;
+    return `${formatBookSource({ ...citation, footnotes: [] }, context)}, ${sources.join('; ')}`;
 }
