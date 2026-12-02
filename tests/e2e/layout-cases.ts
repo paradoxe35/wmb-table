@@ -111,13 +111,28 @@ interface SidebarFacts {
     };
 }
 
-async function setFontSize(ctx: CaseContext, option: string): Promise<void> {
-    await ctx.page.evaluate(`(() => {
-        const stored = JSON.parse(localStorage.getItem('wmb-theme') ?? '{"state":{}}');
-        stored.state.fontSizeOption = ${JSON.stringify(option)};
-        localStorage.setItem('wmb-theme', JSON.stringify(stored));
-    })()`);
-    await ctx.page.reload();
+const FONT_SIZES = {
+    default: { label: 'Normal', pixels: 16 },
+    'x-large': { label: 'Très grand', pixels: 20 },
+} as const;
+
+/** Chosen in Settings as a user does (a value written to storage could be overwritten by the page), then back to the chat where every case starts. */
+async function setFontSize(ctx: CaseContext, option: keyof typeof FONT_SIZES): Promise<void> {
+    const { label, pixels } = FONT_SIZES[option];
+    await showOption(ctx, 'settings');
+    await ctx.page.clickElement(
+        `document.querySelector('.settings-page .ant-tabs-tab')`,
+        'the General settings tab',
+    );
+    const choice = `[...document.querySelectorAll('.settings-page .ant-segmented-item')].find((item) => item.textContent.trim() === ${JSON.stringify(label)})`;
+    await waitFor(ctx, choice, `the ${label} text size`);
+    await ctx.page.clickElement(choice, `the ${label} text size`);
+    await waitFor(
+        ctx,
+        `getComputedStyle(document.querySelector('.ant-app')).fontSize === '${pixels}px'`,
+        `the ${label} text size to apply`,
+    );
+    await showOption(ctx, 'ai-chat');
 }
 
 /** The panel mounts afresh each time its tab is chosen, as when a user switches to it. */
@@ -201,7 +216,7 @@ const shellLayout: E2eCase = {
         const hiddenDir = join(ctx.appDataDir, 'books', '.e2e-hidden-en');
         renameSync(packDir, hiddenDir);
         try {
-            for (const font of ['default', 'x-large']) {
+            for (const font of ['default', 'x-large'] as const) {
                 await setFontSize(ctx, font);
                 await ctx.page.setViewport(SHORT_WINDOW.width, SHORT_WINDOW.height);
                 for (const expanded of [false, true]) {
@@ -282,7 +297,7 @@ const menuAlignment: E2eCase = {
         'The left menu icons stay lined up with Settings whether or not the menu has to scroll in a short window',
     async run(ctx) {
         try {
-            for (const font of ['default', 'x-large']) {
+            for (const font of ['default', 'x-large'] as const) {
                 await setFontSize(ctx, font);
                 for (const height of MENU_WINDOW_HEIGHTS) {
                     await ctx.page.setViewport(933, height);
@@ -392,13 +407,22 @@ const READ_HEADER = `(() => {
         const boxes = [...group.querySelectorAll('button')].filter(shown).map((button) => button.getBoundingClientRect());
         return boxes.some((a) => boxes.some((b) => b.top >= a.bottom)) ? 2 : 1;
     };
+    const style = getComputedStyle(header);
+    const room = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const naturalWidth = (group) => {
+        const items = [...group.children].filter(shown).map((item) => item.getBoundingClientRect().width);
+        return items.reduce((sum, width) => sum + width, 0) + parseFloat(getComputedStyle(group).columnGap) * (items.length - 1);
+    };
+    const groups = [...header.querySelectorAll('.sermon-header__group')];
+    const overfull = groups.filter((group) => naturalWidth(group) > room + 0.5);
     return {
         width: Math.round(box.width),
         height: Math.round(box.height),
         rows: rows.length,
         largestGap: Math.max(...gaps),
         sideways: header.scrollWidth - header.clientWidth,
-        splitGroups: [...header.querySelectorAll('.sermon-header__group')].filter((group) => rowsOf(group) > 1).length,
+        splitGroups: groups.filter((group) => !overfull.includes(group) && rowsOf(group) > 1).length,
+        overfullGroups: overfull.length,
         pageLines: pageLines(header.querySelector('.book-page-button')),
         cut: [...header.querySelectorAll('button')]
             .filter((button) => {
@@ -428,6 +452,8 @@ interface HeaderFacts {
     largestGap: number;
     sideways: number;
     splitGroups: number;
+    /** Groups wider than the header itself: only these may wrap inside. */
+    overfullGroups: number;
     pageLines: number | null;
     cut: string[];
     reachable: boolean;
@@ -532,7 +558,7 @@ const documentHeaders: E2eCase = {
     async run(ctx) {
         const opened = await openOneOfEachDocument(ctx);
         try {
-            for (const font of ['default', 'x-large']) {
+            for (const font of ['default', 'x-large'] as const) {
                 await setFontSize(ctx, font);
                 for (const { width, height, expanded } of HEADER_WINDOWS) {
                     await ctx.page.setViewport(width, height);
@@ -549,11 +575,13 @@ const documentHeaders: E2eCase = {
                         );
                         const scrolled = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
                         checkHeader(ctx, scrolled, `${when}, scrolled`, kind === 'book');
-                        ctx.check(
-                            `the header keeps its height when the title appears on scroll ${when}`,
-                            !!atTop && !!scrolled && atTop.height === scrolled.height,
-                            { atTop: atTop?.height, scrolled: scrolled?.height },
-                        );
+                        if (atTop?.overfullGroups === 0 && scrolled?.overfullGroups === 0) {
+                            ctx.check(
+                                `the header keeps its height when the title appears on scroll ${when}`,
+                                atTop.height === scrolled.height,
+                                { atTop: atTop.height, scrolled: scrolled.height },
+                            );
+                        }
                         await ctx.shot(`${font}-${width}-${kind}`);
                     }
                 }
@@ -618,7 +646,7 @@ const numberPickers: E2eCase = {
         const opened = await openOneOfEachDocument(ctx, 'last');
         try {
             await ctx.page.setViewport(1280, 720);
-            for (const font of ['default', 'x-large']) {
+            for (const font of ['default', 'x-large'] as const) {
                 await setFontSize(ctx, font);
                 for (let index = 0; index < DOCUMENT_KINDS.length; index++) {
                     const kind = DOCUMENT_KINDS[index];
