@@ -2,46 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import type { BookChapterContent } from '@shared/books.types';
 import type { BookTab } from '@shared/types';
 import { useBooksStore } from '@renderer/stores';
+import {
+    buildBookChapterKey,
+    cachedBookChapter,
+    forgetChaptersOfOlderPacks,
+    readBookChapter,
+} from '@renderer/lib/book-chapter-cache';
 import { buildReadingPositionKey } from './document-content-hooks';
 
-const MAX_CACHE_ENTRIES = 50;
-
-const chapterContentCache = new Map<string, BookChapterContent>();
-let cachedInstallRevision = 0;
-
-/** An installed or updated pack may change the text, so its chapters are read again. */
-function forgetChaptersOfOlderPacks(installedRevision: number): void {
-    if (installedRevision === cachedInstallRevision) return;
-    chapterContentCache.clear();
-    cachedInstallRevision = installedRevision;
-}
-
-function remember(key: string, value: BookChapterContent): void {
-    chapterContentCache.delete(key);
-    chapterContentCache.set(key, value);
-    if (chapterContentCache.size > MAX_CACHE_ENTRIES) {
-        chapterContentCache.delete(chapterContentCache.keys().next().value!);
-    }
-}
-
-export function buildBookChapterKey(languageCode: string, bookId: number, chapter: number) {
-    return `${languageCode}:${bookId}:${chapter}`;
-}
-
-/** Reads a chapter once: the view and a jump into it share what was read. */
-export async function readBookChapter(
-    bookId: number,
-    languageCode: string,
-    chapter: number,
-): Promise<BookChapterContent | null> {
-    forgetChaptersOfOlderPacks(useBooksStore.getState().installedRevision);
-    const key = buildBookChapterKey(languageCode, bookId, chapter);
-    const cached = chapterContentCache.get(key);
-    if (cached) return cached;
-    const content = await window.api.books.getChapterContent(bookId, languageCode, chapter);
-    if (content) remember(key, content);
-    return content;
-}
+export { buildBookChapterKey, readBookChapter };
 
 type BookTabLocation = Pick<BookTab, 'bookId' | 'bookChapter' | 'bookLanguageCode'>;
 
@@ -85,7 +54,7 @@ export function useBookChapterContent(tab: BookTabLocation | null) {
 
         forgetChaptersOfOlderPacks(installedRevision);
         const key = buildBookChapterKey(languageCode, bookId, chapter);
-        const cached = chapterContentCache.get(key);
+        const cached = cachedBookChapter(key);
         setError(null);
         if (cached) {
             setContent(cached);

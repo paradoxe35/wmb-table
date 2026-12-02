@@ -1,66 +1,107 @@
 import { useEffect, useState } from 'react';
-import { parseWmbLink, type BookWmbRef } from '@shared/wmb-link';
-import { useAppStore } from '@renderer/stores';
+import type { BookChapterSummary, BookSummary } from '@shared/books.types';
 import {
     resolveBookLink,
     type BookCatalogue,
     type ResolvedBookLink,
 } from '@shared/book-link-resolution';
+import { parseWmbLink } from '@shared/wmb-link';
+import { readBookChapter } from '@renderer/lib/book-chapter-cache';
+import { useAppStore, useBooksStore } from '@renderer/stores';
 
 const MAX_CACHED_LINKS = 500;
-const resolutions = new Map<string, Promise<ResolvedBookLink>>();
 
-function windowCatalogue(): BookCatalogue {
-    return {
-        getBooks: (libraryLanguage) => window.api.books.getBooks(libraryLanguage),
-        getChapters: (bookId, languageCode) => window.api.books.getChapters(bookId, languageCode),
-        getChapterContent: (bookId, languageCode, chapter) =>
-            window.api.books.getChapterContent(bookId, languageCode, chapter),
-    };
+const settled = new Map<string, ResolvedBookLink>();
+const pending = new Map<string, Promise<ResolvedBookLink>>();
+const catalogueReads = new Map<string, Promise<unknown>>();
+let cachedInstallRevision = 0;
+
+/** A downloaded or updated pack changes what a link can open, so links are checked again. */
+function forgetOlderPacks(installedRevision: number): void {
+    if (installedRevision === cachedInstallRevision) return;
+    settled.clear();
+    pending.clear();
+    catalogueReads.clear();
+    cachedInstallRevision = installedRevision;
 }
 
-function resolveOnce(
-    ref: BookWmbRef,
-    href: string,
-    label: string,
-    libraryLanguage: string | null,
-): Promise<ResolvedBookLink> {
-    const key = JSON.stringify([href, label, libraryLanguage]);
-    const cached = resolutions.get(key);
-    if (cached) return cached;
-    if (resolutions.size >= MAX_CACHED_LINKS) resolutions.clear();
-    const pending = resolveBookLink(ref, label, libraryLanguage, windowCatalogue());
-    resolutions.set(key, pending);
-    void pending.then((result) => {
-        if (result.status === 'unverified') resolutions.delete(key);
-    });
-    return pending;
+function readOnce<T>(key: string, read: () => Promise<T>): Promise<T> {
+    const existing = catalogueReads.get(key) as Promise<T> | undefined;
+    if (existing) return existing;
+    const next = read();
+    catalogueReads.set(key, next);
+    next.catch(() => catalogueReads.delete(key));
+    return next;
 }
 
-/** Null while the catalogue is read, and for a link that is not a book link. */
+const windowCatalogue: BookCatalogue = {
+    getBooks: (libraryLanguage) =>
+        readOnce<BookSummary[]>(`books:${libraryLanguage}`, () =>
+            window.api.books.getBooks(libraryLanguage),
+        ),
+    getChapters: (bookId, languageCode) =>
+        readOnce<BookChapterSummary[]>(`chapters:${languageCode}:${bookId}`, () =>
+            window.api.books.getChapters(bookId, languageCode),
+        ),
+    getChapterContent: readBookChapter,
+};
+
+function linkKey(href: string, label: string, libraryLanguage: string | null): string {
+    return JSON.stringify([href, label, libraryLanguage]);
+}
+
+function resolveOnce(href: string, label: string, libraryLanguage: string | null) {
+    const key = linkKey(href, label, libraryLanguage);
+    const existing = pending.get(key);
+    if (existing) return existing;
+    const ref = parseWmbLink(href);
+    if (ref?.type !== 'book') return Promise.resolve<ResolvedBookLink>({ status: 'unverified' });
+    if (settled.size >= MAX_CACHED_LINKS) settled.clear();
+    const resolution = resolveBookLink(ref, label, libraryLanguage, windowCatalogue).then(
+        (link) => {
+            if (pending.get(key) === resolution && link.status !== 'unverified') {
+                settled.set(key, link);
+            }
+            pending.delete(key);
+            return link;
+        },
+    );
+    pending.set(key, resolution);
+    return resolution;
+}
+
+/**
+ * What a book link of an answer opens and how it is cited; null while it is being checked and
+ * for a link that is not a book link. A link checked before is known on the first render.
+ */
 export function useResolvedBookLink(
     href: string | undefined,
     label: string,
 ): ResolvedBookLink | null {
     const libraryLanguage = useAppStore((s) => s.contentLanguage);
+    const installedRevision = useBooksStore((s) => s.installedRevision);
+    forgetOlderPacks(installedRevision);
+    const key = href ? `${installedRevision}:${linkKey(href, label, libraryLanguage)}` : null;
+    const known = href ? settled.get(linkKey(href, label, libraryLanguage)) : undefined;
     const [resolved, setResolved] = useState<{ key: string; link: ResolvedBookLink } | null>(null);
-    const key = JSON.stringify([href, label, libraryLanguage]);
 
     useEffect(() => {
-        const ref = href ? parseWmbLink(href) : null;
-        if (!href || ref?.type !== 'book') return;
+        if (!href || !key || known) return;
         let current = true;
-        void resolveOnce(ref, href, label, libraryLanguage).then((link) => {
+        void resolveOnce(href, label, libraryLanguage).then((link) => {
             if (current) setResolved({ key, link });
         });
         return () => {
             current = false;
         };
-    }, [href, key, label, libraryLanguage]);
+    }, [href, key, known, label, libraryLanguage]);
 
-    return resolved?.key === key ? resolved.link : null;
+    if (!href) return null;
+    return known ?? (resolved?.key === key ? resolved.link : null);
 }
 
 export function clearResolvedBookLinksForTesting(): void {
-    resolutions.clear();
+    settled.clear();
+    pending.clear();
+    catalogueReads.clear();
 }

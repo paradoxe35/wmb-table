@@ -945,6 +945,9 @@ const en: Record<string, string> = {
     'Ce chapitre est introuvable': 'This chapter cannot be found',
     'Ce passage du livre est introuvable dans la bibliothèque.':
         'This book passage is not in the library.',
+    'Livre introuvable dans la bibliothèque': 'Book not in the library',
+    'Page seule : passage ambigu': 'Page only: ambiguous passage',
+    'Chapitre introuvable': 'Chapter not found',
     'Impossible de charger ce chapitre': 'Unable to load this chapter',
     "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
     'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',

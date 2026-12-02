@@ -11,10 +11,13 @@ vi.mock('@renderer/hooks/use-wmb-link', () => ({
     parseWmbLink,
     useWmbLinkNavigate: () => navigate,
 }));
-vi.mock('@renderer/stores', () => ({
+vi.mock('@renderer/stores', async () => ({
     useAppStore: (select: (state: { contentLanguage: string }) => unknown) =>
         select({ contentLanguage: 'fr' }),
+    useBooksStore: (await import('@renderer/stores/books.store')).useBooksStore,
 }));
+
+const { useBooksStore } = await import('@renderer/stores/books.store');
 
 const { default: AssistantMarkdown } =
     await import('@renderer/views/options/ai-chat/assistant-markdown');
@@ -39,6 +42,12 @@ const SARDIS_CONTENT: BookChapterContent = {
             content: 'L’Âge de Sardes, ou cinquième âge de l’Église…',
             reference: { page: '237', pageStart: true, pageBreaks: [], footnotes: [] },
         },
+        {
+            lineIndex: 6,
+            kind: 'text',
+            content: 'Le messager de cet âge…',
+            reference: { page: '238', pageStart: true, pageBreaks: [], footnotes: [] },
+        },
     ],
 };
 
@@ -62,9 +71,13 @@ function chip(text: string): HTMLElement {
     return screen.getByText(text).closest('.ai-reference-tag') as HTMLElement;
 }
 
+let packRevision = 0;
+
 beforeEach(() => {
     vi.clearAllMocks();
     clearResolvedBookLinksForTesting();
+    packRevision += 1;
+    useBooksStore.setState({ installedRevision: packRevision });
     vi.stubGlobal('api', { books });
 });
 
@@ -121,7 +134,86 @@ describe('book references in an assistant answer', () => {
         expect(chip('p. 91').tabIndex).toBe(0);
         fireEvent.focus(chip('p. 91'));
 
-        await waitFor(() => expect(screen.getByText('Référence introuvable')).toBeTruthy());
+        await waitFor(() => expect(screen.getByText('Page seule : passage ambigu')).toBeTruthy());
+        expect(chip('p. 91').getAttribute('role')).toBe('link');
+        expect(chip('p. 91').getAttribute('aria-label')).toBe(
+            'p. 91 (Page seule : passage ambigu)',
+        );
+    });
+
+    it('says the chapter is unknown when the label names no chapter and no page', async () => {
+        render(<AssistantMarkdown content="[Exposé](wmb://book/1/fr/13/2)" streaming={false} />);
+
+        await waitFor(() =>
+            expect(chip('Exposé').getAttribute('aria-label')).toBe('Exposé (Chapitre introuvable)'),
+        );
+    });
+
+    it('shows a book chip as pending and not clickable until it is checked', async () => {
+        let release: (books: (typeof CHURCH_AGES_FR)[]) => void = () => undefined;
+        books.getBooks.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+        render(
+            <AssistantMarkdown content="[Exposé, p. 237](wmb://book/1/fr/7/5)" streaming={false} />,
+        );
+
+        expect(chip('Exposé, p. 237').getAttribute('aria-busy')).toBe('true');
+        fireEvent.click(chip('Exposé, p. 237'));
+        fireEvent.keyDown(chip('Exposé, p. 237'), { key: 'Enter' });
+        expect(navigate).not.toHaveBeenCalled();
+
+        await act(async () => release([CHURCH_AGES_FR]));
+        await waitFor(() =>
+            expect(screen.getByText('Exposé Des Sept Âges De L’Église, p. 237')).toBeTruthy(),
+        );
+        fireEvent.click(chip('Exposé Des Sept Âges De L’Église, p. 237'));
+        expect(navigate).toHaveBeenCalledWith('wmb://book/1/fr/7/5');
+    });
+
+    it('shows a link checked before as resolved on its first render', async () => {
+        const content = '[Exposé, p. 237](wmb://book/1/fr/7/5)';
+        const first = render(<AssistantMarkdown content={content} streaming={false} />);
+        await waitFor(() =>
+            expect(screen.getByText('Exposé Des Sept Âges De L’Église, p. 237')).toBeTruthy(),
+        );
+        first.unmount();
+
+        render(<AssistantMarkdown content={content} streaming={false} />);
+
+        expect(screen.getByText('Exposé Des Sept Âges De L’Église, p. 237')).toBeTruthy();
+    });
+
+    it('checks the links again once a book pack is downloaded', async () => {
+        const notInstalled = {
+            ...CHURCH_AGES_FR,
+            pack: { ...CHURCH_AGES_FR.pack, installed: false },
+        };
+        books.getBooks.mockImplementation(async () => [notInstalled]);
+        render(
+            <AssistantMarkdown content="[Exposé, p. 237](wmb://book/1/fr/7/5)" streaming={false} />,
+        );
+        await waitFor(() =>
+            expect(screen.getByText('Exposé Des Sept Âges De L’Église, Chapitre 7')).toBeTruthy(),
+        );
+
+        books.getBooks.mockImplementation(async () => [CHURCH_AGES_FR]);
+        act(() => useBooksStore.setState({ installedRevision: packRevision + 100 }));
+
+        await waitFor(() =>
+            expect(screen.getByText('Exposé Des Sept Âges De L’Église, p. 237')).toBeTruthy(),
+        );
+    });
+
+    it('reads a chapter once for all the links into it', async () => {
+        const content =
+            '[Exposé, p. 237](wmb://book/1/fr/7/5) [Exposé, p. 238](wmb://book/1/fr/7/6)';
+        render(<AssistantMarkdown content={content} streaming={false} />);
+
+        await waitFor(() =>
+            expect(screen.getByText('Exposé Des Sept Âges De L’Église, p. 238')).toBeTruthy(),
+        );
+        expect(books.getChapterContent).toHaveBeenCalledTimes(1);
+        expect(books.getChapters).toHaveBeenCalledTimes(1);
+        expect(books.getBooks).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the link as written and clickable when the catalogue cannot be read', async () => {
@@ -129,9 +221,7 @@ describe('book references in an assistant answer', () => {
         render(
             <AssistantMarkdown content="[Exposé, p. 237](wmb://book/1/fr/7/5)" streaming={false} />,
         );
-        await act(async () => {
-            await Promise.resolve();
-        });
+        await waitFor(() => expect(chip('Exposé, p. 237').getAttribute('aria-busy')).toBeNull());
 
         fireEvent.click(chip('Exposé, p. 237'));
         expect(navigate).toHaveBeenCalledWith('wmb://book/1/fr/7/5');
