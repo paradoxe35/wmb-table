@@ -110,7 +110,7 @@ export default function App() {
     return (
         <ErrorBoundary>
             <ConfigProvider locale={antdLocale} theme={appTheme}>
-                <AntApp>
+                <AntApp className="app-shell">
                     <AppLayout>
                         <ContentApp />
                     </AppLayout>

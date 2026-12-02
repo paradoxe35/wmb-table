@@ -98,15 +98,16 @@ export default function SidebarMenu({
             collapsed={collapsed}
             onCollapse={onCollapse}
         >
-            <div className="full-item-separated">
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <div className="sidebar-menu">
+                <div className="sidebar-menu__main">
                     <Menu
                         mode="inline"
                         style={{ borderInlineEnd: 'none' }}
                         selectedKeys={selectedKeys}
                         items={menuItems}
                     />
-                    <div style={{ flex: 1 }} />
+                </div>
+                <div className="sidebar-menu__footer">
                     <AudioDocumentPlayerIndicator />
                     <Menu
                         mode="inline"

@@ -279,6 +279,13 @@ body {
     justify-content: center;
 }
 
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
 .site-layout-content {
     position: relative;
     overflow: hidden;
@@ -293,16 +300,35 @@ body {
     @include thin-scrollbar;
 }
 
+.container-y--fill {
+    flex: 1 1 0;
+    min-height: 0;
+}
+
 .layout__sidebar {
     background: var(--ant-color-bg-container, #fff);
     overflow: hidden;
 }
 
-.full-item-separated {
+// When the window is too short for every item, the main items scroll and the footer stays.
+.sidebar-menu {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     height: 100%;
+
+    &__main {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        @include thin-scrollbar;
+    }
+
+    &__footer {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -937,6 +963,7 @@ body {
 }
 
 .document-list {
+    min-height: 0;
     padding-left: 10px;
     padding-right: 4px;
 
