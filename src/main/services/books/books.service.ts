@@ -65,6 +65,10 @@ export function resolveBookLanguage(
     };
 }
 
+function formatChapterName(name: string | null, langCode: string): string | null {
+    return name && formatBookTitle(name, langCode);
+}
+
 export function getBookInfo(bookId: number, langCode: string): BookInfo | null {
     const book = booksRepo.getBooks().find((row) => row.isar_id === bookId);
     const title = booksRepo.getBookTitle(bookId, langCode);
@@ -74,8 +78,8 @@ export function getBookInfo(bookId: number, langCode: string): BookInfo | null {
         slug: book.slug,
         title: formatBookTitle(title.title, langCode),
         languageCode: langCode,
-        chapterName: title.chapter_name,
-        shortChapterName: title.short_chapter_name,
+        chapterName: formatChapterName(title.chapter_name, langCode),
+        shortChapterName: formatChapterName(title.short_chapter_name, langCode),
         chapterCount: title.chapter_count,
     };
 }

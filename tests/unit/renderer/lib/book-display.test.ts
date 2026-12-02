@@ -231,11 +231,11 @@ describe('edition citations in the chapter view', () => {
                 {
                     ...STONE_62.book,
                     languageCode: 'fr',
-                    chapterName: 'Pierre de Construction Spirituelle',
+                    chapterName: 'Pierre De Construction Spirituelle',
                 },
                 { label: '38A' },
             ),
-        ).toBe('Pierre de Construction Spirituelle n° 38A');
+        ).toBe('Pierre De Construction Spirituelle n° 38A');
         expect(formatBookChapterDisplayHeading(CHURCH_AGES_FR, { label: '3' })).toBe('Chapitre 3');
     });
 });

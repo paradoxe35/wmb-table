@@ -119,8 +119,31 @@ describe('getBooks', () => {
         });
         expect(books[1]).toMatchObject({
             title: 'Pierres De Construction Spirituelle',
+            chapterName: 'Pierre De Construction Spirituelle',
             shortChapterName: 'Pierre',
             chapterCount: 1,
+        });
+    });
+
+    it('title-cases the chapter names like the book titles, in every script', () => {
+        const chapterNamesOf = (lang: string) =>
+            booksService
+                .getBooks(lang)
+                .map((book) => [book.languageCode, book.chapterName, book.shortChapterName]);
+
+        expect(chapterNamesOf('fr')).toEqual([
+            ['fr', 'Chapitre', null],
+            ['fr', 'Pierre De Construction Spirituelle', 'Pierre'],
+        ]);
+        expect(chapterNamesOf('en')[1]).toEqual(['en', 'Spiritual Building Stone', 'Stone']);
+        expect(chapterNamesOf('af')[0]).toEqual(['af', 'Hoofstuk', null]);
+        expect(booksService.getBookInfo(2, 'ar')).toMatchObject({
+            chapterName: 'حجر البناء الروحي',
+            shortChapterName: 'حجر',
+        });
+        expect(booksService.getBookInfo(2, 'sq')).toMatchObject({
+            chapterName: 'Guri I Ndërtimit Frymor',
+            shortChapterName: 'Gur',
         });
     });
 

@@ -32,7 +32,7 @@ export function formatBookChapterHeading(chapterName: string | null, label: stri
     return chapterName ? `${chapterName} ${label}` : label;
 }
 
-/** The short name for tight places: "Pierre 12" rather than "Pierre de Construction Spirituelle 12". */
+/** The short name for tight places: "Pierre 12" rather than "Pierre De Construction Spirituelle 12". */
 export function formatBookChapterShortLabel(
     book: ChapterNames | undefined,
     chapter: ChapterLabel,
@@ -145,7 +145,7 @@ export function formatBookChapterDisplayHeading(
 
 /**
  * Cites copied ranges of a chapter like the edition: "Exposé…, pp. 135–136",
- * "Pierre de Construction Spirituelle n° 62, [4]", or "Book, Chapitre 3" without its data.
+ * "Pierre De Construction Spirituelle n° 62, [4]", or "Book, Chapitre 3" without its data.
  */
 export function describeBookSelection(
     book: BookInfo,
