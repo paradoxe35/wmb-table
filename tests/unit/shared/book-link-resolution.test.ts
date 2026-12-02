@@ -1,15 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BookChapterContent } from '@shared/books.types';
-import {
-    parseCitedPages,
-    resolveBookLink,
-    type BookCatalogue,
-} from '@renderer/views/options/ai-chat/resolve-book-link';
-import {
-    CHURCH_AGES_FR,
-    CHURCH_AGES_CHAPTERS,
-    CHAPTER_THREE,
-} from '../../../../helpers/renderer-books';
+import { parseCitedPages, resolveBookLink, type BookCatalogue } from '@shared/book-link-resolution';
+import { CHURCH_AGES_FR, CHURCH_AGES_CHAPTERS, CHAPTER_THREE } from '../../helpers/renderer-books';
 
 const CHAPTERS = CHURCH_AGES_CHAPTERS.filter((chapter) => chapter.chapter !== 13);
 
@@ -88,13 +80,19 @@ describe('resolveBookLink', () => {
     it('cannot place a book the library does not have', async () => {
         await expect(
             resolveBookLink({ ...ref(3), bookId: 9 }, 'Exposé', 'fr', catalogue()),
-        ).resolves.toEqual({ status: 'unresolved' });
+        ).resolves.toEqual({ status: 'unresolved', reason: 'book' });
     });
 
     it('cannot place an unknown chapter whose label names none', async () => {
         await expect(
             resolveBookLink(ref(13), 'Exposé Des Sept Âges De L’Église, p. 91', 'fr', catalogue()),
-        ).resolves.toEqual({ status: 'unresolved' });
+        ).resolves.toEqual({ status: 'unresolved', reason: 'page-only' });
+    });
+
+    it('says the chapter is unknown when the label cites no page either', async () => {
+        await expect(
+            resolveBookLink(ref(13), 'Exposé Des Sept Âges De L’Église', 'fr', catalogue()),
+        ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
     });
 
     it('leaves the link alone when the catalogue cannot be read', async () => {

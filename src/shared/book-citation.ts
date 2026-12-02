@@ -49,6 +49,12 @@ export function formatStoneNumber(
     return chapterName ? `${chapterName} ${numbered}` : numbered;
 }
 
+/** "Chapitre 3"; null for an unnumbered chapter such as the Introduction. */
+export function formatBookChapterHeading(chapterName: string | null, label: string): string | null {
+    if (!label) return null;
+    return chapterName ? `${chapterName} ${label}` : label;
+}
+
 /** What a reference to part of a line cites, without the book title. */
 export interface BookCitation {
     style: BookCitationStyle;

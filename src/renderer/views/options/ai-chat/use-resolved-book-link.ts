@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { parseWmbLink, type BookWmbRef } from '@shared/wmb-link';
 import { useAppStore } from '@renderer/stores';
-import { resolveBookLink, type BookCatalogue, type ResolvedBookLink } from './resolve-book-link';
+import {
+    resolveBookLink,
+    type BookCatalogue,
+    type ResolvedBookLink,
+} from '@shared/book-link-resolution';
 
 const MAX_CACHED_LINKS = 500;
 const resolutions = new Map<string, Promise<ResolvedBookLink>>();

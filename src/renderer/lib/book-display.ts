@@ -9,6 +9,7 @@ import type {
 import type { HighlightParagraphRange } from '@shared/types';
 import {
     buildBookCitation,
+    formatBookChapterHeading,
     formatBookSource,
     formatStoneNumber,
     getBookCitationStyle,
@@ -20,17 +21,13 @@ import {
 } from '@shared/book-markup';
 import { searchList } from '@shared/searchable';
 
+export { formatBookChapterHeading };
+
 const SPIRITUAL_BUILDING_STONES_SLUG = 'spiritual-building-stones';
 const UNNUMBERED_CHAPTER_MARKER = '•';
 
 type ChapterNames = Pick<BookInfo, 'chapterName' | 'shortChapterName'>;
 type ChapterLabel = Pick<BookChapterSummary, 'label' | 'title'>;
-
-/** "Chapitre 3"; null for an unnumbered chapter such as the Introduction. */
-export function formatBookChapterHeading(chapterName: string | null, label: string): string | null {
-    if (!label) return null;
-    return chapterName ? `${chapterName} ${label}` : label;
-}
 
 /** The short name for tight places: "Pierre 12" rather than "Pierre De Construction Spirituelle 12". */
 export function formatBookChapterShortLabel(

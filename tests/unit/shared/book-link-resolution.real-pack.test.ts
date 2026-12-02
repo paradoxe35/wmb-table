@@ -5,19 +5,19 @@ import Database from 'better-sqlite3';
 import { stepCountIs, streamText } from 'ai';
 import { _setBooksDbForTesting } from '@main/database/books-db';
 import { parseWmbLink, type BookWmbRef } from '@shared/wmb-link';
-import { createTempDir, REAL_BOOK_PACKS_DIR } from '../../../../helpers/books-fixture';
+import { createTempDir, REAL_BOOK_PACKS_DIR } from '../../helpers/books-fixture';
 import {
     callTool,
     createScriptedModel,
     promptToolResults,
     say,
     step,
-} from '../../../../helpers/mock-model';
+} from '../../helpers/mock-model';
 
 const { dirs } = vi.hoisted(() => ({ dirs: { root: '' } }));
 
 vi.mock('node:worker_threads', async () => ({
-    Worker: (await import('../../../../helpers/fake-tantivy-worker')).FakeTantivyWorker,
+    Worker: (await import('../../helpers/fake-tantivy-worker')).FakeTantivyWorker,
     parentPort: null,
 }));
 vi.mock('electron', () => ({ app: { isPackaged: false } }));
@@ -32,7 +32,7 @@ vi.mock('@main/database/repositories/reference.repository', () => ({
 }));
 
 const PACK_LANGUAGES = ['en', 'fr', 'es'];
-const CATALOGUE = resolve(__dirname, '../../../../../resources/database/books.sqlite');
+const CATALOGUE = resolve(__dirname, '../../../resources/database/books.sqlite');
 const hasPacks = PACK_LANGUAGES.every((lang) =>
     existsSync(join(REAL_BOOK_PACKS_DIR, lang, 'index')),
 );
@@ -40,7 +40,7 @@ const hasPacks = PACK_LANGUAGES.every((lang) =>
 const tantivy = await import('@main/services/tantivy.service');
 const booksService = await import('@main/services/books/books.service');
 const { buildBookTools } = await import('@main/services/ai/tools/book.tools');
-const { resolveBookLink } = await import('@renderer/views/options/ai-chat/resolve-book-link');
+const { resolveBookLink } = await import('@shared/book-link-resolution');
 
 const catalogue = {
     getBooks: async (lang: string | null) => booksService.getBooks(lang),
@@ -140,7 +140,7 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
                 href: 'wmb://book/1/fr/7',
                 label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
             },
-            { status: 'unresolved' },
+            { status: 'unresolved', reason: 'page-only' },
         ]);
         expect(line.wmbUrl).toMatch(/^wmb:\/\/book\/1\/fr\/7\/\d+$/);
     });
@@ -177,6 +177,7 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
     it('cannot place a page alone when the chapter does not exist', async () => {
         await expect(resolveLink('wmb://book/1/fr/13/91', 'p. 91', 'fr')).resolves.toEqual({
             status: 'unresolved',
+            reason: 'page-only',
         });
     });
 
@@ -218,14 +219,96 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
         expect(lines[0].content).toContain('[p. 240]');
     });
 
-    it('falls back to the library language when the link names a language without the book', async () => {
-        const resolved = await resolveLink('wmb://book/1/xx/7/3', 'p. 243', 'en');
-        const [first] = await readLines('en', { bookId: 1, chapter: 7, maxLines: 1 });
-
-        expect(resolved).toEqual({
+    it('opens a link in a language without the book at the chapter start in the library edition', async () => {
+        await expect(resolveLink('wmb://book/1/xx/7/3', 'p. 243', 'en')).resolves.toEqual({
             status: 'resolved',
-            href: first.wmbUrl,
-            label: 'An Exposition Of The Seven Church Ages, p. 243',
+            href: 'wmb://book/1/en/7',
+            label: 'An Exposition Of The Seven Church Ages, Chapter 7',
+        });
+    });
+
+    it('repairs the owner’s label on an English link in a French library', async () => {
+        await expect(
+            resolveLink(
+                'wmb://book/1/en/13/89',
+                'An Exposition of the Seven Church Ages, « L’Âge de l’Église de SARDES », p. 89-90',
+                'fr',
+            ),
+        ).resolves.toEqual({
+            status: 'resolved',
+            href: 'wmb://book/1/fr/7',
+            label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
+        });
+    });
+
+    it.each([
+        ['en', 'An Exposition Of The Seven Church Ages, p. 243'],
+        ['es', 'Una Exposición De Las Siete Edades De La Iglesia, p. 249'],
+    ])(
+        'opens a valid %s link in a French library in the French edition, at the chapter start',
+        async (lang, label) => {
+            await expect(resolveLink(`wmb://book/1/${lang}/7/5`, label, 'fr')).resolves.toEqual({
+                status: 'resolved',
+                href: 'wmb://book/1/fr/7',
+                label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
+            });
+        },
+    );
+
+    it('opens a Building Stone the French edition lacks in the English edition', async () => {
+        const english = booksService.getChapters(2, 'en');
+        const french = booksService.getChapters(2, 'fr');
+        const number = (chapter: (typeof english)[number]) =>
+            chapter.pdf?.displayNumber || chapter.label;
+        const missing = english.find(
+            (stone) => !french.some((candidate) => number(candidate) === number(stone)),
+        )!;
+        const [line] = await readLines('en', { bookId: 2, chapter: missing.chapter, maxLines: 1 });
+
+        await expect(
+            resolveLink(
+                'wmb://book/2/fr/9999/1',
+                `Pierre De Construction Spirituelle n° ${number(missing)}`,
+                'fr',
+            ),
+        ).resolves.toEqual({
+            status: 'resolved',
+            href: `wmb://book/2/en/${missing.chapter}`,
+            label: `Spiritual Building Stone No. ${number(missing)}`,
+        });
+        await expect(resolveLink(line.wmbUrl, line.citation, 'fr')).resolves.toEqual({
+            status: 'resolved',
+            href: line.wmbUrl,
+            label: line.citation,
+        });
+    });
+
+    it('opens an English Building Stone link in the French edition when it has that Stone', async () => {
+        const french = booksService.getChapters(2, 'fr');
+        const stone = french[10];
+        const displayNumber = stone.pdf?.displayNumber || stone.label;
+        const english = booksService
+            .getChapters(2, 'en')
+            .find((chapter) => (chapter.pdf?.displayNumber || chapter.label) === displayNumber)!;
+
+        await expect(
+            resolveLink(`wmb://book/2/en/${english.chapter}/1`, 'Stone', 'fr'),
+        ).resolves.toEqual({
+            status: 'resolved',
+            href: `wmb://book/2/fr/${stone.chapter}`,
+            label: `Pierre De Construction Spirituelle n° ${displayNumber}`,
+        });
+    });
+
+    it('repairs a Spanish line key from the ¶ number the edition prints', async () => {
+        const lines = await readLines('es', { bookId: 1, chapter: 3, maxLines: 50 });
+        const numbered = lines.filter((candidate) => candidate.citation.includes('¶'));
+        const line = numbered[numbered.length - 1];
+
+        await expect(resolveLink('wmb://book/1/es/3/99999', line.citation, 'es')).resolves.toEqual({
+            status: 'resolved',
+            href: line.wmbUrl,
+            label: line.citation,
         });
     });
 
