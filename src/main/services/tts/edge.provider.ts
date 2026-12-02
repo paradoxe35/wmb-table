@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { readFile, unlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import log from 'electron-log';
-import { EdgeTTS } from 'node-edge-tts';
 import pLimitModule from 'p-limit';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { SimpleCache } from '@main/lib/simple-cache';
@@ -27,6 +26,7 @@ import {
     retryNetworkCall,
 } from '@main/lib/network-retry';
 import { trimMp3Silence } from './silence';
+import { createEdgeTts } from './edge-endpoint';
 
 // ── Voice listing ──
 
@@ -188,7 +188,7 @@ export class EdgeProvider implements TtsProvider {
         const rate = rateToEdgeFormat(request.rate ?? 1);
         const locale = edgeVoiceLocale(voice);
 
-        const tts = new EdgeTTS({
+        const tts = createEdgeTts({
             voice,
             lang: locale,
             rate,
