@@ -69,6 +69,24 @@ describe('glideScrollBy', () => {
         expect(scroller.scrollTop).toBe(600);
     });
 
+    it("stops on the reader's scroll input, before the view has moved", () => {
+        glideScrollBy(scroller, 300);
+        runFrames(3, 50);
+        const stoppedAt = scroller.scrollTop;
+        noteUserScroll(scroller);
+        runFrames(20, 50);
+        expect(scroller.scrollTop).toBe(stoppedAt);
+    });
+
+    it("stops on the reader's jump, before the view has moved", () => {
+        glideScrollBy(scroller, 300);
+        runFrames(3, 50);
+        const stoppedAt = scroller.scrollTop;
+        noteUserJump(scroller);
+        runFrames(20, 50);
+        expect(scroller.scrollTop).toBe(stoppedAt);
+    });
+
     it('stops when the reader jumps elsewhere', () => {
         glideScrollBy(scroller, 300);
         runFrames(3, 50);
