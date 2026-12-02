@@ -47,6 +47,7 @@ describe('AI system prompt', () => {
         expect(prompt).toContain('Format: `[{citation}]({wmbUrl})`');
         expect(prompt).toContain('never cite a book with §');
         expect(prompt).toContain('copy both fields verbatim from the book tool result');
+        expect(prompt).toContain('The link text is the whole citation field, book title included');
         expect(prompt).toContain('[{book title}, ¶ {n} (p. {page})]({wmbUrl})');
         expect(prompt).not.toMatch(/wmb:\/\/book\/\d/);
         expect(prompt).not.toMatch(/An Exposition of the Seven Church Ages, p\./);
