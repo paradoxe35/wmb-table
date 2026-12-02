@@ -804,6 +804,12 @@ body {
     }
 }
 
+@container settings-choice (max-width: 18em) {
+    .settings-choice.ant-segmented .ant-segmented-group {
+        grid-template-columns: 1fr;
+    }
+}
+
 .settings-doc-button.ant-btn {
     display: inline-flex;
     align-items: center;
@@ -1945,6 +1951,7 @@ body {
     overflow: hidden;
 
     .ant-card-body {
+        container: history-card / inline-size;
         display: flex;
         flex-direction: column;
         flex: 1;
@@ -2006,7 +2013,19 @@ body {
     line-height: 1;
 
     > * {
-        white-space: nowrap;
+        max-width: 100%;
+    }
+}
+
+// Too narrow even for the date between the arrows: the date takes the first row, the buttons the second.
+@container history-card (max-width: 20em) {
+    .history-date-nav {
+        flex-wrap: wrap;
+    }
+
+    .history-date-label {
+        order: -1;
+        flex-basis: 100%;
     }
 }
 
@@ -2014,13 +2033,15 @@ body {
     display: inline-flex;
     align-items: center;
     font-size: var(--fs-rel-2xl);
-    line-height: 32px;
+    min-height: 32px;
+    line-height: 1.3;
 }
 
 .history-date-label .ant-typography-secondary {
     display: inline-flex;
     align-items: center;
-    line-height: 32px;
+    min-height: 32px;
+    line-height: 1.3;
 }
 
 .history-date-picker-anchor {
