@@ -594,12 +594,8 @@
     font-variant-numeric: tabular-nums;
 }
 
-.sermon-header:has(.book-page-button) {
-    container-type: inline-size;
-}
-
 // The page stays one click away on a narrow window; only its number gives way.
-@container (max-width: 560px) {
+@container document-view (max-width: 560px) {
     .book-page-button__label {
         display: none;
     }

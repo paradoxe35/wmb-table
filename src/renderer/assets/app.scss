@@ -525,6 +525,7 @@ body {
 // Mock browser content (document view)
 // ---------------------------------------------------------------------------
 .mock-browser-content {
+    container: document-view / inline-size;
     position: relative;
     z-index: 1;
     background: var(--ant-color-bg-container, #fff);
