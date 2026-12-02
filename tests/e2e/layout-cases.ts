@@ -1,5 +1,6 @@
 import { renameSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildSimplePdf } from '../../scripts/docs-screenshots/simple-pdf';
 import type { CaseContext, E2eCase } from './case-runner';
 import { waitFor } from './forward-compat-cases';
 
@@ -21,7 +22,7 @@ const READ_SHELL = `(() => {
             hit: element.contains(hit),
         };
     };
-    const shell = document.querySelector('.app-shell');
+    const shell = document.querySelector('.ant-app');
     return {
         settings: reachable(document.querySelector('[data-menu-id$="-settings"]')),
         trigger: reachable(${SIDER_TRIGGER}),
@@ -199,4 +200,117 @@ const shellLayout: E2eCase = {
     },
 };
 
-export const layoutCases: E2eCase[] = [shellLayout];
+const NARROW_WINDOWS = [
+    { width: 820, height: 720, expanded: false },
+    { width: 933, height: 640, expanded: true },
+] as const;
+const DOCUMENT_KINDS = ['sermon', 'bible', 'book', 'custom'];
+
+/** Header buttons that stick out of the header, and how far the header scrolls sideways. */
+const READ_HEADER = `(() => {
+    const header = document.querySelector('.mock-browser-content .sermon-header');
+    if (!header) return null;
+    const box = header.getBoundingClientRect();
+    return {
+        width: Math.round(box.width),
+        sideways: header.scrollWidth - header.clientWidth,
+        cut: [...header.querySelectorAll('button')]
+            .filter((button) => {
+                const rect = button.getBoundingClientRect();
+                return rect.width > 0 && (rect.left < box.left - 0.5 || rect.right > box.right + 0.5);
+            })
+            .map((button) => button.getAttribute('aria-label')),
+        reachable: ['Rechercher', 'Mode lecture'].every((label) => {
+            const button = header.querySelector('button[aria-label="' + label + '"]');
+            const rect = button?.getBoundingClientRect();
+            return !!rect && rect.right <= box.right + 0.5;
+        }),
+    };
+})()`;
+
+interface HeaderFacts {
+    width: number;
+    sideways: number;
+    cut: string[];
+    reachable: boolean;
+}
+
+/** One open tab of each document type, the way the app keeps tabs between sessions. */
+async function openOneOfEachDocument(ctx: CaseContext): Promise<void> {
+    const pdf = buildSimplePdf(['Une note de culte.', 'Deuxième ligne.']).toString('base64');
+    await ctx.page.evaluate(`(async () => {
+        const lang = await window.api.app.getContentLanguage();
+        const [sermon] = await window.api.documents.getSermonList(lang);
+        const custom = await window.api.app.createCustomDocument('Notes de culte', {
+            fileName: 'notes.pdf',
+            mimeType: 'application/pdf',
+            bytes: Uint8Array.from(atob(${JSON.stringify(pdf)}), (c) => c.charCodeAt(0)),
+        }, lang);
+        const version = (await window.api.bible.getActiveVersion()).abbreviation;
+        const [chapter] = await window.api.books.getChapters(1, 'en');
+        await window.api.documents.saveTabs(lang, [
+            { type: 'sermon', title: sermon.title, documentId: sermon.sermonId, translationId: sermon.translationId, languageCode: lang, active: true },
+            { type: 'bible', title: 'Genesis 1', documentId: '01O:1', bibleBook: '01O', bibleChapter: '1', bibleVersionAbbreviation: version, active: false },
+            { type: 'book', title: chapter.title, documentId: '1:' + chapter.chapter, bookId: 1, bookChapter: chapter.chapter, bookLanguageCode: 'en', active: false },
+            { type: 'custom', title: 'Notes de culte', documentId: custom.id, active: false },
+        ]);
+    })()`);
+    await ctx.page.reload();
+}
+
+async function showDocument(ctx: CaseContext, index: number): Promise<void> {
+    await ctx.page.clickElement(
+        `document.querySelector('.app-header [data-menu-id$="-document"]')`,
+        'the reading view',
+    );
+    await waitFor(ctx, `document.querySelectorAll('.chrome-tab').length === 4`, 'four tabs');
+    await ctx.page.evaluate(`document.querySelectorAll('.chrome-tab')[${index}].click()`);
+    await waitFor(
+        ctx,
+        `document.querySelector('.mock-browser-content .sermon-header [aria-label="Mode lecture"]')`,
+        `the ${DOCUMENT_KINDS[index]} header`,
+    );
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 400))`);
+}
+
+async function setMenuExpanded(ctx: CaseContext, expanded: boolean): Promise<void> {
+    const collapsed = await ctx.page.evaluate<boolean>(`(${READ_SHELL}).collapsed`);
+    if (collapsed === expanded) await ctx.page.clickElement(SIDER_TRIGGER, 'the collapse button');
+}
+
+const documentHeaders: E2eCase = {
+    name: 'document-headers',
+    description:
+        'Sermon, Bible, book and imported document headers keep every control inside a narrow view',
+    async run(ctx) {
+        await openOneOfEachDocument(ctx);
+        try {
+            for (const font of ['default', 'x-large']) {
+                await setFontSize(ctx, font);
+                for (const { width, height, expanded } of NARROW_WINDOWS) {
+                    await ctx.page.setViewport(width, height);
+                    await setMenuExpanded(ctx, expanded);
+                    for (let index = 0; index < DOCUMENT_KINDS.length; index++) {
+                        await showDocument(ctx, index);
+                        const header = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
+                        ctx.check(
+                            `the ${DOCUMENT_KINDS[index]} header shows every control, Search and Reading mode included (${width}px window, ${font} text)`,
+                            !!header &&
+                                header.cut.length === 0 &&
+                                header.sideways <= 0 &&
+                                header.reachable,
+                            header,
+                        );
+                        if (index === 2) await ctx.shot(`${font}-${width}-book`);
+                    }
+                }
+                await ctx.page.resetViewport();
+            }
+        } finally {
+            await ctx.page.resetViewport();
+            await setFontSize(ctx, 'default');
+        }
+    },
+};
+
+export const layoutCases: E2eCase[] = [shellLayout, documentHeaders];
