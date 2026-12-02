@@ -777,7 +777,15 @@ const READ_THEME_CHOICE = `(() => {
     const control = document.querySelector('.settings-choice');
     const items = [...control.querySelectorAll('.ant-segmented-item')];
     const thumb = control.querySelector('.ant-segmented-thumb');
-    const parse = (color) => (color.match(/[\\d.]+/g) ?? []).map(Number);
+    // Through a canvas, which reads every colour syntax, color(srgb …) from color-mix() included.
+    const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const parse = (color) => {
+        pixel.clearRect(0, 0, 1, 1);
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+    };
     const alpha = (color) => (color.length > 3 ? color[3] : 1);
     const backdrop = (element) => {
         const layers = [];
@@ -821,17 +829,32 @@ const READ_THEME_CHOICE = `(() => {
         const ratios = colors.filter((color) => color.length >= 3 && alpha(color) > 0).map(contrast);
         return Math.round(Math.max(1, ...ratios) * 100) / 100;
     });
+    const checked = items.findIndex((item) => item.querySelector('input')?.checked);
+    const textContrast = (() => {
+        const item = items[checked];
+        if (!item) return 0;
+        const fill = parse(getComputedStyle(item).backgroundColor);
+        const behind = fill.length >= 3 && alpha(fill) > 0 ? over(fill) : track;
+        const text = parse(getComputedStyle(item).color).slice(0, 3);
+        const [high, low] = [luminance(text), luminance(behind)].sort((a, b) => b - a);
+        return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
+    })();
     return {
-        checked: items.findIndex((item) => item.querySelector('input')?.checked),
+        theme: document.documentElement.getAttribute('data-theme'),
+        checked,
         marks,
+        textContrast,
         slideOver: !thumb,
         grid: getComputedStyle(control.querySelector('.ant-segmented-group')).display === 'grid',
     };
 })()`;
 
 interface ThemeChoiceFacts {
+    theme: string | null;
     checked: number;
     marks: number[];
+    /** Contrast of the picked choice's label against its own background. */
+    textContrast: number;
     /** antd keeps the thumb until its slide ends, and only then marks the picked item itself. */
     slideOver: boolean;
     grid: boolean;
@@ -858,8 +881,10 @@ function checkPickedChoice(
     const layout = choice.grid ? 'grid' : 'row';
     ctx.check(
         `the picked theme choice stands out clearly and alone in a ${layout}, ${theme} theme ${when}`,
-        choice.checked === index &&
+        choice.theme === theme &&
+            choice.checked === index &&
             choice.slideOver &&
+            choice.textContrast >= 4.5 &&
             choice.marks[index] >= 3 &&
             choice.marks.every((mark, i) => i === index || mark < 1.5),
         choice,
@@ -874,11 +899,12 @@ async function checkThemeChoices(ctx: CaseContext, when: string): Promise<void> 
     const before = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
     checkPickedChoice(ctx, await clickThemeChoice(ctx, DARK_CHOICE), DARK_CHOICE, 'dark', when);
     const restored = await clickThemeChoice(ctx, before.checked);
-    checkPickedChoice(ctx, restored, before.checked, 'light', when);
-    await ctx.page.setTheme('dark');
-    const dark = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
-    checkPickedChoice(ctx, dark, before.checked, 'dark', when);
-    await ctx.page.setTheme('light');
+    for (const theme of ['dark', 'light'] as const) {
+        await ctx.page.setTheme(theme);
+        await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 800))`);
+        const choice = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+        checkPickedChoice(ctx, choice, before.checked, theme, when);
+    }
     await ctx.shot(`theme-picked-${restored.grid ? 'grid' : 'row'}`);
 }
 
@@ -890,6 +916,55 @@ const READ_CHAT_TITLE_LINES = `(() => {
     range.selectNodeContents(title);
     return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
 })()`;
+
+/** Words of the empty conversation list that break across lines, and whether its text sticks out. */
+const READ_EMPTY_CONVERSATIONS = `(() => {
+    const message = document.querySelector('.ai-chat__sidebar-list > .ant-typography');
+    if (!message) return null;
+    const node = message.firstChild;
+    const text = node.textContent;
+    const broken = [];
+    let start = 0;
+    for (const word of text.split(' ')) {
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + word.length);
+        const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+        if (lines.size > 1) broken.push(word);
+        start += word.length + 1;
+    }
+    return { text, broken, sticksOut: message.scrollWidth > message.clientWidth };
+})()`;
+
+/** The narrowest case: the conversation pane of a 933x572 window, menu open, x-large text, in every UI language. */
+async function checkEmptyConversationList(ctx: CaseContext): Promise<void> {
+    await ctx.page.evaluate(`(async () => {
+        const page = await window.api.ai.getConversationsPage({ limit: 500 });
+        for (const conversation of page.conversations) await window.api.ai.deleteConversation(conversation.id);
+    })()`);
+    await ctx.page.setViewport(933, 572);
+    for (const language of ['fr', 'en', 'es', 'pt', 'sw']) {
+        await ctx.page.setUiLanguage(language);
+        await setMenuExpanded(ctx, true);
+        await showOption(ctx, 'ai-chat');
+        await waitFor(
+            ctx,
+            `document.querySelector('.ai-chat__sidebar-list > .ant-typography')`,
+            'the empty conversation list',
+        );
+        const empty = await ctx.page.evaluate<{
+            text: string;
+            broken: string[];
+            sticksOut: boolean;
+        } | null>(READ_EMPTY_CONVERSATIONS);
+        ctx.check(
+            `the empty conversation list wraps between words and stays in its pane (${language}, 933x572, menu open, x-large text)`,
+            !!empty && empty.broken.length === 0 && !empty.sticksOut,
+            empty,
+        );
+        if (language === 'es') await ctx.shot('empty-conversations-es');
+    }
+}
 
 const smallWindowPages: E2eCase = {
     name: 'small-window-pages',
@@ -970,7 +1045,9 @@ const smallWindowPages: E2eCase = {
                 wide,
             );
             await checkThemeChoices(ctx, '(1280x720, x-large text)');
+            await checkEmptyConversationList(ctx);
         } finally {
+            await ctx.page.setUiLanguage('fr');
             await ctx.page.resetViewport();
             await setFontSize(ctx, 'default');
             await setMenuExpanded(ctx, false);
@@ -1044,6 +1121,90 @@ const stoneMarkers: E2eCase = {
     },
 };
 
+/** Overlay scrollbars as on macOS (no width), the app's thin ones, and wide classic ones. */
+const SCROLLBAR_KINDS = [
+    { name: 'overlay', css: '* { scrollbar-width: none !important; }', sidebar: true },
+    { name: 'thin', css: '', sidebar: true },
+    { name: 'wide', css: '* { scrollbar-width: auto !important; }', sidebar: false },
+] as const;
+
+async function emulateScrollbars(ctx: CaseContext, css: string): Promise<void> {
+    await ctx.page.evaluate(`(() => {
+        let style = document.getElementById('e2e-scrollbars');
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'e2e-scrollbars';
+            document.head.appendChild(style);
+        }
+        style.textContent = ${JSON.stringify(css)};
+        window.dispatchEvent(new Event('resize'));
+    })()`);
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 300))`);
+}
+
+async function openEveryParagraphPicker(ctx: CaseContext): Promise<NumberGridFacts> {
+    await showDocument(ctx, 0);
+    const opener = `document.querySelector('.mock-browser-content .sermon-header ${PICKER_BUTTONS[0]}')`;
+    await ctx.page.clickElement(opener, 'the paragraph picker button');
+    await waitFor(
+        ctx,
+        `${VISIBLE_MODAL}?.querySelector('.document-number-grid button')`,
+        'the paragraph picker',
+    );
+    await ctx.page.clickElement(
+        `[...${VISIBLE_MODAL}.querySelectorAll('.ant-segmented-item')].find((item) => item.textContent.trim() === '1x')`,
+        'every paragraph',
+    );
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 400))`);
+    return ctx.page.evaluate<NumberGridFacts>(READ_NUMBER_GRID);
+}
+
+const scrollbarWidths: E2eCase = {
+    name: 'scrollbar-widths',
+    description:
+        'Sidebar lists and number pickers stay flush with the controls above them, whatever width the system gives scrollbars',
+    async run(ctx) {
+        const opened = await openOneOfEachDocument(ctx);
+        try {
+            for (const kind of SCROLLBAR_KINDS) {
+                await emulateScrollbars(ctx, kind.css);
+                const when = `(${kind.name} scrollbars)`;
+                if (kind.sidebar) {
+                    for (const index of [0, 1]) {
+                        await showPanel(ctx, index);
+                        const sidebar = await ctx.page.evaluate<SidebarFacts>(READ_SIDEBAR);
+                        ctx.check(
+                            `the ${PANEL_NAMES[index]} list ends as far from the right edge as the control above it ${when}`,
+                            sidebar.itemRight !== null &&
+                                sidebar.controlRight !== null &&
+                                Math.abs(sidebar.itemRight - sidebar.controlRight) <= 1,
+                            sidebar,
+                        );
+                    }
+                }
+                const grid = await openEveryParagraphPicker(ctx);
+                ctx.check(
+                    `a scrolling paragraph picker lines up with both ends of the row above it ${when}`,
+                    grid.scrolls &&
+                        Math.abs(grid.leftGap) <= 1 &&
+                        Math.abs(grid.rightGap) <= 1 &&
+                        grid.sideways <= 0,
+                    grid,
+                );
+                await ctx.shot(kind.name);
+                await ctx.page.clickElement(
+                    `${VISIBLE_MODAL}.querySelector('.ant-modal-close')`,
+                    'the close button',
+                );
+                await waitFor(ctx, `!${VISIBLE_MODAL}`, 'the picker to close');
+            }
+        } finally {
+            await emulateScrollbars(ctx, '');
+            await closeDocuments(ctx, opened);
+        }
+    },
+};
+
 export const layoutCases: E2eCase[] = [
     shellLayout,
     menuAlignment,
@@ -1051,4 +1212,5 @@ export const layoutCases: E2eCase[] = [
     numberPickers,
     smallWindowPages,
     stoneMarkers,
+    scrollbarWidths,
 ];
