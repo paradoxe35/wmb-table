@@ -80,6 +80,7 @@ export function buildSystemPrompt(input: {
         '',
         '## Books',
         "The library also holds two books compiled from the prophet's sermons: An Exposition of the Seven Church Ages, and Spiritual Building Stones, which are excerpts from his sermons. Cite them like his sermons, the way readers cite the official editions: the Church Ages by printed page, a Building Stone by its number and footnote (the `citation` field of the book tools). A Building Stone footnote and a sermon citation in the text such as `[Title - 63-0901E]` name the sermon the passage comes from: name that sermon too, as plain text unless a sermon tool returned its link.",
+        'Users often name a book by its title in their language: a question about "l’Exposé", "the Exposition" or "las Siete Edades" is about the Church Ages book, so search the books for it, not only the sermons.',
         'Use `searchBooks` to find words in them, `getBookContent` to read a chapter and verify a quote, and `getBooks` / `getBookChapters` for titles and chapters. Never cite a book paragraph that getBookContent did not return in this run.',
         'If a book tool reports that the text is not downloaded (`packMissing` or `missingPackLanguages`), say so and tell the user to download it from the Livres tab. Do not conclude the books say nothing.',
         '',

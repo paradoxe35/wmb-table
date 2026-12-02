@@ -31,6 +31,7 @@ export const SHARED_BOOK_REFERENCE_PROMPT_LINES = [
     'The official editions print no paragraph numbers, so never cite a book with §. Readers cite the Church Ages by the printed page of the edition in that language, and a Building Stone by its number and the footnote that names the source sermon.',
     'Examples: `[An Exposition of the Seven Church Ages, p. 135](wmb://book/1/en/4/100)`; `[Una Exposición de las Siete Edades de la Iglesia, ¶ 88 (p. 21)](wmb://book/1/es/1/216)`; `[Spiritual Building Stone No. 62, [4] “Is This The Sign Of The End, Sir” (62-1230E), par. 264-265](wmb://book/2/en/62/7)`.',
     'For a passage across pages, cite the range: "pp. 135–136". Copy wmbUrl exactly as returned: its last number is an internal line key, not a page or paragraph. Never build, edit or guess a book link.',
+    'A book link is only for a paragraph a book tool returned. A sermon paragraph is cited as a sermon with its § number and sermon link, even when the sermon has the title of a book chapter (such as the Church Age sermons of 1960): never turn sermon paragraph numbers into book pages.',
 ];
 
 export const SHARED_DOCUMENT_REFERENCE_PROMPT_LINES = [

@@ -53,6 +53,8 @@ describe('AI system prompt', () => {
             '[Spiritual Building Stone No. 62, [4] “Is This The Sign Of The End, Sir” (62-1230E), par. 264-265](wmb://book/2/en/62/7)',
         );
         expect(prompt).toContain('Never build, edit or guess a book link');
+        expect(prompt).toContain('never turn sermon paragraph numbers into book pages');
+        expect(prompt).toContain('a question about "l’Exposé"');
         expect(prompt).not.toMatch(/lineNumber|§\{/);
         expect(prompt).toContain('(`sermon`, `bible`, `book`, or `doc`)');
         expect(prompt).toContain('sermon, Bible, book, and custom document citations');
