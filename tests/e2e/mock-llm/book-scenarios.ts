@@ -80,6 +80,61 @@ function answerFromRead(ctx: ScenarioContext) {
     ]);
 }
 
+interface FoundSermonHit {
+    sermonId: string;
+    title?: string;
+    languageCode: string;
+    translationId: number;
+}
+
+interface FoundVerse {
+    bookCode: string;
+    bookName: string;
+    chapter: string | number;
+    verse: string | number;
+}
+
+/** `#lang=fr #bible=lsg` runs it on a French library; English and KJV by default. */
+function linkEdition(ctx: ScenarioContext) {
+    return { lang: ctx.params.lang ?? BOOK_PACK_LANGUAGE, bible: ctx.params.bible ?? 'kjv' };
+}
+
+const SARDIS_TITLE: Record<string, string> = {
+    en: 'THE SARDISEAN CHURCH AGE',
+    fr: 'L’Âge de l’Église de SARDES',
+};
+
+/** The chapter the owner's answer linked to: the Church Ages has chapters 0 to 10 only. */
+export const missingChapterLink = (lang: string) => `wmb://book/1/${lang}/13/89`;
+export const unplaceableLink = (lang: string) => `wmb://book/1/${lang}/13/91`;
+
+function citeEverything(ctx: ScenarioContext) {
+    const { lang, bible } = linkEdition(ctx);
+    const sermon = lastResultOf<{ results?: FoundSermonHit[] }>(ctx, 'searchSermons')?.results?.[0];
+    const verse = lastResultOf<{ verses?: FoundVerse[] }>(ctx, 'getBiblePassage')?.verses?.[0];
+    const line = lastResultOf<{ lines?: BookLine[] }>(ctx, 'getBookContent')?.lines?.find(
+        (candidate) => candidate.kind === 'text',
+    );
+    if (!sermon || !verse || !line) {
+        return complete([text('A tool returned nothing. MOCK-BOOK-LINKS-MISSING')]);
+    }
+    const sermonLink = `wmb://sermon/${sermon.sermonId}/${sermon.languageCode}/${sermon.translationId}/2`;
+    const bibleLink = `wmb://bible/${verse.bookCode}/${verse.chapter}/${verse.verse}/${bible}/${verse.bookName}`;
+    return complete([
+        pause(TOOL_STEP_PAUSE_MS),
+        text(
+            '## Sardis\n\n' +
+                `The age begins with the Reformation [${line.citation}](${line.wmbUrl}), ` +
+                `[An Exposition of the Seven Church Ages, « ${SARDIS_TITLE[lang] ?? SARDIS_TITLE.en} », p. 89-90](${missingChapterLink(lang)}).\n\n` +
+                `Sardis means "those that escape" ([p. 91](${unplaceableLink(lang)})).\n\n` +
+                `"I know thy works" ([${verse.bookName} ${verse.chapter}:${verse.verse}](${bibleLink})), ` +
+                `as the prophet preached ([${sermon.title ?? sermon.sermonId}, §2](${sermonLink})).\n\n` +
+                'MOCK-BOOK-LINKS-DONE',
+            3,
+        ),
+    ]);
+}
+
 export const bookScenarios: Scenario[] = [
     {
         name: 'books',
@@ -97,6 +152,34 @@ export const bookScenarios: Scenario[] = [
                 ]),
             readFirstHit,
             answerFromRead,
+        ),
+    },
+    {
+        name: 'book-links',
+        description:
+            'Reads a sermon, a verse and a book line, then cites them with right and broken book links',
+        reply: sequence(
+            () => complete([toolCall('searchSermons', { query: '1963', limit: 1 })]),
+            (ctx) =>
+                complete([
+                    toolCall('getBiblePassage', {
+                        bookCode: '66N',
+                        chapter: '3',
+                        fromVerse: '1',
+                        toVerse: '1',
+                        bibleVersionAbbreviation: linkEdition(ctx).bible,
+                    }),
+                ]),
+            (ctx) =>
+                complete([
+                    toolCall('getBookContent', {
+                        bookId: 1,
+                        chapter: 7,
+                        languageCode: linkEdition(ctx).lang,
+                        maxLines: 4,
+                    }),
+                ]),
+            citeEverything,
         ),
     },
 ];
