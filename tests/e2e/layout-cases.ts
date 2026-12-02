@@ -247,7 +247,8 @@ const shellLayout: E2eCase = {
     },
 };
 
-const MENU_WINDOW_HEIGHTS = [400, 720];
+const MENU_WINDOW_HEIGHTS = [380, 400, 720];
+const TALL_MENU_WINDOW = 720;
 
 /** Where the menu icons sit, whether the main menu scrolls to its last item, and its edge fades. */
 const READ_MENU = `(async () => {
@@ -261,12 +262,17 @@ const READ_MENU = `(async () => {
         [...document.querySelectorAll(selector + ' .ant-menu-item .anticon')].map((icon) => Math.round(icon.getBoundingClientRect().left * 2) / 2);
     const items = main.querySelectorAll('.ant-menu-item');
     const last = items[items.length - 1];
+    const icons = () => [...main.querySelectorAll('.ant-menu-item .anticon')].map((icon) => icon.getBoundingClientRect());
+    const iconInBand = (top, bottom) => icons().some((icon) => icon.bottom > top + 1 && icon.top < bottom - 1);
     main.scrollTop = 0;
     await nextFrame();
     const fadesAtTop = fades();
+    const box = main.getBoundingClientRect();
+    const cueAtTop = iconInBand(box.bottom - fadesAtTop[1], box.bottom);
     main.scrollTop = main.scrollHeight;
     await nextFrame();
     const fadesAtEnd = fades();
+    const cueAtEnd = iconInBand(box.top, box.top + fadesAtEnd[0]);
     const lastBox = last.getBoundingClientRect();
     const mainBox = main.getBoundingClientRect();
     const lastReachable = lastBox.top >= mainBox.top - 0.5 && lastBox.bottom <= mainBox.bottom + 0.5;
@@ -279,6 +285,8 @@ const READ_MENU = `(async () => {
         lastReachable,
         fadesAtTop,
         fadesAtEnd,
+        cueAtTop,
+        cueAtEnd,
     };
 })()`;
 
@@ -289,6 +297,9 @@ interface MenuFacts {
     lastReachable: boolean;
     fadesAtTop: [number, number];
     fadesAtEnd: [number, number];
+    /** Part of an icon shows in the fade, a hint that more items follow. */
+    cueAtTop: boolean;
+    cueAtEnd: boolean;
 }
 
 const menuAlignment: E2eCase = {
@@ -322,7 +333,7 @@ const menuAlignment: E2eCase = {
                         );
                         const [topAtTop, bottomAtTop] = menu.fadesAtTop;
                         const [topAtEnd, bottomAtEnd] = menu.fadesAtEnd;
-                        if (height === MENU_WINDOW_HEIGHTS[0]) {
+                        if (height !== TALL_MENU_WINDOW) {
                             ctx.check(
                                 `the menu scrolls in a short window ${when}`,
                                 menu.scrolls,
@@ -334,6 +345,11 @@ const menuAlignment: E2eCase = {
                                     bottomAtTop > 0 &&
                                     topAtEnd > 0 &&
                                     bottomAtEnd === 0,
+                                menu,
+                            );
+                            ctx.check(
+                                `part of a menu icon shows in the fade at either end ${when}`,
+                                menu.cueAtTop && menu.cueAtEnd,
                                 menu,
                             );
                             await ctx.shot(`${font}-${nav}-${height}`);
@@ -623,6 +639,7 @@ const READ_NUMBER_GRID = `(() => {
         widths: [...new Set(buttons.map((button) => Math.round(button.width)))],
         cutText: elements.filter((button) => button.scrollWidth > button.clientWidth).length,
         longest: Math.max(...elements.map((button) => button.textContent.length)),
+        scrolls: grid.scrollHeight > grid.clientHeight,
     };
 })()`;
 
@@ -636,6 +653,7 @@ interface NumberGridFacts {
     widths: number[];
     cutText: number;
     longest: number;
+    scrolls: boolean;
 }
 
 const numberPickers: E2eCase = {
@@ -659,9 +677,22 @@ const numberPickers: E2eCase = {
                         `${VISIBLE_MODAL}?.querySelector('.document-number-grid button')`,
                         `the ${kind} picker`,
                     );
+                    if (kind === 'sermon') {
+                        await ctx.page.clickElement(
+                            `[...${VISIBLE_MODAL}.querySelectorAll('.ant-segmented-item')].find((item) => item.textContent.trim() === '1x')`,
+                            'every paragraph',
+                        );
+                    }
                     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 400))`);
                     const grid = await ctx.page.evaluate<NumberGridFacts>(READ_NUMBER_GRID);
-                    const when = `(${kind}, ${font} text)`;
+                    const when = `(${kind}, ${font} text${grid.scrolls ? ', scrolling' : ''})`;
+                    if (kind === 'sermon') {
+                        ctx.check(
+                            `every paragraph of the sermon makes the picker scroll ${when}`,
+                            grid.scrolls,
+                            grid,
+                        );
+                    }
                     ctx.check(
                         `the numbers line up with both ends of the row above them ${when}`,
                         Math.abs(grid.leftGap) <= 1 &&
@@ -741,10 +772,129 @@ async function showOption(ctx: CaseContext, key: string): Promise<void> {
     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 600))`);
 }
 
+/** How strongly each theme choice stands out from the control behind it (contrast ratio; 1 = not at all). */
+const READ_THEME_CHOICE = `(() => {
+    const control = document.querySelector('.settings-choice');
+    const items = [...control.querySelectorAll('.ant-segmented-item')];
+    const thumb = control.querySelector('.ant-segmented-thumb');
+    const parse = (color) => (color.match(/[\\d.]+/g) ?? []).map(Number);
+    const alpha = (color) => (color.length > 3 ? color[3] : 1);
+    const backdrop = (element) => {
+        const layers = [];
+        for (let current = element; current; current = current.parentElement) {
+            const color = parse(getComputedStyle(current).backgroundColor);
+            if (color.length < 3 || alpha(color) === 0) continue;
+            layers.unshift(color);
+            if (alpha(color) === 1) break;
+        }
+        return layers.reduce(
+            (below, color) => below.map((value, i) => alpha(color) * color[i] + (1 - alpha(color)) * value),
+            [255, 255, 255],
+        );
+    };
+    const track = backdrop(control);
+    const over = (color) => color.slice(0, 3).map((value, i) => alpha(color) * value + (1 - alpha(color)) * track[i]);
+    const luminance = (color) => {
+        const [r, g, b] = color.map((value) => {
+            const v = value / 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (color) => {
+        const [high, low] = [luminance(over(color)), luminance(track)].sort((a, b) => b - a);
+        return (high + 0.05) / (low + 0.05);
+    };
+    const marks = items.map((item) => {
+        const style = getComputedStyle(item);
+        const colors = [parse(style.backgroundColor)];
+        const ring = style.boxShadow.match(/rgba?\\([^)]*\\)/);
+        if (ring) colors.push(parse(ring[0]));
+        const box = item.getBoundingClientRect();
+        const x = box.left + box.width / 2;
+        const y = box.top + box.height / 2;
+        const slide = thumb?.getBoundingClientRect();
+        const shown = thumb?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+        if (shown && slide && slide.width > 0 && x > slide.left && x < slide.right && y > slide.top && y < slide.bottom) {
+            colors.push(parse(getComputedStyle(thumb).backgroundColor));
+        }
+        const ratios = colors.filter((color) => color.length >= 3 && alpha(color) > 0).map(contrast);
+        return Math.round(Math.max(1, ...ratios) * 100) / 100;
+    });
+    return {
+        checked: items.findIndex((item) => item.querySelector('input')?.checked),
+        marks,
+        slideOver: !thumb,
+        grid: getComputedStyle(control.querySelector('.ant-segmented-group')).display === 'grid',
+    };
+})()`;
+
+interface ThemeChoiceFacts {
+    checked: number;
+    marks: number[];
+    /** antd keeps the thumb until its slide ends, and only then marks the picked item itself. */
+    slideOver: boolean;
+    grid: boolean;
+}
+
+const DARK_CHOICE = 3;
+
+/** Through the radio itself: the tooltip of the choice clicked before can cover this one for a moment. */
+async function clickThemeChoice(ctx: CaseContext, index: number): Promise<ThemeChoiceFacts> {
+    await ctx.page.evaluate(
+        `document.querySelector('.settings-choice').querySelectorAll('.ant-segmented-item-input')[${index}].click()`,
+    );
+    await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 800))`);
+    return ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+}
+
+function checkPickedChoice(
+    ctx: CaseContext,
+    choice: ThemeChoiceFacts,
+    index: number,
+    theme: string,
+    when: string,
+): void {
+    const layout = choice.grid ? 'grid' : 'row';
+    ctx.check(
+        `the picked theme choice stands out clearly and alone in a ${layout}, ${theme} theme ${when}`,
+        choice.checked === index &&
+            choice.slideOver &&
+            choice.marks[index] >= 3 &&
+            choice.marks.every((mark, i) => i === index || mark < 1.5),
+        choice,
+    );
+}
+
+/**
+ * Picks dark, then the theme it had; each time only the picked choice stands out, clearly, in the
+ * light and the dark theme.
+ */
+async function checkThemeChoices(ctx: CaseContext, when: string): Promise<void> {
+    const before = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+    checkPickedChoice(ctx, await clickThemeChoice(ctx, DARK_CHOICE), DARK_CHOICE, 'dark', when);
+    const restored = await clickThemeChoice(ctx, before.checked);
+    checkPickedChoice(ctx, restored, before.checked, 'light', when);
+    await ctx.page.setTheme('dark');
+    const dark = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+    checkPickedChoice(ctx, dark, before.checked, 'dark', when);
+    await ctx.page.setTheme('light');
+    await ctx.shot(`theme-picked-${restored.grid ? 'grid' : 'row'}`);
+}
+
+/** Lines the AI chat pane title takes. */
+const READ_CHAT_TITLE_LINES = `(() => {
+    const title = document.querySelector('.ai-chat__sidebar-header .ant-typography');
+    if (!title) return null;
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+})()`;
+
 const smallWindowPages: E2eCase = {
     name: 'small-window-pages',
     description:
-        'In a small window the History date bar and the Settings choices neither overlap nor scroll sideways',
+        'In a small window the History date bar, the Settings choices and the chat title neither overlap nor scroll sideways; the picked Settings choice always stands out',
     async run(ctx) {
         const opened = await openOneOfEachDocument(ctx);
         try {
@@ -795,13 +945,101 @@ const smallWindowPages: E2eCase = {
                     settings,
                 );
                 await ctx.shot(`${font}-${nav}-settings`);
+                if (font === 'default' && expanded) await checkThemeChoices(ctx, when);
+
+                await showOption(ctx, 'ai-chat');
+                const titleLines = await ctx.page.evaluate<number | null>(READ_CHAT_TITLE_LINES);
+                ctx.check(
+                    `the conversation list title stays on one line ${when}`,
+                    titleLines === 1,
+                    titleLines,
+                );
                 await ctx.page.resetViewport();
             }
+            await ctx.page.setViewport(1280, 720);
+            await showOption(ctx, 'settings');
+            const wide = await ctx.page.evaluate<CrowdingFacts | null>(
+                readCrowding('.settings-page [role="tabpanel"]', '.ant-segmented-item'),
+            );
+            ctx.check(
+                'nothing in Settings scrolls sideways, overlaps or sticks out (1280x720, x-large text)',
+                !!wide &&
+                    wide.overlapping.length === 0 &&
+                    wide.outside.length === 0 &&
+                    wide.sideways.length === 0,
+                wide,
+            );
+            await checkThemeChoices(ctx, '(1280x720, x-large text)');
         } finally {
             await ctx.page.resetViewport();
             await setFontSize(ctx, 'default');
             await setMenuExpanded(ctx, false);
             await closeDocuments(ctx, opened);
+        }
+    },
+};
+
+/** Marker widths and title starts of the Stones rows, and the numbers too wide for their marker. */
+const READ_STONE_ROWS = `(() => {
+    const rows = [...document.querySelectorAll('.book-chapter-row')];
+    const marker = (row) => row.querySelector('.book-chapter-row__marker');
+    return {
+        longest: Math.max(...rows.map((row) => marker(row).textContent.length)),
+        widths: [...new Set(rows.map((row) => Math.round(marker(row).getBoundingClientRect().width)))],
+        titleLefts: [...new Set(rows.map((row) => Math.round(row.querySelector('.book-chapter-row__title').getBoundingClientRect().left)))],
+        cut: rows.map(marker).filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.textContent).slice(0, 5),
+    };
+})()`;
+
+interface StoneRowFacts {
+    longest: number;
+    widths: number[];
+    titleLefts: number[];
+    cut: string[];
+}
+
+const stoneMarkers: E2eCase = {
+    name: 'stone-markers',
+    description:
+        'Every Stone number fits its marker, and the Stone titles start in one column, at default and x-large text',
+    async run(ctx) {
+        try {
+            for (const font of ['default', 'x-large'] as const) {
+                await setFontSize(ctx, font);
+                await ctx.page.clickElement(`${SIDEBAR_TABS}[0]`, 'the Prédications tab');
+                await ctx.page.clickElement(`${SIDEBAR_TABS}[2]`, 'the Livres tab');
+                await waitFor(ctx, `document.querySelector('[data-book-id="2"]')`, 'the Stones');
+                await ctx.page.clickElement(
+                    `document.querySelector('[data-book-id="2"]')`,
+                    'the Stones',
+                );
+                await waitFor(
+                    ctx,
+                    `document.querySelectorAll('.book-chapter-row').length > 100`,
+                    'the stone list',
+                );
+                await ctx.page.evaluate(`(() => {
+                    const list = document.querySelector('.book-chapters .container-y');
+                    list.scrollTop = list.scrollHeight;
+                })()`);
+                const rows = await ctx.page.evaluate<StoneRowFacts>(READ_STONE_ROWS);
+                ctx.check(
+                    `every Stone number fits its marker and the titles start in one column (${font} text)`,
+                    rows.longest >= 3 &&
+                        rows.cut.length === 0 &&
+                        rows.widths.length === 1 &&
+                        rows.titleLefts.length === 1,
+                    rows,
+                );
+                await ctx.shot(`${font}-end`);
+                await ctx.page.clickElement(
+                    `document.querySelector('.book-chapters__header button')`,
+                    'the back button',
+                );
+            }
+        } finally {
+            await setFontSize(ctx, 'default');
+            await ctx.page.clickElement(`${SIDEBAR_TABS}[0]`, 'the Prédications tab');
         }
     },
 };
@@ -812,4 +1050,5 @@ export const layoutCases: E2eCase[] = [
     documentHeaders,
     numberPickers,
     smallWindowPages,
+    stoneMarkers,
 ];
