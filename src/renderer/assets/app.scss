@@ -339,6 +339,19 @@ body {
     }
 }
 
+// Measured by trackScrollbarWidth to publish --scrollbar-width; styled like the app's lists.
+.scrollbar-probe {
+    position: fixed;
+    top: -200px;
+    left: 0;
+    width: 100px;
+    height: 100px;
+    overflow: scroll;
+    visibility: hidden;
+    pointer-events: none;
+    @include thin-scrollbar;
+}
+
 // When the window is too short for every item, the main items scroll and the footer stays.
 .sidebar-menu {
     display: flex;
@@ -1089,9 +1102,11 @@ body {
 .document-list {
     min-height: 0;
     padding-left: 10px;
+    // With the scrollbar's lane (0 for overlay scrollbars) the right margin matches the search box's 10px.
+    padding-right: max(0px, 10px - var(--scrollbar-width, 10px));
 
-    // Virtuoso renders its own scroll container as a child div. The scrollbar's lane is the
-    // list's right margin, scrolling or not, so the items end where the search box does.
+    // Virtuoso renders its own scroll container as a child div. The scrollbar's lane is kept,
+    // scrolling or not, so the items end where the search box does.
     [data-testid='virtuoso-scroller'],
     .container-y {
         @include thin-scrollbar;
