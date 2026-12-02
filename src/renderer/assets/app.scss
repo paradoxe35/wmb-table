@@ -325,16 +325,16 @@ body {
 @keyframes menu-scroll-fade {
     0% {
         --menu-fade-top: 0px;
-        --menu-fade-bottom: 24px;
+        --menu-fade-bottom: 40px;
     }
     10% {
-        --menu-fade-top: 24px;
+        --menu-fade-top: 40px;
     }
     90% {
-        --menu-fade-bottom: 24px;
+        --menu-fade-bottom: 40px;
     }
     100% {
-        --menu-fade-top: 24px;
+        --menu-fade-top: 40px;
         --menu-fade-bottom: 0px;
     }
 }
