@@ -86,6 +86,7 @@ En haut de la lecture, vous trouvez :
 - la lecture à voix haute
 - le zoom
 - la liste des sections du chapitre, pour aller directement à une section
+- pour l’Exposé des sept âges de l’Église, la page imprimée que vous lisez, par exemple `p. 135` : cliquez dessus pour aller à une page
 - la recherche dans le chapitre
 - le mode lecture
 
@@ -119,6 +120,23 @@ Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés
 Ces informations existent pour les langues dont l’édition PDF a été analysée, et seulement si le texte téléchargé est celui qui a servi à l’analyse. Sinon, le livre s’affiche sans pages ni notes, et rien de faux n’est montré.
 
 <DocScreenshot src="/screenshots/fr/fr-books-pages-and-references.png" alt="Pages imprimées et notes d’une Pierre" width="880" height="1362" />
+
+## Aller à une page
+
+Dans l’Exposé des sept âges de l’Église, le bouton de page en haut de la lecture montre la page imprimée que vous lisez, par exemple `p. 135`. Il change pendant que vous faites défiler le texte.
+
+Cliquez dessus pour ouvrir `Aller à la page` :
+
+- tapez un numéro de page et appuyez sur `Entrée` (ou cliquez sur `Aller`) ; toutes les pages du livre sont acceptées, et si la page est dans un autre chapitre, ce chapitre s’ouvre directement à la bonne page
+- ou cliquez sur une des pages du chapitre ouvert ; la page où vous êtes est en bleu
+
+La lecture s’arrête au début de la page, en haut de l’écran. Si la page commence au milieu d’un paragraphe, son petit repère clignote en bleu pour que vous le trouviez tout de suite.
+
+Si la page n’existe pas dans le livre, un message en rouge donne les pages possibles, par exemple `Choisissez une page de 9 à 372`.
+
+Le bouton n’apparaît pas pour les Pierres de construction spirituelle, qui se citent par numéro, ni quand le livre n’a pas de pages imprimées dans votre langue.
+
+<DocScreenshot src="/screenshots/fr/fr-books-page-picker.png" alt="Aller à la page" width="892" height="369" />
 
 ## Lecture à voix haute
 

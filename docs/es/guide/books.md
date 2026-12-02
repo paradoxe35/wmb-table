@@ -86,6 +86,7 @@ Arriba de la lectura encontrará:
 - la lectura en voz alta
 - el zoom
 - la lista de las secciones del capítulo, para ir directamente a una sección
+- en las Siete Edades de la Iglesia, la página impresa que está leyendo, por ejemplo `p. 135`: haga clic en ella para ir a una página
 - la búsqueda en el capítulo
 - el modo lectura
 
@@ -118,6 +119,23 @@ Estas marcas no forman parte del texto: no se copian, no se subrayan y no se lee
 Esta información existe para los idiomas cuya edición PDF se ha analizado, y solo si el texto descargado es el que se usó en el análisis. Si no, el libro se muestra sin páginas ni notas, y nunca con datos erróneos.
 
 <DocScreenshot src="/screenshots/es/es-books-pages-and-references.png" alt="Páginas impresas y notas de una Piedra" width="880" height="1387" />
+
+## Ir a una página
+
+En las Siete Edades de la Iglesia, el botón de página arriba de la lectura muestra la página impresa que está leyendo, por ejemplo `p. 135`. Cambia mientras usted desplaza el texto.
+
+Haga clic en él para abrir `Ir a la página`:
+
+- escriba un número de página y pulse `Intro` (o haga clic en `Ir`); sirve cualquier página del libro, y si la página está en otro capítulo, ese capítulo se abre directamente en esa página
+- o haga clic en una de las páginas del capítulo abierto; la página donde usted está aparece en azul
+
+La lectura se detiene al comienzo de la página, arriba de la pantalla. Si la página empieza en medio de un párrafo, su pequeña marca parpadea en azul para que la encuentre enseguida.
+
+Si la página no está en el libro, un mensaje en rojo indica las páginas posibles, por ejemplo `Elija una página de 1 a 406`.
+
+El botón no aparece en las Piedras de Construcción Espiritual, que se citan por número, ni cuando el libro no tiene páginas impresas en su idioma. La Introducción de la edición española no tiene páginas: allí puede escribir igualmente el número de una página del libro.
+
+<DocScreenshot src="/screenshots/es/es-books-page-picker.png" alt="Ir a la página" width="892" height="397" />
 
 ## Lectura en voz alta
 
