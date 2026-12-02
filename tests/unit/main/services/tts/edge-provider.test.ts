@@ -192,9 +192,25 @@ describe('EdgeProvider voice', () => {
     });
 
     it('never sends a voice Edge no longer lists, so every sentence gets the same voice', async () => {
-        for (let i = 0; i < 4; i++) await read('fr-FR-HenriNeural');
+        for (let i = 0; i < 3; i++) await read('fr-FR-HenriNeural');
+        for (let i = 0; i < 3; i++) await read('fr-FR-DeniseNeural');
         await read('en-GB-SoniaNeural', 'en');
-        expect(sentVoices).toEqual([...Array(4).fill('fr-BE-GerardNeural'), 'en-US-AndrewNeural']);
+        expect(sentVoices).toEqual([
+            ...Array(3).fill('fr-BE-GerardNeural'),
+            ...Array(3).fill('fr-BE-CharlineNeural'),
+            'en-US-AndrewNeural',
+        ]);
+    });
+
+    it('tells which voice a chosen one becomes', async () => {
+        const provider = new EdgeProvider();
+        expect(await settle(provider.effectiveVoiceId('fr-FR-DeniseNeural', 'fr'))).toBe(
+            'fr-BE-CharlineNeural',
+        );
+        expect(await settle(provider.effectiveVoiceId('fr-FR-YvetteNeural', 'fr'))).toBe(
+            'fr-FR-YvetteNeural',
+        );
+        expect(await settle(provider.effectiveVoiceId(undefined, 'es'))).toBe('es-ES-ElviraNeural');
     });
 
     it('uses the voice the language would switch to when none is chosen or it is empty', async () => {
@@ -238,10 +254,10 @@ describe('EdgeProvider voice for a language', () => {
         expect(await resolve('fr', 'fr-FR-YvetteNeural')).toBeNull();
     });
 
-    it('replaces an unlisted voice of the language with the voice the language gets', async () => {
+    it('replaces an unlisted voice of the language with a listed one of the same gender', async () => {
         expect(await resolve('fr', 'fr-FR-HenriNeural')).toEqual({ voiceId: 'fr-BE-GerardNeural' });
         expect(await resolve('fr', 'fr-FR-DeniseNeural')).toEqual({
-            voiceId: 'fr-BE-GerardNeural',
+            voiceId: 'fr-BE-CharlineNeural',
         });
     });
 

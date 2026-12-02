@@ -18,6 +18,7 @@ import type {
     TtsVoice,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
+import { defaultEdgeVoice, edgeVoiceLocale, effectiveEdgeVoice } from '@shared/edge-voice';
 import {
     HttpStatusError,
     RetryableError,
@@ -49,17 +50,6 @@ function edgeVoiceToTtsVoice(v: EdgeVoiceEntry): TtsVoice {
         languageCodes: [langCode],
         gender: v.Gender.toLowerCase() === 'female' ? 'female' : 'male',
     };
-}
-
-function voiceLanguage(voiceId: string): string {
-    return voiceId.split('-')[0].toLowerCase();
-}
-
-/** The voice a language gets by default: its first male voice, else its first voice. */
-function defaultVoice(voices: EdgeVoiceEntry[], language: string): string | undefined {
-    const matches = voices.filter((v) => v.Locale.split('-')[0].toLowerCase() === language);
-    const male = matches.find((v) => v.Gender.toLowerCase() === 'male');
-    return (male ?? matches[0])?.ShortName;
 }
 
 // ── Rate conversion ──
@@ -170,32 +160,33 @@ export class EdgeProvider implements TtsProvider {
         return { supported: true };
     }
 
-    /**
-     * Edge still answers some voices it dropped from its list (fr-FR-HenriNeural, fr-FR-DeniseNeural…),
-     * but each time at random in that voice or in another one, so the voice changed from one sentence
-     * to the next. Such a voice is replaced by the one its language gets by default.
-     */
-    private async listedVoice(voiceId: string | undefined, language: string): Promise<string> {
-        let voices: EdgeVoiceEntry[];
+    private async listedVoices(): Promise<TtsVoice[]> {
+        return (await this.fetchVoices()).map(edgeVoiceToTtsVoice);
+    }
+
+    /** Without the voice list, a chosen voice is used as it is. */
+    async effectiveVoiceId(
+        voiceId: string | undefined,
+        language: string,
+    ): Promise<string | undefined> {
+        let voices: TtsVoice[];
         try {
-            voices = await this.fetchVoices();
+            voices = await this.listedVoices();
         } catch (error) {
             if (voiceId) return voiceId;
             throw error;
         }
-        if (voiceId && voices.some((v) => v.ShortName === voiceId)) return voiceId;
-        const chosen = defaultVoice(
-            voices,
-            voiceId ? voiceLanguage(voiceId) : voiceLanguageCode(language),
-        );
-        if (!chosen) throw new Error(`Edge TTS has no voice for ${voiceId ?? language}`);
-        return chosen;
+        return effectiveEdgeVoice(voices, voiceId, language);
     }
 
     async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
-        const voice = await this.listedVoice(request.voiceId || this.voiceId, request.language);
+        const voice = await this.effectiveVoiceId(
+            request.voiceId || this.voiceId,
+            request.language,
+        );
+        if (!voice) throw new Error(`Edge TTS has no voice for ${request.language}`);
         const rate = rateToEdgeFormat(request.rate ?? 1);
-        const locale = voice.split('-').slice(0, 2).join('-');
+        const locale = edgeVoiceLocale(voice);
 
         const tts = new EdgeTTS({
             voice,
@@ -247,12 +238,11 @@ export class EdgeProvider implements TtsProvider {
     ): Promise<Partial<TtsProviderSettings> | null> {
         const code = voiceLanguageCode(langCode);
         const current = cfg?.voiceId;
-        if (current && voiceLanguage(current) === code) {
-            const voices = await this.fetchVoices().catch(() => null);
-            if (!voices || voices.some((v) => v.ShortName === current)) return null;
-            return { voiceId: defaultVoice(voices, code) ?? '' };
+        if (current && current.split('-')[0].toLowerCase() === code) {
+            const effective = await this.effectiveVoiceId(current, code);
+            return effective === current ? null : { voiceId: effective ?? '' };
         }
-        return { voiceId: defaultVoice(await this.fetchVoices(), code) ?? '' };
+        return { voiceId: defaultEdgeVoice(await this.listedVoices(), code) ?? '' };
     }
 
     setConfig(settings: TtsProviderSettings): void {
