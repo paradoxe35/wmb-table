@@ -129,7 +129,7 @@ export class DocsApp {
         await this.evaluate(`window.api.languages.install(${JSON.stringify(this.lang)})`, 600_000);
     }
 
-    /** Places an unpacked book pack where a finished "Text only" download leaves it. */
+    /** Places an unpacked book pack where a finished download leaves it. */
     installBookPack(code: string): boolean {
         const source = join(this.options.booksPackDir, code, 'index');
         if (!existsSync(join(source, 'meta.json'))) return false;
