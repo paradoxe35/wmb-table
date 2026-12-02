@@ -771,6 +771,39 @@ body {
     line-height: 1;
 }
 
+.settings-choice-row {
+    container: settings-choice / inline-size;
+}
+
+.settings-choice.ant-segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+// Too narrow for one row: the choices sit two by two instead of scrolling sideways. The sliding
+// thumb only knows rows, so the selected choice shows its own background instead.
+@container settings-choice (max-width: 30em) {
+    .settings-choice.ant-segmented {
+        width: 100%;
+
+        .ant-segmented-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+        }
+
+        .ant-segmented-item {
+            width: 100%;
+            text-align: center;
+        }
+
+        .ant-segmented-thumb {
+            display: none;
+        }
+    }
+}
+
 .settings-doc-button.ant-btn {
     display: inline-flex;
     align-items: center;
@@ -1941,6 +1974,7 @@ body {
 }
 
 .history-date-nav__button.ant-btn {
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1958,16 +1992,22 @@ body {
     }
 }
 
+// The date goes under "Today" rather than over the arrows when the card is narrow; the minimum
+// width, less the room of the three buttons, keeps the arrows still from one day to the next.
 .history-date-label {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-width: 250px;
+    column-gap: 8px;
+    min-width: min(250px, 100% - 120px);
     min-height: 32px;
     text-align: center;
     line-height: 1;
-    white-space: nowrap;
+
+    > * {
+        white-space: nowrap;
+    }
 }
 
 .history-date-label__primary {
@@ -1983,14 +2023,11 @@ body {
     line-height: 32px;
 }
 
-.history-calendar-button {
-    margin-left: 4px;
-    flex-shrink: 0;
-}
-
 .history-date-picker-anchor {
     position: relative;
+    flex: none;
     display: inline-flex;
+    margin-left: 4px;
     width: 32px;
     height: 32px;
 }
