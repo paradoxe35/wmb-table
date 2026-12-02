@@ -18,6 +18,7 @@ import { startMockLlmServer } from './mock-llm/server';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const DOCUMENT_TITLE = 'Lecture suivie';
+const CUSTOM_DOCUMENT_OPEN_MODAL = 'custom-document-open-modal';
 const SCROLLER = `document.getElementById('page-container')`;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -156,26 +157,31 @@ class FollowReadingRun {
             });
         })()`);
         await this.cdp.reload();
-        await this.cdp.waitFor(
-            `[...document.querySelectorAll('.layout__sidebar .tab')].some((t) => t.innerText.includes('Documents'))`,
-            'documents tab',
-        );
-        await this.cdp.evaluate(
-            `[...document.querySelectorAll('.layout__sidebar .tab')].find((t) => t.innerText.includes('Documents')).click()`,
-        );
-        await this.cdp.waitFor(
-            `[...document.querySelectorAll('.sidebar-item')].some((el) => el.innerText.includes(${JSON.stringify(DOCUMENT_TITLE)}))`,
-            'custom document in the list',
-        );
-        await new ChatPage(this.cdp, this.outDir).clickElement(
-            `[...document.querySelectorAll('.sidebar-item')].find((el) => el.innerText.includes(${JSON.stringify(DOCUMENT_TITLE)}))`,
-            'the custom document',
-        );
+        await this.openFromMyDocuments(DOCUMENT_TITLE);
         await sleep(1500);
         await this.shot('opened');
         await this.cdp.waitFor(
             `(document.getElementById('page-container')?.innerText ?? '').includes('Un court paragraphe pour commencer')`,
             'the custom document',
+        );
+    }
+
+    /**
+     * "Mes documents" opens from the native Fichier menu, which CDP cannot click; the renderer
+     * opens the same dialog on this window event.
+     */
+    async openFromMyDocuments(title: string): Promise<void> {
+        const row = `[...document.querySelectorAll('.ant-modal [title]')].find((el) => el.getAttribute('title') === ${JSON.stringify(title)})?.parentElement`;
+        await this.cdp.waitFor(
+            `Boolean(document.querySelector('.layout__sidebar'))`,
+            'the main layout',
+        );
+        await this.cdp.evaluate(`window.dispatchEvent(new Event('${CUSTOM_DOCUMENT_OPEN_MODAL}'))`);
+        await this.cdp.waitFor(`Boolean(${row})`, 'the document in "Mes documents"');
+        await sleep(800);
+        await new ChatPage(this.cdp, this.outDir).clickElement(
+            `${row}.querySelector('.anticon-eye').closest('button')`,
+            'the view button of the custom document',
         );
     }
 
@@ -309,7 +315,7 @@ class FollowReadingRun {
             return doc.id;
         })()`);
         await this.cdp.reload();
-        await this.openFromPanel('Documents', title);
+        await this.openFromMyDocuments(title);
         await this.cdp.waitFor(
             `(document.getElementById('page-container')?.innerText ?? '').includes('Au commencement')`,
             'the short document',
@@ -329,9 +335,9 @@ class FollowReadingRun {
             deepest > 0 && saved?.scrollY === 0,
             { deepest, saved },
         );
-        await this.openFromPanel('Documents', DOCUMENT_TITLE);
+        await this.openFromMyDocuments(DOCUMENT_TITLE);
         await sleep(800);
-        await this.openFromPanel('Documents', title);
+        await this.openFromMyDocuments(title);
         await sleep(1200);
         const reopenedAt = await this.cdp.evaluate<number>(`${SCROLLER}.scrollTop`);
         this.check('it opens at the start again', reopenedAt === 0, reopenedAt);
