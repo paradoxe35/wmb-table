@@ -114,6 +114,16 @@ describe('book references in an assistant answer', () => {
         ]);
     });
 
+    it('says why a disabled chip does nothing when it gets the keyboard focus', async () => {
+        render(<AssistantMarkdown content={OWNER_ANSWER} streaming={false} />);
+        await waitFor(() => expect(chip('p. 91').getAttribute('aria-disabled')).toBe('true'));
+
+        expect(chip('p. 91').tabIndex).toBe(0);
+        fireEvent.focus(chip('p. 91'));
+
+        await waitFor(() => expect(screen.getByText('Référence introuvable')).toBeTruthy());
+    });
+
     it('keeps the link as written and clickable when the catalogue cannot be read', async () => {
         books.getBooks.mockRejectedValue(new Error('ipc'));
         render(

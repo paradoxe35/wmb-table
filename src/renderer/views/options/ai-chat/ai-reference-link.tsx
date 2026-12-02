@@ -39,10 +39,11 @@ function textOf(node: ReactNode): string {
 function UnresolvedReference({ href, children }: { href: string; children: React.ReactNode }) {
     const { t } = useTranslation();
     return (
-        <Tooltip title={t('Référence introuvable')}>
+        <Tooltip title={t('Référence introuvable')} trigger={['hover', 'focus']}>
             <Tag
                 className="ai-reference-tag ai-reference-tag--unresolved"
                 data-href={href}
+                tabIndex={0}
                 aria-disabled="true"
                 style={{ cursor: 'not-allowed', fontSize: 'var(--fs-rel-xl)', opacity: 0.7 }}
                 bordered={false}
