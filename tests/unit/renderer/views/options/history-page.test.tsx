@@ -67,6 +67,25 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+describe('History timeline icons', () => {
+    it('puts the icon of every document type in the same round dot', async () => {
+        const { container } = render(<History />);
+        await screen.findByText('Lecture book');
+
+        const icons = [...container.querySelectorAll('.ant-timeline-item-icon')];
+        expect(icons).toHaveLength(Object.keys(identities).length);
+        for (const icon of icons) {
+            const dot = icon.querySelector(':scope .history-item__dot');
+            expect(dot).not.toBeNull();
+            expect(dot?.querySelectorAll('.anticon')).toHaveLength(1);
+        }
+        const iconNames = icons.map((icon) =>
+            icon.querySelector('.anticon')?.getAttribute('aria-label'),
+        );
+        expect(iconNames).toEqual(['history', 'book', 'read', 'file-text', 'file-unknown']);
+    });
+});
+
 describe('History day label', () => {
     it('writes a French day without capitals inside words', async () => {
         render(<History />);
