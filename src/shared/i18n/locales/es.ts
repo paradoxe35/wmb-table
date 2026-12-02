@@ -938,6 +938,8 @@ const es: Record<string, string> = {
     'Le texte de ce livre n’est pas téléchargé': 'El texto de este libro no está descargado',
     'Téléchargez le texte pour lire ce chapitre.': 'Descargue el texto para leer este capítulo.',
     'Ce chapitre est introuvable': 'No se encuentra este capítulo',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'Este pasaje del libro no está en la biblioteca.',
     'Impossible de charger ce chapitre': 'No se pudo cargar este capítulo',
     "Cette prédication n'est pas dans la bibliothèque": 'Esta predicación no está en la biblioteca',
     'Ouvrir la prédication « {{title}} »': 'Abrir la predicación «{{title}}»',

@@ -934,6 +934,8 @@ const pt: Record<string, string> = {
     'Le texte de ce livre n’est pas téléchargé': 'O texto deste livro não foi baixado',
     'Téléchargez le texte pour lire ce chapitre.': 'Baixe o texto para ler este capítulo.',
     'Ce chapitre est introuvable': 'Este capítulo não foi encontrado',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'Esta passagem do livro não está na biblioteca.',
     'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
     "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
     'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',

@@ -943,6 +943,8 @@ const en: Record<string, string> = {
     'Le texte de ce livre n’est pas téléchargé': 'The text of this book is not downloaded',
     'Téléchargez le texte pour lire ce chapitre.': 'Download the text to read this chapter.',
     'Ce chapitre est introuvable': 'This chapter cannot be found',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'This book passage is not in the library.',
     'Impossible de charger ce chapitre': 'Unable to load this chapter',
     "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
     'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',

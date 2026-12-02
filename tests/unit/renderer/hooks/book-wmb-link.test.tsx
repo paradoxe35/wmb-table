@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { message } from 'antd';
 import type { BookChapterSummary, BookSummary } from '@shared/books.types';
 
 const openDocumentRequest = vi.fn();
@@ -132,6 +133,31 @@ describe('openBookWmbLink', () => {
             expect.objectContaining({
                 title: 'Introduction',
                 bookChapter: 0,
+            }),
+        );
+    });
+
+    it.each([
+        [
+            'a chapter the book does not have',
+            { bookId: 1, languageCode: 'fr', chapter: 13 },
+            CHAPTERS,
+        ],
+        ['a book the language does not have', { bookId: 2, languageCode: 'xx', chapter: 2 }, []],
+    ])('says it cannot find %s instead of opening an empty tab', async (_, ref, chapters) => {
+        books.getChapters.mockResolvedValueOnce(chapters);
+        const warning = vi.spyOn(message, 'warning').mockImplementation(() => undefined as never);
+
+        await openBookWmbLink(
+            { type: 'book', ...ref },
+            { openDocumentRequest, setPendingNavigation },
+        );
+
+        expect(openDocumentRequest).not.toHaveBeenCalled();
+        expect(setPendingNavigation).not.toHaveBeenCalled();
+        expect(warning).toHaveBeenCalledWith(
+            expect.objectContaining({
+                content: 'Ce passage du livre est introuvable dans la bibliothèque.',
             }),
         );
     });

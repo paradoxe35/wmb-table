@@ -932,6 +932,8 @@ const sw: Record<string, string> = {
     'Le texte de ce livre n’est pas téléchargé': 'Maandishi ya kitabu hiki hayajapakuliwa',
     'Téléchargez le texte pour lire ce chapitre.': 'Pakua maandishi ili usome sura hii.',
     'Ce chapitre est introuvable': 'Sura hii haipatikani',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'Kifungu hiki cha kitabu hakimo maktabani.',
     'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
     "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
     'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',

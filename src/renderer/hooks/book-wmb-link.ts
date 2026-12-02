@@ -1,3 +1,4 @@
+import { message } from 'antd';
 import type { BookChapterSummary, BookInfo } from '@shared/books.types';
 import {
     buildBookDocumentIdentity,
@@ -7,6 +8,9 @@ import {
 } from '@shared/types';
 import type { BookWmbRef } from '@shared/wmb-link';
 import { buildBookChapterTabTitle, formatBookChapterShortLabel } from '@renderer/lib/book-display';
+import i18n from '@renderer/i18n';
+
+const MISSING_BOOK_PASSAGE_MESSAGE_KEY = 'missing-book-passage';
 
 export interface BookChapterHeading {
     bookTitle: string;
@@ -34,8 +38,9 @@ export function formatBookChapterHeading(
     return formatBookChapterShortLabel(book, chapter);
 }
 
-/** Null when the book or chapter is unknown in that language, or the catalogue cannot be read. */
-export async function fetchBookChapterHeading(ref: BookWmbRef): Promise<BookChapterHeading | null> {
+type BookChapterLookup = BookChapterHeading | 'missing' | 'unreadable';
+
+async function lookUpBookChapter(ref: BookWmbRef): Promise<BookChapterLookup> {
     try {
         const [books, chapters] = await Promise.all([
             window.api.books.getBooks(ref.languageCode),
@@ -46,7 +51,7 @@ export async function fetchBookChapterHeading(ref: BookWmbRef): Promise<BookChap
                 candidate.bookId === ref.bookId && candidate.languageCode === ref.languageCode,
         );
         const chapter = chapters.find((candidate) => candidate.chapter === ref.chapter);
-        if (!chapter) return null;
+        if (!chapter) return 'missing';
         return {
             bookTitle: book?.title ?? '',
             chapterHeading: formatBookChapterHeading(book, chapter),
@@ -55,15 +60,35 @@ export async function fetchBookChapterHeading(ref: BookWmbRef): Promise<BookChap
             textInstalled: book?.pack.installed ?? false,
         };
     } catch {
-        return null;
+        return 'unreadable';
     }
 }
 
-/** Opens the chapter as a book tab and, when the link names a line, scrolls to it like a sermon paragraph. */
+/** Null when the book or chapter is unknown in that language, or the catalogue cannot be read. */
+export async function fetchBookChapterHeading(ref: BookWmbRef): Promise<BookChapterHeading | null> {
+    const lookup = await lookUpBookChapter(ref);
+    return typeof lookup === 'string' ? null : lookup;
+}
+
+function notifyMissingBookPassage(): void {
+    void message.warning({
+        key: MISSING_BOOK_PASSAGE_MESSAGE_KEY,
+        content: i18n.t('Ce passage du livre est introuvable dans la bibliothèque.'),
+    });
+}
+
+/**
+ * Opens the chapter as a book tab and, when the link names a line, scrolls to it like a sermon
+ * paragraph. A chapter the catalogue does not have is reported instead of opening an empty tab.
+ */
 export async function openBookWmbLink(ref: BookWmbRef, deps: OpenBookWmbLinkDeps): Promise<void> {
     const identity = buildBookDocumentIdentity(ref.bookId, ref.chapter, ref.languageCode);
-    const heading = await fetchBookChapterHeading(ref);
-    const title = heading?.tabTitle ?? `${ref.bookId}:${ref.chapter}`;
+    const heading = await lookUpBookChapter(ref);
+    if (heading === 'missing') {
+        notifyMissingBookPassage();
+        return;
+    }
+    const title = heading === 'unreadable' ? `${ref.bookId}:${ref.chapter}` : heading.tabTitle;
     const request: BookOpenRequest = { title, ...identity };
 
     if (ref.line != null) {
