@@ -104,7 +104,7 @@ Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de 
 
 Les éditions officielles en PDF n’ont pas de numéros de paragraphe. On cite les livres comme on les trouve dans ces éditions :
 
-- **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé des sept âges de l’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
+- **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé Des Sept Âges De L’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
 - **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre De Construction Spirituelle n° 62, [4] ».
 
 La lecture montre donc :

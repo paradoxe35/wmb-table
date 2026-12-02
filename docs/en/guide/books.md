@@ -104,7 +104,7 @@ If the book text is not downloaded, the reading view shows `The text of this boo
 
 The official PDF editions have no paragraph numbers. The books are cited the way those editions print them:
 
-- **An Exposition of the Seven Church Ages** by printed page, for example "An Exposition of the Seven Church Ages, p. 135". The page depends on the language: page 135 in English is not page 135 in French.
+- **An Exposition of the Seven Church Ages** by printed page, for example "An Exposition Of The Seven Church Ages, p. 135". The page depends on the language: page 135 in English is not page 135 in French.
 - **a Spiritual Building Stone** by its number and the footnote that points to the source sermon, for example "Spiritual Building Stone No. 62, [4]".
 
 So the reading view shows:
