@@ -11,7 +11,12 @@ const DOWNLOAD_NOTICES = `document.querySelectorAll('.book-pack-notice--download
 const FUTURE_TITLE = 'Magazine de demain';
 const UNSUPPORTED_MESSAGE = 'Ce document nécessite une version plus récente de Wmb Table.';
 
-async function waitFor(ctx: CaseContext, expression: string, label: string, timeoutMs = 15_000) {
+export async function waitFor(
+    ctx: CaseContext,
+    expression: string,
+    label: string,
+    timeoutMs = 15_000,
+) {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
         if (await ctx.page.evaluate<boolean>(`Boolean(${expression})`)) return;
