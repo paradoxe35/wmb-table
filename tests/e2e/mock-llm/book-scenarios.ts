@@ -103,6 +103,7 @@ function linkEdition(ctx: ScenarioContext) {
     const lang = ctx.params.lang ?? BOOK_PACK_LANGUAGE;
     return {
         lang,
+        stone: Number(ctx.params.stone ?? DEFAULT_STONE_CHAPTER),
         bible: ctx.params.bible ?? 'kjv',
         broken: ctx.params.broken ?? lang,
         cross: ctx.params.cross,
@@ -115,6 +116,25 @@ const OWNER_LABEL: Record<string, string> = {
     fr: "An Exposition of the Seven Church Ages, « L'Âge de l'Église de SARDES », p. 89-90",
 };
 
+/** `#stone=225` reads French Stone 101B, which prints the same number as 101A. */
+const DEFAULT_STONE_CHAPTER = 5;
+
+function bookReadOf(ctx: ScenarioContext, bookId: number): BookLine | undefined {
+    const reads = ctx.toolResults
+        .filter((item) => item.toolName === 'getBookContent')
+        .map((item) => {
+            try {
+                return JSON.parse(item.content) as { bookId?: number; lines?: BookLine[] };
+            } catch {
+                return null;
+            }
+        });
+    return reads
+        .filter((read) => read?.bookId === bookId)
+        .at(-1)
+        ?.lines?.find((candidate) => candidate.kind === 'text');
+}
+
 /** The chapter the owner's answer linked to: the Church Ages has chapters 0 to 10 only. */
 export const missingChapterLink = (lang: string) => `wmb://book/1/${lang}/13/89`;
 export const unplaceableLink = (lang: string) => `wmb://book/1/${lang}/13/91`;
@@ -124,10 +144,9 @@ function citeEverything(ctx: ScenarioContext) {
     const { lang, bible, broken, cross } = linkEdition(ctx);
     const sermon = lastResultOf<{ results?: FoundSermonHit[] }>(ctx, 'searchSermons')?.results?.[0];
     const verse = lastResultOf<{ verses?: FoundVerse[] }>(ctx, 'getBiblePassage')?.verses?.[0];
-    const line = lastResultOf<{ lines?: BookLine[] }>(ctx, 'getBookContent')?.lines?.find(
-        (candidate) => candidate.kind === 'text',
-    );
-    if (!sermon || !verse || !line) {
+    const line = bookReadOf(ctx, 1);
+    const stoneLine = bookReadOf(ctx, 2);
+    if (!sermon || !verse || !line || !stoneLine) {
         return complete([text('A tool returned nothing. MOCK-BOOK-LINKS-MISSING')]);
     }
     const sermonLink = `wmb://sermon/${sermon.sermonId}/${sermon.languageCode}/${sermon.translationId}/2`;
@@ -144,6 +163,7 @@ function citeEverything(ctx: ScenarioContext) {
                 `Sardis means "those that escape" ([p. 91](${unplaceableLink(lang)})).${crossChip}\n\n` +
                 `"I know thy works" ([${verse.bookName} ${verse.chapter}:${verse.verse}](${bibleLink})), ` +
                 `as the prophet preached ([${sermon.title ?? sermon.sermonId}, §2](${sermonLink})).\n\n` +
+                `A Building Stone says it too ([${stoneLine.citation}](${stoneLine.wmbUrl})).\n\n` +
                 'MOCK-BOOK-LINKS-DONE',
             3,
         ),
@@ -192,6 +212,15 @@ export const bookScenarios: Scenario[] = [
                         chapter: 7,
                         languageCode: linkEdition(ctx).lang,
                         maxLines: 4,
+                    }),
+                ]),
+            (ctx) =>
+                complete([
+                    toolCall('getBookContent', {
+                        bookId: 2,
+                        chapter: linkEdition(ctx).stone,
+                        languageCode: linkEdition(ctx).lang,
+                        maxLines: 2,
                     }),
                 ]),
             citeEverything,

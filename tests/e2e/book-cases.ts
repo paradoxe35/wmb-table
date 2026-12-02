@@ -65,6 +65,8 @@ const ACTIVE_TAB = `(() => {
     return tab ? { title: tab.querySelector('.chrome-tab-title')?.textContent ?? '', tooltip: tab.title } : null;
 })()`;
 
+const ACTIVE_TAB_MARKER = `document.querySelector('.chrome-tab[data-active="true"] .chrome-tab-book-marker')?.textContent ?? ''`;
+
 const TAB_TITLES = `[...document.querySelectorAll('.chrome-tab .chrome-tab-title')].map((title) => title.textContent)`;
 
 async function poll<T>(
@@ -118,6 +120,8 @@ interface LibraryExpectations {
     unplaceableLink: string;
     crossLink: string | null;
     bible: string;
+    stoneLink: RegExp;
+    stoneTab: RegExp;
 }
 
 const ENGLISH_BOOKS: LibraryExpectations = {
@@ -133,12 +137,14 @@ const ENGLISH_BOOKS: LibraryExpectations = {
     unplaceableLink: unplaceableLink('en'),
     crossLink: null,
     bible: 'kjv',
+    stoneLink: /^wmb:\/\/book\/2\/en\/5\/\d+$/,
+    stoneTab: /^6$/,
 };
 
 /** The owner's case: a French library, the broken link written in English. */
 const FRENCH_BOOKS: LibraryExpectations = {
     message:
-        'Quels sont les points essentiels de l’âge de Sardes ? #scenario:book-links #lang=fr #bible=lsg #broken=en #cross=en',
+        'Quels sont les points essentiels de l’âge de Sardes ? #scenario:book-links #lang=fr #bible=lsg #broken=en #cross=en #stone=225',
     lineLink: /^wmb:\/\/book\/1\/fr\/7\/\d+$/,
     lineLabel: /^Exposé Des Sept Âges De L’Église, pp?\. \d+/,
     chapterSeven: {
@@ -150,6 +156,8 @@ const FRENCH_BOOKS: LibraryExpectations = {
     unplaceableLink: unplaceableLink('fr'),
     crossLink: crossEditionLink('en'),
     bible: 'lsg',
+    stoneLink: /^wmb:\/\/book\/2\/fr\/225\/\d+$/,
+    stoneTab: /^101B$/,
 };
 
 async function libraryExpectations(ctx: CaseContext): Promise<LibraryExpectations> {
@@ -188,11 +196,16 @@ async function checkBookLinks(ctx: CaseContext, expected: LibraryExpectations): 
 
     const [line, repaired, unplaceable, ...rest] = chips;
     const cross = expected.crossLink ? rest.shift() : undefined;
-    const [bible, sermon] = rest;
+    const [bible, sermon, stone] = rest;
     ctx.check(
         'the answer shows a chip for every reference',
-        chips.length === (expected.crossLink ? 6 : 5),
+        chips.length === (expected.crossLink ? 7 : 6),
         chips,
+    );
+    ctx.check(
+        'the Building Stone chip keeps the link the tool gave',
+        expected.stoneLink.test(stone?.href ?? ''),
+        stone,
     );
     ctx.check(
         'the copied book link keeps its target and is cited like the app cites it',
@@ -271,6 +284,18 @@ async function checkBookLinks(ctx: CaseContext, expected: LibraryExpectations): 
     ctx.check(
         'the sermon chip marks paragraph 2',
         await poll<boolean>(ctx, blinks(2), Boolean, 3000),
+    );
+    if (!stone) return;
+
+    const stoneLine = Number(stone.href.split('/').at(-1));
+    await openChip(ctx, stone, 'stone', () => true);
+    const marker = await poll<string>(ctx, ACTIVE_TAB_MARKER, (value) =>
+        expected.stoneTab.test(value),
+    );
+    ctx.check('the Stone chip opens that very Stone', expected.stoneTab.test(marker), marker);
+    ctx.check(
+        `the Stone chip marks line ${stoneLine}`,
+        await poll<boolean>(ctx, blinks(stoneLine), Boolean, 3000),
     );
 }
 
