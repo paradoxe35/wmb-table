@@ -924,6 +924,7 @@ const es: Record<string, string> = {
     'Sections du chapitre': 'Secciones del capítulo',
     'Ce chapitre n’a pas de sections': 'Este capítulo no tiene secciones',
     'Aller à la page': 'Ir a la página',
+    Page: 'Página',
     Aller: 'Ir',
     'Numéro de page': 'Número de página',
     'Pages de ce chapitre': 'Páginas de este capítulo',

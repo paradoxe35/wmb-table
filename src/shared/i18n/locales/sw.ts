@@ -918,6 +918,7 @@ const sw: Record<string, string> = {
     'Sections du chapitre': 'Sehemu za sura',
     'Ce chapitre n’a pas de sections': 'Sura hii haina sehemu',
     'Aller à la page': 'Nenda kwenye ukurasa',
+    Page: 'Ukurasa',
     Aller: 'Nenda',
     'Numéro de page': 'Namba ya ukurasa',
     'Pages de ce chapitre': 'Kurasa za sura hii',

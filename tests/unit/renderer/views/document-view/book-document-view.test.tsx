@@ -534,7 +534,7 @@ describe('BookDocumentView edition marks', () => {
 });
 
 describe('BookDocumentView page picker', () => {
-    const GO_TO_PAGE = 'Aller à la page';
+    const GO_TO_PAGE = /^Aller à la page/;
     const printedChapters = CHURCH_AGES_CHAPTERS.map((chapter) =>
         chapter.chapter === 3
             ? { ...chapter, pdf: { displayNumber: '3', startPage: '66', endPage: '67' } }
@@ -602,6 +602,8 @@ describe('BookDocumentView page picker', () => {
         await renderChapter();
         const button = await screen.findByRole('button', { name: GO_TO_PAGE });
         await waitFor(() => expect(button.textContent).toBe('p. 66'));
+        expect(button.getAttribute('aria-label')).toBe('Aller à la page (p. 66)');
+        expect(button.querySelector('.anticon')).toBeNull();
 
         const dialog = await openPicker();
         const pages = within(dialog)
@@ -716,7 +718,9 @@ describe('BookDocumentView page picker', () => {
         await renderChapter();
         const dialog = await openPicker();
         expect(dialog.textContent).toContain('Ce chapitre n’a pas de pages imprimées');
-        expect(screen.getByRole('button', { name: GO_TO_PAGE }).textContent).toBe('');
+        const button = screen.getByRole('button', { name: 'Aller à la page' });
+        expect(button.textContent).toBe('Page');
+        expect(button.querySelector('.anticon')).toBeNull();
     });
 
     it('has no page button without the edition data', async () => {

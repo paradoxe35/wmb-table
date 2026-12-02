@@ -920,6 +920,7 @@ const pt: Record<string, string> = {
     'Sections du chapitre': 'Seções do capítulo',
     'Ce chapitre n’a pas de sections': 'Este capítulo não tem seções',
     'Aller à la page': 'Ir para a página',
+    Page: 'Página',
     Aller: 'Ir',
     'Numéro de page': 'Número da página',
     'Pages de ce chapitre': 'Páginas deste capítulo',

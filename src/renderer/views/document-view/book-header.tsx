@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Empty, Modal, Space, Tooltip } from 'antd';
 import {
-    FileTextOutlined,
     LeftOutlined,
     RightOutlined,
     SearchOutlined,
@@ -67,6 +66,29 @@ function BookSectionNavigator({
                 </div>
             )}
         </Modal>
+    );
+}
+
+function BookPageButton({ pages, onClick }: { pages: BookPages; onClick: () => void }) {
+    const { t } = useTranslation();
+    const currentPage = pages.currentPage
+        ? formatBookPages(pages.languageCode, pages.currentPage)
+        : null;
+
+    return (
+        <Tooltip title={t('Aller à la page')}>
+            <Button
+                type="text"
+                size="small"
+                className="book-page-button"
+                onClick={onClick}
+                aria-label={
+                    currentPage ? `${t('Aller à la page')} (${currentPage})` : t('Aller à la page')
+                }
+            >
+                {currentPage ?? t('Page')}
+            </Button>
+        </Tooltip>
     );
 }
 
@@ -146,24 +168,7 @@ export default function BookHeader({
                             aria-label={t('Sections du chapitre')}
                         />
                     </Tooltip>
-                    {pages && (
-                        <Tooltip title={t('Aller à la page')}>
-                            <Button
-                                type="text"
-                                size="small"
-                                className="book-page-button"
-                                icon={<FileTextOutlined />}
-                                onClick={() => setPagesOpen(true)}
-                                aria-label={t('Aller à la page')}
-                            >
-                                {pages.currentPage && (
-                                    <span className="book-page-button__label">
-                                        {formatBookPages(pages.languageCode, pages.currentPage)}
-                                    </span>
-                                )}
-                            </Button>
-                        </Tooltip>
-                    )}
+                    {pages && <BookPageButton pages={pages} onClick={() => setPagesOpen(true)} />}
                     <Tooltip title={t('Rechercher')}>
                         <Button
                             type="text"

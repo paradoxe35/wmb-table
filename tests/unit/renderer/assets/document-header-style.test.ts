@@ -28,9 +28,12 @@ describe('document header on a narrow view', () => {
         expect(ruleBody(css, '&--right', query)).toContain('flex-wrap: wrap');
     });
 
-    it('hides the book page number against the same view width', () => {
+    it('keeps the book page number on one line, whatever the view width', () => {
         const books = read('books.scss');
-        expect(books).toContain('@container document-view (max-width: 560px)');
+        expect(ruleBody(books, '.sermon-header .book-page-button')).toContain(
+            'white-space: nowrap',
+        );
+        expect(books).not.toContain('.book-page-button__label');
         expect(books).not.toContain(':has(.book-page-button)');
     });
 });
