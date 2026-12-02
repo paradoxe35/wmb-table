@@ -105,7 +105,7 @@ Si el texto del libro no está descargado, la lectura muestra `El texto de este 
 Las ediciones oficiales en PDF no tienen números de párrafo, salvo la edición española de las Siete Edades. Los libros se citan como aparecen en esas ediciones:
 
 - **Las Siete Edades de la Iglesia** por la página impresa; en español, también por el número de párrafo que imprime la edición, por ejemplo «Una Exposición de las Siete Edades de la Iglesia, ¶ 88 (p. 21)». La página depende del idioma.
-- **una Piedra de Construcción Espiritual** por su número y la nota que remite al sermón de origen, por ejemplo «Piedra de Construcción Espiritual n.º 62, [4]».
+- **una Piedra de Construcción Espiritual** por su número y la nota que remite al sermón de origen, por ejemplo «Bloque Espiritual n.º 62, [4]».
 
 Por eso la lectura muestra:
 

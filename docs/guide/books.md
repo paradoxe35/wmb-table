@@ -105,13 +105,13 @@ Si le texte du livre n’est pas téléchargé, la lecture affiche `Le texte de 
 Les éditions officielles en PDF n’ont pas de numéros de paragraphe. On cite les livres comme on les trouve dans ces éditions :
 
 - **l’Exposé des sept âges de l’Église** par la page imprimée, par exemple « Exposé des sept âges de l’Église, p. 135 ». La page dépend de la langue : la page 135 en anglais n’est pas la page 135 en français.
-- **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre de construction spirituelle n° 62, [4] ».
+- **une Pierre de construction spirituelle** par son numéro et la note qui renvoie à la prédication d’origine, par exemple « Pierre De Construction Spirituelle n° 62, [4] ».
 
 La lecture montre donc :
 
 - dans la marge, la page imprimée où commence un paragraphe, par exemple `p. 135`
 - un petit repère `│136` là où la page change au milieu d’un paragraphe
-- pour une Pierre, son numéro en en-tête (`Pierre de Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
+- pour une Pierre, son numéro en en-tête (`Pierre De Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
 - dans l’édition espagnole de l’Exposé, les numéros de paragraphe qu’elle imprime
 
 Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés, ni lus à voix haute. Quand vous copiez un passage, la source indique la page ou la Pierre et la note.
