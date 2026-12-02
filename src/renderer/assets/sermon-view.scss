@@ -39,6 +39,7 @@
 
     &--right {
         justify-content: flex-end;
+        gap: 8px;
     }
 
     &--placeholder {
@@ -46,25 +47,53 @@
     }
 }
 
-// When the sides no longer fit beside the title, the controls wrap below instead of being cut.
+.sermon-header__group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+// Too narrow for the title between the sides: the groups of controls flow on centred rows.
 @container document-view (max-width: 40em) {
     .sermon-header {
         display: flex;
         flex-wrap: wrap;
-        row-gap: 4px;
+        justify-content: center;
+        gap: 4px 8px;
+        padding: 6px 8px;
     }
 
-    .sermon-header .document-header-title {
-        flex: 1 1 0;
+    .sermon-header .document-header-title,
+    .sermon-header__side--placeholder {
+        display: none;
     }
 
     .sermon-header__side {
         min-width: 0;
+        max-width: 100%;
 
         &--right {
-            flex-wrap: wrap;
-            margin-left: auto;
+            display: contents;
         }
+    }
+
+    .sermon-header__group {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .sermon-header .bible-chapter-nav {
+        max-width: 100%;
+    }
+
+    .sermon-header .bible-chapter-nav__title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }
 
@@ -122,6 +151,27 @@
 
 .sermon-body {
     user-select: text;
+}
+
+// The padding gives the focus ring room inside the scroll area; the negative margins keep the
+// buttons flush with the fields above and put the scrollbar's lane just outside them.
+.document-number-grid {
+    --focus-room: 4px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3.5em, 1fr));
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    padding: var(--focus-room);
+    margin: calc(-1 * var(--focus-room));
+    margin-right: calc(-1 * (var(--focus-room) + var(--scrollbar-width, 0px)));
+
+    .ant-btn {
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 .document-context-menu__item-with-icon {

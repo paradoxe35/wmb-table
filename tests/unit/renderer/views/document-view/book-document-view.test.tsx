@@ -359,7 +359,7 @@ describe('BookDocumentView when the text is missing', () => {
             'Télécharger',
         );
         act(() => useBooksStore.getState().setPackProgress('fr', 40));
-        screen.getByText('40 %');
+        await screen.findByText('40 %');
     });
 
     it('follows the download with the same progress and retry as the Books tab', async () => {
@@ -370,13 +370,13 @@ describe('BookDocumentView when the text is missing', () => {
             tabs: [chapterTab({ bookChapter: 7, documentId: '1:7' })],
         });
         render(<BookDocumentView />);
-        await screen.findByText('Le texte de ce livre n’est pas téléchargé');
+        await screen.findByRole('button', { name: /Télécharger \(11.7 Mo\)/ });
 
         act(() =>
             useBooksStore.setState({ packStatus: { fr: { state: 'downloading', percentage: 0 } } }),
         );
+        await screen.findByText('Préparation…');
         expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
-        screen.getByText('Préparation…');
         act(() => useBooksStore.getState().setPackProgress('fr', 50));
         expect(screen.getByRole('progressbar').getAttribute('aria-valuetext')).toBe(
             '5.8 Mo sur 11.7 Mo',

@@ -264,7 +264,7 @@ export default function History() {
                         <Tooltip title={t('Choisir une date')}>
                             <Button
                                 aria-label={t('Choisir une date')}
-                                className="history-date-nav__button history-calendar-button"
+                                className="history-date-nav__button"
                                 icon={<CalendarOutlined />}
                                 onClick={() => setDatePickerOpen((open) => !open)}
                                 type="text"

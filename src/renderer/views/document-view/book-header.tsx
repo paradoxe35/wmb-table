@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Empty, Modal, Space, Tooltip } from 'antd';
+import { Button, Empty, Modal, Tooltip } from 'antd';
 import {
     LeftOutlined,
     RightOutlined,
@@ -155,31 +155,39 @@ export default function BookHeader({
                     </div>
                 </div>
                 <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
-                <Space size="small" className="sermon-header__side sermon-header__side--right">
-                    <TtsButton tts={tts} />
-                    <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                    <Tooltip title={t('Sections du chapitre')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<UnorderedListOutlined />}
-                            disabled={sections.length === 0}
-                            onClick={() => setSectionsOpen(true)}
-                            aria-label={t('Sections du chapitre')}
-                        />
-                    </Tooltip>
-                    {pages && <BookPageButton pages={pages} onClick={() => setPagesOpen(true)} />}
-                    <Tooltip title={t('Rechercher')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<SearchOutlined />}
-                            onClick={() => activeTabKey && openSearchBar(activeTabKey)}
-                            aria-label={t('Rechercher')}
-                        />
-                    </Tooltip>
-                    <ReadingModeToggle />
-                </Space>
+                <div className="sermon-header__side sermon-header__side--right">
+                    <div className="sermon-header__group">
+                        <TtsButton tts={tts} />
+                    </div>
+                    <div className="sermon-header__group">
+                        <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+                    </div>
+                    <div className="sermon-header__group">
+                        <Tooltip title={t('Sections du chapitre')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<UnorderedListOutlined />}
+                                disabled={sections.length === 0}
+                                onClick={() => setSectionsOpen(true)}
+                                aria-label={t('Sections du chapitre')}
+                            />
+                        </Tooltip>
+                        {pages && (
+                            <BookPageButton pages={pages} onClick={() => setPagesOpen(true)} />
+                        )}
+                        <Tooltip title={t('Rechercher')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<SearchOutlined />}
+                                onClick={() => activeTabKey && openSearchBar(activeTabKey)}
+                                aria-label={t('Rechercher')}
+                            />
+                        </Tooltip>
+                        <ReadingModeToggle />
+                    </div>
+                </div>
             </div>
             <BookSectionNavigator open={sectionsOpen} sections={sections} onClose={closeSections} />
             {pages && <BookPagePicker open={pagesOpen} pages={pages} onClose={closePages} />}

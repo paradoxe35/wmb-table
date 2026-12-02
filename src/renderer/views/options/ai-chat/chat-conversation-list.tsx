@@ -225,14 +225,7 @@ export default memo(function ChatConversationList({
 
             <div className="ai-chat__sidebar-list" ref={scrollRef} onScroll={handleScroll}>
                 {conversations.length === 0 && !loading ? (
-                    <Text
-                        type="secondary"
-                        style={{
-                            fontSize: 'var(--fs-rel-base)',
-                            display: 'block',
-                            padding: '16px 10px',
-                        }}
-                    >
+                    <Text type="secondary" className="ai-chat__sidebar-empty">
                         {isSearching ? t('Aucun résultat') : t('Aucune conversation')}
                     </Text>
                 ) : (
