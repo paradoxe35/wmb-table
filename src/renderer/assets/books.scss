@@ -124,12 +124,16 @@
         min-width: 0;
     }
 
+    // The badge keeps to the first line of the title instead of dropping to a line of its own.
     &__title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
         font-weight: 500;
 
         .book-language-badge {
-            margin-left: 6px;
-            vertical-align: 1px;
+            flex: none;
         }
 
         .book-pack-notice--update & {
