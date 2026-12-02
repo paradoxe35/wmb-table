@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, DatePicker, Empty, Tag, Timeline, Tooltip, Typography } from 'antd';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    Button,
+    Card,
+    ConfigProvider,
+    DatePicker,
+    Empty,
+    Tag,
+    Timeline,
+    Tooltip,
+    Typography,
+    theme,
+} from 'antd';
 import type { DatePickerProps } from 'antd';
 import {
     LeftOutlined,
@@ -13,13 +24,29 @@ import { type HistoryData, type HistoryDataItem } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useDocumentPresentation, useOpenDocumentRequest } from '@renderer/hooks';
 import { HISTORY_EVENT } from '@renderer/utils/events';
+import { formatCalendarDay } from '@renderer/utils/sermon-utils';
 import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
 
-function titleCase(str: string): string {
-    return str.replace(/\b\w/g, (c) => c.toUpperCase());
+/** Every type's icon sits in the same round dot that hides the timeline rail behind it. */
+function TimelineDot({ icon }: { icon: ReactNode }) {
+    return <span className="history-item__dot">{icon}</span>;
+}
+
+/** Timeline is built on Steps, which sizes the last ("current") item's dot on its own. */
+function useTimelineDotTheme() {
+    const { token } = theme.useToken();
+    return useMemo(() => {
+        const dotSize = Math.round(token.fontSize * 1.75);
+        return {
+            components: {
+                Timeline: { dotSize },
+                Steps: { dotSize, dotCurrentSize: dotSize },
+            },
+        };
+    }, [token.fontSize]);
 }
 
 // ---------------------------------------------------------------------------
@@ -43,7 +70,8 @@ function useHistoryItemOpen() {
 // ---------------------------------------------------------------------------
 
 export default function History() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const timelineDotTheme = useTimelineDotTheme();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const [histories, setHistories] = useState<HistoryData[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -145,7 +173,9 @@ export default function History() {
 
     const canGoPrev = selectedIndex < histories.length - 1;
     const canGoNext = selectedIndex > 0;
-    const selectedDate = titleCase(selectedHistory?.date ?? '');
+    const selectedDate = selectedHistory
+        ? formatCalendarDay(selectedHistory.milliseconds, i18n.language)
+        : '';
 
     const isToday = useMemo(() => {
         if (!selectedHistory) return false;
@@ -250,39 +280,44 @@ export default function History() {
                     </div>
                 ) : (
                     <div className="history-timeline">
-                        <Timeline
-                            items={historyItems.map((item) => {
-                                const meta = getDocumentTypeMeta(
-                                    item.documentIdentity.documentType,
-                                );
-                                return {
-                                    key: item.id,
-                                    dot: meta.icon,
-                                    children: (
-                                        <div
-                                            className="history-item"
-                                            onClick={() => openHistoryItem(item)}
-                                        >
-                                            <div className="history-item__header">
-                                                <Text className="history-item__title">
-                                                    {getItemTitle(item)}
-                                                </Text>
-                                                <Tag
-                                                    color={meta.color}
-                                                    bordered={false}
-                                                    className="history-item__tag"
+                        <ConfigProvider theme={timelineDotTheme}>
+                            <Timeline
+                                items={historyItems.map((item) => {
+                                    const meta = getDocumentTypeMeta(
+                                        item.documentIdentity.documentType,
+                                    );
+                                    return {
+                                        key: item.id,
+                                        dot: <TimelineDot icon={meta.icon} />,
+                                        children: (
+                                            <div
+                                                className="history-item"
+                                                onClick={() => openHistoryItem(item)}
+                                            >
+                                                <div className="history-item__header">
+                                                    <Text className="history-item__title">
+                                                        {getItemTitle(item)}
+                                                    </Text>
+                                                    <Tag
+                                                        color={meta.color}
+                                                        bordered={false}
+                                                        className="history-item__tag"
+                                                    >
+                                                        {t(meta.label)}
+                                                    </Tag>
+                                                </div>
+                                                <Text
+                                                    type="secondary"
+                                                    className="history-item__time"
                                                 >
-                                                    {t(meta.label)}
-                                                </Tag>
+                                                    {item.time}
+                                                </Text>
                                             </div>
-                                            <Text type="secondary" className="history-item__time">
-                                                {item.time}
-                                            </Text>
-                                        </div>
-                                    ),
-                                };
-                            })}
-                        />
+                                        ),
+                                    };
+                                })}
+                            />
+                        </ConfigProvider>
                     </div>
                 )}
 

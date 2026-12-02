@@ -61,21 +61,38 @@ export function simpleMatch(query: string, text: string): boolean {
     return normalized.includes(q);
 }
 
+function formatLongDate(
+    dateMs: number,
+    locale: string,
+    fallbackLocale: string | null | undefined,
+    timeZone?: string,
+): string {
+    return upperFirst(
+        new Date(dateMs).toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            timeZone,
+        }),
+    );
+}
+
 export function formatSermonDate(
     dateMs: number,
     locale: string = 'en',
     fallbackLocale?: string | null,
 ): string {
-    const d = new Date(dateMs);
-    return upperFirst(
-        d.toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            timeZone: 'UTC',
-        }),
-    );
+    return formatLongDate(dateMs, locale, fallbackLocale, 'UTC');
+}
+
+/** Unlike sermon dates, which are UTC days, `dayStartMs` is a local midnight. */
+export function formatCalendarDay(
+    dayStartMs: number,
+    locale: string,
+    fallbackLocale?: string | null,
+): string {
+    return formatLongDate(dayStartMs, locale, fallbackLocale);
 }
 
 /** Compact `dd/MMM/yy` with the locale's abbreviated month. */
