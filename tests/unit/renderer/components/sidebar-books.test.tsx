@@ -115,7 +115,7 @@ describe('SidebarBooks download', () => {
         expect(notices()[0].textContent).toContain('Texte des livres non téléchargé');
         expect(notices()[0].textContent).toContain('11.7 Mo');
         expect(noticeButtons().map((button) => button.textContent)).toEqual(['Télécharger']);
-        expect(noticeButtons()[0].classList.contains('ant-btn-primary')).toBe(true);
+        expect(noticeButtons()[0].classList.contains('ant-btn-primary')).toBe(false);
         expect(document.querySelectorAll('.book-list-item button')).toHaveLength(0);
         expect(document.querySelector('.book-list-item [role="progressbar"]')).toBeNull();
         expect(notices()[0].querySelector('.book-language-badge')).toBeNull();

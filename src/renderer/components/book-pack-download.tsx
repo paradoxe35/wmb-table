@@ -233,7 +233,7 @@ export function BookPackNotice({
                                 <Button
                                     ref={actionRef}
                                     size="small"
-                                    type={kind === 'download' ? 'primary' : 'default'}
+                                    type="default"
                                     className="book-pack-notice__action"
                                     onClick={start}
                                 >

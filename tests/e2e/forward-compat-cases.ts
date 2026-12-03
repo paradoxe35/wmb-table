@@ -132,13 +132,13 @@ const bookPackDownloadNotice: E2eCase = {
                 progressBars: document.querySelectorAll('[role="progressbar"]').length,
             })`);
             ctx.check(
-                'one download notice with the size and a primary button, none on the muted books',
+                'one download notice with the size and a quiet button, none on the muted books',
                 facts.text.includes('Texte des livres non téléchargé') &&
                     /\d Mo/.test(facts.text) &&
                     facts.text.includes('EN') &&
                     facts.buttons.length === 1 &&
                     facts.buttons[0] === 'Télécharger' &&
-                    facts.primary &&
+                    !facts.primary &&
                     facts.buttonsInRows === 0 &&
                     facts.mutedRows === 2 &&
                     facts.progressBars === 0,
