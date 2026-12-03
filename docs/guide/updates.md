@@ -13,7 +13,7 @@ L’onglet montre votre version actuelle et le bouton `Vérifier`.
 
 ## Quand une nouvelle version est disponible
 
-L’application vérifie d’elle-même au démarrage. Si une nouvelle version existe, un message apparaît en haut à droite.
+L’application installée vérifie d’elle-même quelques secondes après son ouverture, puis toutes les 30 minutes. Si une nouvelle version existe, un message apparaît en haut à droite.
 
 <DocScreenshot src="/screenshots/fr/fr-update-available-notification.png" alt="Message Mise à jour disponible avec le bouton Voir la mise à jour" width="432" height="182" />
 
@@ -48,6 +48,14 @@ Pendant le téléchargement, une barre montre où il en est. `Annuler` l’arrê
 Une fois le téléchargement terminé, `Installer la mise à jour` redémarre l’application avec la nouvelle version.
 
 <DocScreenshot src="/screenshots/fr/fr-settings-update-ready.png" alt="Téléchargement terminé avec le bouton Installer la mise à jour" width="748" height="500" />
+
+Quand le téléchargement est terminé, le message `Mise à jour prête` apparaît aussi en haut à droite. Cliquez sur `Redémarrer et installer`, ou laissez la mise à jour s’installer à la prochaine fermeture de l’application.
+
+<DocScreenshot src="/screenshots/fr/fr-update-ready-notification.png" alt="Message Mise à jour prête avec le bouton Redémarrer et installer" width="432" height="230" />
+
+Sur Linux, avec les paquets `.deb`, `.rpm` ou pacman, l’installation demande votre mot de passe administrateur. Elle ne se fait donc pas toute seule à la fermeture : cliquez sur le bouton d’installation.
+
+Si l’onglet indique `Mise à jour automatique indisponible`, cette installation ne peut pas se mettre à jour elle-même. Cliquez sur `Télécharger depuis le site` pour obtenir la dernière version.
 
 ## Quand faire la mise à jour
 

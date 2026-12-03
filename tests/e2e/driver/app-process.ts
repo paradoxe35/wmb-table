@@ -129,6 +129,11 @@ export class AppProcess {
             throw new Error('The main process was started without its inspector');
         const response = await fetch(`http://127.0.0.1:${this.mainInspectPort}/json/list`);
         const [target] = (await response.json()) as PageTarget[];
+        if (!target) {
+            throw new Error(
+                `The main process inspector on port ${this.mainInspectPort} lists no target`,
+            );
+        }
         return CdpSession.connect(target.webSocketDebuggerUrl, ['Runtime']);
     }
 

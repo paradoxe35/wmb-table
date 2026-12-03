@@ -13,7 +13,7 @@ The tab shows your current version and the `Check` button.
 
 ## When a new version is available
 
-The application checks by itself when it starts. If a new version exists, a message appears in the top right corner.
+The installed application checks by itself a few seconds after it opens, then every 30 minutes. If a new version exists, a message appears in the top right corner.
 
 <DocScreenshot src="/screenshots/en/en-update-available-notification.png" alt="Update available message with the View update button" width="432" height="182" />
 
@@ -48,3 +48,11 @@ While it downloads, a bar shows how far it has got. `Cancel` stops it.
 Once the download is complete, `Install update` restarts the application with the new version.
 
 <DocScreenshot src="/screenshots/en/en-settings-update-ready.png" alt="Download complete with the Install update button" width="748" height="476" />
+
+When the download is complete, the `Update ready` message also appears in the top right corner. Click `Restart and install`, or let the update install the next time you close the application.
+
+<DocScreenshot src="/screenshots/en/en-update-ready-notification.png" alt="Update ready message with the Restart and install button" width="432" height="230" />
+
+On Linux, with the `.deb`, `.rpm` or pacman packages, installing asks for your administrator password. So it does not happen by itself when you close the application: click the install button.
+
+If the tab says `Automatic update unavailable`, this installation cannot update itself. Click `Download from the website` to get the latest version.

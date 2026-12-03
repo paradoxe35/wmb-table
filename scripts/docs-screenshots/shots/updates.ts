@@ -70,22 +70,27 @@ function updateTabShot(name: string, state: Parameters<typeof simulateUpdate>[1]
     };
 }
 
-async function forgetSimulatedUpdate(ctx: ShotContext): Promise<void> {
-    await ctx.app.reload();
-}
-
-export const updateShots: Shot[] = [
-    {
-        name: 'update-available-notification',
+function notificationShot(name: string, state: Parameters<typeof simulateUpdate>[1]): Shot {
+    return {
+        name,
         async run(ctx) {
             const { app } = ctx;
-            await simulateUpdate(app, { type: 'hasUpdate' });
+            await simulateUpdate(app, state);
             await app.centerOf(NOTICE, 'the update notification');
             await app.settle(400);
             return padClip(await app.boxOf(NOTICE, 'the update notification'), 24);
         },
         cleanup: forgetSimulatedUpdate,
-    },
+    };
+}
+
+async function forgetSimulatedUpdate(ctx: ShotContext): Promise<void> {
+    await ctx.app.reload();
+}
+
+export const updateShots: Shot[] = [
+    notificationShot('update-available-notification', { type: 'hasUpdate' }),
+    notificationShot('update-ready-notification', { type: 'downloaded' }),
     updateTabShot('settings-update-tab', { type: 'hasUpdate' }),
     updateTabShot('settings-update-downloading', {
         type: 'downloading',

@@ -13,7 +13,7 @@ La pestaña muestra su versión actual y el botón `Verificar`.
 
 ## Cuando hay una nueva versión
 
-La aplicación revisa por sí misma al iniciarse. Si existe una nueva versión, aparece un mensaje arriba a la derecha.
+La aplicación instalada revisa por sí misma unos segundos después de abrirse, y luego cada 30 minutos. Si existe una nueva versión, aparece un mensaje arriba a la derecha.
 
 <DocScreenshot src="/screenshots/es/es-update-available-notification.png" alt="Mensaje Actualización disponible con el botón Ver actualización" width="432" height="182" />
 
@@ -39,3 +39,11 @@ Durante la descarga, una barra muestra el avance. `Cancelar` la detiene.
 Al terminar la descarga, `Instalar actualización` reinicia la aplicación con la nueva versión.
 
 <DocScreenshot src="/screenshots/es/es-settings-update-ready.png" alt="Descarga completada con el botón Instalar actualización" width="748" height="500" />
+
+Cuando termina la descarga, también aparece el mensaje `Actualización lista` arriba a la derecha. Haga clic en `Reiniciar e instalar`, o deje que la actualización se instale la próxima vez que cierre la aplicación.
+
+<DocScreenshot src="/screenshots/es/es-update-ready-notification.png" alt="Mensaje Actualización lista con el botón Reiniciar e instalar" width="432" height="230" />
+
+En Linux, con los paquetes `.deb`, `.rpm` o pacman, la instalación pide su contraseña de administrador. Por eso no se hace sola al cerrar la aplicación: haga clic en el botón de instalación.
+
+Si la pestaña indica `Actualización automática no disponible`, esta instalación no puede actualizarse sola. Haga clic en `Descargar desde el sitio web` para obtener la última versión.
