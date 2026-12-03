@@ -50,7 +50,7 @@ Por eso, macOS puede bloquear la primera apertura hasta que usted lo autorice ma
 6. Baje hasta la sección de seguridad.
 7. Busque el mensaje que indica que macOS bloqueó Wmb Table.
 8. Haga clic en `Abrir de todos modos`.
-9. Ingrese su contraseña de inicio de sesión y haga clic en `OK`.
+9. Cuando la advertencia vuelva a aparecer, haga clic en `Abrir`. Si macOS lo pide, ingrese su contraseña de inicio de sesión y haga clic en `OK`.
 
 El botón `Abrir de todos modos` sigue disponible durante una hora aproximadamente después de intentar abrir la aplicación.
 

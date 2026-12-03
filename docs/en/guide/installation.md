@@ -50,7 +50,7 @@ Because of that, macOS may block the first launch until you authorize it manuall
 6. Scroll to the security section near the bottom.
 7. Find the message saying macOS blocked Wmb Table.
 8. Click `Open Anyway`.
-9. Enter your login password, then click `OK`.
+9. When the warning appears again, click `Open`. If macOS asks, enter your login password, then click `OK`.
 
 The `Open Anyway` button stays available for about an hour after you try to open the app.
 

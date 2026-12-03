@@ -50,7 +50,7 @@ Wmb Table n’est actuellement pas signé sur macOS.
 6. Descendez jusqu’à la zone de sécurité en bas de la page.
 7. Trouvez le message indiquant que macOS a bloqué Wmb Table.
 8. Cliquez sur `Ouvrir quand même`.
-9. Saisissez votre mot de passe d’ouverture de session, puis cliquez sur `OK`.
+9. Quand l’avertissement s’affiche à nouveau, cliquez sur `Ouvrir`. Si macOS le demande, saisissez votre mot de passe d’ouverture de session, puis cliquez sur `OK`.
 
 Le bouton `Ouvrir quand même` reste disponible environ une heure après votre essai d’ouverture.
 
@@ -75,7 +75,7 @@ Vous pouvez choisir le format qui convient le mieux à votre système.
 
 C’est généralement l’option la plus simple.
 
-<DocScreenshot src="/screenshots/fr/fr-installation-linux-appimage.png" alt="Terminal : rendre l’AppImage exécutable puis la lancer" width="784" height="234" />
+<DocScreenshot src="/screenshots/fr/fr-installation-linux-appimage.png" alt="Terminal : rendre le fichier AppImage exécutable puis le lancer" width="784" height="234" />
 
 1. Téléchargez le fichier `.AppImage`.
 2. Rendez-le exécutable si nécessaire.
