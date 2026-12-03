@@ -35,6 +35,8 @@ The images go to `docs/public/screenshots/<lang>/<lang>-<name>.png`, the placeho
 3. Add the language's computer locale to `SYSTEM_LOCALES` in `docs-app.ts`.
 4. Run the tool, look at every image, then run `apply-to-docs.ts`.
 
+The app run from `out/` never starts its updater, so it never looks for a new version. The update screenshots (`shots/updates.ts`) are simulated instead: the main process is started with its Node inspector, and the shots ask it to send the window the update notification a real update would bring (available, downloading, downloaded, up to date). No update server is contacted and the app code has no hook for it.
+
 Menu labels are looked up in the app's own translations (`shots/ui-text.ts`), so the shots click what the reader sees in each language.
 
 ## Files

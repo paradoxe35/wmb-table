@@ -34,7 +34,11 @@ export class CdpSession {
         socket.addEventListener('message', (event) => this.onMessage(String(event.data)));
     }
 
-    static async connect(webSocketUrl: string): Promise<CdpSession> {
+    /** A Node target (the main process) has no Log or Page domain, so it enables Runtime only. */
+    static async connect(
+        webSocketUrl: string,
+        domains: string[] = ['Runtime', 'Log', 'Page'],
+    ): Promise<CdpSession> {
         const socket = new WebSocket(webSocketUrl);
         await new Promise<void>((resolve, reject) => {
             socket.addEventListener('open', () => resolve(), { once: true });
@@ -43,9 +47,7 @@ export class CdpSession {
             });
         });
         const session = new CdpSession(socket);
-        await session.send('Runtime.enable');
-        await session.send('Log.enable');
-        await session.send('Page.enable');
+        for (const domain of domains) await session.send(`${domain}.enable`);
         return session;
     }
 
