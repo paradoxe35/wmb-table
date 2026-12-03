@@ -28,12 +28,17 @@ import { applyNativeChromeTheme, getThemeState } from '@main/lib/native-theme';
 import { HEADER_BACKGROUND, type ResolvedTheme } from '@shared/theme';
 import i18n from '@main/lib/i18n';
 import log from '@main/lib/logger';
-import { resolveUiLanguage } from '@shared/constants';
+import { resolveUiLanguage, setSystemLanguages } from '@shared/constants';
+import { systemLanguagesArgument } from '@shared/system-languages';
+import { readSystemLanguages } from '@main/lib/system-languages';
 import { runMcpCommand } from '@main/cli/run-mcp-command';
 
 if (process.platform === 'linux' && process.env.APPIMAGE) {
     app.commandLine.appendSwitch('no-sandbox');
 }
+
+const systemLanguages = readSystemLanguages();
+setSystemLanguages(systemLanguages);
 
 if (cliCommand.kind === 'mcp') {
     runMcpCommand(cliCommand);
@@ -214,6 +219,7 @@ function createWindow(resolvedTheme: ResolvedTheme): void {
             contextIsolation: true,
             sandbox: true,
             spellcheck: false,
+            additionalArguments: [systemLanguagesArgument(systemLanguages)],
         },
     });
 

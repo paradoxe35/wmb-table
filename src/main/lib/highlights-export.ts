@@ -2,6 +2,11 @@ import * as referenceDataService from '@main/services/reference-data.service';
 import * as tantivyService from '@main/services/tantivy.service';
 import * as bibleRepo from '@main/database/repositories/bible.repository';
 import * as customDocRepo from '@main/database/repositories/custom-documents.repository';
+import * as booksService from '@main/services/books/books.service';
+import { bookMarkupToPlainText } from '@shared/book-markup';
+import { toPlainDocumentText } from '@shared/document-markup';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
+import { formatListedParagraph } from '@shared/book-citation';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import { formatDocumentTitle, getDocumentIdentityKey, type HighlightItem } from '@shared/types';
@@ -23,6 +28,8 @@ interface HighlightSection {
 
 interface DeduplicatedHighlight {
     paragraphIndex: number;
+    /** "§45" for a sermon paragraph, "p. 135" for a book line; null when nothing applies. */
+    label: string | null;
     textSnippet: string;
     color: string;
     comment?: string;
@@ -43,6 +50,16 @@ function groupByDocument(items: HighlightItem[]): Map<string, HighlightItem[]> {
     return grouped;
 }
 
+function highlightLabel(item: HighlightItem): string | null {
+    const label = formatListedParagraph(
+        item.documentIdentity.documentType,
+        item.paragraphIndex,
+        item.bookCitation,
+    );
+    if (!label || item.paragraphIndex <= 0) return null;
+    return item.documentIdentity.documentType === 'book' ? label : `§${label}`;
+}
+
 function deduplicateByGroup(items: HighlightItem[]): DeduplicatedHighlight[] {
     const seen = new Set<string>();
     const result: DeduplicatedHighlight[] = [];
@@ -51,7 +68,8 @@ function deduplicateByGroup(items: HighlightItem[]): DeduplicatedHighlight[] {
         seen.add(item.groupId);
         result.push({
             paragraphIndex: item.paragraphIndex,
-            textSnippet: item.textSnippet,
+            label: highlightLabel(item),
+            textSnippet: toPlainDocumentText(item.documentIdentity.documentType, item.textSnippet),
             color: item.color,
             comment: item.comment,
         });
@@ -105,7 +123,9 @@ async function fetchSermonContext(first: HighlightItem): Promise<Partial<Documen
             first.documentIdentity.translationId,
             sermon.dateMs,
         );
-        for (const p of paragraphs) paragraphContents.set(p.paragraphIndex, p.content);
+        for (const p of paragraphs) {
+            paragraphContents.set(p.paragraphIndex, sermonMarkupToPlainText(p.content));
+        }
     } catch {
         /* unavailable */
     }
@@ -147,6 +167,21 @@ function fetchCustomDocContext(first: HighlightItem): Partial<DocumentContext> {
     return { paragraphContents };
 }
 
+async function fetchBookContext(first: HighlightItem): Promise<Partial<DocumentContext>> {
+    const paragraphContents = new Map<number, string>();
+    if (first.documentIdentity.documentType !== 'book') return { paragraphContents };
+    const { bookId, bookChapter, bookLanguageCode } = first.documentIdentity;
+    try {
+        const content = await booksService.getChapterContent(bookId, bookLanguageCode, bookChapter);
+        for (const paragraph of content?.paragraphs ?? []) {
+            paragraphContents.set(paragraph.lineIndex, bookMarkupToPlainText(paragraph.content));
+        }
+    } catch {
+        /* pack not installed */
+    }
+    return { paragraphContents };
+}
+
 async function fetchDocumentContext(items: HighlightItem[]): Promise<DocumentContext> {
     const first = items[0];
     let partial: Partial<DocumentContext> = {};
@@ -157,6 +192,8 @@ async function fetchDocumentContext(items: HighlightItem[]): Promise<DocumentCon
         partial = fetchBibleContext(first);
     } else if (first.documentIdentity.documentType === 'custom') {
         partial = fetchCustomDocContext(first);
+    } else if (first.documentIdentity.documentType === 'book') {
+        partial = await fetchBookContext(first);
     }
 
     return {
@@ -193,9 +230,9 @@ function renderHighlightCard(
     lines[0] = `<div class="highlight-card" style="border-left: 3px solid ${escapeHtml(h.color)};">`;
 
     // Header: paragraph number
-    if (h.paragraphIndex > 0) {
+    if (h.label) {
         lines.push(
-            `<div class="highlight-header"><span class="paragraph-num">&sect;${h.paragraphIndex}</span></div>`,
+            `<div class="highlight-header"><span class="paragraph-num">${escapeHtml(h.label)}</span></div>`,
         );
     }
 

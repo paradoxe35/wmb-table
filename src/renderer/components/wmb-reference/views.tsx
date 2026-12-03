@@ -3,8 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 
 import { useFormatSermonDate } from '@renderer/hooks';
+import { getUnsupportedDocumentMessage } from '@renderer/lib/unsupported-document';
 
-import type { BibleReferenceContent, DocReferenceContent, SermonReferenceContent } from './content';
+import type {
+    BibleReferenceContent,
+    BookReferenceContent,
+    DocReferenceContent,
+    SermonReferenceContent,
+    UnsupportedReferenceContent,
+} from './content';
 
 function ReferenceCard({
     label,
@@ -100,6 +107,51 @@ export function DocReferenceView({ content }: { content: DocReferenceContent }) 
                     {t("Aucun document n'a été attribué pour cette référence")}
                 </Typography.Text>
             )}
+        </ReferenceCard>
+    );
+}
+
+function BookLineBody({ content }: { content: BookReferenceContent }) {
+    const { t } = useTranslation();
+    if (content.lineText) {
+        return (
+            <>
+                {content.citation && <Typography.Text strong>{content.citation}</Typography.Text>}
+                <p className="wmb-reference__paragraph">{content.lineText}</p>
+            </>
+        );
+    }
+    if (!content.textInstalled) {
+        return (
+            <Typography.Text type="secondary">
+                {t('Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.')}
+            </Typography.Text>
+        );
+    }
+    if (!content.hasLine) return null;
+    return <Typography.Text type="secondary">{t('Référence introuvable')}</Typography.Text>;
+}
+
+export function BookReferenceView({ content }: { content: BookReferenceContent }) {
+    const showTitle = content.chapterTitle && content.chapterTitle !== content.chapterHeading;
+    return (
+        <ReferenceCard
+            label={content.bookTitle}
+            title={content.chapterHeading}
+            meta={showTitle ? content.chapterTitle : undefined}
+        >
+            <BookLineBody content={content} />
+        </ReferenceCard>
+    );
+}
+
+export function UnsupportedReferenceView({ content }: { content: UnsupportedReferenceContent }) {
+    const { t } = useTranslation();
+    return (
+        <ReferenceCard label={t('Document')} title={content.title}>
+            <Typography.Text type="secondary" className="wmb-reference__unsupported">
+                {getUnsupportedDocumentMessage()}
+            </Typography.Text>
         </ReferenceCard>
     );
 }

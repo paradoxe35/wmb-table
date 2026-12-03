@@ -13,13 +13,11 @@ You can add PDFs such as:
 
 ## Opening document management
 
-In the right panel, open the `Documents` tab.
+Open the `File` menu at the top of the window, then click `My documents`.
 
-<ScreenshotPlaceholder
-  file="en-custom-documents-modal.png"
-  label="PDF document management window"
-  hint="Show the document list, search, Add button, and view/delete actions."
-/>
+You can also use the `Ctrl+N` shortcut.
+
+<DocScreenshot src="/screenshots/en/en-custom-documents-modal.png" alt="PDF document management window" width="560" height="345" />
 
 ## Adding a PDF
 
@@ -35,7 +33,7 @@ The app then extracts the text so it can be read inside Wmb Table.
 
 ## Opening an added document
 
-When the document is ready, click it and it opens in a reading tab.
+When the document is ready, it appears in the `My documents` list. Click it and it opens in a reading tab.
 
 ## What you can do with it
 

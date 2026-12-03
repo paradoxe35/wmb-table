@@ -11,6 +11,7 @@ import {
     SyncChannels,
     AppChannels,
     LanguageChannels,
+    BooksChannels,
     TtsChannels,
     AiChannels,
     PowerChannels,
@@ -22,6 +23,7 @@ import {
     type PushEventMap,
 } from '@shared/ipc.types';
 import { DEFAULT_SEARCH_MODE, type UiLanguagePreference } from '@shared/constants';
+import { readSystemLanguagesArgument } from '@shared/system-languages';
 import type { ThemeMode } from '@shared/theme';
 import type {
     BookRequest,
@@ -105,6 +107,19 @@ const api = {
         delete: (langCode: string) => invoke(LanguageChannels.delete, langCode),
     },
 
+    books: {
+        getBooks: (libraryLang: string | null) => invoke(BooksChannels.getBooks, libraryLang),
+        getChapters: (bookId: number, langCode: string) =>
+            invoke(BooksChannels.getChapters, bookId, langCode),
+        getChapterContent: (bookId: number, langCode: string, chapter: number) =>
+            invoke(BooksChannels.getChapterContent, bookId, langCode, chapter),
+        search: (libraryLang: string | null, query: string, page: number, mode?: SearchMode) =>
+            invoke(BooksChannels.search, libraryLang, query, page, mode ?? DEFAULT_SEARCH_MODE),
+        installPack: (langCode: string) => invoke(BooksChannels.installPack, langCode),
+        deletePack: (langCode: string) => invoke(BooksChannels.deletePack, langCode),
+        getInstalledPacks: () => invoke(BooksChannels.getInstalledPacks),
+    },
+
     search: {
         getSuggestions: (langCode: string) => invoke(SearchChannels.getSuggestions, langCode),
         addSuggestion: (text: string, found: number, langCode: string) =>
@@ -167,8 +182,8 @@ const api = {
         getIndexes: (bibleVersionAbbreviation?: string) =>
             invoke(BibleChannels.getIndexes, bibleVersionAbbreviation),
         getBooks: (request: BookRequest) => invoke(BibleChannels.getBooks, request),
-        search: (query: string, page: number, testament?: string) =>
-            invoke(BibleChannels.search, query, page, testament),
+        search: (query: string, page: number, testament?: string, mode?: SearchMode) =>
+            invoke(BibleChannels.search, query, page, testament, mode),
         getVersions: () => invoke(BibleChannels.getVersions),
         getAllVersions: () => invoke(BibleChannels.getAllVersions),
         getActiveVersion: () => invoke(BibleChannels.getActiveVersion),
@@ -275,6 +290,7 @@ const api = {
         addHistoryEntry: (langCode: string, entry: HistoryEntryCreateData) =>
             invoke(AppChannels.addHistoryEntry, langCode, entry),
         getHistoryItems: (historyId: string) => invoke(AppChannels.getHistoryItems, historyId),
+        systemLanguages: readSystemLanguagesArgument(process.argv),
         getUiLanguage: () => invoke(AppChannels.getUiLanguage),
         setUiLanguage: (pref: UiLanguagePreference) => invoke(AppChannels.setUiLanguage, pref),
         getThemeState: () => invoke(AppChannels.getThemeState),
@@ -416,6 +432,14 @@ const api = {
         bibleDownloadFailed: (
             cb: (p: PushEventMap[typeof PushChannels.bibleDownloadFailed]) => void,
         ) => onPush(PushChannels.bibleDownloadFailed, cb),
+        bookPackDownloadProgress: (
+            cb: (p: PushEventMap[typeof PushChannels.bookPackDownloadProgress]) => void,
+        ) => onPush(PushChannels.bookPackDownloadProgress, cb),
+        bookPackInstalled: (cb: (p: PushEventMap[typeof PushChannels.bookPackInstalled]) => void) =>
+            onPush(PushChannels.bookPackInstalled, cb),
+        bookPackInstallFailed: (
+            cb: (p: PushEventMap[typeof PushChannels.bookPackInstallFailed]) => void,
+        ) => onPush(PushChannels.bookPackInstallFailed, cb),
         openSettings: (cb: (p: PushEventMap[typeof PushChannels.openSettings]) => void) =>
             onPush(PushChannels.openSettings, cb),
         ttsPlaybackState: (cb: (p: PushEventMap[typeof PushChannels.ttsPlaybackState]) => void) =>
@@ -425,6 +449,9 @@ const api = {
         ) => onPush(PushChannels.ttsModelDownloadProgress, cb),
         ttsSegmentAudio: (cb: (p: PushEventMap[typeof PushChannels.ttsSegmentAudio]) => void) =>
             onPush(PushChannels.ttsSegmentAudio, cb),
+        ttsSettingsChanged: (
+            cb: (p: PushEventMap[typeof PushChannels.ttsSettingsChanged]) => void,
+        ) => onPush(PushChannels.ttsSettingsChanged, cb),
         aiStreamChunk: (cb: (p: PushEventMap[typeof PushChannels.aiStreamChunk]) => void) =>
             onPush(PushChannels.aiStreamChunk, cb),
         aiStreamComplete: (cb: (p: PushEventMap[typeof PushChannels.aiStreamComplete]) => void) =>

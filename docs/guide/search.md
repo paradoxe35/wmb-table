@@ -1,18 +1,14 @@
 # Faire une recherche
 
-<p class="lead">La recherche vous aide à retrouver très vite une idée, un mot, un lieu ou une expression dans vos prédications.</p>
+<p class="lead">La recherche vous aide à retrouver très vite une idée, un mot, un lieu ou une expression dans vos prédications, dans la Bible ou dans les livres.</p>
 
 ## Où ouvrir la recherche
 
 Dans le menu de gauche, cliquez sur `Recherche`.
 
-Vous arriverez sur une page dédiée à la recherche dans les prédications.
+Vous arriverez sur une page dédiée à la recherche. La première fois, elle cherche dans les prédications. Ensuite, elle garde votre dernier choix (prédications, Bible ou livres, et le mode de recherche), même après avoir fermé l’application.
 
-<ScreenshotPlaceholder
-  file="fr-search-main-page.png"
-  label="Page de recherche avec champ de saisie et résultats"
-  hint="Montrer le champ de recherche, les modes de recherche et une liste de résultats avec extraits."
-/>
+<DocScreenshot src="/screenshots/fr/fr-search-main-page.png" alt="Page de recherche avec champ de saisie et résultats" width="1440" height="900" />
 
 ## Comment lancer une recherche
 
@@ -21,9 +17,33 @@ Vous arriverez sur une page dédiée à la recherche dans les prédications.
 3. Lancez la recherche.
 4. Parcourez les résultats.
 
+## Choisir où chercher
+
+À côté du champ de recherche, un sélecteur vous permet de choisir où chercher :
+
+- `Prédications` : toutes les prédications de votre bibliothèque
+- `Bible` : la version biblique active
+- `Livres` : les deux livres, l’Exposé des Sept Âges de l’Église et les Pierres de construction spirituelle
+
+Quand vous changez de choix, la dernière recherche est relancée tout de suite.
+
+<DocScreenshot src="/screenshots/fr/fr-search-corpus-select.png" alt="Sélecteur Prédications, Bible ou Livres" width="928" height="249" />
+
+### Dans la Bible
+
+Chaque résultat montre le livre, le chapitre, le numéro du verset et le texte trouvé. En cliquant sur un résultat, le chapitre s’ouvre au bon verset, avec les mots trouvés surlignés.
+
+Si aucune Bible n’est disponible pour la langue de votre bibliothèque, la page vous l’indique.
+
+### Dans les livres
+
+Les résultats sont regroupés par chapitre. Pour chaque chapitre, vous voyez le livre, le chapitre, le nombre de passages trouvés, les sections et les lignes correspondantes. En cliquant sur une ligne, le chapitre s’ouvre à ce passage.
+
+Si le texte des livres n’est pas encore téléchargé pour une langue, un message vous invite à le télécharger depuis l’onglet `Livres` de la colonne de droite. Voir [Lire les livres](/guide/books).
+
 ## Ce que montrent les résultats
 
-Chaque résultat vous donne en général :
+Dans les prédications, chaque résultat vous donne en général :
 
 - le titre de la prédication
 - le nombre de correspondances
@@ -34,7 +54,7 @@ En cliquant sur un résultat, la prédication s’ouvre et l’application vous 
 
 ## Les modes de recherche
 
-La recherche propose trois modes. Vous pouvez les changer avec le sélecteur à droite du champ de recherche.
+La recherche propose trois modes. Vous pouvez les changer avec le sélecteur à droite du champ de recherche. Ils fonctionnent de la même manière dans les prédications, la Bible et les livres.
 
 ### Tous les mots
 
@@ -65,6 +85,8 @@ Cela est utile si :
 
 L’application retient les recherches utiles pour vous aider à retrouver plus vite ce que vous cherchez souvent.
 
+Les suggestions sont enregistrées à partir des recherches dans les prédications. Elles restent proposées quand vous cherchez dans la Bible ou les livres.
+
 ## Conseils pour bien chercher
 
 - Commencez avec un mot simple.
@@ -92,4 +114,5 @@ Quand vous trouvez un passage utile, vous pouvez :
 
 - [Lire les prédications](/guide/sermons)
 - [Utiliser la Bible](/guide/bible)
+- [Lire les livres](/guide/books)
 - [Créer des sujets](/guide/subjects)

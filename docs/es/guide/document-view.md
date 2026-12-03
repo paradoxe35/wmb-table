@@ -1,6 +1,6 @@
 # Usar la vista de lectura
 
-<p class="lead">La vista de lectura es el lugar donde usted lee una predicación, un capítulo bíblico o un documento personal. Esta página explica, paso a paso, todo lo que puede hacer allí.</p>
+<p class="lead">La vista de lectura es el lugar donde usted lee una predicación, un capítulo bíblico, un capítulo de un libro o un documento personal. Esta página explica, paso a paso, todo lo que puede hacer allí.</p>
 
 ## Para qué sirve esta vista
 
@@ -18,11 +18,7 @@ En esta vista puede:
 - agregar un pasaje a un tema
 - vincular un pasaje a una nota
 
-<ScreenshotPlaceholder
-  file="es-document-view-overview.png"
-  label="Vista de lectura completa"
-  hint="Mostrar una predicación abierta en el centro con las pestañas, la barra superior de acciones y varios párrafos visibles."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-overview.png" alt="Vista de lectura completa" width="1440" height="900" />
 
 ## Lo que ve arriba
 
@@ -37,11 +33,7 @@ Según el documento abierto, puede mostrar:
 - el botón para ir directamente a un párrafo
 - el botón para buscar dentro del documento
 
-<ScreenshotPlaceholder
-  file="es-document-view-top-actions.png"
-  label="Barra de acciones de la vista de lectura"
-  hint="Mostrar botones de audio o voz, traducciones, zoom, número de párrafo y búsqueda."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-top-actions.png" alt="Barra de acciones de la vista de lectura" width="916" height="111" />
 
 ## Usar las pestañas
 
@@ -76,11 +68,7 @@ Según el contenido, este botón abre:
 
 Se abre una pequeña ventana con una lista de números. Haga clic en el que desea para ir directamente allí.
 
-<ScreenshotPlaceholder
-  file="es-document-view-paragraph-picker.png"
-  label="Selección rápida de párrafos"
-  hint="Mostrar la ventana que enseña la lista de números de párrafo."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-paragraph-picker.png" alt="Selección rápida de párrafos" width="560" height="382" />
 
 ## Buscar dentro del documento abierto
 
@@ -97,11 +85,7 @@ También puede usar `Ctrl + F` o `Cmd + F`.
 
 Esta búsqueda es especialmente útil cuando usted ya sabe qué documento está leyendo y solo necesita el lugar exacto.
 
-<ScreenshotPlaceholder
-  file="es-document-view-inline-search.png"
-  label="Búsqueda dentro del documento abierto"
-  hint="Mostrar la barra de búsqueda encima del texto con una palabra buscada y coincidencias resaltadas."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-inline-search.png" alt="Búsqueda dentro del documento abierto" width="916" height="564" />
 
 ## Hacer el texto más grande o más pequeño
 
@@ -130,11 +114,7 @@ La lectura en voz alta también es útil para:
 
 Para empezar la lectura desde un lugar preciso, haga clic derecho sobre un párrafo y elija `Leer desde aquí`.
 
-<ScreenshotPlaceholder
-  file="es-document-view-audio-reading.png"
-  label="Controles de audio o lectura en voz alta"
-  hint="Mostrar el botón de audio del sermón o el botón de voz en la barra superior, con el menú de clic derecho que contiene Leer desde aquí."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-audio-reading.png" alt="Controles de audio o lectura en voz alta" width="916" height="650" />
 
 ## Cambiar la traducción de un sermón
 
@@ -183,11 +163,7 @@ Las opciones más importantes son:
 - `Ajouter à la note`
 - `Trouver des prédications similaires` (solo para predicaciones)
 
-<ScreenshotPlaceholder
-  file="es-document-view-right-click-menu.png"
-  label="Menú de clic derecho en la vista de lectura"
-  hint="Mostrar texto seleccionado con el menú que contiene Copiar, Leer desde aquí, Souligner, Ajouter au sujet y Ajouter à la note."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-right-click-menu.png" alt="Menú de clic derecho en la vista de lectura" width="916" height="420" />
 
 ## Copiar un pasaje
 
@@ -216,11 +192,7 @@ El comentario es opcional. Puede servir para recordar por qué ese pasaje es imp
 
 Todos sus subrayados se pueden consultar en la página **Subrayados** del menú de la izquierda. Puede buscarlos, recorrerlos y volver directamente al documento original. La guía completa se encuentra en [Gestionar sus subrayados](/es/guide/highlights).
 
-<ScreenshotPlaceholder
-  file="es-document-view-highlight-modal.png"
-  label="Ventana para resaltar un pasaje"
-  hint="Mostrar la ventana Souligner con el texto elegido, los colores y el campo de comentario."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-highlight-modal.png" alt="Ventana para resaltar un pasaje" width="500" height="441" />
 
 ## Agregar un pasaje a un tema
 
@@ -235,11 +207,7 @@ Dentro de la vista de lectura, recuerde solo esto:
 
 La guía completa está en [Crear temas](/es/guide/subjects).
 
-<ScreenshotPlaceholder
-  file="es-document-view-subject-select.png"
-  label="Elegir un tema para un pasaje"
-  hint="Mostrar la ventana de selección de tema después de hacer clic derecho en un párrafo."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-subject-select.png" alt="Elegir un tema para un pasaje" width="500" height="353" />
 
 ## Agregar un pasaje a una nota
 
@@ -255,11 +223,7 @@ Dentro de la vista de lectura, recuerde esta secuencia sencilla:
 
 La explicación completa está en [Tomar notas](/es/guide/notes).
 
-<ScreenshotPlaceholder
-  file="es-document-view-note-reference-select.png"
-  label="Elegir la referencia de nota para vincular"
-  hint="Mostrar la ventana que enseña la nota actual y la lista de referencias disponibles."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-note-reference-select.png" alt="Elegir la referencia de nota para vincular" width="560" height="354" />
 
 ## Buscar predicaciones similares
 
@@ -285,13 +249,9 @@ Esto es útil cuando quiere:
 - preparar un estudio encontrando pasajes relacionados
 - descubrir predicaciones que aún no había leído sobre un tema
 
-<ScreenshotPlaceholder
-  file="es-document-view-similar-sermons.png"
-  label="Ventana de predicaciones similares"
-  hint="Mostrar la ventana modal con el extracto fuente, una lista de predicaciones con párrafos clicables."
-/>
+<DocScreenshot src="/screenshots/es/es-document-view-similar-sermons.png" alt="Ventana de predicaciones similares" width="730" height="856" />
 
-## Diferencia entre predicación, Biblia y documento personal
+## Diferencia entre predicación, Biblia, libro y documento personal
 
 La vista de lectura se mantiene casi igual, pero algunos detalles cambian.
 
@@ -313,6 +273,19 @@ Puede ver:
 - el botón para ir directamente a un versículo
 - lectura en voz alta
 - búsqueda dentro del capítulo abierto
+
+### Para un libro
+
+Puede ver:
+
+- el título del libro, el número y el título del capítulo
+- botones para capítulo anterior y siguiente
+- la lista de las secciones del capítulo
+- lectura en voz alta, cuando el libro se muestra en el idioma de su biblioteca
+- búsqueda dentro del capítulo abierto
+- las predicaciones citadas, clicables
+
+Vea [Leer los libros](/es/guide/books).
 
 ### Para un documento personal
 
@@ -338,4 +311,4 @@ Puede ver:
 - [Gestionar sus subrayados](/es/guide/highlights)
 - [Tomar notas](/es/guide/notes)
 - [Crear temas](/es/guide/subjects)
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Texto a voz y voces](/es/guide/audio-and-tts)

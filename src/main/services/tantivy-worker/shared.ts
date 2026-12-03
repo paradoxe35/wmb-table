@@ -18,8 +18,22 @@ interface MetaJsonSchema {
     };
 }
 
+type IndexKind = 'sermon' | 'book';
+
+// Sermon and book indexes share one cache; the kind prefix keeps "fr" sermons and "fr" books apart.
 const indexCache = new Map<string, Index>();
 const indexCapabilitiesCache = new Map<string, IndexCapabilities>();
+
+function indexKey(kind: IndexKind, langCode: string): string {
+    return `${kind}:${langCode}`;
+}
+
+function languagesOfKind(kind: IndexKind): string[] {
+    const prefix = `${kind}:`;
+    return Array.from(indexCache.keys())
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length));
+}
 
 export const ORDER_ASC = 0 as const;
 export const MAX_ORDERED_LINE_SCAN = 100000;
@@ -55,10 +69,16 @@ function buildStemTokenizer(
     langEnglishTitle: string | null,
 ): ReturnType<TextAnalyzerBuilder['build']> | null {
     if (!tokenizerName.endsWith('_stem') || !langEnglishTitle) return null;
-    return new TextAnalyzerBuilder(TokenizerStatic.simple())
-        .filter(FilterStatic.lowercase())
-        .filter(FilterStatic.stemmer(langEnglishTitle.toLowerCase()))
-        .build();
+    try {
+        return new TextAnalyzerBuilder(TokenizerStatic.simple())
+            .filter(FilterStatic.lowercase())
+            .filter(FilterStatic.stemmer(langEnglishTitle.toLowerCase()))
+            .build();
+    } catch (error) {
+        // Searches only read `unstemmed_content`, so an index whose language has no stemmer still opens.
+        console.warn(`[tantivy-worker] No stemmer for "${langEnglishTitle}":`, error);
+        return null;
+    }
 }
 
 function readMetaSchema(metaJsonPath: string): MetaJsonSchema[] {
@@ -117,13 +137,19 @@ export function getTextFieldNames(index: Index): string[] {
 }
 
 export function getIndex(langCode: string): Index {
-    const idx = indexCache.get(langCode);
+    const idx = indexCache.get(indexKey('sermon', langCode));
     if (!idx) throw new Error(`No Tantivy index loaded for language "${langCode}"`);
     return idx;
 }
 
+export function getBookIndex(langCode: string): Index {
+    const idx = indexCache.get(indexKey('book', langCode));
+    if (!idx) throw new Error(`No book index loaded for language "${langCode}"`);
+    return idx;
+}
+
 export function getIndexCapabilities(langCode: string): IndexCapabilities {
-    return indexCapabilitiesCache.get(langCode) ?? DEFAULT_INDEX_CAPABILITIES;
+    return indexCapabilitiesCache.get(indexKey('sermon', langCode)) ?? DEFAULT_INDEX_CAPABILITIES;
 }
 
 export function initializeIndexes(
@@ -168,16 +194,16 @@ export function initializeIndexes(
     }
 }
 
-export function openIndexEntry(
-    indexesDir: string,
+function openIndexAt(
+    key: string,
+    indexPath: string,
     langCode: string,
     langEnglishTitle: string | null,
-): void {
-    if (indexCache.has(langCode)) {
-        return;
+): MetaJsonSchema[] | null {
+    if (indexCache.has(key)) {
+        return null;
     }
 
-    const indexPath = join(indexesDir, langCode);
     const metaPath = join(indexPath, 'meta.json');
     if (!existsSync(metaPath)) {
         throw new Error(`Missing meta.json for language "${langCode}"`);
@@ -187,9 +213,21 @@ export function openIndexEntry(
     const index = Index.open(indexPath);
     registerTokenizersForIndex(index, metaSchema, langEnglishTitle);
     index.configReader('OnCommit');
-    indexCache.set(langCode, index);
+    indexCache.set(key, index);
+    return metaSchema;
+}
+
+export function openIndexEntry(
+    indexesDir: string,
+    langCode: string,
+    langEnglishTitle: string | null,
+): void {
+    const key = indexKey('sermon', langCode);
+    const metaSchema = openIndexAt(key, join(indexesDir, langCode), langCode, langEnglishTitle);
+    if (!metaSchema) return;
+
     const capabilities = buildIndexCapabilities(metaSchema);
-    indexCapabilitiesCache.set(langCode, capabilities);
+    indexCapabilitiesCache.set(key, capabilities);
     if (!capabilities.paragraphScopedQueriesSupported) {
         console.warn(
             `[tantivy-worker] Index "${langCode}" uses legacy schema: paragraph_index is not indexed`,
@@ -197,9 +235,21 @@ export function openIndexEntry(
     }
 }
 
+export function openBookIndexEntry(
+    indexPath: string,
+    langCode: string,
+    langEnglishTitle: string | null,
+): void {
+    openIndexAt(indexKey('book', langCode), indexPath, langCode, langEnglishTitle);
+}
+
 export function closeIndexEntry(langCode: string): void {
-    indexCache.delete(langCode);
-    indexCapabilitiesCache.delete(langCode);
+    indexCache.delete(indexKey('sermon', langCode));
+    indexCapabilitiesCache.delete(indexKey('sermon', langCode));
+}
+
+export function closeBookIndexEntry(langCode: string): void {
+    indexCache.delete(indexKey('book', langCode));
 }
 
 export function closeAllIndexes(): void {
@@ -208,5 +258,9 @@ export function closeAllIndexes(): void {
 }
 
 export function getInstalledLanguages(): string[] {
-    return Array.from(indexCache.keys());
+    return languagesOfKind('sermon');
+}
+
+export function getLoadedBookLanguages(): string[] {
+    return languagesOfKind('book');
 }

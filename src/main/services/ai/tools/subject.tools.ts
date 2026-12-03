@@ -6,6 +6,7 @@ import { buildParagraphReference, buildSermonDocumentIdentity } from '@shared/ty
 import type { SermonParagraph } from '@shared/types';
 import type { AiToolDefinition } from './types';
 import { inferTranslationId, validateLanguage } from './shared';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 
 function paragraphNotFound(
     paragraphNumber: number,
@@ -156,7 +157,7 @@ export function buildSubjectTools(
                             buildSermonDocumentIdentity(meta.sermonId, meta.translationId, lang),
                             paragraphNumber,
                         ),
-                        paragraph.content,
+                        sermonMarkupToPlainText(paragraph.content),
                     );
                 } catch (err) {
                     return {

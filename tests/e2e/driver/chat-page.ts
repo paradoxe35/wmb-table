@@ -323,13 +323,14 @@ export class ChatPage {
         );
     }
 
+    /** Clicks the first line box, so a tag that wraps onto two lines is clicked on its text. */
     private async clickAt(elementExpression: string, label: string): Promise<void> {
         const box = await this.cdp.waitFor<{ x: number; y: number }>(
             `(() => {
                 const el = ${elementExpression};
                 if (!el) return null;
-                const rect = el.getBoundingClientRect();
-                return rect.width > 0 ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
+                const rect = [...el.getClientRects()].find((box) => box.width > 0);
+                return rect ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : null;
             })()`,
             label,
         );
@@ -339,7 +340,7 @@ export class ChatPage {
         await this.cdp.send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased' });
     }
 
-    private async pressEnter(): Promise<void> {
+    async pressEnter(): Promise<void> {
         const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
         await this.cdp.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown', text: '\r' });
         await this.cdp.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' });

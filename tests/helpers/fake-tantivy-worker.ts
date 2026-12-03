@@ -1,0 +1,38 @@
+import { EventEmitter } from 'node:events';
+import { closeAllIndexes } from '@main/services/tantivy-worker/shared';
+import { workerMethods } from '@main/services/tantivy.worker';
+
+/**
+ * Stands in for `worker_threads.Worker`: runs the real worker methods in this thread, so the
+ * service's queueing and residency logic is tested against real Tantivy reads.
+ */
+export class FakeTantivyWorker extends EventEmitter {
+    static instances = 0;
+
+    constructor() {
+        super();
+        FakeTantivyWorker.instances++;
+    }
+
+    postMessage(message: { id: number; method: string; args: unknown[] }): void {
+        queueMicrotask(() => {
+            try {
+                const fn = workerMethods[message.method];
+                if (!fn) throw new Error(`Unknown worker method: ${message.method}`);
+                const result = fn(...(message.args as never[]));
+                this.emit('message', { id: message.id, result });
+            } catch (error) {
+                this.emit('message', {
+                    id: message.id,
+                    error: error instanceof Error ? error.message : String(error),
+                });
+            }
+        });
+    }
+
+    /** A real worker's memory goes away with it; the in-thread cache has to be cleared. */
+    async terminate(): Promise<number> {
+        closeAllIndexes();
+        return 0;
+    }
+}

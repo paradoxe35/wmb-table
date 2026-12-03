@@ -52,6 +52,7 @@ const frSidebar = [
             { text: 'Utiliser la vue de lecture', link: '/guide/document-view' },
             { text: 'Faire une recherche', link: '/guide/search' },
             { text: 'Utiliser la Bible', link: '/guide/bible' },
+            { text: 'Lire les livres', link: '/guide/books' },
         ],
     },
     {
@@ -105,6 +106,7 @@ const enSidebar = [
             { text: 'Using the Reading View', link: '/en/guide/document-view' },
             { text: 'Searching', link: '/en/guide/search' },
             { text: 'Using the Bible', link: '/en/guide/bible' },
+            { text: 'Reading the Books', link: '/en/guide/books' },
         ],
     },
     {
@@ -125,7 +127,7 @@ const enSidebar = [
             { text: 'Document View', link: '/en/guide/settings-document-view' },
             { text: 'Languages', link: '/en/guide/languages' },
             { text: 'Assistant', link: '/en/guide/settings-assistant' },
-            { text: 'Audio Reading and Voices', link: '/en/guide/audio-and-tts' },
+            { text: 'Text-to-Speech and Voices', link: '/en/guide/audio-and-tts' },
             { text: 'Backup and Sync', link: '/en/guide/backup-and-sync' },
             { text: 'Updates', link: '/en/guide/updates' },
         ],
@@ -158,6 +160,7 @@ const esSidebar = [
             { text: 'Usar la vista de lectura', link: '/es/guide/document-view' },
             { text: 'Buscar', link: '/es/guide/search' },
             { text: 'Usar la Biblia', link: '/es/guide/bible' },
+            { text: 'Leer los libros', link: '/es/guide/books' },
         ],
     },
     {
@@ -171,14 +174,14 @@ const esSidebar = [
         ],
     },
     {
-        text: 'Ajustes',
+        text: 'Configuración',
         items: [
-            { text: 'Vista general de ajustes', link: '/es/guide/settings-overview' },
+            { text: 'Vista general de la configuración', link: '/es/guide/settings-overview' },
             { text: 'General', link: '/es/guide/settings-general' },
             { text: 'Vista de lectura', link: '/es/guide/settings-document-view' },
             { text: 'Idiomas', link: '/es/guide/languages' },
-            { text: 'Assistant', link: '/es/guide/settings-assistant' },
-            { text: 'Lectura en audio y voces', link: '/es/guide/audio-and-tts' },
+            { text: 'Asistente', link: '/es/guide/settings-assistant' },
+            { text: 'Texto a voz y voces', link: '/es/guide/audio-and-tts' },
             { text: 'Copia de seguridad y sincronización', link: '/es/guide/backup-and-sync' },
             { text: 'Actualizaciones', link: '/es/guide/updates' },
         ],

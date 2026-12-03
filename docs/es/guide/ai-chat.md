@@ -3,7 +3,7 @@
 <p class="lead">Wmb Table incluye una función real de chat con IA para ayudarle a encontrar predicaciones, pasajes bíblicos, temas, notas y documentos personales más rápidamente, pero también para explorar un tema, comparar mensajes y preparar un estudio con más facilidad.</p>
 
 > [!IMPORTANT]
-> Para usar el chat con IA, elija primero un servicio de IA en la pestaña `Assistant` de los ajustes. Mientras tanto, la página Assistant muestra una tarjeta de bienvenida con el botón `Configurar el asistente`.
+> Para usar el chat con IA, elija primero un servicio de IA en la pestaña `Asistente` de los ajustes. Mientras tanto, la página Asistente muestra una tarjeta de bienvenida con el botón `Configurar el asistente`.
 
 ## Para qué sirve
 
@@ -17,6 +17,7 @@ El chat con IA le puede ayudar a:
 - profundizar un tema con varias preguntas seguidas
 - encontrar pasajes bíblicos
 - ver las versiones bíblicas disponibles
+- buscar y leer en los libros: Una Exposición de las Siete Edades de la Iglesia y Bloques Espirituales
 - encontrar sus temas
 - crear un nuevo tema
 - agregar un pasaje bíblico a un tema
@@ -30,13 +31,9 @@ La idea sencilla es esta: en lugar de hacer varias búsquedas separadas usted mi
 
 ## Dónde abrirlo
 
-`Assistant` siempre está en el menú izquierdo con las demás herramientas.
+`Asistente` siempre está en el menú izquierdo con las demás herramientas.
 
-<ScreenshotPlaceholder
-  file="es-ai-chat-sidebar-entry.png"
-  label="Entrada Assistant en el menú izquierdo"
-  hint="Mostrar la entrada Assistant en la barra lateral."
-/>
+<DocScreenshot src="/screenshots/es/es-ai-chat-sidebar-entry.png" alt="Entrada Asistente en el menú izquierdo" width="520" height="389" />
 
 ## Lo que verá en la página
 
@@ -46,11 +43,7 @@ La página tiene tres zonas sencillas:
 - en el centro, los mensajes
 - abajo, la zona para escribir
 
-<ScreenshotPlaceholder
-  file="es-ai-chat-main-screen.png"
-  label="Pantalla principal del chat con IA"
-  hint="Mostrar la lista de conversaciones a la izquierda, los mensajes en el centro y la caja de escritura abajo."
-/>
+<DocScreenshot src="/screenshots/es/es-ai-chat-main-screen.png" alt="Pantalla principal del chat con IA" width="1440" height="900" />
 
 ## Gestionar una conversación
 
@@ -75,6 +68,7 @@ El documento exportado se mantiene simple a propósito: un título, la fecha de 
 - `Compara lo que el profeta dice sobre la fe en varias predicaciones`
 - `Ayúdame a profundizar el tema del bautismo`
 - `Muéstrame Juan 3:16`
+- `¿Qué dice Una Exposición de las Siete Edades de la Iglesia sobre la edad de Éfeso?`
 
 ## Qué puede usar
 
@@ -84,27 +78,24 @@ El chat con IA trabaja con la información que ya está dentro de Wmb Table:
 - predicaciones disponibles en su biblioteca
 - búsqueda dentro del contenido de las predicaciones
 - versiones bíblicas disponibles
+- los dos libros, cuando su texto está descargado
 - sus temas
 - sus notas
 - sus documentos personales
 
-<ScreenshotPlaceholder
-  file="es-ai-chat-tool-results.png"
-  label="Etiquetas de acciones del chat con IA"
-  hint="Mostrar una respuesta de IA con pequeñas etiquetas para búsqueda de sermones, pasaje bíblico, agregar al tema o agregar a la nota."
-/>
+Mientras el asistente prepara su respuesta, aparecen pequeñas etiquetas debajo del texto que muestran lo que está usando: búsqueda de predicaciones, lectura de una predicación, pasaje bíblico, agregar al tema, agregar a la nota, etc. Desaparecen cuando la respuesta está terminada.
+
+<DocScreenshot src="/screenshots/es/es-ai-chat-tool-results.png" alt="Etiquetas de acciones del chat con IA" width="666" height="523" />
 
 ## Referencias clicables
 
-Cuando el asistente le da resultados, las referencias a predicaciones, pasajes bíblicos y documentos aparecen como etiquetas clicables.
+Cuando el asistente le da resultados, las referencias a predicaciones, pasajes bíblicos, capítulos de los libros y documentos aparecen como etiquetas clicables.
 
-Al hacer clic en una etiqueta, se abre directamente el documento en el lugar correcto.
+Al hacer clic en una etiqueta, se abre directamente el documento en el lugar correcto. Una referencia a un libro abre el capítulo en la línea citada.
 
-<ScreenshotPlaceholder
-  file="es-ai-chat-reference-links.png"
-  label="Referencias clicables en el chat con IA"
-  hint="Mostrar una respuesta de IA con etiquetas clicables para predicaciones, Biblia y documentos."
-/>
+Si el texto de un libro no está descargado, el asistente le invita a descargarlo desde la pestaña `Libros`.
+
+<DocScreenshot src="/screenshots/es/es-ai-chat-reference-links.png" alt="Referencias clicables en el chat con IA" width="666" height="492" />
 
 En el PDF exportado, esas referencias siguen siendo visibles como marcas azules, pero ya no se exportan como enlaces internos clicables.
 
@@ -119,7 +110,8 @@ El chat con IA es especialmente útil cuando:
 
 ## Ver también
 
-- [Ajustes de Assistant](/es/guide/settings-assistant)
+- [Configuración del asistente](/es/guide/settings-assistant)
 - [Crear temas](/es/guide/subjects)
 - [Tomar notas](/es/guide/notes)
 - [Usar la Biblia](/es/guide/bible)
+- [Leer los libros](/es/guide/books)

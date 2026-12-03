@@ -18,6 +18,8 @@ const USAGE = `Usage: pnpm test:e2e [-- options]
   --shuffle           run the cases in a random order (each round shuffled again)
   --out <dir>         output folder (default tmp/e2e-output/<time>)
   --cache-dir <dir>   language pack cache (default tmp/e2e-cache)
+  --language <code>   sermon and book library language (default: the smallest pack);
+                      cases about the English books are skipped unless it is en
   --list              list the cases and exit`;
 
 interface RunOptions {
@@ -26,6 +28,7 @@ interface RunOptions {
     shuffle: boolean;
     outDir: string;
     cacheDir: string;
+    languageCode?: string;
 }
 
 function parseOptions(): RunOptions | null {
@@ -37,6 +40,7 @@ function parseOptions(): RunOptions | null {
             shuffle: { type: 'boolean', default: false },
             out: { type: 'string' },
             'cache-dir': { type: 'string' },
+            language: { type: 'string' },
             list: { type: 'boolean', default: false },
             help: { type: 'boolean', default: false },
         },
@@ -54,11 +58,14 @@ function parseOptions(): RunOptions | null {
     if (unknown.length > 0) throw new Error(`Unknown case(s): ${unknown.join(', ')}\n${USAGE}`);
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     return {
-        selected: names.length > 0 ? cases.filter((c) => names.includes(c.name)) : cases,
+        selected: (names.length > 0 ? cases.filter((c) => names.includes(c.name)) : cases).filter(
+            (c) => !c.englishBooksOnly || !values.language || values.language === 'en',
+        ),
         repeat: Math.max(1, Number(values.repeat)),
         shuffle: values.shuffle,
         outDir: resolve(values.out ?? join(repoRoot, 'tmp/e2e-output', stamp)),
         cacheDir: resolve(values['cache-dir'] ?? join(repoRoot, 'tmp/e2e-cache')),
+        languageCode: values.language,
     };
 }
 
@@ -69,7 +76,7 @@ async function runCase(
     app: AppProcess,
     label: string,
 ): Promise<CaseResult> {
-    const ctx = new CaseContext(label, page, server, () => app.mainLog());
+    const ctx = new CaseContext(label, page, server, () => app.mainLog(), app.appDataDir);
     const startedAt = Date.now();
     let error: string | undefined;
     try {
@@ -163,8 +170,11 @@ async function run(options: RunOptions): Promise<boolean> {
             cacheDir: options.cacheDir,
             mockBaseUrl: server.baseUrl,
             mockModelId: MOCK_MODEL_ID,
+            languageCode: options.languageCode,
         });
         console.log(`Mock LLM at ${server.baseUrl}, sermon language "${setup.languageCode}"`);
+        if (!setup.bookPackSeeded)
+            console.log('No tmp/books-packs/en pack: the books case will fail');
         const page = new ChatPage(cdp, join(options.outDir, 'screens'));
         await page.open();
         await page.screenshotBothThemes('empty-chat');

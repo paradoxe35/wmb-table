@@ -108,10 +108,19 @@ export function getSupportedUiLanguage(languageCode: string | null | undefined):
     return UI_LANGUAGE_CODES.has(baseLanguage) ? baseLanguage : null;
 }
 
+let systemUiLanguage: UiLanguage | null = null;
+
+/** Each process calls this once at startup with the computer's languages, most preferred first. */
+export function setSystemLanguages(languages: readonly string[]): void {
+    systemUiLanguage =
+        languages.map(getSupportedUiLanguage).find((language) => language !== null) ?? null;
+}
+
 /**
  * Resolve the effective UI language.
- * - "auto" or null → derive from content language if supported, else fallback
  * - explicit language (fr/en/es/pt/sw) → use it directly
+ * - "auto" or null → the content language if supported, else the computer's language if
+ *   supported, else French
  */
 export function resolveUiLanguage(
     uiPreference: UiLanguagePreference | null | undefined,
@@ -124,7 +133,7 @@ export function resolveUiLanguage(
         }
     }
 
-    return getSupportedUiLanguage(contentLanguage) ?? FALLBACK_UI_LANGUAGE;
+    return getSupportedUiLanguage(contentLanguage) ?? systemUiLanguage ?? FALLBACK_UI_LANGUAGE;
 }
 
 // ── Date / locale formatting ──

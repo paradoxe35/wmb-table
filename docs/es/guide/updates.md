@@ -6,7 +6,7 @@
 
 Abra:
 
-1. `Ajustes`
+1. `Configuración`
 2. `Actualización`
 
 <ScreenshotPlaceholder

@@ -29,7 +29,7 @@ features:
     - title: Full-text search
       details: Search inside sermon content, the Bible, your notes, and your subjects in seconds.
       link: /en/guide/search
-    - title: Audio reading
+    - title: Text-to-Speech
       details: Listen to sermons with multiple voices available, including local voices that work offline.
       link: /en/guide/audio-and-tts
     - title: AI assistant
@@ -75,7 +75,7 @@ features:
     },
     {
       title: 'Open a sermon',
-      text: 'Use the right side panel to choose a sermon, a Bible chapter, or one of your own documents.'
+      text: 'Use the right side panel to choose a sermon, a Bible chapter, or a chapter from a book.'
     },
     {
       title: 'Prepare your message',

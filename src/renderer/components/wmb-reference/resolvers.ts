@@ -1,6 +1,19 @@
-import type { BibleWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
+import { bookMarkupToPlainText } from '@shared/book-markup';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
+import {
+    buildBookCitation,
+    formatBookCitation,
+    getChapterCitationNumber,
+} from '@shared/book-citation';
+import type { BibleWmbRef, BookWmbRef, DocWmbRef, SermonWmbRef } from '@shared/wmb-link';
+import { fetchBookChapterHeading } from '@renderer/hooks/book-wmb-link';
 
-import type { BibleReferenceContent, DocReferenceContent, SermonReferenceContent } from './content';
+import type {
+    BibleReferenceContent,
+    BookReferenceContent,
+    DocReferenceContent,
+    SermonReferenceContent,
+} from './content';
 
 const DOC_PREVIEW_MAX_CHARS = 500;
 
@@ -24,7 +37,7 @@ export async function resolveSermonFromWmb(ref: SermonWmbRef): Promise<SermonRef
             dateMs: meta?.dateMs ?? null,
             location: meta?.location ?? null,
             paragraphIndex: paragraph?.paragraphIndex ?? ref.paragraphIndex,
-            paragraphText: paragraph?.content ?? null,
+            paragraphText: paragraph ? sermonMarkupToPlainText(paragraph.content) : null,
         };
     } catch {
         return {
@@ -74,6 +87,47 @@ export async function resolveDocFromWmb(ref: DocWmbRef): Promise<DocReferenceCon
     } catch {
         return { type: 'doc', title: ref.title, contentSnippet: null };
     }
+}
+
+async function fetchBookLine(
+    ref: BookWmbRef,
+): Promise<{ text: string; citation: string | null } | null> {
+    if (ref.line == null) return null;
+    try {
+        const content = await window.api.books.getChapterContent(
+            ref.bookId,
+            ref.languageCode,
+            ref.chapter,
+        );
+        const line = content?.paragraphs.find((paragraph) => paragraph.lineIndex === ref.line);
+        if (!content || !line) return null;
+        const citation = formatBookCitation(
+            buildBookCitation(
+                content.book.bookId,
+                content.book.languageCode,
+                getChapterCitationNumber(content.chapter),
+                line.reference,
+            ),
+        );
+        return { text: bookMarkupToPlainText(line.content), citation: citation || null };
+    } catch {
+        return null;
+    }
+}
+
+export async function resolveBookFromWmb(ref: BookWmbRef): Promise<BookReferenceContent> {
+    const heading = await fetchBookChapterHeading(ref);
+    const line = heading?.textInstalled ? await fetchBookLine(ref) : null;
+    return {
+        type: 'book',
+        bookTitle: heading?.bookTitle ?? '',
+        chapterHeading: heading?.chapterHeading ?? String(ref.chapter),
+        chapterTitle: heading?.chapterTitle ?? '',
+        citation: line?.citation ?? null,
+        hasLine: ref.line != null,
+        lineText: line?.text ?? null,
+        textInstalled: heading?.textInstalled ?? false,
+    };
 }
 
 export { DOC_PREVIEW_MAX_CHARS, truncate };

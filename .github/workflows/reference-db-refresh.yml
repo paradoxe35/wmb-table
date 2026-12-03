@@ -20,10 +20,11 @@ env:
     APKEEP_SHA256: a23579a3ba366d25a6d69848189b983d65662f4ecf4b9e11e16510811659de4e
     JADX_VERSION: 1.5.5
     ISAR_ARTIFACT_NAME: reference-db-isar
+    BOOKS_ISAR_ARTIFACT_NAME: reference-db-books-isar
 
 jobs:
     extract-db-isar:
-        name: Extract db.isar
+        name: Extract db.isar and books.isar
         runs-on: ubuntu-latest
         steps:
             - uses: actions/setup-java@v4
@@ -114,6 +115,29 @@ jobs:
                   if-no-files-found: error
                   retention-days: 7
 
+            - name: Extract books.isar from APK resources
+              run: |
+                  set -euo pipefail
+
+                  books_file="tmp/android-source/jadx/resources/assets/flutter_assets/assets/database/books.isar"
+                  if [ ! -f "${books_file}" ]; then
+                    echo "JADX completed but books.isar was not found at ${books_file}." >&2
+                    echo "The Android package resource layout may have changed." >&2
+                    find tmp/android-source/jadx -name "*.isar" -print >&2
+                    exit 1
+                  fi
+
+                  cp "${books_file}" tmp/msix-out/books.isar
+                  ls -lh tmp/msix-out/books.isar
+
+            - name: Upload books.isar artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ env.BOOKS_ISAR_ARTIFACT_NAME }}
+                  path: tmp/msix-out/books.isar
+                  if-no-files-found: error
+                  retention-days: 7
+
     refresh-reference-db:
         needs: extract-db-isar
         runs-on: ubuntu-latest
@@ -121,6 +145,8 @@ jobs:
             REFRESH_BRANCH: automation/reference-db-refresh
             REPORT_DIR: reports/ci/latest
             VERIFY_REPORT_DIR: reports/ci/post-migrate
+            BOOKS_REPORT_DIR: reports/ci/books-latest
+            BOOKS_VERIFY_REPORT_DIR: reports/ci/books-post-migrate
         steps:
             - uses: actions/checkout@v4
               with:
@@ -166,14 +192,22 @@ jobs:
                   name: ${{ env.ISAR_ARTIFACT_NAME }}
                   path: tmp/msix-out
 
+            - name: Download extracted books Isar snapshot
+              uses: actions/download-artifact@v4
+              with:
+                  name: ${{ env.BOOKS_ISAR_ARTIFACT_NAME }}
+                  path: tmp/msix-out
+
             - name: Verify extracted Isar snapshot
               run: |
                   set -euo pipefail
-                  if [ ! -f tmp/msix-out/db.isar ]; then
-                    echo "Downloaded artifact did not contain tmp/msix-out/db.isar." >&2
-                    exit 1
-                  fi
-                  ls -lh tmp/msix-out/db.isar
+                  for isar_file in db.isar books.isar; do
+                    if [ ! -f "tmp/msix-out/${isar_file}" ]; then
+                      echo "Downloaded artifacts did not contain tmp/msix-out/${isar_file}." >&2
+                      exit 1
+                    fi
+                    ls -lh "tmp/msix-out/${isar_file}"
+                  done
 
             - name: Compare current SQLite against latest Isar
               id: compare
@@ -201,11 +235,57 @@ jobs:
                     exit "${compare_exit}"
                   fi
 
+            - name: Compare current books.sqlite against latest books.isar
+              id: compare-books
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  set +e
+                  dart run bin/books_tool.dart compare \
+                    --baseline-sqlite ../../resources/database/books.sqlite \
+                    --candidate-isar ../msix-out/books.isar \
+                    --report-dir "${BOOKS_REPORT_DIR}"
+                  compare_exit=$?
+                  set -e
+
+                  if [ ! -f "${BOOKS_REPORT_DIR}/summary.json" ]; then
+                    echo "Books compare did not produce ${BOOKS_REPORT_DIR}/summary.json"
+                    exit "${compare_exit}"
+                  fi
+
+                  has_changes=$(jq -r '.hasDifferences' "${BOOKS_REPORT_DIR}/summary.json")
+                  echo "has_changes=${has_changes}" >> "${GITHUB_OUTPUT}"
+                  echo "compare_exit=${compare_exit}" >> "${GITHUB_OUTPUT}"
+
+                  if [ "${compare_exit}" -ne 0 ] && [ "${has_changes}" != "true" ]; then
+                    echo "Books compare failed without a valid diff report."
+                    exit "${compare_exit}"
+                  fi
+
+            - name: Decide whether a refresh pull request is needed
+              id: changes
+              env:
+                  DATA_CHANGES: ${{ steps.compare.outputs.has_changes }}
+                  BOOKS_CHANGES: ${{ steps.compare-books.outputs.has_changes }}
+              run: |
+                  set -euo pipefail
+                  has_changes=false
+                  if [ "${DATA_CHANGES}" = "true" ] || [ "${BOOKS_CHANGES}" = "true" ]; then
+                    has_changes=true
+                  fi
+                  echo "has_changes=${has_changes}" >> "${GITHUB_OUTPUT}"
+
             - name: Upload comparison reports
               uses: actions/upload-artifact@v4
               with:
                   name: reference-db-compare-report
                   path: tmp/isar-to-sqlite/${{ env.REPORT_DIR }}/
+                  if-no-files-found: error
+
+            - name: Upload books comparison reports
+              uses: actions/upload-artifact@v4
+              with:
+                  name: reference-db-books-compare-report
+                  path: tmp/isar-to-sqlite/${{ env.BOOKS_REPORT_DIR }}/
                   if-no-files-found: error
 
             - name: Add comparison report to workflow summary
@@ -214,10 +294,93 @@ jobs:
                     echo "## Reference database comparison"
                     echo
                     cat "tmp/isar-to-sqlite/${REPORT_DIR}/summary.md"
+                    echo
+                    echo "## Books database comparison"
+                    echo
+                    cat "tmp/isar-to-sqlite/${BOOKS_REPORT_DIR}/summary.md"
                   } >> "${GITHUB_STEP_SUMMARY}"
 
-            - name: Close previous refresh pull request and delete branch
+            - name: Regenerate data.sqlite from latest Isar
               if: steps.compare.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/db_tool.dart migrate \
+                    --isar ../msix-out/db.isar \
+                    --sqlite-out ../../resources/database/data.sqlite
+
+            - name: Verify regenerated SQLite matches latest Isar
+              if: steps.compare.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/db_tool.dart compare \
+                    --baseline-sqlite ../../resources/database/data.sqlite \
+                    --candidate-isar ../msix-out/db.isar \
+                    --report-dir "${VERIFY_REPORT_DIR}"
+
+            - name: Regenerate books.sqlite from latest books.isar
+              if: steps.compare-books.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/books_tool.dart migrate \
+                    --isar ../msix-out/books.isar \
+                    --sqlite-out ../../resources/database/books.sqlite
+
+            - name: Verify regenerated books.sqlite matches latest books.isar
+              if: steps.compare-books.outputs.has_changes == 'true'
+              working-directory: tmp/isar-to-sqlite
+              run: |
+                  dart run bin/books_tool.dart compare \
+                    --baseline-sqlite ../../resources/database/books.sqlite \
+                    --candidate-isar ../msix-out/books.isar \
+                    --report-dir "${BOOKS_VERIFY_REPORT_DIR}"
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 11
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - name: Install the Tantivy binding that reads book packs
+              run: pnpm install --frozen-lockfile --ignore-scripts
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: '3.13'
+
+            - name: Install the books PDF layer builder
+              run: python -m pip install --requirement scripts/books-pdf-layer/requirements.txt
+
+            - name: Test the books PDF layer builder
+              run: python -I -m unittest discover -s scripts/books-pdf-layer/tests
+
+            - name: Rebuild the books PDF layer
+              id: pdf-layer
+              run: |
+                  set -euo pipefail
+                  mkdir -p tmp
+                  git show HEAD:resources/database/books.sqlite > tmp/books-previous.sqlite
+                  python -I scripts/books-pdf-layer/build.py \
+                    --previous tmp/books-previous.sqlite \
+                    --cache tmp/books-pdf \
+                    --report tmp/books-pdf-layer-report.json
+
+            - name: Decide whether to open the refresh pull request
+              id: publish
+              env:
+                  DB_CHANGES: ${{ steps.changes.outputs.has_changes }}
+                  LAYER_CHANGES: ${{ steps.pdf-layer.outputs.changed }}
+              run: |
+                  needed=false
+                  if [ "${DB_CHANGES}" = "true" ] || [ "${LAYER_CHANGES}" = "true" ]; then
+                    needed=true
+                  fi
+                  echo "needed=${needed}" >> "${GITHUB_OUTPUT}"
+
+            - name: Close previous refresh pull request and delete branch
+              if: steps.publish.outputs.needed == 'true'
               uses: actions/github-script@v8
               with:
                   github-token: ${{ github.token }}
@@ -258,33 +421,17 @@ jobs:
                       }
 
             - name: Stop when no reference DB changes were found
-              if: steps.compare.outputs.has_changes != 'true'
+              if: steps.publish.outputs.needed != 'true'
               run: echo "No reference database changes detected."
 
-            - name: Regenerate data.sqlite from latest Isar
-              if: steps.compare.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/db_tool.dart migrate \
-                    --isar ../msix-out/db.isar \
-                    --sqlite-out ../../resources/database/data.sqlite
-
-            - name: Verify regenerated SQLite matches latest Isar
-              if: steps.compare.outputs.has_changes == 'true'
-              working-directory: tmp/isar-to-sqlite
-              run: |
-                  dart run bin/db_tool.dart compare \
-                    --baseline-sqlite ../../resources/database/data.sqlite \
-                    --candidate-isar ../msix-out/db.isar \
-                    --report-dir "${VERIFY_REPORT_DIR}"
-
             - name: Prepare PR summary files
-              if: steps.compare.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               run: |
                   mkdir -p .github/reference-db-refresh
                   refresh_date="$(date -u +%F)"
                   echo "REFRESH_DATE=${refresh_date}" >> "${GITHUB_ENV}"
                   cp tmp/isar-to-sqlite/${REPORT_DIR}/summary.md .github/reference-db-refresh/latest-summary.md
+                  cp tmp/isar-to-sqlite/${BOOKS_REPORT_DIR}/summary.md .github/reference-db-refresh/latest-books-summary.md
                   {
                     echo "# Automated reference database refresh"
                     echo
@@ -293,13 +440,23 @@ jobs:
                     echo "- Trigger: \`${{ github.event_name }}\`"
                     echo "- Workflow run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
                     echo "- Source app: \`${ANDROID_APP_ID}\`"
-                    echo "- Source Isar: \`tmp/msix-out/db.isar\`"
+                    echo "- Source Isar: \`tmp/msix-out/db.isar\`, \`tmp/msix-out/books.isar\`"
                     echo
                     cat .github/reference-db-refresh/latest-summary.md
+                    echo
+                    echo "## Books database"
+                    echo
+                    cat .github/reference-db-refresh/latest-books-summary.md
+                    echo
+                    echo "## Books PDF layer"
+                    echo
+                    jq -r '.languages | to_entries[] | .key as $code | (.value.books // {}) | to_entries[]
+                      | "- \($code) book \(.key): \(if .value.layer then "layer" else "no layer (\(.value.rejected // "-"))" end)"' \
+                      scripts/books-pdf-layer/sources.json
                   } > .github/reference-db-refresh/pr-body.md
 
             - name: Create refresh pull request
-              if: steps.compare.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               id: create-pr
               uses: peter-evans/create-pull-request@v8
               with:
@@ -317,10 +474,13 @@ jobs:
                   body-path: .github/reference-db-refresh/pr-body.md
                   add-paths: |
                       resources/database/data.sqlite
+                      resources/database/books.sqlite
+                      scripts/books-pdf-layer/sources.json
                       .github/reference-db-refresh/latest-summary.md
+                      .github/reference-db-refresh/latest-books-summary.md
 
             - name: Show pull request result
-              if: steps.compare.outputs.has_changes == 'true'
+              if: steps.publish.outputs.needed == 'true'
               run: |
                   echo "Pull request number: ${{ steps.create-pr.outputs.pull-request-number }}"
                   echo "Pull request URL: ${{ steps.create-pr.outputs.pull-request-url }}"

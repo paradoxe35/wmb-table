@@ -9,6 +9,7 @@ import {
     resolveCustomDocumentScrollPersistence,
     resolveSermonScrollPersistence,
 } from './document-content-hooks';
+import { resolveBookScrollPersistence } from './book-content-hooks';
 
 /** The same key the document views save their reading position under. */
 export function readingPositionKeyForTab(tab: DocumentTab): string | null {
@@ -24,6 +25,8 @@ export function readingPositionKeyForTab(tab: DocumentTab): string | null {
                 null,
                 tab.bibleVersionAbbreviation ?? '',
             ).readingPositionKey;
+        case 'book':
+            return resolveBookScrollPersistence(tab, null).readingPositionKey;
     }
 }
 
@@ -43,6 +46,13 @@ export function readingPositionKeyForDocumentKey(documentKey: string): string | 
     if (type === 'bible' && parts.length === 3) {
         const [book, chapter, version] = parts;
         return resolveBibleScrollPersistence(book, chapter, null, version).readingPositionKey;
+    }
+    if (type === 'book' && parts.length === 3) {
+        const [bookLanguageCode, bookId, bookChapter] = parts;
+        return resolveBookScrollPersistence(
+            { bookLanguageCode, bookId: Number(bookId), bookChapter: Number(bookChapter) },
+            null,
+        ).readingPositionKey;
     }
     return null;
 }

@@ -4,7 +4,7 @@
 
 ## What highlights are for
 
-When you read a sermon, the Bible, or a personal document, you can highlight a passage to find it later.
+When you read a sermon, the Bible, a book, or a personal document, you can highlight a passage to find it later.
 
 All your highlights are then gathered in one place: the **Highlights** page.
 
@@ -20,11 +20,7 @@ In the left menu, click `Highlights`.
 
 The page shows all your highlights, from newest to oldest.
 
-<ScreenshotPlaceholder
-  file="en-highlights-page.png"
-  label="Highlights page"
-  hint="Show the list of highlights with colors, document titles, text snippets, and pagination."
-/>
+<DocScreenshot src="/screenshots/en/en-highlights-page.png" alt="Highlights page" width="1440" height="900" />
 
 ## What you see for each highlight
 
@@ -32,7 +28,7 @@ Each item in the list shows:
 
 - **the color** you chose (a small colored dot)
 - **the document title** where the passage is located
-- **the document type**: sermon, Bible, or personal document
+- **the document type**: sermon, Bible, book, or personal document
 - **a text snippet** of the highlighted passage
 - **your comment**, if you added one
 
@@ -56,6 +52,7 @@ The app opens the corresponding document directly:
 
 - if it is a sermon, it opens in a tab
 - if it is a Bible chapter, it opens in a tab
+- if it is a book chapter, it opens in a tab at the highlighted passage
 - if it is a personal document, it opens the same way
 
 This is the fastest way to get back to a passage you had noticed.
@@ -82,7 +79,7 @@ Highlights are created from the reading view, not from this page.
 
 Here are the steps:
 
-1. open a sermon, a Bible chapter, or a personal document
+1. open a sermon, a Bible chapter, a book chapter, or a personal document
 2. select the text you want to mark
 3. right-click
 4. choose `Highlight`
@@ -94,11 +91,7 @@ The passage will then appear here, on the highlights page.
 
 The full reading guide is in [Using the reading view](/en/guide/document-view).
 
-<ScreenshotPlaceholder
-  file="en-highlights-create-from-reading.png"
-  label="Creating a highlight from the reading view"
-  hint="Show selected text with the right-click menu and the Highlight option."
-/>
+<DocScreenshot src="/screenshots/en/en-highlights-create-from-reading.png" alt="Creating a highlight from the reading view" width="916" height="420" />
 
 ## Synchronization
 

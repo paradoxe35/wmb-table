@@ -71,6 +71,16 @@ import type {
     TtsLastPosition,
 } from './tts.types';
 import type {
+    BookChapterContent,
+    BookChapterSummary,
+    BookPackDownloadProgress,
+    BookPackInstalledEvent,
+    BookPackInstallFailedEvent,
+    BookSearchResult,
+    BookSummary,
+    InstalledBookPack,
+} from './books.types';
+import type {
     AiConversation,
     AiConversationHistoryPage,
     AiConversationHistoryPageRequest,
@@ -127,6 +137,16 @@ export const LanguageChannels = {
     getAvailable: 'languages:getAvailable',
     install: 'languages:install',
     delete: 'languages:delete',
+} as const;
+
+export const BooksChannels = {
+    getBooks: 'books:getBooks',
+    getChapters: 'books:getChapters',
+    getChapterContent: 'books:getChapterContent',
+    search: 'books:search',
+    installPack: 'books:installPack',
+    deletePack: 'books:deletePack',
+    getInstalledPacks: 'books:getInstalledPacks',
 } as const;
 
 export const SearchChannels = {
@@ -330,10 +350,14 @@ export const PushChannels = {
     bibleDownloadProgress: 'push:bibleDownloadProgress',
     bibleDownloaded: 'push:bibleDownloaded',
     bibleDownloadFailed: 'push:bibleDownloadFailed',
+    bookPackDownloadProgress: 'push:bookPackDownloadProgress',
+    bookPackInstalled: 'push:bookPackInstalled',
+    bookPackInstallFailed: 'push:bookPackInstallFailed',
     openSettings: 'push:openSettings',
     ttsPlaybackState: 'push:ttsPlaybackState',
     ttsModelDownloadProgress: 'push:ttsModelDownloadProgress',
     ttsSegmentAudio: 'push:ttsSegmentAudio',
+    ttsSettingsChanged: 'push:ttsSettingsChanged',
     aiStreamChunk: 'push:aiStreamChunk',
     aiStreamComplete: 'push:aiStreamComplete',
     aiStreamCancel: 'push:aiStreamCancel',
@@ -383,6 +407,21 @@ export interface InvokeChannelMap {
     [LanguageChannels.getAvailable]: { args: []; return: DownloadableLanguage[] };
     [LanguageChannels.install]: { args: [string]; return: void };
     [LanguageChannels.delete]: { args: [string]; return: void };
+
+    // Books
+    [BooksChannels.getBooks]: { args: [string | null]; return: BookSummary[] };
+    [BooksChannels.getChapters]: { args: [number, string]; return: BookChapterSummary[] };
+    [BooksChannels.getChapterContent]: {
+        args: [number, string, number];
+        return: BookChapterContent | null;
+    };
+    [BooksChannels.search]: {
+        args: [string | null, string, number, SearchMode?];
+        return: BookSearchResult;
+    };
+    [BooksChannels.installPack]: { args: [string]; return: void };
+    [BooksChannels.deletePack]: { args: [string]; return: void };
+    [BooksChannels.getInstalledPacks]: { args: []; return: InstalledBookPack[] };
 
     // Search
     [SearchChannels.getSuggestions]: { args: [string]; return: Suggestions[] };
@@ -456,7 +495,10 @@ export interface InvokeChannelMap {
     // Bible
     [BibleChannels.getIndexes]: { args: [string?]; return: BibleIndex };
     [BibleChannels.getBooks]: { args: [BookRequest]; return: BibleBook[] };
-    [BibleChannels.search]: { args: [string, number, string?]; return: BibleSearchResult };
+    [BibleChannels.search]: {
+        args: [string, number, string?, SearchMode?];
+        return: BibleSearchResult;
+    };
     [BibleChannels.getVersions]: { args: []; return: BibleVersionInfo[] };
     [BibleChannels.getAllVersions]: { args: []; return: BibleVersionInfo[] };
     [BibleChannels.getActiveVersion]: { args: []; return: BibleVersionInfo | null };
@@ -666,10 +708,14 @@ export interface PushEventMap {
     [PushChannels.bibleDownloadProgress]: BibleDownloadProgress;
     [PushChannels.bibleDownloaded]: BibleDownloadedEvent;
     [PushChannels.bibleDownloadFailed]: BibleDownloadFailedEvent;
+    [PushChannels.bookPackDownloadProgress]: BookPackDownloadProgress;
+    [PushChannels.bookPackInstalled]: BookPackInstalledEvent;
+    [PushChannels.bookPackInstallFailed]: BookPackInstallFailedEvent;
     [PushChannels.openSettings]: void;
     [PushChannels.ttsPlaybackState]: TtsPlaybackState;
     [PushChannels.ttsModelDownloadProgress]: TtsModelDownloadProgress;
     [PushChannels.ttsSegmentAudio]: TtsSegmentAudio;
+    [PushChannels.ttsSettingsChanged]: TtsSettings;
     [PushChannels.aiStreamChunk]: AiStreamChunkEvent;
     [PushChannels.aiStreamComplete]: AiStreamCompleteEvent;
     [PushChannels.aiStreamCancel]: AiStreamCancelEvent;

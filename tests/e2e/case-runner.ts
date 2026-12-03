@@ -27,6 +27,8 @@ export interface CaseResult {
 export interface E2eCase {
     name: string;
     description: string;
+    /** Checks pages, numbers or links of the English books, so a run in another library skips it. */
+    englishBooksOnly?: boolean;
     run(ctx: CaseContext): Promise<void>;
 }
 
@@ -45,12 +47,21 @@ export class CaseContext {
     readonly timeline: ChatFacts[] = [];
     /** Process output plus the main-process log file, read when called. */
     readonly mainLog: () => string;
+    /** The throwaway profile's `~/.wmb-table`. */
+    readonly appDataDir: string;
     private readonly server: MockLlmServer;
     private readonly firstRequestIndex: number;
     private readonly caseName: string;
 
-    constructor(caseName: string, page: ChatPage, server: MockLlmServer, mainLog: () => string) {
+    constructor(
+        caseName: string,
+        page: ChatPage,
+        server: MockLlmServer,
+        mainLog: () => string,
+        appDataDir = '',
+    ) {
         this.caseName = caseName;
+        this.appDataDir = appDataDir;
         this.page = page;
         this.server = server;
         this.mainLog = mainLog;

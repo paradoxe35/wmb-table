@@ -4,25 +4,20 @@ import type { DatePickerProps } from 'antd';
 import {
     LeftOutlined,
     RightOutlined,
-    HistoryOutlined,
-    BookOutlined,
-    FileTextOutlined,
     ClockCircleOutlined,
     CalendarOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
-import { type DocumentType, type HistoryData, type HistoryDataItem } from '@shared/types';
+import { type HistoryData, type HistoryDataItem } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useDocumentPresentation, useOpenDocumentRequest } from '@renderer/hooks';
 import { HISTORY_EVENT } from '@renderer/utils/events';
+import { formatCalendarDay } from '@renderer/utils/sermon-utils';
+import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
-
-function titleCase(str: string): string {
-    return str.replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 // ---------------------------------------------------------------------------
 // Open history item by document type
@@ -41,22 +36,11 @@ function useHistoryItemOpen() {
 }
 
 // ---------------------------------------------------------------------------
-// Document type metadata
-// ---------------------------------------------------------------------------
-
-const DOC_TYPE_META: Record<DocumentType, { icon: React.ReactNode; color: string; label: string }> =
-    {
-        sermon: { icon: <HistoryOutlined />, color: 'blue', label: 'Prédication' },
-        bible: { icon: <BookOutlined />, color: 'green', label: 'Bible' },
-        custom: { icon: <FileTextOutlined />, color: 'orange', label: 'Document' },
-    };
-
-// ---------------------------------------------------------------------------
 // History component
 // ---------------------------------------------------------------------------
 
 export default function History() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const [histories, setHistories] = useState<HistoryData[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -158,7 +142,9 @@ export default function History() {
 
     const canGoPrev = selectedIndex < histories.length - 1;
     const canGoNext = selectedIndex > 0;
-    const selectedDate = titleCase(selectedHistory?.date ?? '');
+    const selectedDate = selectedHistory
+        ? formatCalendarDay(selectedHistory.milliseconds, i18n.language)
+        : '';
 
     const isToday = useMemo(() => {
         if (!selectedHistory) return false;
@@ -247,7 +233,7 @@ export default function History() {
                         <Tooltip title={t('Choisir une date')}>
                             <Button
                                 aria-label={t('Choisir une date')}
-                                className="history-date-nav__button history-calendar-button"
+                                className="history-date-nav__button"
                                 icon={<CalendarOutlined />}
                                 onClick={() => setDatePickerOpen((open) => !open)}
                                 type="text"
@@ -265,9 +251,9 @@ export default function History() {
                     <div className="history-timeline">
                         <Timeline
                             items={historyItems.map((item) => {
-                                const meta =
-                                    DOC_TYPE_META[item.documentIdentity.documentType] ??
-                                    DOC_TYPE_META.sermon;
+                                const meta = getDocumentTypeMeta(
+                                    item.documentIdentity.documentType,
+                                );
                                 return {
                                     key: item.id,
                                     dot: meta.icon,

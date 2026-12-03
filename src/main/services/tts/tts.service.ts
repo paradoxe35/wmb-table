@@ -21,6 +21,7 @@ import * as ttsRepo from '@main/database/repositories/tts.repository';
 import {
     type TtsProviderType,
     type TtsProviderInfo,
+    type TtsProviderSettings,
     type TtsSettings,
     type TtsSegment,
     type TtsSynthesizeResult,
@@ -154,6 +155,7 @@ export class TtsService {
     async startPlayback(segments: TtsSegment[], language: string, startIndex = 0): Promise<void> {
         await this.reloadSettings();
         await this.resolvePlaybackConfigForLanguage(language);
+        const playbackSettings = await this.settingsWithEffectiveVoice(language);
 
         this.playbackGeneration++;
         this.segments = segments;
@@ -162,7 +164,7 @@ export class TtsService {
         this.status = 'playing';
         this.completedNaturally = false;
         this.prepared.clear();
-        this.playbackSettings = { ...this.settings };
+        this.playbackSettings = playbackSettings;
         this.pushState();
 
         // Non-queued audio must be sent before queued audio (renderer calls
@@ -188,13 +190,41 @@ export class TtsService {
             return;
         }
 
+        await this.saveProviderConfig(providerType, resolved);
+    }
+
+    /**
+     * The voice the provider will really send, frozen for the reading so that cache keys and
+     * requests agree. A replaced chosen voice is saved, so the settings show what is heard.
+     */
+    private async settingsWithEffectiveVoice(language: string): Promise<TtsSettings> {
+        const providerType = this.settings.activeProvider;
+        const cfg = this.settings.providers[providerType];
+        const provider = this.providers.get(providerType);
+        const chosen = cfg?.voiceId || undefined;
+        const voiceId = await provider?.effectiveVoiceId?.(chosen, language).catch(() => chosen);
+        if (!voiceId || voiceId === chosen) return { ...this.settings };
+
+        if (chosen) await this.saveProviderConfig(providerType, { voiceId });
+        return {
+            ...this.settings,
+            providers: { ...this.settings.providers, [providerType]: { ...cfg, voiceId } },
+        };
+    }
+
+    private async saveProviderConfig(
+        providerType: TtsProviderType,
+        changes: Partial<TtsProviderSettings>,
+    ): Promise<void> {
         ttsRepo.updateSettings({
             providers: {
                 ...this.settings.providers,
-                [providerType]: { ...cfg, ...resolved },
+                [providerType]: { ...this.settings.providers[providerType], ...changes },
             },
         });
         await this.reloadSettings();
+        const win = getMainWindow();
+        if (win) sendToRenderer(win, PushChannels.ttsSettingsChanged, this.settings);
     }
 
     pause(): void {
@@ -265,13 +295,7 @@ export class TtsService {
             return null;
         }
 
-        ttsRepo.updateSettings({
-            providers: {
-                ...this.settings.providers,
-                [activeProvider]: { ...cfg, ...resolved },
-            },
-        });
-        await this.reloadSettings();
+        await this.saveProviderConfig(activeProvider, resolved);
         return this.settings;
     }
 

@@ -1,28 +1,60 @@
-import { Marked } from 'marked';
+import { Marked, type Tokens } from 'marked';
 import i18n from '@main/lib/i18n';
 import { escapeHtml } from '@shared/searchable';
 import type { AiConversation, AiMessage } from '@shared/ai.types';
+import type { ResolvedBookLink } from '@shared/book-link-resolution';
+import { repairWmbMarkdownLinks } from '@shared/wmb-link';
 
-const aiChatMarkdown = new Marked({
-    renderer: {
-        html({ text }) {
-            return escapeHtml(text);
-        },
-        link({ href, tokens, title }) {
-            const text = this.parser.parseInline(tokens);
-            if (
-                href.startsWith('wmb://') ||
-                href.startsWith('http://w.t') ||
-                href.startsWith('https://w.t')
-            ) {
-                return `<span class="reference-link">${text}</span>`;
-            }
+/** Checks a book link the way the chat's chips do, so the PDF cites what the chips show. */
+export type BookLinkResolver = (href: string, label: string) => Promise<ResolvedBookLink>;
 
-            const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
-            return `<a href="${escapeHtml(href)}"${titleAttr}>${text}</a>`;
+const EXPORTED_WMB_PREFIX = 'http://w.t/#wmb/';
+
+type ExportedLink = Tokens.Link & { bookLabel?: string; unresolved?: boolean };
+
+function isReferenceHref(href: string): boolean {
+    return (
+        href.startsWith('wmb://') || href.startsWith('http://w.t') || href.startsWith('https://w.t')
+    );
+}
+
+function wmbHrefOf(exportedHref: string): string | null {
+    if (!exportedHref.startsWith(EXPORTED_WMB_PREFIX)) return null;
+    return `wmb://${exportedHref.slice(EXPORTED_WMB_PREFIX.length).replace(/%20/g, ' ')}`;
+}
+
+function createChatMarkdown(resolveBookLink?: BookLinkResolver): Marked {
+    return new Marked({
+        async: true,
+        async walkTokens(token) {
+            if (token.type !== 'link' || !resolveBookLink) return;
+            const link = token as ExportedLink;
+            const href = wmbHrefOf(link.href);
+            if (!href?.startsWith('wmb://book/')) return;
+            const resolved = await resolveBookLink(href, link.text);
+            if (resolved.status === 'resolved') link.bookLabel = resolved.label;
+            if (resolved.status === 'unresolved') link.unresolved = true;
         },
-    },
-});
+        renderer: {
+            html({ text }) {
+                return escapeHtml(text);
+            },
+            link(token) {
+                const { href, tokens, title, bookLabel, unresolved } = token as ExportedLink;
+                const text = bookLabel ? escapeHtml(bookLabel) : this.parser.parseInline(tokens);
+                if (isReferenceHref(href)) {
+                    const className = unresolved
+                        ? 'reference-link reference-link--unresolved'
+                        : 'reference-link';
+                    return `<span class="${className}">${text}</span>`;
+                }
+
+                const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+                return `<a href="${escapeHtml(href)}"${titleAttr}>${text}</a>`;
+            },
+        },
+    });
+}
 
 function formatDateTime(isoDate: string): string {
     return new Date(isoDate).toLocaleString(i18n.language, {
@@ -35,12 +67,10 @@ function formatDateTime(isoDate: string): string {
 }
 
 function sanitizeWmbLinks(content: string): string {
-    return content
-        .replace(/`(\[[^\]]+\]\(wmb:\/\/[^)]+\))`/g, '$1')
-        .replace(
-            /\]\(wmb:\/\/([^)]+)\)/g,
-            (_, path: string) => `](http://w.t/#wmb/${path.replace(/ /g, '%20')})`,
-        );
+    return repairWmbMarkdownLinks(content).replace(
+        /\]\(wmb:\/\/([^)]+)\)/g,
+        (_, path: string) => `](${EXPORTED_WMB_PREFIX}${path.replace(/ /g, '%20')})`,
+    );
 }
 
 function isMeaningfulMessage(message: AiMessage): boolean {
@@ -51,16 +81,15 @@ function isMeaningfulMessage(message: AiMessage): boolean {
     );
 }
 
-async function renderAssistantContent(content: string): Promise<string> {
+async function renderAssistantContent(content: string, markdown: Marked): Promise<string> {
     if (!content.trim()) {
         return '';
     }
 
-    const html = await aiChatMarkdown.parse(sanitizeWmbLinks(content));
-    return html;
+    return markdown.parse(sanitizeWmbLinks(content));
 }
 
-async function renderMessage(message: AiMessage): Promise<string> {
+async function renderMessage(message: AiMessage, markdown: Marked): Promise<string> {
     const roleLabel = message.role === 'user' ? i18n.t('Vous') : i18n.t('Assistant');
 
     if (message.role === 'user') {
@@ -70,7 +99,7 @@ async function renderMessage(message: AiMessage): Promise<string> {
 </article>`;
     }
 
-    const contentHtml = await renderAssistantContent(message.content);
+    const contentHtml = await renderAssistantContent(message.content, markdown);
 
     return `<article class="message message--assistant">
   <div class="message-role">${escapeHtml(roleLabel)}</div>
@@ -85,10 +114,12 @@ export function hasExportableConversationContent(messages: AiMessage[]): boolean
 export async function buildAiConversationExportHtml(
     conversation: AiConversation,
     messages: AiMessage[],
+    resolveBookLink?: BookLinkResolver,
 ): Promise<string> {
+    const markdown = createChatMarkdown(resolveBookLink);
     const visibleMessages = messages.filter(isMeaningfulMessage);
     const renderedMessages = await Promise.all(
-        visibleMessages.map((message) => renderMessage(message)),
+        visibleMessages.map((message) => renderMessage(message, markdown)),
     );
     const title = conversation.title?.trim() || i18n.t('Conversation');
 
@@ -119,6 +150,7 @@ export async function buildAiConversationExportHtml(
   .message-body table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
   .message-body th, .message-body td { border: 1px solid #d8dee7; padding: 8px 10px; text-align: left; vertical-align: top; }
   .message-body a, .reference-link { color: #1f4b99; text-decoration: none; }
+  .reference-link--unresolved { color: #6b7280; }
   .message-empty { color: #6b7280; font-style: italic; }
 </style>
 </head>

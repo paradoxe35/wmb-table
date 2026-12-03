@@ -1,6 +1,6 @@
 # Using the Reading View
 
-<p class="lead">The reading view is the place where you read a sermon, a Bible chapter, or a personal document. This page explains, step by step, what you can do there.</p>
+<p class="lead">The reading view is the place where you read a sermon, a Bible chapter, a book chapter, or a personal document. This page explains, step by step, what you can do there.</p>
 
 ## What this view is for
 
@@ -18,11 +18,7 @@ In this view, you can:
 - add a passage to a subject
 - link a passage to a note
 
-<ScreenshotPlaceholder
-  file="en-document-view-overview.png"
-  label="Full reading view"
-  hint="Show an open sermon in the center with tabs, the top action bar, and several visible paragraphs."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-overview.png" alt="Full reading view" width="1440" height="900" />
 
 ## What you see at the top
 
@@ -37,11 +33,7 @@ Depending on the open document, it may show:
 - the button to go directly to a paragraph
 - the button to search inside the document
 
-<ScreenshotPlaceholder
-  file="en-document-view-top-actions.png"
-  label="Reading view action bar"
-  hint="Show audio or voice buttons, translations, zoom, paragraph number, and search."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-top-actions.png" alt="Reading view action bar" width="916" height="111" />
 
 ## Using tabs
 
@@ -76,11 +68,7 @@ Depending on the content, this opens:
 
 A small window opens with a list of numbers. Click the one you want to go straight there.
 
-<ScreenshotPlaceholder
-  file="en-document-view-paragraph-picker.png"
-  label="Quick paragraph picker"
-  hint="Show the window that lists paragraph numbers."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-paragraph-picker.png" alt="Quick paragraph picker" width="560" height="382" />
 
 ## Searching inside the open document
 
@@ -97,11 +85,7 @@ You can also use `Ctrl + F` or `Cmd + F`.
 
 This search is most useful when you already know which document you are reading and only need the exact place.
 
-<ScreenshotPlaceholder
-  file="en-document-view-inline-search.png"
-  label="Search inside the open document"
-  hint="Show the search bar above the text with a searched word and highlighted matches."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-inline-search.png" alt="Search inside the open document" width="916" height="564" />
 
 ## Making the text larger or smaller
 
@@ -130,11 +114,7 @@ Read aloud is also helpful for:
 
 To start reading from a specific place, right-click a paragraph and choose `Read from here`.
 
-<ScreenshotPlaceholder
-  file="en-document-view-audio-reading.png"
-  label="Audio or read-aloud controls"
-  hint="Show either the sermon audio button or the voice button in the top bar, with the right-click menu containing Read from here."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-audio-reading.png" alt="Audio or read-aloud controls" width="916" height="649" />
 
 ## Changing sermon translation
 
@@ -183,11 +163,7 @@ The most important choices are:
 - `Add to note`
 - `Find similar sermons` (sermons only)
 
-<ScreenshotPlaceholder
-  file="en-document-view-right-click-menu.png"
-  label="Right-click menu in the reading view"
-  hint="Show selected text with the menu containing Copy, Read from here, Highlight, Add to subject, and Add to note."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-right-click-menu.png" alt="Right-click menu in the reading view" width="916" height="420" />
 
 ## Copying a passage
 
@@ -216,11 +192,7 @@ The comment is optional. You can use it to remind yourself why the passage matte
 
 All your highlights can then be found on the **Highlights** page in the left menu. You can search, browse, and jump back to the original document from there. The full guide is in [Managing Your Highlights](/en/guide/highlights).
 
-<ScreenshotPlaceholder
-  file="en-document-view-highlight-modal.png"
-  label="Window for highlighting a passage"
-  hint="Show the Highlight window with the selected text, the colors, and the comment field."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-highlight-modal.png" alt="Window for highlighting a passage" width="500" height="441" />
 
 ## Adding a passage to a subject
 
@@ -235,11 +207,7 @@ Inside the reading view, simply remember this:
 
 The full guide is in [Creating Subjects](/en/guide/subjects).
 
-<ScreenshotPlaceholder
-  file="en-document-view-subject-select.png"
-  label="Choosing a subject for a passage"
-  hint="Show the subject selection window after right-clicking a paragraph."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-subject-select.png" alt="Choosing a subject for a passage" width="500" height="353" />
 
 ## Adding a passage to a note
 
@@ -255,11 +223,7 @@ Inside the reading view, keep this simple sequence in mind:
 
 The complete step-by-step guide is in [Taking Notes](/en/guide/notes).
 
-<ScreenshotPlaceholder
-  file="en-document-view-note-reference-select.png"
-  label="Choosing the note reference to link"
-  hint="Show the window that displays the current note and the list of available references."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-note-reference-select.png" alt="Choosing the note reference to link" width="560" height="354" />
 
 ## Finding similar sermons
 
@@ -285,13 +249,9 @@ This is useful when you want to:
 - prepare a study by finding related passages
 - discover sermons you had not yet read on a theme
 
-<ScreenshotPlaceholder
-  file="en-document-view-similar-sermons.png"
-  label="Similar sermons window"
-  hint="Show the modal window with the source excerpt, a list of sermons with clickable paragraphs."
-/>
+<DocScreenshot src="/screenshots/en/en-document-view-similar-sermons.png" alt="Similar sermons window" width="730" height="856" />
 
-## Difference between sermon, Bible, and personal document
+## Difference between sermon, Bible, book, and personal document
 
 The reading view stays almost the same, but a few details change.
 
@@ -313,6 +273,19 @@ You may see:
 - a button to jump directly to a verse
 - read aloud
 - search inside the open chapter
+
+### For a book
+
+You may see:
+
+- the book title, the chapter number, and the chapter title
+- buttons for previous and next chapter
+- the list of the chapter's sections
+- read aloud, when the book is shown in your library language
+- search inside the open chapter
+- clickable cited sermons
+
+See [Reading the Books](/en/guide/books).
 
 ### For a personal document
 
@@ -338,4 +311,4 @@ You may see:
 - [Managing Your Highlights](/en/guide/highlights)
 - [Taking Notes](/en/guide/notes)
 - [Creating Subjects](/en/guide/subjects)
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)

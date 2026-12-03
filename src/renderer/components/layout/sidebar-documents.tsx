@@ -1,24 +1,17 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Input, Button, Card, Divider, Segmented, Select, Tag, Typography } from 'antd';
-import {
-    CustomerServiceOutlined,
-    GlobalOutlined,
-    PlusOutlined,
-    FileTextOutlined,
-} from '@ant-design/icons';
+import { CustomerServiceOutlined, GlobalOutlined } from '@ant-design/icons';
 import { Virtuoso } from 'react-virtuoso';
 import type { SermonListItemWithTranslations } from '@shared/types';
 import { getTabKey } from '@shared/types';
-import { getLanguageDisplayName } from '@shared/tts.types';
-import ContainerScrollY from '../container-scroll-y';
 import {
     useDocumentTabsStore,
     useSermonStore,
     useSermonsByYear,
-    useCustomDocumentsStore,
     selectActiveTab,
     useSidebarDocumentsStore,
+    SIDEBAR_PANEL_TABS,
     type SermonFilterMode,
     type SidebarPanelTab,
 } from '@renderer/stores';
@@ -26,9 +19,10 @@ import { useAppStore, useInstalledLanguagesStore } from '@renderer/stores';
 import { useOpenDocumentRequest, useFormatSermonDate } from '@renderer/hooks';
 import PanelGroup from './components/documents-menu';
 import SidebarBibleBrowser from './sidebar-bible-browser';
-import { getTranslationLabel } from '@renderer/utils/sermon-utils';
+import SidebarBooks from './sidebar-books';
+import { getTranslationLabel, namedTranslations } from '@renderer/utils/sermon-utils';
 import { searchList, strNormalize } from '@renderer/utils/searchable';
-import { LANGUAGE_EVENT, CUSTOM_DOCUMENT_EVENT } from '@renderer/utils/events';
+import { LANGUAGE_EVENT } from '@renderer/utils/events';
 import { interactiveProps } from '@renderer/utils/interactive';
 
 const { Search } = Input;
@@ -42,6 +36,7 @@ export default function SidebarDocuments() {
     const sidebarHidden = useAppStore((s) => s.sidebarHidden);
     const panelTab = useSidebarDocumentsStore((s) => s.panelTab);
     const setPanelTab = useSidebarDocumentsStore((s) => s.setPanelTab);
+    const tabs = [{ name: t('Prédications') }, { name: t('Bible') }, { name: t('Livres') }];
 
     return (
         <div
@@ -58,7 +53,7 @@ export default function SidebarDocuments() {
             className="layout__sidebar"
         >
             <PanelGroup
-                tabs={[{ name: t('Prédications') }, { name: t('Bible') }, { name: t('Documents') }]}
+                tabs={tabs}
                 activeIndex={panelTab}
                 onChange={(i) => setPanelTab(i as SidebarPanelTab)}
             >
@@ -72,9 +67,9 @@ export default function SidebarDocuments() {
                                 overflow: 'hidden',
                             }}
                         >
-                            {index === 0 && <SermonsTab />}
-                            {index === 1 && <SidebarBibleBrowser />}
-                            {index === 2 && <DocumentsAdded />}
+                            {index === SIDEBAR_PANEL_TABS.sermons && <SermonsTab />}
+                            {index === SIDEBAR_PANEL_TABS.bible && <SidebarBibleBrowser />}
+                            {index === SIDEBAR_PANEL_TABS.books && <SidebarBooks />}
                         </div>
                     );
                 }}
@@ -82,89 +77,6 @@ export default function SidebarDocuments() {
         </div>
     );
 }
-
-const openCustomDocumentModal = () => {
-    window.dispatchEvent(new Event(CUSTOM_DOCUMENT_EVENT.openModal));
-};
-
-const DocumentsAdded = () => {
-    const { t } = useTranslation();
-    const customDocuments = useCustomDocumentsStore((s) => s.customDocuments);
-    const activeTab = useDocumentTabsStore(selectActiveTab);
-    const openDocumentRequest = useOpenDocumentRequest();
-    const activeCustomDocumentId = activeTab?.type === 'custom' ? activeTab.documentId : null;
-
-    if (customDocuments.length === 0) {
-        return (
-            <div
-                style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '2rem 1rem',
-                    gap: 12,
-                    flex: 1,
-                }}
-            >
-                <FileTextOutlined style={{ fontSize: 'var(--fs-9xl)', opacity: 0.3 }} />
-                <Typography.Text type="secondary" style={{ textAlign: 'center' }}>
-                    {t('Aucun document ajouté')}
-                </Typography.Text>
-                <Button type="primary" icon={<PlusOutlined />} onClick={openCustomDocumentModal}>
-                    {t('Ajouter un document')}
-                </Button>
-            </div>
-        );
-    }
-
-    return (
-        <>
-            <div style={{ padding: '8px 10px 4px', display: 'flex', justifyContent: 'center' }}>
-                <Button
-                    type="text"
-                    size="small"
-                    icon={<PlusOutlined />}
-                    onClick={openCustomDocumentModal}
-                >
-                    {t('Gérer mes documents')}
-                </Button>
-            </div>
-            <Divider style={{ padding: 0, margin: 0 }} />
-            <div className="document-list" style={{ flex: 1 }}>
-                <ContainerScrollY>
-                    {customDocuments.map((d, i) => (
-                        <div
-                            key={d.id || i}
-                            className={`sidebar-item ${activeCustomDocumentId === d.id ? 'sidebar-item--active' : ''}`}
-                            {...interactiveProps(() =>
-                                openDocumentRequest({
-                                    title: d.title,
-                                    documentType: 'custom',
-                                    customDocumentId: d.id,
-                                }),
-                            )}
-                            title={d.title}
-                        >
-                            <div className="sidebar-item__left">
-                                <div className="sidebar-item__title">{d.title}</div>
-                                <div className="sidebar-item__date">
-                                    {new Date(d.createdAt).toLocaleDateString()}
-                                </div>
-                                <div className="sidebar-item__date">
-                                    {getLanguageDisplayName(d.languageCode)}
-                                </div>
-                            </div>
-                            <div className="sidebar-item__right" style={{ alignSelf: 'center' }}>
-                                <FileTextOutlined style={{ opacity: 0.4 }} />
-                            </div>
-                        </div>
-                    ))}
-                </ContainerScrollY>
-            </div>
-        </>
-    );
-};
 
 const alpha = Array.from(Array(26)).map((_e, i) => i + 65);
 const alphabets = alpha.map((x) => String.fromCharCode(x));
@@ -409,7 +321,7 @@ const ItemOutline = React.memo<{
     formatDate: (dateMs: number) => string;
     onClick: () => void;
 }>(({ sermon, active, isEnglish, formatDate, onClick }) => {
-    const hasTranslations = sermon.availableTranslations && sermon.availableTranslations.length > 0;
+    const translationTags = namedTranslations(sermon.availableTranslations ?? []);
 
     return (
         <div
@@ -423,9 +335,9 @@ const ItemOutline = React.memo<{
                     <div className="sidebar-item__en-title">{sermon.enTitle}</div>
                 )}
                 <div className="sidebar-item__date">{formatDate(sermon.dateMs)}</div>
-                {hasTranslations && (
+                {translationTags.length > 0 && (
                     <div className="sidebar-item__tags">
-                        {sermon.availableTranslations.map((t) => (
+                        {translationTags.map((t) => (
                             <Tag key={t.translationId} color="blue" className="translation-tag">
                                 {getTranslationLabel(t)}
                             </Tag>

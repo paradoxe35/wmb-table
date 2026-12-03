@@ -39,10 +39,95 @@
 
     &--right {
         justify-content: flex-end;
+        gap: 8px;
     }
 
     &--placeholder {
         visibility: hidden;
+    }
+}
+
+.sermon-header__group:empty {
+    display: none;
+}
+
+// The groups of controls flow on centred rows, for a view too narrow for the sides in one row.
+@mixin compact-document-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    padding: 6px 8px;
+
+    .document-header-title,
+    .sermon-header__side--placeholder {
+        display: none;
+    }
+
+    .sermon-header__side {
+        min-width: 0;
+        max-width: 100%;
+
+        &--right {
+            display: contents;
+        }
+    }
+
+    .sermon-header__group {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    // Without the line box of the one-row header, wrapped rows sit close together.
+    .sermon-header__group .ant-space-item {
+        display: flex;
+        align-items: center;
+    }
+
+    .bible-chapter-nav {
+        max-width: 100%;
+    }
+
+    .bible-chapter-nav__title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+// Below the width the longest one-row header needs (a long Bible title with its version, at the
+// largest text size), the chapter title gives way with an ellipsis before any control is cut.
+@container document-view (max-width: 720px) {
+    .sermon-header {
+        grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+    }
+
+    .sermon-header__side--left:has(.bible-chapter-nav) {
+        min-width: 0;
+    }
+
+    .sermon-header .bible-chapter-nav {
+        max-width: 100%;
+    }
+
+    .sermon-header .bible-chapter-nav__title {
+        min-width: 3em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+// Where even a shortened title leaves no room for the controls at the largest text size: a sermon
+// with two translations, and a book chapter with its page button.
+@container document-view (max-width: 500px) {
+    .sermon-header {
+        @include compact-document-header;
+    }
+}
+
+@container document-view (max-width: 525px) {
+    .sermon-header:has(.book-page-button) {
+        @include compact-document-header;
     }
 }
 
@@ -136,11 +221,24 @@
         margin-left: calc(var(--paragraph-number-gutter) + 0.3em);
     }
 
+    // A mark takes no room of its own: padding would move the text when it appears and open a gap
+    // between the pieces of a highlight that runs over italic, bold or note text.
     mark {
         background-color: var(--ant-color-warning-bg, #ffe58f);
         color: var(--ant-color-text, inherit);
-        padding: 0 1px;
+        padding: 0;
         border-radius: 2px;
+        box-decoration-break: clone;
+
+        &.mark--joins-previous {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        &.mark--joins-next {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
 
         &.mark-current {
             background-color: var(--ant-color-warning, #fa8c16);
@@ -164,8 +262,6 @@
 .tts-active-sentence {
     background-color: var(--ant-color-warning-bg, #fff7e6);
     color: var(--ant-color-text, inherit);
-    border-radius: 2px;
-    padding: 0 2px;
 }
 
 [data-theme='dark'] {

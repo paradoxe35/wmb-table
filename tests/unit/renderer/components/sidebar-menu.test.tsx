@@ -41,4 +41,16 @@ describe('SidebarMenu', () => {
         const html = renderWithStoredSettings({ ...createDefaultAiSettings(), enabled: false });
         expect(html).toMatch(/data-menu-id="[^"]*ai-chat"/);
     });
+
+    it('keeps Settings in a footer outside the scrolling list, so a short window never hides it', () => {
+        const html = renderWithStoredSettings(createDefaultAiSettings());
+        const main = html.indexOf('sidebar-menu__main');
+        const footer = html.indexOf('sidebar-menu__footer');
+        const history = html.search(/data-menu-id="[^"]*-history"/);
+        const settings = html.search(/data-menu-id="[^"]*-settings"/);
+        expect(main).toBeGreaterThanOrEqual(0);
+        expect(history).toBeGreaterThan(main);
+        expect(history).toBeLessThan(footer);
+        expect(settings).toBeGreaterThan(footer);
+    });
 });

@@ -26,11 +26,16 @@ import { useTts } from '@renderer/hooks/use-tts';
 import { useSermonTranslations } from '@renderer/hooks/use-sermon-translations';
 import { useFormatSermonDate, useFormatSermonDateShort } from '@renderer/hooks';
 import {
+    toSavedSermonRanges,
+    toSermonDocumentParagraphs,
+    toShownSermonHighlights,
+} from '@renderer/lib/sermon-display';
+import {
     buildSegmentAnnouncement,
     buildSermonIntroText,
     getLanguageLabelNative,
 } from '@shared/tts.types';
-import type { AvailableTranslation } from '@shared/types';
+import type { AvailableTranslation, HighlightParagraphRange } from '@shared/types';
 import { getDocumentIdentityKey } from '@shared/types';
 
 export default function SermonDocumentView() {
@@ -65,12 +70,8 @@ export default function SermonDocumentView() {
         readingPositionKey,
     });
 
-    const ttsParagraphs = useMemo(
-        () =>
-            (content?.paragraphs ?? []).map((p) => ({
-                paragraphIndex: p.paragraphIndex,
-                content: p.content,
-            })),
+    const paragraphs = useMemo(
+        () => toSermonDocumentParagraphs(content?.paragraphs ?? []),
         [content?.paragraphs],
     );
 
@@ -117,7 +118,7 @@ export default function SermonDocumentView() {
 
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const langCode = documentLanguage ?? '';
-    const tts = useTts(ttsParagraphs, langCode, ttsDocumentKey, {
+    const tts = useTts(paragraphs, langCode, ttsDocumentKey, {
         introText: ttsIntroText,
         getSegmentLabel: (n) => buildSegmentAnnouncement('paragraph', n, langCode),
     });
@@ -152,13 +153,15 @@ export default function SermonDocumentView() {
             documentTitle: content.meta.title,
             documentIdentity: activeDocumentIdentity,
             languageCode: content.meta.languageCode,
-            paragraphs: ttsParagraphs,
+            paragraphs,
+            toSavedRanges: (ranges: HighlightParagraphRange[]) =>
+                toSavedSermonRanges(paragraphs, ranges),
             sermonDateMs: content.meta.dateMs,
             sermonTranslationId: content.meta.translationId,
             canPlayFromParagraph: effectiveTts.canSpeak,
             playFromParagraph: effectiveTts.playFromParagraph,
         };
-    }, [content, activeDocumentIdentity, ttsParagraphs, effectiveTts]);
+    }, [content, activeDocumentIdentity, paragraphs, effectiveTts]);
 
     const contextMenuItems = useContextMenuItems(contextMenuContent, contextTargetRef);
 
@@ -166,10 +169,16 @@ export default function SermonDocumentView() {
         containerRef,
         activeTabKey,
         search,
-        ttsParagraphs,
+        paragraphs,
         !!restoreIdentity,
     );
-    const { highlightsByParagraph } = useDocumentHighlights(activeDocumentIdentity ?? undefined);
+    const { highlightsByParagraph: savedHighlightsByParagraph } = useDocumentHighlights(
+        activeDocumentIdentity ?? undefined,
+    );
+    const highlightsByParagraph = useMemo(
+        () => toShownSermonHighlights(paragraphs, savedHighlightsByParagraph),
+        [paragraphs, savedHighlightsByParagraph],
+    );
 
     const showCompactTitle = useScrolledPastTitle(containerRef, !!content);
     const formatDateShort = useFormatSermonDateShort(documentLanguage);
@@ -206,7 +215,7 @@ export default function SermonDocumentView() {
             {content && <SermonContentHeader meta={content.meta} />}
             {content && (
                 <ParagraphList
-                    paragraphs={ttsParagraphs}
+                    paragraphs={paragraphs}
                     documentKey={ttsDocumentKey}
                     documentIdentity={activeDocumentIdentity}
                     search={search}

@@ -30,6 +30,11 @@ function stripMarkers(content: string): { clean: string; posMap: number[] } {
     return { clean, posMap };
 }
 
+/** A sentence piece worth reading: words, or a number such as "25." that sentencex cuts out alone. */
+function isSpokenPiece(text: string): boolean {
+    return /[\p{L}\p{N}]/u.test(text);
+}
+
 function mergeBoundaries(raw: Boundary[]): Boundary[] {
     if (raw.length <= 1) return raw;
 
@@ -38,7 +43,7 @@ function mergeBoundaries(raw: Boundary[]): Boundary[] {
 
     for (const b of raw) {
         const trimmed = b.text.trim();
-        if (!trimmed || !hasSpeakableContent(trimmed)) continue;
+        if (!isSpokenPiece(trimmed)) continue;
 
         if (!acc) {
             acc = { ...b };
@@ -125,7 +130,7 @@ export async function segmentParagraphsBySentence(
 
         for (const b of boundaries) {
             const sentenceText = b.text.trim();
-            if (!sentenceText || !hasSpeakableContent(sentenceText)) continue;
+            if (!isSpokenPiece(sentenceText)) continue;
             const startOffset = posMap[b.start_index] ?? 0;
             const endOffset =
                 b.end_index > 0

@@ -23,7 +23,16 @@ export interface DocWmbRef {
     title: string;
 }
 
-export type WmbRef = SermonWmbRef | BibleWmbRef | DocWmbRef;
+/** `chapter` is the chapter's `idx`, and `line` its 1-based `line_index`. */
+export interface BookWmbRef {
+    type: 'book';
+    bookId: number;
+    languageCode: string;
+    chapter: number;
+    line?: number;
+}
+
+export type WmbRef = SermonWmbRef | BibleWmbRef | DocWmbRef | BookWmbRef;
 
 function parseIntegerSegment(segment: string | undefined): number | null {
     if (!segment) {
@@ -59,6 +68,17 @@ export function buildDocWmbLink(ref: DocWmbRef): string {
     return ['wmb://doc', encodeURIComponent(ref.documentId), encodeURIComponent(ref.title)].join(
         '/',
     );
+}
+
+export function buildBookWmbLink(ref: BookWmbRef): string {
+    const segments = [
+        'wmb://book',
+        String(ref.bookId),
+        encodeURIComponent(ref.languageCode),
+        String(ref.chapter),
+    ];
+    if (ref.line != null) segments.push(String(ref.line));
+    return segments.join('/');
 }
 
 export function parseWmbLink(href: string): WmbRef | null {
@@ -117,7 +137,34 @@ export function parseWmbLink(href: string): WmbRef | null {
                 title: titleParts.join('/') || documentId,
             };
         }
+        case 'book': {
+            const [, bookIdSegment, languageCode, chapterSegment, lineSegment] = parts;
+            const bookId = parseIntegerSegment(bookIdSegment);
+            const chapter = parseIntegerSegment(chapterSegment);
+            if (bookId == null || chapter == null || !languageCode) {
+                return null;
+            }
+
+            const line = parseIntegerSegment(lineSegment);
+            return {
+                type: 'book',
+                bookId,
+                languageCode,
+                chapter,
+                ...(line != null && { line }),
+            };
+        }
         default:
             return null;
     }
+}
+
+/**
+ * Turns the reference links models write in other shapes into Markdown links: one wrapped in
+ * a code span, or one whose label is in 【】 brackets instead of [].
+ */
+export function repairWmbMarkdownLinks(content: string): string {
+    return content
+        .replace(/`(\[[^\]]+\]\(wmb:\/\/[^)]+\))`/g, '$1')
+        .replace(/【([^】]+)】\((wmb:\/\/[^)]+)\)/g, '[$1]($2)');
 }

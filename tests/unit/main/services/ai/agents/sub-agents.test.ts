@@ -8,6 +8,7 @@ import {
     createScriptedModel,
     pause,
     promptTexts,
+    promptToolResults,
     say,
     step,
     type RecordedCall,
@@ -47,6 +48,11 @@ vi.mock('@main/services/ai/tools/bible.tools', () => ({
 vi.mock('@main/services/ai/tools/document.tools', () => ({
     buildDocumentTools: () =>
         fakeTools(['searchCustomDocuments', 'getCustomDocuments', 'getCustomDocumentContent']),
+}));
+
+vi.mock('@main/services/ai/tools/book.tools', () => ({
+    buildBookTools: () =>
+        fakeTools(['getBooks', 'getBookChapters', 'searchBooks', 'getBookContent']),
 }));
 
 const { buildAgentTools } = await import('@main/services/ai/agents');
@@ -137,6 +143,40 @@ describe('sub-agents', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         toolBehaviour.clear();
+    });
+
+    describe('tool subsets', () => {
+        it('lets the research agent search and read the books', async () => {
+            const { scripted, run } = research([
+                step([callTool('searchBooks', { query: 'Saint-Esprit' })]),
+                step([callTool('getBookContent', { bookId: 1, chapter: 2 })]),
+                report(),
+            ]);
+
+            const result = await run();
+
+            expect(scripted.calls[0].toolNames).toEqual(
+                expect.arrayContaining(['searchBooks', 'getBookContent', 'searchContent']),
+            );
+            expect(scripted.calls[0].toolNames).not.toContain('getBooks');
+            expect(scripted.calls[0].toolNames).not.toContain('getBookChapters');
+            expect(
+                promptToolResults(scripted.calls[2].prompt).map((part) => part.toolName),
+            ).toEqual(['searchBooks', 'getBookContent']);
+            expect(result).toMatchObject({ status: 'completed', response: REPORT });
+        });
+
+        it('keeps the sermon reader on sermon tools only', async () => {
+            const { scripted, run } = readSermon([report()]);
+
+            await run();
+
+            expect(scripted.calls[0].toolNames.sort()).toEqual([
+                'getSermonContent',
+                'searchContent',
+                'searchSermons',
+            ]);
+        });
     });
 
     describe('step limit', () => {

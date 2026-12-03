@@ -29,7 +29,7 @@ features:
     - title: Búsqueda completa
       details: Busque dentro del contenido de las predicaciones, la Biblia, sus notas y sus temas en segundos.
       link: /es/guide/search
-    - title: Lectura en audio
+    - title: Texto a voz
       details: Escuche las predicaciones con varias voces disponibles, incluyendo voces locales sin conexión a internet.
       link: /es/guide/audio-and-tts
     - title: Asistente IA
@@ -75,7 +75,7 @@ features:
     },
     {
       title: 'Abra una predicación',
-      text: 'Use el panel derecho para elegir una predicación, un capítulo bíblico o uno de sus documentos.'
+      text: 'Use el panel derecho para elegir una predicación, un capítulo bíblico o un capítulo de un libro.'
     },
     {
       title: 'Prepare su mensaje',

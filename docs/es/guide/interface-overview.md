@@ -6,17 +6,13 @@
 
 La pantalla principal está dividida en varias zonas.
 
-<ScreenshotPlaceholder
-  file="es-interface-overview-main-screen.png"
-  label="Pantalla principal completa"
-  hint="Tomar una pantalla amplia mostrando la barra superior, el menú izquierdo, la zona central y el panel derecho."
-/>
+<DocScreenshot src="/screenshots/es/es-interface-overview-main-screen.png" alt="Pantalla principal completa" width="1440" height="900" />
 
 ## 1. Barra superior
 
 Arriba encontrará dos vistas principales:
 
-- `Herramientas`: para búsqueda, notas, temas, Biblia, Assistant y ajustes
+- `Herramientas`: para búsqueda, notas, temas, Biblia, Asistente y configuración
 - `Lectura`: para leer el contenido abierto en pestañas
 
 ## 2. Menú izquierdo
@@ -25,18 +21,18 @@ El menú izquierdo contiene las páginas de trabajo:
 
 - `Historial`
 - `Búsqueda`
-- `Assistant`
 - `Temas`
 - `Notas`
 - `Subrayados`
+- `Asistente`
 - `Biblia`
-- `Ajustes`
+- `Configuración`, abajo del todo
 
 ## 3. Zona central
 
 La zona central cambia según lo que esté haciendo:
 
-- en `Lectura`, ve una predicación, un capítulo bíblico o un documento personal
+- en `Lectura`, ve una predicación, un capítulo bíblico, un capítulo de un libro o un documento personal
 - en `Herramientas`, ve la página elegida en el menú izquierdo
 
 ## 4. Pestañas
@@ -49,21 +45,25 @@ Esto permite mantener a mano varias lecturas al mismo tiempo.
 
 Este panel sirve para abrir contenido rápidamente.
 
-Contiene:
+Contiene tres pestañas:
 
 - `Predicaciones`
 - `Biblia`
-- `Documentos`
+- `Libros`
+
+Sus documentos personales se abren desde el menú `Archivo` → `Mis documentos` (`Ctrl+N`).
+
+<DocScreenshot src="/screenshots/es/es-interface-overview-sidebar-tabs.png" alt="Pestañas del panel derecho" width="324" height="356" />
 
 ## 6. Ajustes disponibles
 
-Dentro de `Ajustes`, encontrará secciones como:
+Dentro de `Configuración`, encontrará secciones como:
 
 - `General`
-- `Vista de lectura`
+- `Vista del documento`
 - `Biblioteca`
-- `Assistant`
-- `Lectura en audio`
+- `Texto a voz`
+- `Asistente`
 - `Copia de seguridad`
 - `Actualización`
 
@@ -71,8 +71,8 @@ Dentro de `Ajustes`, encontrará secciones como:
 
 Algunas informaciones importantes pueden aparecer arriba sin detener su trabajo, por ejemplo:
 
-- un recordatorio para configurar el Assistant
-- un recordatorio para configurar la Lectura en audio
+- un recordatorio para configurar el Asistente
+- un recordatorio para configurar el Texto a voz
 - un recordatorio para activar la Copia de seguridad
 - una información de actualización
 
@@ -81,4 +81,5 @@ Algunas informaciones importantes pueden aparecer arriba sin detener su trabajo,
 - [Usar la vista de lectura](/es/guide/document-view)
 - [Leer predicaciones](/es/guide/sermons)
 - [Usar la Biblia](/es/guide/bible)
+- [Leer los libros](/es/guide/books)
 - [Agregar documentos PDF](/es/guide/custom-documents)

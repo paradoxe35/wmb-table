@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { BookParagraphKind } from '@shared/books.types';
 import type { CustomDocumentSearchHit, SearchMode } from '@shared/types';
 
 export interface AiToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
@@ -128,4 +129,76 @@ export interface BibleSearchToolResponse extends PaginatedToolResult {
     bibleVersionAbbreviation: string;
     total: number;
     results: BibleVerseResult[];
+}
+
+// ---------------------------------------------------------------------------
+// Book tool response types
+// ---------------------------------------------------------------------------
+
+export interface BookSearchToolMatch {
+    /** Internal key for `startLine`; never a citation. */
+    lineKey: number;
+    /** How readers cite the line: "…, p. 135" or "Spiritual Building Stone No. 62, [4]". */
+    citation: string;
+    sectionTitle?: string;
+    snippet: string;
+    wmbUrl: string;
+}
+
+export interface BookSearchToolHit {
+    bookId: number;
+    bookTitle: string;
+    languageCode: string;
+    chapter: number;
+    chapterLabel: string;
+    chapterName: string;
+    chapterTitle: string;
+    matches: BookSearchToolMatch[];
+    totalMatches: number;
+}
+
+export interface BookSearchToolResponse extends PaginatedToolResult {
+    query: string;
+    mode: SearchMode;
+    results: BookSearchToolHit[];
+    totalChapters: number;
+    missingPackLanguages: string[];
+    missingPackNotice?: string;
+}
+
+export interface BookContentLine {
+    /** Internal key for `startLine`; never a citation. */
+    lineKey: number;
+    kind: BookParagraphKind;
+    /** Plain text with "[p. N]" page starts and "[^n]" Building Stone footnotes. */
+    content: string;
+    citation: string;
+    wmbUrl: string;
+}
+
+export interface BookContentReference {
+    n: number;
+    title: string | null;
+    date: string | null;
+    location: string | null;
+}
+
+export interface BookContentToolResponse {
+    bookId: number;
+    bookTitle: string;
+    languageCode: string;
+    isFallback: boolean;
+    chapter: number;
+    chapterLabel: string;
+    chapterName: string;
+    chapterTitle: string;
+    startPage?: string;
+    endPage?: string;
+    lines: BookContentLine[];
+    /** A Building Stone's Reference list: the source sermon of each footnote [n]. */
+    references?: BookContentReference[];
+    totalLines: number;
+    startLine: number;
+    hasMore: boolean;
+    nextStartLine?: number;
 }

@@ -27,4 +27,28 @@ export type DocReferenceContent = {
     contentSnippet: string | null;
 };
 
-export type ReferenceContent = SermonReferenceContent | BibleReferenceContent | DocReferenceContent;
+export type BookReferenceContent = {
+    type: 'book';
+    bookTitle: string;
+    chapterHeading: string;
+    chapterTitle: string;
+    /** What the edition cites the line by ("p. 135", "No. 62 · [4]"); null without that data. */
+    citation: string | null;
+    /** True when the link points at a line, found or not. */
+    hasLine: boolean;
+    lineText: string | null;
+    textInstalled: boolean;
+};
+
+/** A reference to a document type added by a newer version of the app. */
+export type UnsupportedReferenceContent = {
+    type: 'unsupported';
+    title: string;
+};
+
+export type ReferenceContent =
+    | SermonReferenceContent
+    | BibleReferenceContent
+    | DocReferenceContent
+    | BookReferenceContent
+    | UnsupportedReferenceContent;

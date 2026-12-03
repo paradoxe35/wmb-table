@@ -1,10 +1,35 @@
-import { copyFileSync, existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    renameSync,
+    writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { AppProcess } from './app-process';
 import type { CdpSession } from './cdp';
 
 export const MOCK_PROVIDER_ID = 'mock-llm';
+
+const REMINDER_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * The "did you know" reminders open over the sidebar once a session has run 90 s, at any point
+ * of a case, so the run snoozes them in the store their close button writes to.
+ */
+function snoozeFeatureReminders(): string {
+    const stored = {
+        state: {
+            used: { ai: false, tts: false, backup: false },
+            hiddenUntilByKey: { ai: null, tts: null, backup: null },
+            sessionHiddenUntil: Date.now() + REMINDER_SNOOZE_MS,
+        },
+        version: 0,
+    };
+    return `localStorage.setItem('wmb-feature-reminders', ${JSON.stringify(JSON.stringify(stored))})`;
+}
 
 export interface AppSetupOptions {
     repoRoot: string;
@@ -41,7 +66,10 @@ function languageArchiveUrl(repoRoot: string, code: string): string {
     }
 }
 
-async function ensureCachedArchive(options: AppSetupOptions, code: string): Promise<string> {
+export async function ensureCachedArchive(
+    options: Pick<AppSetupOptions, 'repoRoot' | 'cacheDir'>,
+    code: string,
+): Promise<string> {
     const cached = join(options.cacheDir, `index-${code}.zip`);
     if (existsSync(cached)) return cached;
     mkdirSync(options.cacheDir, { recursive: true });
@@ -71,6 +99,22 @@ async function installLanguagePack(
     copyFileSync(archive, join(indexesDir, `.tmp-${code}.primary.zip.download`));
     await cdp.evaluate(`window.api.languages.install(${JSON.stringify(code)})`, 300_000);
     return code;
+}
+
+/**
+ * Book packs are never downloaded by the app on its own; the e2e run seeds the English one, and
+ * the library language's when the repo has it, the way an install leaves them: the zip's
+ * `index/` folder flattened, without Tantivy lock files.
+ */
+function seedBookPack(app: AppProcess, options: AppSetupOptions, language: string): boolean {
+    const source = join(options.repoRoot, `tmp/books-packs/${language}/index`);
+    if (!existsSync(join(source, 'meta.json'))) return false;
+    const target = join(app.appDataDir, 'books', language);
+    mkdirSync(target, { recursive: true });
+    for (const file of readdirSync(source)) {
+        if (!file.startsWith('.tantivy-')) copyFileSync(join(source, file), join(target, file));
+    }
+    return true;
 }
 
 /** Lists the models like the settings page does, which is also how the app learns their limits. */
@@ -103,9 +147,12 @@ export async function setUpApp(
     cdp: CdpSession,
     app: AppProcess,
     options: AppSetupOptions,
-): Promise<{ languageCode: string }> {
+): Promise<{ languageCode: string; bookPackSeeded: boolean }> {
     await cdp.waitFor('typeof window.api?.app?.isInitialized === "function"', 'preload API');
     const languageCode = await installLanguagePack(cdp, app, options);
+    const bookPackSeeded = seedBookPack(app, options, 'en');
+    if (languageCode !== 'en') seedBookPack(app, options, languageCode);
+    await cdp.evaluate(snoozeFeatureReminders());
     await cdp.evaluate(`(async () => {
         await window.api.app.setUiLanguage('fr');
         await window.api.app.setContentLanguage(${JSON.stringify(languageCode)});
@@ -114,5 +161,5 @@ export async function setUpApp(
     })()`);
     await configureMockProvider(cdp, options);
     await cdp.reload();
-    return { languageCode };
+    return { languageCode, bookPackSeeded };
 }

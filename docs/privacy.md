@@ -16,7 +16,7 @@ Wmb Table stocke principalement vos données sur votre appareil.
 Selon les fonctions que vous activez, l'application peut aussi communiquer avec des services tiers pour :
 
 - vérifier et télécharger des mises à jour de l'application
-- télécharger des packs de langues, des modèles IA locaux ou des modèles TTS locaux
+- télécharger des packs de langues ou des modèles TTS locaux
 - lire ou mettre en cache certains fichiers audio distants
 - envoyer des requêtes à un fournisseur IA que vous choisissez
 - envoyer du texte à un fournisseur de synthèse vocale en ligne que vous choisissez
@@ -44,7 +44,7 @@ Wmb Table est conçu comme une application de bureau. D'après le fonctionnement
 - vos conversations IA et leurs messages
 - les suggestions de recherche
 - les informations de dernier audio lu et certains fichiers audio mis en cache
-- les modèles IA locaux, les modèles TTS locaux, les index de recherche et les packs de langues téléchargés
+- les modèles TTS locaux, les index de recherche et les packs de langues téléchargés
 - les jetons Google nécessaires à la synchronisation, si vous activez Google Drive
 - les clés API et réglages de fournisseurs distants que vous configurez pour l'IA ou la synthèse vocale
 
@@ -79,7 +79,6 @@ Cela peut impliquer le traitement de données techniques standard comme :
 L'application peut télécharger ou mettre à jour :
 
 - des packs de langues
-- des modèles IA locaux
 - des modèles TTS locaux
 - certains fichiers audio liés à la lecture
 
@@ -106,7 +105,7 @@ Selon votre demande, ces résultats d'outils peuvent inclure des données proven
 - sujets
 - documents personnels
 
-Si vous choisissez le mode `Local`, le traitement IA est effectué sur votre appareil avec un modèle téléchargé localement.
+Si vous choisissez `Ollama` avec un modèle installé sur votre ordinateur, l'assistant fonctionne sur votre ordinateur et Wmb Table n'envoie rien à un service d'IA extérieur. Si vous utilisez Ollama en ligne, les éléments ci-dessus sont envoyés à ce service Ollama.
 
 ### 2.5 Lecture vocale et synthèse vocale
 

@@ -6,21 +6,17 @@
 
 Dans le menu de gauche, cliquez sur `Paramètres`.
 
-La page des paramètres contient plusieurs onglets simples :
+La page des paramètres contient plusieurs onglets simples. Si la fenêtre est trop étroite pour tous les afficher, les derniers se trouvent derrière le bouton `…` au bout de la rangée d’onglets :
 
 - `Général`
 - `Vue document`
 - `Bibliothèque`
-- `Assistant`
 - `Lecture audio`
+- `Assistant`
 - `Sauvegarde`
 - `Mise à jour`
 
-<ScreenshotPlaceholder
-  file="fr-settings-overview-page.png"
-  label="Page générale des paramètres avec tous les onglets"
-  hint="Prendre un écran montrant les onglets Général, Vue document, Langues, Assistant, Lecture audio, Sauvegarde et Mise à jour."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-overview-page.png" alt="Page générale des paramètres avec tous les onglets" width="821" height="601" />
 
 ## À quoi sert chaque onglet
 
@@ -62,7 +58,7 @@ Cette partie sert à gérer la fonction de discussion IA.
 Elle permet de :
 
 - choisir le fournisseur IA
-- régler un modèle local ou un service en ligne
+- régler un service en ligne ou Ollama sur votre ordinateur
 - vérifier le comportement de langue
 
 Après quelque temps d’utilisation, l’application peut aussi vous rappeler cette fonction de manière discrète si elle n’a pas encore été configurée.

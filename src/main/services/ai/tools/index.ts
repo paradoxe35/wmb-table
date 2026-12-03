@@ -2,6 +2,7 @@ import { tool } from 'ai';
 import type { LanguageModel, ToolSet } from 'ai';
 import type { BrowserWindow } from 'electron';
 import { buildBibleTools } from './bible.tools';
+import { buildBookTools } from './book.tools';
 import { buildDocumentTools } from './document.tools';
 import { buildLanguageTools } from './language.tools';
 import { buildNoteTools } from './note.tools';
@@ -35,6 +36,7 @@ export function buildToolExecutors(
         ...buildDocumentTools(),
         ...buildBibleTools(defaultContentLanguage, defaultBibleAbbreviation),
         ...buildSermonTools(defaultContentLanguage),
+        ...buildBookTools(defaultContentLanguage),
         ...buildSubjectTools(defaultContentLanguage),
         ...buildNoteTools(),
     };

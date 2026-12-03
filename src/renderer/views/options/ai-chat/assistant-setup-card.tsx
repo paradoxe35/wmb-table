@@ -38,7 +38,6 @@ export default function AssistantSetupCard() {
                 <Flex vertical align="center" gap={8}>
                     <Button
                         type="primary"
-                        size="large"
                         icon={<SettingOutlined />}
                         onClick={() => openSettingsTab(SETTINGS_TAB_KEYS.ai)}
                     >

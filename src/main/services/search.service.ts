@@ -8,8 +8,15 @@
 import * as tantivyService from '@main/services/tantivy.service';
 import * as referenceDataService from '@main/services/reference-data.service';
 import * as refRepo from '@main/database/repositories/reference.repository';
-import { getHighlightRanges } from '@shared/searchable';
-import type { SearchMode, SearchSnippet } from '@shared/types';
+import { findFuzzyTermRanges } from '@main/services/tantivy-worker/fuzzy-terms';
+import { findExactPhraseRanges, getHighlightRanges } from '@shared/searchable';
+import { mapSermonRangesToPlain, sermonMarkupToPlainText } from '@shared/sermon-markup';
+import type {
+    HighlightRange,
+    MatchingParagraphSnippet,
+    SearchMode,
+    SearchSnippet,
+} from '@shared/types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,7 +52,7 @@ export interface SearchSermonsResult {
 // Public
 // ---------------------------------------------------------------------------
 
-function mergeOverlappingRanges(
+export function mergeOverlappingRanges(
     ranges: Array<{ start: number; end: number }>,
 ): Array<{ start: number; end: number }> {
     if (ranges.length === 0) return [];
@@ -64,6 +71,61 @@ function mergeOverlappingRanges(
     }
 
     return merged;
+}
+
+export interface IndexedLineHighlights {
+    /** The text as Tantivy indexed it, which `toShownRanges` maps onto the text shown. */
+    text: string;
+    /** Tantivy's snippet ranges into `text`: every query term, wherever it occurs. */
+    ranges: HighlightRange[];
+    toShownRanges?: (ranges: HighlightRange[]) => HighlightRange[];
+}
+
+/**
+ * The ranges a search result marks in `shownText`. A phrase is marked only where its words
+ * follow one another. The phrase query allows words in between, so when a line matched
+ * only that way its words are marked one by one rather than leaving it blank. Typo matches
+ * are marked too, as Tantivy's snippets mark exact terms only.
+ */
+export function buildResultHighlights(
+    shownText: string,
+    indexed: IndexedLineHighlights,
+    query: string,
+    mode: SearchMode,
+): HighlightRange[] {
+    const toShownRanges = indexed.toShownRanges ?? ((ranges: HighlightRange[]) => ranges);
+    const phrase = findExactPhraseRanges(indexed.text, query, mode, 'lowercase');
+    if (phrase.length > 0) return mergeOverlappingRanges(toShownRanges(phrase));
+
+    return mergeOverlappingRanges([
+        ...getHighlightRanges(shownText, query, mode),
+        ...findFuzzyTermRanges(shownText, query, mode),
+        ...toShownRanges(indexed.ranges),
+    ]);
+}
+
+function toShownSnippet(
+    snippet: MatchingParagraphSnippet,
+    matchIndex: number,
+    query: string,
+    mode: SearchMode,
+): SearchSnippet {
+    const shownText = sermonMarkupToPlainText(snippet.snippet);
+    return {
+        paragraphIndex: snippet.paragraphIndex,
+        snippet: shownText,
+        matchIndex,
+        highlights: buildResultHighlights(
+            shownText,
+            {
+                text: snippet.snippet,
+                ranges: snippet.highlights ?? [],
+                toShownRanges: (ranges) => mapSermonRangesToPlain(snippet.snippet, ranges),
+            },
+            query,
+            mode,
+        ),
+    };
 }
 
 /**
@@ -100,20 +162,7 @@ export async function searchSermons(opts: SearchSermonsOptions): Promise<SearchS
             const snippets = rawSnippets
                 .slice()
                 .sort((a, b) => a.paragraphIndex - b.paragraphIndex)
-                .map((snippet, matchIndex) => {
-                    const regexHighlights = getHighlightRanges(snippet.snippet, query, mode);
-                    const tantivyHighlights = snippet.highlights ?? [];
-
-                    return {
-                        paragraphIndex: snippet.paragraphIndex,
-                        snippet: snippet.snippet,
-                        matchIndex,
-                        highlights: mergeOverlappingRanges([
-                            ...regexHighlights,
-                            ...tantivyHighlights,
-                        ]),
-                    };
-                });
+                .map((snippet, matchIndex) => toShownSnippet(snippet, matchIndex, query, mode));
 
             const meta = referenceDataService.getSermonMeta(hit.translationId, langCode, sermonId);
             return {

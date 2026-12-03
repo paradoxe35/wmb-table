@@ -23,7 +23,7 @@ Try this:
 Check:
 
 1. your computer volume
-2. `Settings > Audio Reading`
+2. `Settings > Text-to-Speech`
 3. the selected voice or provider
 4. that playback is not paused
 

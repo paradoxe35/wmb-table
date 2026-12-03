@@ -1,16 +1,9 @@
 import { Index, Query } from '@pngwasi/node-tantivy-binding';
 import { tokenizeQuery } from '@shared/searchable';
+import { getAllowedTypoDistance } from './fuzzy-terms';
 import { getTextFieldNames } from './shared';
 
 const PHRASE_SLOP = 25;
-const MIN_WORD_LENGTH_ONE_TYPO = 5;
-const MIN_WORD_LENGTH_TWO_TYPOS = 9;
-
-function getAllowedTypoDistance(word: string): number {
-    if (word.length >= MIN_WORD_LENGTH_TWO_TYPOS) return 2;
-    if (word.length >= MIN_WORD_LENGTH_ONE_TYPO) return 1;
-    return 0;
-}
 
 function getSearchField(index: Index): string {
     const fields = getTextFieldNames(index);

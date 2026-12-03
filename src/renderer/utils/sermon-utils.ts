@@ -1,3 +1,4 @@
+import { upperFirst } from 'lodash';
 import { resolveDateLocale } from '@shared/constants';
 import { getLanguageDisplayName } from '@shared/tts.types';
 import type {
@@ -11,6 +12,13 @@ export function getTranslationLabel(
     translation: Pick<AvailableTranslation, 'translationId' | 'translationName'>,
 ): string {
     return translation.translationName ?? `T${translation.translationId}`;
+}
+
+/** The untranslated English original has no translator name, so it gets no tag. */
+export function namedTranslations<T extends Pick<AvailableTranslation, 'translationName'>>(
+    translations: T[],
+): T[] {
+    return translations.filter((translation) => translation.translationName != null);
 }
 
 /** Returns null when the sermon has no recording for this translation. */
@@ -53,19 +61,38 @@ export function simpleMatch(query: string, text: string): boolean {
     return normalized.includes(q);
 }
 
+function formatLongDate(
+    dateMs: number,
+    locale: string,
+    fallbackLocale: string | null | undefined,
+    timeZone?: string,
+): string {
+    return upperFirst(
+        new Date(dateMs).toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            timeZone,
+        }),
+    );
+}
+
 export function formatSermonDate(
     dateMs: number,
     locale: string = 'en',
     fallbackLocale?: string | null,
 ): string {
-    const d = new Date(dateMs);
-    return d.toLocaleDateString(resolveDateLocale(locale, fallbackLocale), {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-    });
+    return formatLongDate(dateMs, locale, fallbackLocale, 'UTC');
+}
+
+/** Unlike sermon dates, which are UTC days, `dayStartMs` is a local midnight. */
+export function formatCalendarDay(
+    dayStartMs: number,
+    locale: string,
+    fallbackLocale?: string | null,
+): string {
+    return formatLongDate(dayStartMs, locale, fallbackLocale);
 }
 
 /** Compact `dd/MMM/yy` with the locale's abbreviated month. */

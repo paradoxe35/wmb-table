@@ -1,48 +1,40 @@
-# Ajustes de Assistant
+# Configuración del asistente
 
-<p class="lead">La pestaña `Assistant` sirve para elegir el servicio de IA del chat y cómo debe funcionar dentro de Wmb Table.</p>
+<p class="lead">La pestaña `Asistente` sirve para elegir el servicio de IA del chat y cómo debe funcionar dentro de Wmb Table.</p>
 
 ## Dónde abrirla
 
-1. Abra `Ajustes`
-2. Haga clic en `Assistant`
+1. Abra `Configuración`
+2. Haga clic en `Asistente`
 
-<ScreenshotPlaceholder
-  file="es-settings-assistant-tab.png"
-  label="Pestaña Assistant en ajustes"
-  hint="Mostrar la elección del proveedor, el comportamiento del idioma y, si es posible, la zona del modelo local."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-assistant-tab.png" alt="Pestaña Asistente en la configuración" width="748" height="954" />
 
 ## Lo que puede hacer aquí
 
 - elegir el servicio usado para responder
-- configurar un modelo local si quiere trabajar sin internet
+- usar un modelo que funciona en su ordenador con Ollama
 - introducir los datos necesarios para un servicio en línea
 - probar la conexión
 - elegir cómo el asistente sigue el idioma de su biblioteca
 
-## Paso 1: empezar desde la página Assistant
+## Paso 1: empezar desde la página Asistente
 
 El asistente siempre está en el menú de la izquierda. Mientras no haya un servicio configurado, su página muestra una tarjeta de bienvenida con el botón `Configurar el asistente`, que abre directamente esta pestaña.
 
-En cuanto el servicio está listo, la página Assistant muestra el chat, sin reiniciar la aplicación.
+En cuanto el servicio está listo, la página Asistente muestra el chat, sin reiniciar la aplicación.
 
 ## Paso 2: elegir el servicio
 
 La aplicación ofrece:
 
-- `Local`
 - `OpenRouter`
 - `OpenAI`
 - `Gemini`
 - `Claude`
-- proveedor personalizado
+- `Ollama`, que hace funcionar un modelo directamente en su ordenador, con la aplicación gratuita Ollama: útil para trabajar sin conexión a internet y mantener el procesamiento en su equipo
+- un proveedor personalizado, con `Añadir un proveedor`
 
-<ScreenshotPlaceholder
-  file="es-settings-assistant-provider-selector.png"
-  label="Selector del proveedor de IA"
-  hint="Mostrar la lista de proveedores con Local, OpenRouter, OpenAI, Gemini, Claude y Agregar proveedor personalizado."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-assistant-provider-selector.png" alt="Selector del proveedor de IA" width="748" height="432" />
 
 ## Paso 3: si elige un servicio en línea
 
@@ -102,35 +94,23 @@ Cuando su clave API esté introducida, haga clic en el campo `Modelo`. Aparecer�
 
 Si la prueba es correcta, la aplicación mostrará que la conexión funciona.
 
-<ScreenshotPlaceholder
-  file="es-settings-assistant-cloud-provider.png"
-  label="Configuración de proveedor en línea"
-  hint="Mostrar el campo de clave, el campo de modelo y el botón Probar la conexión."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-assistant-cloud-provider.png" alt="Configuración de proveedor en línea" width="724" height="568" />
 
-## Paso 4: si elige Local
+## Paso 4: si elige Ollama
 
-El modo local permite descargar un modelo al ordenador.
-
-Actualmente la aplicación propone dos modelos:
-
-- **Qwen 3.5 — Recomendado**: buena calidad de respuesta, rápido y ligero (~1,3 GB). Funciona en la mayoría de los ordenadores.
-- **Qwen 3.5 — Ligero**: muy rápido y muy ligero (~550 MB). Para ordenadores antiguos o con poca memoria.
+Ollama permite usar un modelo instalado en su ordenador, sin clave API.
 
 El camino simple es:
 
-1. elegir `Local`
-2. descargar un modelo (el modelo recomendado es la mejor opción)
-3. seleccionar ese modelo
-4. usar el asistente
+1. instale la aplicación Ollama desde [ollama.com](https://ollama.com) y descargue allí un modelo
+2. en Wmb Table, elija `Ollama`
+3. deje la dirección propuesta, salvo si Ollama funciona en otro lugar
+4. elija el modelo de la lista (o escriba su nombre)
+5. pruebe la conexión
 
-También puede activar la tarjeta gráfica si su ordenador la soporta.
+La clave API es opcional: solo sirve si usa Ollama en línea.
 
-<ScreenshotPlaceholder
-  file="es-settings-assistant-local-models.png"
-  label="Descarga y elección de un modelo local"
-  hint="Mostrar la lista de modelos locales con Descargar, Usar y la opción GPU."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-assistant-local-models.png" alt="Configuración de Ollama en su ordenador" width="724" height="583" />
 
 ## Paso 5: comportamiento del idioma
 
@@ -139,7 +119,7 @@ El asistente sigue el idioma de su biblioteca.
 Dos opciones están disponibles:
 
 - `Seguir el idioma activo`
-- `Cambiar solo cuando se solicite`
+- `Cambiar solo a petición`
 
 Para la mayoría de usuarios, `Seguir el idioma activo` es la mejor opción.
 
@@ -150,7 +130,7 @@ Para empezar sin complicaciones:
 1. elija el servicio que quiere usar
 2. introduzca los datos necesarios
 3. mantenga `Seguir el idioma activo`
-4. abra la página `Chat con IA`
+4. abra la página `Asistente`
 
 ## Cuándo volver a esta pestaña
 
@@ -158,13 +138,13 @@ Vuelva aquí si:
 
 - el asistente no responde
 - quiere cambiar de servicio
-- quiere usar el modo local
+- quiere pasar a Ollama en su ordenador
 - quiere usar otro modelo
 - quiere cambiar cómo el asistente gestiona los idiomas
 
 ## Usar su propia aplicación de IA (servidor MCP)
 
-Si ya usa una aplicación de IA en su ordenador, como Claude Desktop o Codex, puede leer su biblioteca de Wmb Table: prédicas, Biblia, sus documentos, notas y temas. Se usa su propia suscripción; Wmb Table no necesita una clave API para esto.
+Si ya usa una aplicación de IA en su ordenador, como Claude Desktop o Codex, puede leer su biblioteca de Wmb Table: prédicas, Biblia, libros, sus documentos, notas y temas. Se usa su propia suscripción; Wmb Table no necesita una clave API para esto.
 
 1. Al final de esta pestaña, marque `Servidor MCP`. Mientras la casilla no esté marcada, no se muestra nada más.
 2. En `Configuración`, abra la pestaña de su aplicación: `Claude Desktop`, `Codex` u `Otra aplicación`.
@@ -201,4 +181,4 @@ Conviene saber:
 
 - [Chat con IA](/es/guide/ai-chat)
 - [Idiomas](/es/guide/languages)
-- [Vista general de ajustes](/es/guide/settings-overview)
+- [Vista general de la configuración](/es/guide/settings-overview)

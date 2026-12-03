@@ -12,11 +12,7 @@ Puede recorrer la biblioteca:
 - por orden alfabético
 - por la lista disponible en su idioma
 
-<ScreenshotPlaceholder
-  file="es-sermons-sidebar-list.png"
-  label="Panel derecho con la lista de predicaciones"
-  hint="Mostrar los filtros por año o alfabeto y una predicación seleccionada."
-/>
+<DocScreenshot src="/screenshots/es/es-sermons-sidebar-list.png" alt="Panel derecho con la lista de predicaciones" width="720" height="836" />
 
 ## Lo que puede hacer
 

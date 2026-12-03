@@ -9,6 +9,7 @@ import {
 } from '@main/lib/ai-chat-export';
 import * as aiRepo from '@main/database/repositories/ai.repository';
 import * as configRepo from '@main/database/repositories/config.repository';
+import { createBookLinkResolver } from '@main/services/books/book-link-resolver';
 import type { PdfExportResult } from '@shared/ipc.types';
 import { BUILTIN_PROVIDER_IDS, resolveProviderBaseUrl } from '@shared/ai.types';
 import type {
@@ -134,7 +135,11 @@ export class AiService {
             return { status: 'empty' };
         }
 
-        const html = await buildAiConversationExportHtml(conversation, messages);
+        const html = await buildAiConversationExportHtml(
+            conversation,
+            messages,
+            createBookLinkResolver(configRepo.getContentLanguage()),
+        );
         return exportHtmlToPdf({
             html,
             defaultName: conversation.title?.trim() || `conversation-${conversation.createdAt}`,

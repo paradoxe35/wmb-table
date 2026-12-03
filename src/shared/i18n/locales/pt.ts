@@ -19,14 +19,11 @@ const pt: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Sermões',
     Bible: 'Bíblia',
-    Documents: 'Documentos',
     'Aucun document ajouté': 'Nenhum documento adicionado',
-    'Ajouter un document': 'Adicionar um documento',
     'Choisir un document': 'Escolher um documento',
     'Choisir une date': 'Escolher uma data',
     'Mes documents': 'Meus documentos',
     Gérer: 'Gerenciar',
-    'Gérer mes documents': 'Gerenciar meus documentos',
     Alphabet: 'Alfabeto',
     Année: 'Ano',
     Années: 'Anos',
@@ -380,6 +377,14 @@ const pt: Record<string, string> = {
     'Documents personnalisés': 'Documentos personalizados',
     'Lecture du document': 'Leitura do documento',
 
+    // ── AI books ──
+    'Liste des livres': 'Lista de livros',
+    'Chapitres du livre': 'Capítulos do livro',
+    'Recherche dans les livres': 'Pesquisa nos livros',
+    'Lecture du livre': 'Leitura do livro',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        'Baixe o texto deste livro na aba Livros para lê-lo.',
+
     // ── General tab ──
     'Langue active': 'idioma do conteúdo',
     'Langue de la bibliothèque': 'Idioma da biblioteca',
@@ -466,6 +471,7 @@ const pt: Record<string, string> = {
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',
+    Go: 'GB',
 
     // ── TTS provider browser ──
     Voix: 'Voz',
@@ -612,6 +618,18 @@ const pt: Record<string, string> = {
     'Votre recherche doit comporter au moins trois caractères':
         'Sua pesquisa deve conter pelo menos três caracteres',
     'Erreur lors de la recherche': 'Erro durante a pesquisa',
+
+    // ── Search corpus ──
+    Livres: 'Livros',
+    Livre: 'Livro',
+    'Chercher dans': 'Pesquisar em',
+    'Mode de recherche': 'Modo de pesquisa',
+    'Trouvé dans {{count}} chapitre': 'Encontrado em {{count}} capítulo',
+    'Trouvé dans {{count}} chapitres': 'Encontrado em {{count}} capítulos',
+    'Texte des livres non téléchargé : {{languages}}':
+        'Texto dos livros não baixado: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Baixe-o na aba Livros da barra lateral para pesquisar nesses livros.',
 
     // ── Subject ──
     'Créer un sujet': 'Criar um assunto',
@@ -870,6 +888,62 @@ const pt: Record<string, string> = {
     Testament: 'Testamento',
     'Ajouter à un sujet': 'Adicionar a um assunto',
 
+    // ── Books ──
+    '1 chapitre': '1 capítulo',
+    '{{count}} chapitres': '{{count}} capítulos',
+    '1 pierre': '1 pedra',
+    '{{count}} pierres': '{{count}} pedras',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'Este livro não tem texto no seu idioma. É mostrado em {{language}}.',
+    'Impossible de charger les livres': 'Não foi possível carregar os livros',
+    'Aucun livre disponible': 'Nenhum livro disponível',
+    'Nouvelle version du texte': 'Nova versão do texto',
+    'Mise à jour du texte…': 'Atualizando o texto…',
+    'La mise à jour a échoué.': 'A atualização falhou.',
+    'Le téléchargement a échoué.': 'O download falhou.',
+    'Texte des livres non téléchargé': 'Texto dos livros não baixado',
+    'Téléchargement du texte…': 'Baixando o texto…',
+    'Préparation…': 'Preparando…',
+    'Installation…': 'Instalando…',
+    '{{done}} sur {{total}}': '{{done}} de {{total}}',
+    '{{percent}} %': '{{percent}}%',
+    'Vérifiez votre connexion Internet, puis réessayez.':
+        'Verifique sua conexão com a Internet e tente novamente.',
+    'Le texte des livres est prêt': 'O texto dos livros está pronto',
+    'Texte des livres mis à jour': 'Texto dos livros atualizado',
+    'Le texte actuel reste utilisable.': 'O texto atual continua disponível.',
+    'Télécharger ({{size}})': 'Baixar ({{size}})',
+    Chapitre: 'Capítulo',
+    'Rechercher un chapitre': 'Pesquisar um capítulo',
+    'Impossible de charger les chapitres': 'Não foi possível carregar os capítulos',
+    'Aucun chapitre trouvé': 'Nenhum capítulo encontrado',
+    'Sections du chapitre': 'Seções do capítulo',
+    'Ce chapitre n’a pas de sections': 'Este capítulo não tem seções',
+    'Aller à la page': 'Ir para a página',
+    Page: 'Página',
+    Aller: 'Ir',
+    'Numéro de page': 'Número da página',
+    'Pages de ce chapitre': 'Páginas deste capítulo',
+    'Ce chapitre n’a pas de pages imprimées': 'Este capítulo não tem páginas impressas',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Qualquer página do livro, de {{first}} a {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Digite um número de página de {{first}} a {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'A página {{page}} não está neste livro. Escolha uma página de {{first}} a {{last}}.',
+    'Le texte de ce livre n’est pas téléchargé': 'O texto deste livro não foi baixado',
+    'Téléchargez le texte pour lire ce chapitre.': 'Baixe o texto para ler este capítulo.',
+    'Ce chapitre est introuvable': 'Este capítulo não foi encontrado',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'Esta passagem do livro não está na biblioteca.',
+    'Livre introuvable dans la bibliothèque': 'O livro não está na biblioteca',
+    'Page seule : passage ambigu': 'Só uma página: passagem ambígua',
+    'Chapitre introuvable': 'Capítulo não encontrado',
+    'Pierre absente de votre édition': 'Pedra ausente da sua edição',
+    'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
+    "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
+    'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',
+
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Erro ao carregar as notas',
     'Note supprimée': 'Nota excluída',
@@ -884,6 +958,10 @@ const pt: Record<string, string> = {
 
     // ── Inline search bar ──
     'Aller au paragraphe': 'Ir para o parágrafo',
+
+    // ── Document types from newer versions ──
+    'Ce document nécessite une version plus récente de Wmb Table.':
+        'Este documento precisa de uma versão mais recente do Wmb Table.',
 
     // ── Langue label ──
     'Langue:': 'Idioma:',
@@ -1304,6 +1382,7 @@ const pt: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Referência não encontrada',
+    Références: 'Referências',
     'Chargement de la référence…': 'Carregando referência…',
     'Paragraphe {{n}}': 'Parágrafo {{n}}',
     Sermon: 'Sermão',

@@ -159,7 +159,23 @@ function cleanToolOutput(name: string, output: any): unknown {
             };
 
         case 'searchCustomDocuments':
+        case 'searchBooks':
             return omit(output, 'nextCursor');
+
+        case 'getBookContent':
+            if (!Array.isArray(output.lines)) {
+                return output;
+            }
+            return {
+                ...output,
+                lines: output.lines.map(
+                    (line: { citation?: string; content?: string; wmbUrl?: string }) => ({
+                        citation: line.citation,
+                        content: previewText(line.content, SHORT_PREVIEW),
+                        wmbUrl: line.wmbUrl,
+                    }),
+                ),
+            };
 
         case 'getCustomDocumentContent':
             return { ...output, content: previewText(output.content, LONG_PREVIEW) };

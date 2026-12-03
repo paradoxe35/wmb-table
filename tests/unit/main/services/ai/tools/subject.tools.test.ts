@@ -88,6 +88,26 @@ describe('subject.tools', () => {
                 'Le paragraphe cité.',
             );
         });
+
+        it('saves the paragraph text without its markup', async () => {
+            getSermonParagraphsMock.mockResolvedValue([
+                { paragraphIndex: 133, content: '^Le paragraphe^ ~[espace non enregistré]~ cité.' },
+            ]);
+
+            await tools.addSermonReferenceToSubject.execute({
+                subjectId: 'subject-1',
+                sermonId: '65-0801',
+                translationId: 7,
+                paragraphNumber: 133,
+            });
+
+            expect(createItemMock).toHaveBeenCalledWith(
+                'subject-1',
+                'Le Dieu de cet âge mauvais',
+                expect.objectContaining({ paragraphIndex: 133 }),
+                'Le paragraphe [espace non enregistré] cité.',
+            );
+        });
     });
 
     it('points to the existing subject when the name is taken', async () => {

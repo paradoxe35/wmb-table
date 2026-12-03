@@ -34,7 +34,6 @@ const UI_LANGUAGE_LABELS = UI_LANGUAGE_OPTIONS.reduce<Record<string, string>>((a
     }
     return acc;
 }, {});
-const DEFAULT_UI_LANGUAGE = resolveUiLanguage('auto', null);
 const WRAPPING_ROW_STYLE: React.CSSProperties = {
     display: 'flex',
     flexWrap: 'wrap',
@@ -180,7 +179,7 @@ export default function GeneralTab() {
         [effectiveUiLanguage],
     );
     const fallbackUiLanguageDisplay = useMemo(
-        () => formatUiLanguageDisplay(DEFAULT_UI_LANGUAGE),
+        () => formatUiLanguageDisplay(resolveUiLanguage('auto', null)),
         [],
     );
 

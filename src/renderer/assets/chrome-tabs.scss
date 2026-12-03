@@ -152,6 +152,17 @@
     margin-left: 4px;
 }
 
+.chrome-tabs .chrome-tab .chrome-tab-book-marker {
+    flex: 0 0 auto;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    margin-left: 4px;
+    font-size: var(--fs-sm);
+    line-height: 1;
+}
+
 .chrome-tabs .chrome-tab .chrome-tab-title {
     flex: 1;
     vertical-align: top;
@@ -163,7 +174,8 @@
     mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 24px), transparent);
 }
 
-.chrome-tabs .chrome-tab .chrome-tab-favicon + .chrome-tab-title {
+.chrome-tabs .chrome-tab .chrome-tab-favicon + .chrome-tab-title,
+.chrome-tabs .chrome-tab .chrome-tab-book-marker + .chrome-tab-title {
     margin-left: 8px;
 }
 

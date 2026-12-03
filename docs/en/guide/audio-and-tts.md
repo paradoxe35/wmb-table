@@ -1,4 +1,4 @@
-# Audio Reading and Voices
+# Text-to-Speech and Voices
 
 <p class="lead">Wmb Table can read text aloud when you want to listen to a sermon, a Bible chapter, or a personal document. This page explains the settings in simple words.</p>
 
@@ -8,6 +8,7 @@ Audio reading is useful to:
 
 - listen to a sermon
 - listen to a Bible chapter
+- listen to a book chapter
 - listen to a personal document
 - follow the text while it is being read
 
@@ -16,13 +17,9 @@ This is especially important when a sermon does not already have its own audio r
 ## Where to open it
 
 1. Open `Settings`
-2. Click `Audio Reading`
+2. Click `Text-to-Speech`
 
-<ScreenshotPlaceholder
-  file="en-settings-tts-tab.png"
-  label="Audio Reading tab in settings"
-  hint="Show the active provider, the Test voice button, the speed, the highlight mode, and the cache area."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-tts-tab.png" alt="Text-to-Speech tab in settings" width="748" height="1625" />
 
 ## The simplest setup
 
@@ -76,11 +73,7 @@ High-quality online voices. Account required.
 
 To get an API key: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 
-<ScreenshotPlaceholder
-  file="en-settings-tts-provider-list.png"
-  label="List of audio providers"
-  hint="Show System voices, Sherpa, Edge TTS, Cartesia, ElevenLabs, and OpenAI in the provider list."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-tts-provider-list.png" alt="List of audio providers" width="748" height="423" />
 
 ## Choosing a voice
 

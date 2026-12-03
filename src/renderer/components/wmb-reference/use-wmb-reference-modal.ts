@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
-import { parseWmbLink } from '@shared/wmb-link';
+import { parseWmbLink, type WmbRef } from '@shared/wmb-link';
 import { isParagraphReference, type NoteItemReference } from '@shared/types';
+import { hasKnownDocumentType } from '@shared/document-type';
+import { sermonMarkupToPlainText } from '@shared/sermon-markup';
 
 import { useWmbLinkNavigate } from '@renderer/hooks/use-wmb-link';
 import {
@@ -13,6 +15,7 @@ import { useDocumentTabsStore } from '@renderer/stores';
 
 import {
     resolveBibleFromWmb,
+    resolveBookFromWmb,
     resolveDocFromWmb,
     resolveSermonFromWmb,
     truncate,
@@ -67,12 +70,7 @@ export function useWmbReferenceModal(): UseWmbReferenceModalResult {
             const requestId = ++requestIdRef.current;
             setState(LOADING);
 
-            const promise =
-                ref.type === 'sermon'
-                    ? resolveSermonFromWmb(ref)
-                    : ref.type === 'bible'
-                      ? resolveBibleFromWmb(ref)
-                      : resolveDocFromWmb(ref);
+            const promise = resolveWmbReference(ref);
 
             promise.then((content) => {
                 if (requestIdRef.current !== requestId) return;
@@ -100,6 +98,18 @@ export function useWmbReferenceModal(): UseWmbReferenceModalResult {
                 if (requestIdRef.current !== requestId) return;
                 if (!note) {
                     setState({ ...CLOSED, open: true });
+                    return;
+                }
+                if (
+                    note.documentReference &&
+                    !hasKnownDocumentType(note.documentReference.documentIdentity)
+                ) {
+                    setState({
+                        open: true,
+                        loading: false,
+                        content: { type: 'unsupported', title: note.documentTitle },
+                        onOpen: null,
+                    });
                     return;
                 }
 
@@ -136,6 +146,19 @@ export function useWmbReferenceModal(): UseWmbReferenceModalResult {
     };
 }
 
+function resolveWmbReference(ref: WmbRef): Promise<ReferenceContent> {
+    switch (ref.type) {
+        case 'sermon':
+            return resolveSermonFromWmb(ref);
+        case 'bible':
+            return resolveBibleFromWmb(ref);
+        case 'doc':
+            return resolveDocFromWmb(ref);
+        case 'book':
+            return resolveBookFromWmb(ref);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Note-reference helpers
 // ---------------------------------------------------------------------------
@@ -158,7 +181,7 @@ async function mapNoteReferenceToContent(
             dateMs: sermon?.dateMs ?? null,
             location: sermon?.location ?? null,
             paragraphIndex,
-            paragraphText: note.textContent || null,
+            paragraphText: sermonMarkupToPlainText(note.textContent) || null,
         };
     }
 

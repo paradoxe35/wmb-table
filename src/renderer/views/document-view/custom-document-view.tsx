@@ -81,29 +81,35 @@ function CustomDocHeader({
                     aria-hidden
                 />
                 <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
-                <Space size="small" className="sermon-header__side sermon-header__side--right">
-                    <TtsButton tts={tts} />
-                    <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                    <Tooltip title={t('Sélectionnez un paragraphe')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<NumberOutlined />}
-                            onClick={() => setParagraphModalOpen(true)}
-                            aria-label={t('Sélectionnez un paragraphe')}
-                        />
-                    </Tooltip>
-                    <Tooltip title={t('Rechercher')}>
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={<SearchOutlined />}
-                            onClick={() => activeTabKey && openSearchBar(activeTabKey)}
-                            aria-label={t('Rechercher')}
-                        />
-                    </Tooltip>
-                    <ReadingModeToggle />
-                </Space>
+                <div className="sermon-header__side sermon-header__side--right">
+                    <Space size="small" className="sermon-header__group">
+                        <TtsButton tts={tts} />
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
+                        <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
+                        <Tooltip title={t('Sélectionnez un paragraphe')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<NumberOutlined />}
+                                onClick={() => setParagraphModalOpen(true)}
+                                aria-label={t('Sélectionnez un paragraphe')}
+                            />
+                        </Tooltip>
+                        <Tooltip title={t('Rechercher')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<SearchOutlined />}
+                                onClick={() => activeTabKey && openSearchBar(activeTabKey)}
+                                aria-label={t('Rechercher')}
+                            />
+                        </Tooltip>
+                        <ReadingModeToggle />
+                    </Space>
+                </div>
             </div>
             <ParagraphNavigatorModal
                 open={paragraphModalOpen}

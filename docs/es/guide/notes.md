@@ -6,11 +6,7 @@
 
 En el menú izquierdo, haga clic en `Notas`.
 
-<ScreenshotPlaceholder
-  file="es-notes-list-page.png"
-  label="Lista de notas"
-  hint="Mostrar las tarjetas de notas, el botón de nueva nota y la búsqueda."
-/>
+<DocScreenshot src="/screenshots/es/es-notes-list-page.png" alt="Lista de notas" width="1440" height="900" />
 
 ## Crear una nota
 
@@ -52,29 +48,23 @@ En otras palabras, `Ajouter à la note` no sirve solo para copiar texto. Sirve s
 
 Después de eso, su nota guardará un vínculo claro hacia el lugar exacto.
 
-<ScreenshotPlaceholder
-  file="es-note-create-reference-in-editor.png"
-  label="Crear una referencia dentro de la nota"
-  hint="Mostrar el editor de notas con texto seleccionado listo para convertirse en referencia."
-/>
+<DocScreenshot src="/screenshots/es/es-note-create-reference-in-editor.png" alt="Crear una referencia dentro de la nota" width="893" height="392" />
 
-<ScreenshotPlaceholder
-  file="es-note-add-reading-passage-menu.png"
-  label="Agregar un pasaje a una nota desde la vista de lectura"
-  hint="Mostrar un pasaje seleccionado en la vista de lectura con el menú de clic derecho y la opción Ajouter à la note."
-/>
+<DocScreenshot src="/screenshots/es/es-note-add-reading-passage-menu.png" alt="Agregar un pasaje a una nota desde la vista de lectura" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="es-note-reference-select-modal.png"
-  label="Elegir la referencia de nota que se va a completar"
-  hint="Mostrar la ventana con la nota actual y la lista de referencias disponibles."
-/>
+<DocScreenshot src="/screenshots/es/es-note-reference-select-modal.png" alt="Elegir la referencia de nota que se va a completar" width="560" height="354" />
+
+## Modo lectura
+
+Si solo quiere volver a leer su nota sin modificarla, puede activar el modo lectura con el botón de arriba a la derecha.
 
 ## Exportar la nota en PDF
 
 Cuando la nota está lista, puede exportarla en PDF.
 
 En ese PDF, las referencias internas de Wmb Table siguen visibles como marcas azules, pero ya no se exportan como enlaces clicables.
+
+<DocScreenshot src="/screenshots/es/es-note-editor-toolbar.png" alt="Barra de herramientas del editor de notas" width="893" height="254" />
 
 ## Ver también
 

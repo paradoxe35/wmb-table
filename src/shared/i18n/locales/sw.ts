@@ -20,14 +20,11 @@ const sw: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Mahubiri',
     Bible: 'Biblia',
-    Documents: 'Nyaraka',
     'Aucun document ajouté': 'Hakuna waraka ulioongezwa',
-    'Ajouter un document': 'Ongeza waraka',
     'Choisir un document': 'Chagua waraka',
     'Choisir une date': 'Chagua tarehe',
     'Mes documents': 'Nyaraka zangu',
     Gérer: 'Dhibiti',
-    'Gérer mes documents': 'Dhibiti nyaraka zangu',
     Alphabet: 'Alfabeti',
     Année: 'Mwaka',
     Années: 'Miaka',
@@ -378,6 +375,14 @@ const sw: Record<string, string> = {
     'Documents personnalisés': 'Nyaraka maalum',
     'Lecture du document': 'Usomaji wa waraka',
 
+    // ── AI books ──
+    'Liste des livres': 'Orodha ya vitabu',
+    'Chapitres du livre': 'Sura za kitabu',
+    'Recherche dans les livres': 'Utafutaji katika vitabu',
+    'Lecture du livre': 'Usomaji wa kitabu',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        'Pakua maandishi ya kitabu hiki kutoka kichupo cha Vitabu ili ukisome.',
+
     // ── General tab ──
     'Langue active': 'lugha ya maudhui',
     'Langue de la bibliothèque': 'Lugha ya maktaba',
@@ -463,6 +468,7 @@ const sw: Record<string, string> = {
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',
+    Go: 'GB',
 
     // ── TTS provider browser ──
     Voix: 'Sauti',
@@ -610,6 +616,18 @@ const sw: Record<string, string> = {
     'Votre recherche doit comporter au moins trois caractères':
         'Utafutaji wako lazima uwe na angalau herufi tatu',
     'Erreur lors de la recherche': 'Hitilafu wakati wa kutafuta',
+
+    // ── Search corpus ──
+    Livres: 'Vitabu',
+    Livre: 'Kitabu',
+    'Chercher dans': 'Tafuta katika',
+    'Mode de recherche': 'Hali ya utafutaji',
+    'Trouvé dans {{count}} chapitre': 'Imepatikana katika sura {{count}}',
+    'Trouvé dans {{count}} chapitres': 'Imepatikana katika sura {{count}}',
+    'Texte des livres non téléchargé : {{languages}}':
+        'Maandishi ya vitabu hayajapakuliwa: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Yapakue kutoka kichupo cha Vitabu kwenye upau wa pembeni ili kutafuta katika vitabu hivi.',
 
     // ── Subject ──
     'Créer un sujet': 'Unda mada',
@@ -868,6 +886,62 @@ const sw: Record<string, string> = {
     Testament: 'Agano',
     'Ajouter à un sujet': 'Ongeza kwenye mada',
 
+    // ── Books ──
+    '1 chapitre': 'Sura moja',
+    '{{count}} chapitres': 'Jumla ya sura {{count}}',
+    '1 pierre': 'Jiwe moja',
+    '{{count}} pierres': 'Jumla ya mawe {{count}}',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'Kitabu hiki hakina maandishi katika lugha yako. Kinaonyeshwa kwa {{language}}.',
+    'Impossible de charger les livres': 'Imeshindwa kupakia vitabu',
+    'Aucun livre disponible': 'Hakuna vitabu vinavyopatikana',
+    'Nouvelle version du texte': 'Toleo jipya la maandishi',
+    'Mise à jour du texte…': 'Inasasisha maandishi…',
+    'La mise à jour a échoué.': 'Kusasisha kumeshindwa.',
+    'Le téléchargement a échoué.': 'Upakuaji umeshindwa.',
+    'Texte des livres non téléchargé': 'Maandishi ya vitabu hayajapakuliwa',
+    'Téléchargement du texte…': 'Inapakua maandishi…',
+    'Préparation…': 'Inaandaa…',
+    'Installation…': 'Inasakinisha…',
+    '{{done}} sur {{total}}': '{{done}} kati ya {{total}}',
+    '{{percent}} %': '{{percent}}%',
+    'Vérifiez votre connexion Internet, puis réessayez.':
+        'Angalia muunganisho wako wa Intaneti, kisha ujaribu tena.',
+    'Le texte des livres est prêt': 'Maandishi ya vitabu yako tayari',
+    'Texte des livres mis à jour': 'Maandishi ya vitabu yamesasishwa',
+    'Le texte actuel reste utilisable.': 'Maandishi ya sasa bado yanaweza kutumika.',
+    'Télécharger ({{size}})': 'Pakua ({{size}})',
+    Chapitre: 'Sura',
+    'Rechercher un chapitre': 'Tafuta sura',
+    'Impossible de charger les chapitres': 'Imeshindwa kupakia sura',
+    'Aucun chapitre trouvé': 'Hakuna sura iliyopatikana',
+    'Sections du chapitre': 'Sehemu za sura',
+    'Ce chapitre n’a pas de sections': 'Sura hii haina sehemu',
+    'Aller à la page': 'Nenda kwenye ukurasa',
+    Page: 'Ukurasa',
+    Aller: 'Nenda',
+    'Numéro de page': 'Namba ya ukurasa',
+    'Pages de ce chapitre': 'Kurasa za sura hii',
+    'Ce chapitre n’a pas de pages imprimées': 'Sura hii haina kurasa zilizochapishwa',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Ukurasa wowote wa kitabu, kuanzia {{first}} hadi {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Andika namba ya ukurasa kuanzia {{first}} hadi {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'Ukurasa {{page}} haumo katika kitabu hiki. Chagua ukurasa kuanzia {{first}} hadi {{last}}.',
+    'Le texte de ce livre n’est pas téléchargé': 'Maandishi ya kitabu hiki hayajapakuliwa',
+    'Téléchargez le texte pour lire ce chapitre.': 'Pakua maandishi ili usome sura hii.',
+    'Ce chapitre est introuvable': 'Sura hii haipatikani',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'Kifungu hiki cha kitabu hakimo maktabani.',
+    'Livre introuvable dans la bibliothèque': 'Kitabu hakimo maktabani',
+    'Page seule : passage ambigu': 'Ukurasa pekee: kifungu hakieleweki',
+    'Chapitre introuvable': 'Sura haikupatikana',
+    'Pierre absente de votre édition': 'Jiwe halimo katika toleo lako',
+    'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
+    "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
+    'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',
+
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Hitilafu wakati wa kupakia vidokezo',
     'Note supprimée': 'Kidokezo kimefutwa',
@@ -882,6 +956,10 @@ const sw: Record<string, string> = {
 
     // ── Inline search bar ──
     'Aller au paragraphe': 'Nenda kwenye aya',
+
+    // ── Document types from newer versions ──
+    'Ce document nécessite une version plus récente de Wmb Table.':
+        'Hati hii inahitaji toleo jipya zaidi la Wmb Table.',
 
     // ── Langue label ──
     'Langue:': 'Lugha:',
@@ -1302,6 +1380,7 @@ const sw: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Rejeo halijapatikana',
+    Références: 'Marejeo',
     'Chargement de la référence…': 'Inapakia rejeo…',
     'Paragraphe {{n}}': 'Aya {{n}}',
     Sermon: 'Mahubiri',

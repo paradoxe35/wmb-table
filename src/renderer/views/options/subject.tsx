@@ -29,7 +29,10 @@ import {
     type SubjectDocumentItem,
     isParagraphReference,
 } from '@shared/types';
+import { formatListedParagraph } from '@shared/book-citation';
+import { toPlainDocumentText } from '@shared/document-markup';
 
+import { isKnownDocumentType } from '@shared/document-type';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { AutoFocusInput } from '@renderer/components/auto-focus-input';
 import { useDocumentTabsStore, useSubjectsStore } from '@renderer/stores';
@@ -38,8 +41,10 @@ import {
     DeleteOutlined,
     EditOutlined,
     FilePdfOutlined,
+    FileUnknownOutlined,
     HolderOutlined,
     MoreOutlined,
+    ReadOutlined,
 } from '@ant-design/icons';
 import { BibleIcons } from '@renderer/components/icons';
 import { SUBJECT_EVENT, AI_DATA_EVENT, type FocusSubjectDetail } from '@renderer/utils/events';
@@ -390,6 +395,16 @@ export default function Subject() {
     );
 }
 
+function SubjectReferenceIcon({ documentType }: { documentType: unknown }) {
+    const style = { fontSize: 'var(--fs-base)' };
+    if (!isKnownDocumentType(documentType)) return <FileUnknownOutlined style={style} />;
+    return documentType === 'book' ? (
+        <ReadOutlined style={style} />
+    ) : (
+        <BookOutlined style={style} />
+    );
+}
+
 function ItemFromSelectedSubject({
     item,
     confirm,
@@ -414,7 +429,16 @@ function ItemFromSelectedSubject({
     const paragraphRef = isParagraphReference(item.documentReference)
         ? item.documentReference
         : null;
-    const paragraphNum = paragraphRef ? paragraphRef.paragraphIndex : null;
+    const paragraphLabel = paragraphRef
+        ? formatListedParagraph(
+              documentIdentity.documentType,
+              paragraphRef.paragraphIndex,
+              item.bookCitation,
+          )
+        : null;
+    const paragraphMark =
+        paragraphLabel &&
+        (documentIdentity.documentType === 'book' ? `${paragraphLabel} —` : `${paragraphLabel}.`);
 
     const onNavigate = () => {
         const request = buildOpenRequest(item.documentTitle, item.documentReference);
@@ -461,7 +485,7 @@ function ItemFromSelectedSubject({
                         touchAction: 'none',
                     }}
                 />
-                <BookOutlined style={{ fontSize: 'var(--fs-base)' }} />
+                <SubjectReferenceIcon documentType={documentIdentity.documentType} />
                 <a className="underline" style={{ flex: 1, fontSize: 'var(--fs-rel-4xl)' }}>
                     <span onClick={onNavigate}>{displayTitle}</span>
                 </a>
@@ -475,7 +499,8 @@ function ItemFromSelectedSubject({
             )}
             {item.textContent && (
                 <div className="subject-ref-card__body">
-                    {paragraphNum != null && <Text strong>{paragraphNum}.</Text>} {item.textContent}
+                    {paragraphMark && <Text strong>{paragraphMark}</Text>}{' '}
+                    {toPlainDocumentText(documentIdentity.documentType, item.textContent)}
                 </div>
             )}
         </div>

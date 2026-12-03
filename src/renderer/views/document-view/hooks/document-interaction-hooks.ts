@@ -23,7 +23,11 @@ import type {
 } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
 import { useThemeStore } from '@renderer/stores/theme.store';
-import { formatDocumentSelectionForClipboard } from '../copy-format';
+import {
+    formatDocumentSelectionForClipboard,
+    type CopyDocumentContext,
+    type CopyParagraph,
+} from '../copy-format';
 
 const PARAGRAPH_SELECTOR = '[data-paragraph-index]';
 const DOCUMENT_START_SELECTOR = '[data-document-start]';
@@ -44,7 +48,10 @@ type ContextMenuContent = {
     documentTitle: string;
     documentIdentity: DocumentIdentity;
     languageCode: string;
-    paragraphs: { paragraphIndex: number; content: string }[];
+    paragraphs: CopyParagraph[];
+    describeSource?: CopyDocumentContext['describeSource'];
+    /** Moves selected ranges of the shown text onto the text highlights are saved on. */
+    toSavedRanges?: (ranges: HighlightParagraphRange[]) => HighlightParagraphRange[];
     sermonDateMs?: number;
     sermonTranslationId?: number;
     canPlayFromParagraph?: boolean;
@@ -244,6 +251,7 @@ export function useContextMenuItems(
                             languageCode,
                             sermonDateMs: content.sermonDateMs,
                             fallbackLanguage,
+                            describeSource: content.describeSource,
                         },
                         paragraphs,
                         ranges: copyParagraphs,
@@ -299,7 +307,7 @@ export function useContextMenuItems(
                     const detail: OpenHighlightModalDetail = {
                         documentTitle,
                         documentIdentity,
-                        paragraphs: selParagraphs,
+                        paragraphs: content.toSavedRanges?.(selParagraphs) ?? selParagraphs,
                         textSnippet: ref.text.slice(0, 200),
                         languageCode,
                     };

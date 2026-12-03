@@ -7,15 +7,20 @@ TMP_DIR="tmp/release-assets"
 API="https://api.github.com"
 UPLOAD_API="https://uploads.github.com"
 FORCE_PUSH_BIBLE=0
+FORCE_PUSH_BOOKS=0
+EMPTY_BOOK_PACK_SIZE="0.00 MB"
 
 for arg in "$@"; do
     case "$arg" in
         --force-push-bible)
             FORCE_PUSH_BIBLE=1
             ;;
+        --force-push-books)
+            FORCE_PUSH_BOOKS=1
+            ;;
         *)
             echo "ERROR: Unknown option: $arg" >&2
-            echo "Usage: $0 [--force-push-bible]" >&2
+            echo "Usage: $0 [--force-push-bible] [--force-push-books]" >&2
             exit 1
             ;;
     esac
@@ -146,6 +151,32 @@ delete_release_asset_by_name() {
     remove_existing_asset_name "$file_name"
 }
 
+# The old asset is deleted only once the new copy is downloaded.
+mirror_remote_file() {
+    local file_name="$1"
+    local url="$2"
+    local force="${3:-0}"
+
+    if [ "$force" -ne 1 ] && echo "$EXISTING_ASSETS" | grep -qx "$file_name"; then
+        echo "  SKIP (already uploaded)"
+        ((skipped++)) || true
+        return 0
+    fi
+
+    local local_path="$TMP_DIR/$file_name"
+
+    if curl --fail --progress-bar --show-error --retry 3 --location -o "$local_path" "$url"; then
+        if [ "$force" -eq 1 ]; then
+            delete_release_asset_by_name "$file_name"
+        fi
+        upload_file "$local_path" || true
+        rm -f "$local_path"
+    else
+        echo "  FAIL download from $url" >&2
+        ((failed++)) || true
+    fi
+}
+
 # --- Download and upload language index files --------------------------------
 
 echo ""
@@ -163,22 +194,39 @@ for i in $(seq 0 $((LANG_COUNT - 1))); do
     CODE=$(echo "$LANG_JSON" | jq -r ".[$i].code")
 
     echo "[$((i + 1))/$LANG_COUNT] $CODE ($FILE_NAME)"
+    mirror_remote_file "$FILE_NAME" "$URL"
+done
 
-    if echo "$EXISTING_ASSETS" | grep -qx "$FILE_NAME"; then
-        echo "  SKIP (already uploaded)"
+# --- Download and upload book text packs -------------------------------------
+
+echo ""
+echo "=== Book text packs ==="
+
+BOOKS_JSON=$(node scripts/extract-language-files.mjs --books 2>/dev/null)
+BOOKS_COUNT=$(echo "$BOOKS_JSON" | jq length)
+
+echo "Found $BOOKS_COUNT book text packs in books.sqlite"
+if [ "$FORCE_PUSH_BOOKS" -eq 1 ]; then
+    echo "  Force push enabled for book text packs."
+fi
+echo ""
+
+for i in $(seq 0 $((BOOKS_COUNT - 1))); do
+    FILE_NAME=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileName")
+    URL=$(echo "$BOOKS_JSON" | jq -r ".[$i].url")
+    CODE=$(echo "$BOOKS_JSON" | jq -r ".[$i].code")
+    FILE_SIZE=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileSize")
+
+    echo "[$((i + 1))/$BOOKS_COUNT] $CODE ($FILE_NAME, $FILE_SIZE)"
+
+    # Upstream lists these at 0.00 MB: the zip holds an index with no segments, so no text.
+    if [ "$FILE_SIZE" = "$EMPTY_BOOK_PACK_SIZE" ]; then
+        echo "  SKIP (empty pack upstream)"
         ((skipped++)) || true
         continue
     fi
 
-    LOCAL_PATH="$TMP_DIR/$FILE_NAME"
-
-    if curl --fail --progress-bar --show-error --retry 3 --location -o "$LOCAL_PATH" "$URL"; then
-        upload_file "$LOCAL_PATH" || true
-        rm -f "$LOCAL_PATH"
-    else
-        echo "  FAIL download from $URL" >&2
-        ((failed++)) || true
-    fi
+    mirror_remote_file "$FILE_NAME" "$URL" "$FORCE_PUSH_BOOKS"
 done
 
 # --- Upload Bible database files ---------------------------------------------

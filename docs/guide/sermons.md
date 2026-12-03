@@ -14,11 +14,7 @@ Vous pouvez parcourir la bibliothèque :
 
 Cliquez sur un titre pour l’ouvrir au centre.
 
-<ScreenshotPlaceholder
-  file="fr-sermons-sidebar-list.png"
-  label="Colonne de droite avec la liste des prédications"
-  hint="Montrer les filtres par année ou alphabet et une prédication sélectionnée."
-/>
+<DocScreenshot src="/screenshots/fr/fr-sermons-sidebar-list.png" alt="Colonne de droite avec la liste des prédications" width="720" height="836" />
 
 ## Lire au centre
 

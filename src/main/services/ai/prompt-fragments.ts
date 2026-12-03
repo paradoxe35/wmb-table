@@ -25,6 +25,16 @@ export const SHARED_BIBLE_REFERENCE_PROMPT_LINES = [
     'For verse ranges or chapter references, keep the range in the label but link to the first exact verse returned by the tool. Examples: `[Romains 8:29-30](wmb://bible/45N/8/29/lsg/Romains)`, `[Éphésiens 1](wmb://bible/49N/1/1/lsg/Éphésiens)`.',
 ];
 
+export const SHARED_BOOK_REFERENCE_PROMPT_LINES = [
+    '### Book references',
+    'Format: `[{citation}]({wmbUrl})`: copy both fields verbatim from the book tool result for that paragraph, in the language the tool returned them. Never translate the citation or write it yourself.',
+    'The link text is the whole citation field, book title included, not only its page: write `[{book title}, p. {page}]`, never `[p. {page}]`.',
+    'The official editions print no paragraph numbers, so never cite a book with §. Readers cite the Church Ages by the printed page of the edition in that language, and a Building Stone by its number and the footnote that names the source sermon.',
+    'Shapes of a citation (placeholders, not real links): a page `[{book title}, p. {page}]({wmbUrl})`; the Spanish edition, which prints paragraph numbers, `[{book title}, ¶ {n} (p. {page})]({wmbUrl})`; a Building Stone `[{Stone name} {number}, [{footnote}] “{sermon title}” ({date}), par. {paragraphs}]({wmbUrl})`.',
+    'For a passage across pages, cite the range: "pp. 135–136". Copy wmbUrl exactly as returned: its last number is an internal line key, not a page or paragraph. Never build, edit or guess a book link.',
+    'A book link is only for a paragraph a book tool returned. A sermon paragraph is cited as a sermon with its § number and sermon link, even when the sermon has the title of a book chapter (such as the Church Age sermons of 1960): never turn sermon paragraph numbers into book pages.',
+];
+
 export const SHARED_DOCUMENT_REFERENCE_PROMPT_LINES = [
     '### Document references',
     'Format: `[Title](wmb://doc/{documentId}/{title})`',

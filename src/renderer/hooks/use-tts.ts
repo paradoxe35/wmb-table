@@ -20,7 +20,8 @@ import {
 
 export interface UseTtsOptions {
     introText?: string;
-    getSegmentLabel?: (paragraphIndex: number) => string;
+    /** Null announces nothing, as for a book line, which the edition does not number. */
+    getSegmentLabel?: (paragraphIndex: number) => string | null;
 }
 
 type BrowserPlaybackActions = {
@@ -40,7 +41,7 @@ async function segmentText(
     paragraphs: { paragraphIndex: number; content: string }[],
     mode: TtsHighlightMode,
     language: string,
-    getSegmentLabel?: (paragraphIndex: number) => string,
+    getSegmentLabel?: UseTtsOptions['getSegmentLabel'],
     announceEnabled?: boolean,
 ): Promise<TtsSegment[]> {
     let contentSegments: TtsSegment[];
@@ -73,11 +74,15 @@ async function segmentText(
     const result: TtsSegment[] = [];
     let lastAnnouncedParagraph: number | null = null;
     for (const seg of contentSegments) {
-        if (seg.paragraphIndex !== lastAnnouncedParagraph) {
-            lastAnnouncedParagraph = seg.paragraphIndex;
+        const label =
+            seg.paragraphIndex !== lastAnnouncedParagraph
+                ? getSegmentLabel(seg.paragraphIndex)
+                : null;
+        lastAnnouncedParagraph = seg.paragraphIndex;
+        if (label !== null) {
             result.push({
                 index: result.length,
-                text: getSegmentLabel(seg.paragraphIndex),
+                text: label,
                 paragraphIndex: seg.paragraphIndex,
                 startOffset: 0,
                 endOffset: 0,

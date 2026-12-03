@@ -16,17 +16,15 @@ You mainly need:
 
 When you open Wmb Table for the first time, the application first asks you to choose a language.
 
+This first window appears in your computer's language. If Wmb Table is not translated into that language, it appears in French.
+
 1. Open the application.
 2. Wait for the language window to appear.
 3. Download the language you want to use.
 4. Click that language to make it active.
 5. The application will then load the sermons for that language.
 
-<ScreenshotPlaceholder
-  file="en-first-start-language-manager.png"
-  label="Language window at first launch"
-  hint="Take the screen with the language list, the download button, and the library language tag."
-/>
+<DocScreenshot src="/screenshots/en/en-first-start-language-manager.png" alt="Language window at first launch" width="560" height="598" />
 
 ## What you see next
 
@@ -34,7 +32,7 @@ After you choose a language, the application opens with three main areas:
 
 - at the top: the main bar
 - on the left: tools such as search, notes, and settings
-- on the right: sermons, Bible, and your own documents
+- on the right: sermons, Bible, and books
 
 The center area is used for reading.
 
@@ -57,6 +55,10 @@ This lets you:
 - read a chapter
 - search for a verse
 - keep the Bible open in another tab while you read a sermon
+
+## If you want to read the books
+
+In the right panel, the `Books` tab offers An Exposition of the Seven Church Ages and Spiritual Building Stones. Download their text once, then choose a chapter. See [Reading the Books](/en/guide/books).
 
 ## If you want to prepare a message
 

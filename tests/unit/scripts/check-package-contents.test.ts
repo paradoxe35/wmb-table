@@ -75,7 +75,12 @@ async function seedPackagedApp(asarPaths: string[], resources: string[]): Promis
 }
 
 const BUILT_APP = ['package.json', 'out/main/index.js', 'node_modules/zod/package.json'];
-const BUNDLED_RESOURCES = ['database/data.sqlite', 'database/bible-index.json', 'drizzle'];
+const BUNDLED_RESOURCES = [
+    'database/data.sqlite',
+    'database/books.sqlite',
+    'database/bible-index.json',
+    'drizzle',
+];
 
 describe('findForbiddenEntries', () => {
     it('accepts the built app and production node_modules', () => {
@@ -144,7 +149,20 @@ describe('checkPackageContents', () => {
     it('reports bundled databases missing from the resources folder', async () => {
         await seedPackagedApp(BUILT_APP, ['drizzle']);
         const { problems } = await checkPackageContents(dir);
-        expect(problems[0].missing).toEqual(['database/data.sqlite', 'database/bible-index.json']);
+        expect(problems[0].missing).toEqual([
+            'database/data.sqlite',
+            'database/books.sqlite',
+            'database/bible-index.json',
+        ]);
+    });
+
+    it('reports a package that ships without the books database', async () => {
+        await seedPackagedApp(
+            BUILT_APP,
+            BUNDLED_RESOURCES.filter((resource) => resource !== 'database/books.sqlite'),
+        );
+        const { problems } = await checkPackageContents(dir);
+        expect(problems[0].missing).toEqual(['database/books.sqlite']);
     });
 
     it('passes when better-sqlite3 ships only the binary for this build', async () => {
@@ -185,5 +203,11 @@ describe('electron-builder files config', () => {
         for (const files of [build.files, ...platformFiles]) {
             expect(files).toContain('out/**/*');
         }
+    });
+
+    // `!**/*.sqlite*` only filters what goes into the asar; extraResources must still copy them.
+    it('copies the whole database folder beside the asar, unfiltered', async () => {
+        const { build } = JSON.parse(await readFile('package.json', 'utf8'));
+        expect(build.extraResources).toContainEqual({ from: 'resources/database', to: 'database' });
     });
 });

@@ -23,15 +23,17 @@ import type {
     SubjectDocumentItem,
 } from '@shared/types';
 import { formatSermonDate, formatSermonDateShort } from '@renderer/utils/sermon-utils';
-import { capitalize } from 'lodash';
 import {
     buildBibleDocumentId,
+    buildBookDocumentId,
     formatDocumentTitle,
     getDocumentIdentityFromTab,
     getDocumentIdentityKey,
     getTabKey,
 } from '@shared/types';
 import { resolveUiLanguage } from '@shared/constants';
+import { isKnownDocumentType } from '@shared/document-type';
+import { notifyUnsupportedDocument } from '@renderer/lib/unsupported-document';
 
 export { useContainerHeight } from './use-container-height';
 export { useTabPersistence } from './use-tab-persistence';
@@ -297,12 +299,32 @@ export function useOpenDocumentRequest() {
 
     return useCallback(
         async (request: OpenDocumentRequest) => {
+            if (!isKnownDocumentType(request.documentType)) {
+                useDocumentTabsStore.getState().setPendingNavigation(null);
+                notifyUnsupportedDocument();
+                return;
+            }
+
             if (request.documentType === 'custom') {
                 snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
                 addTab({
                     title: request.title,
                     documentId: request.customDocumentId,
                     type: 'custom',
+                });
+                setMainView('document');
+                return;
+            }
+
+            if (request.documentType === 'book') {
+                snapshotActiveDocumentScroll(updateTabScroll, rememberReadingPosition);
+                addTab({
+                    title: request.title,
+                    documentId: buildBookDocumentId(request.bookId, request.bookChapter),
+                    type: 'book',
+                    bookId: request.bookId,
+                    bookChapter: request.bookChapter,
+                    bookLanguageCode: request.bookLanguageCode,
                 });
                 setMainView('document');
                 return;
@@ -403,7 +425,7 @@ export function useFormatSermonDate(languageOverride?: string | null) {
     const { language, fallbackLanguage } = useSermonDateLanguages(languageOverride);
 
     return useCallback(
-        (dateMs: number) => capitalize(formatSermonDate(dateMs, language, fallbackLanguage)),
+        (dateMs: number) => formatSermonDate(dateMs, language, fallbackLanguage),
         [language, fallbackLanguage],
     );
 }

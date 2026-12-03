@@ -8,11 +8,7 @@ Dans le menu de gauche, cliquez sur `Notes`.
 
 Vous verrez la liste de vos notes existantes, avec la possibilité d’en créer une nouvelle.
 
-<ScreenshotPlaceholder
-  file="fr-notes-list-page.png"
-  label="Liste des notes"
-  hint="Montrer les cartes de notes, le bouton de nouvelle note et la recherche."
-/>
+<DocScreenshot src="/screenshots/fr/fr-notes-list-page.png" alt="Liste des notes" width="1440" height="900" />
 
 ## Créer une note
 
@@ -82,23 +78,11 @@ Autrement dit, `Ajouter à la note` ne sert pas seulement à copier du texte. Ce
 
 Après cela, votre note garde un lien clair vers l’endroit exact.
 
-<ScreenshotPlaceholder
-  file="fr-note-create-reference-in-editor.png"
-  label="Créer une référence dans la note"
-  hint="Montrer l’éditeur de note avec un texte sélectionné prêt à être transformé en référence."
-/>
+<DocScreenshot src="/screenshots/fr/fr-note-create-reference-in-editor.png" alt="Créer une référence dans la note" width="893" height="392" />
 
-<ScreenshotPlaceholder
-  file="fr-note-add-reading-passage-menu.png"
-  label="Ajouter un passage à une note depuis la lecture"
-  hint="Montrer un passage sélectionné dans la vue de lecture avec le menu de clic droit et l’option Ajouter à la note."
-/>
+<DocScreenshot src="/screenshots/fr/fr-note-add-reading-passage-menu.png" alt="Ajouter un passage à une note depuis la lecture" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="fr-note-reference-select-modal.png"
-  label="Choisir la référence de note à compléter"
-  hint="Montrer la fenêtre qui affiche la note en cours et la liste des références disponibles."
-/>
+<DocScreenshot src="/screenshots/fr/fr-note-reference-select-modal.png" alt="Choisir la référence de note à compléter" width="560" height="354" />
 
 ## Ouvrir une référence depuis une note
 
@@ -125,11 +109,7 @@ Cette fonction est utile pour :
 
 Dans ce PDF, les références internes de Wmb Table restent visibles comme repères bleus, mais elles ne sont pas exportées comme liens cliquables.
 
-<ScreenshotPlaceholder
-  file="fr-note-editor-toolbar.png"
-  label="Barre d’outils de l’éditeur de note"
-  hint="Montrer le bouton retour, le nom de la note, le mode lecture et l’export PDF."
-/>
+<DocScreenshot src="/screenshots/fr/fr-note-editor-toolbar.png" alt="Barre d’outils de l’éditeur de note" width="893" height="254" />
 
 ## Conseils pour de bonnes notes
 

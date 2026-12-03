@@ -16,7 +16,7 @@ Wmb Table almacena la mayor parte de los datos del usuario localmente en su disp
 Según las funciones que active, la aplicación también puede comunicarse con servicios de terceros para:
 
 - comprobar y descargar actualizaciones de la aplicación
-- descargar paquetes de idioma, modelos locales de IA o modelos locales de TTS
+- descargar paquetes de idioma o modelos locales de TTS
 - reproducir o poner en caché ciertos archivos de audio remotos
 - enviar solicitudes al proveedor de IA que usted elija
 - enviar texto al proveedor de voz en línea que usted elija
@@ -44,7 +44,7 @@ Wmb Table está diseñado como una aplicación de escritorio. Según el código 
 - sus conversaciones y mensajes de IA
 - sus sugerencias de búsqueda
 - la información del último audio reproducido y ciertos archivos de audio en caché
-- modelos locales de IA, modelos locales de TTS, índices de búsqueda y paquetes de idioma descargados
+- modelos locales de TTS, índices de búsqueda y paquetes de idioma descargados
 - los tokens de Google usados para la sincronización, si activa Google Drive
 - las claves API y ajustes de proveedores remotos que configure para IA o TTS
 
@@ -79,7 +79,6 @@ Esto puede implicar datos técnicos estándar de red como:
 La aplicación puede descargar o actualizar:
 
 - paquetes de idioma
-- modelos locales de IA
 - modelos locales de TTS
 - ciertos archivos de audio usados durante la reproducción
 
@@ -106,7 +105,7 @@ Según lo que usted pida, esos resultados de herramientas pueden incluir informa
 - temas
 - documentos personales
 
-Si elige el modo `Local`, el procesamiento de IA se realiza en su dispositivo con un modelo descargado localmente.
+Si elige `Ollama` con un modelo instalado en su ordenador, el asistente funciona en su ordenador y Wmb Table no envía nada a un servicio de IA externo. Si usa Ollama en línea, los elementos anteriores se envían a ese servicio Ollama.
 
 ### 2.5 Lectura en audio y texto a voz
 
@@ -265,5 +264,5 @@ Para preguntas sobre privacidad o datos:
 
 - [Términos del servicio](/es/terms)
 - [Copia de seguridad y sincronización](/es/guide/backup-and-sync)
-- [Ajustes del asistente](/es/guide/settings-assistant)
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Configuración del asistente](/es/guide/settings-assistant)
+- [Texto a voz y voces](/es/guide/audio-and-tts)

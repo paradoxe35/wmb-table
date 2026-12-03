@@ -1,9 +1,12 @@
 import { parentPort } from 'node:worker_threads';
 import {
+    closeBookIndexEntry,
     closeIndexEntry,
     closeAllIndexes,
     getInstalledLanguages,
+    getLoadedBookLanguages,
     initializeIndexes,
+    openBookIndexEntry,
     openIndexEntry,
 } from './tantivy-worker/shared';
 import {
@@ -13,6 +16,11 @@ import {
     searchSermons,
 } from './tantivy-worker/search-reads';
 import { findSimilarSermons } from './tantivy-worker/similarity';
+import {
+    getBookChapterLines,
+    getBookChapterMatches,
+    searchBookChapters,
+} from './tantivy-worker/book-reads';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -54,7 +62,7 @@ function closeIndex(langCode: string): void {
 // Method dispatch
 // ---------------------------------------------------------------------------
 
-const methods: Record<string, (...args: never[]) => unknown> = {
+export const workerMethods: Record<string, (...args: never[]) => unknown> = {
     initialize,
     openIndex,
     closeIndex,
@@ -65,12 +73,18 @@ const methods: Record<string, (...args: never[]) => unknown> = {
     getSearchSnippet,
     getMatchingParagraphs,
     findSimilarSermons,
+    openBookIndex: openBookIndexEntry,
+    closeBookIndex: closeBookIndexEntry,
+    getLoadedBookLanguages,
+    getBookChapterLines,
+    searchBookChapters,
+    getBookChapterMatches,
 };
 
 parentPort?.on('message', (msg: WorkerRequest) => {
     const { id, method, args } = msg;
     try {
-        const fn = methods[method];
+        const fn = workerMethods[method];
         if (!fn) throw new Error(`Unknown worker method: ${method}`);
         const result = fn(...(args as never[]));
         const response: WorkerResponse = { id, result };

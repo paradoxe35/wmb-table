@@ -16,7 +16,7 @@ Wmb Table stores most user data locally on your device.
 Depending on the features you enable, the app may also communicate with third-party services to:
 
 - check for and download application updates
-- download language packs, local AI models, or local TTS models
+- download language packs or local TTS models
 - stream or cache certain remote audio files
 - send requests to an AI provider you choose
 - send text to an online text-to-speech provider you choose
@@ -44,7 +44,7 @@ Wmb Table is designed as a desktop app. Based on the current code, the following
 - your AI conversations and messages
 - your search suggestions
 - your last-played audio information and certain cached audio files
-- local AI models, local TTS models, search indexes, and downloaded language packs
+- local TTS models, search indexes, and downloaded language packs
 - Google tokens used for sync, if you enable Google Drive sync
 - API keys and remote-provider settings that you configure for AI or TTS
 
@@ -79,7 +79,6 @@ This can involve standard network request data such as:
 The app can download or update:
 
 - language packs
-- local AI models
 - local TTS models
 - certain audio files used for playback
 
@@ -106,7 +105,7 @@ Depending on what you ask, those tool results can include information retrieved 
 - subjects
 - personal documents
 
-If you choose `Local` mode, AI processing runs on your device with a locally downloaded model.
+If you choose `Ollama` with a model installed on your computer, the assistant works on your computer and Wmb Table sends nothing to an outside AI service. If you use Ollama online instead, the items above go to that Ollama service.
 
 ### 2.5 Audio reading and text-to-speech
 
@@ -266,4 +265,4 @@ For privacy or data questions:
 - [Terms of Service](/en/terms)
 - [Backup and Sync](/en/guide/backup-and-sync)
 - [Assistant Settings](/en/guide/settings-assistant)
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)

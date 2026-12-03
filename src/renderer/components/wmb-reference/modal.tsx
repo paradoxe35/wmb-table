@@ -1,7 +1,13 @@
 import { Button, Modal, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 
-import { BibleReferenceView, DocReferenceView, SermonReferenceView } from './views';
+import {
+    BibleReferenceView,
+    BookReferenceView,
+    DocReferenceView,
+    SermonReferenceView,
+    UnsupportedReferenceView,
+} from './views';
 import type { ReferenceContent } from './content';
 
 export type WmbReferenceModalProps = {
@@ -36,6 +42,10 @@ function ReferenceBody({
             return <BibleReferenceView content={content} />;
         case 'doc':
             return <DocReferenceView content={content} />;
+        case 'book':
+            return <BookReferenceView content={content} />;
+        case 'unsupported':
+            return <UnsupportedReferenceView content={content} />;
     }
 }
 

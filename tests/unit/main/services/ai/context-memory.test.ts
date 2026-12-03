@@ -273,11 +273,111 @@ describe('context-memory', () => {
             );
         });
 
+        it('names the books getBooks returned and the ones not downloaded', async () => {
+            const summary = await summaryFor({
+                toolCallId: 'books-1',
+                name: 'getBooks',
+                output: {
+                    languageCode: 'af',
+                    books: [
+                        { bookId: 1, title: 'Die Sewe Kerkeeue', textInstalled: false },
+                        { bookId: 2, title: 'Spiritual Building Stones', textInstalled: true },
+                    ],
+                },
+            });
+
+            expect(summary).toContain(
+                '2 book(s): Die Sewe Kerkeeue (not downloaded), Spiritual Building Stones',
+            );
+        });
+
+        it('counts the chapters getBookChapters returned', async () => {
+            const summary = await summaryFor({
+                toolCallId: 'chapters-1',
+                name: 'getBookChapters',
+                output: {
+                    bookId: 2,
+                    title: 'Spiritual Building Stones',
+                    chapters: [{ chapter: 0 }, { chapter: 1 }],
+                },
+            });
+
+            expect(summary).toContain('Spiritual Building Stones: 2 chapter(s)');
+        });
+
+        it('names the passages a book read returned by their citations', async () => {
+            const summary = await summaryFor({
+                toolCallId: 'book-1',
+                name: 'getBookContent',
+                output: {
+                    bookTitle: 'Exposé Des Sept Âges De L’Église',
+                    chapterName: 'Chapitre 2',
+                    lines: ['p. 41', 'pp. 41–42'].map((pages) => ({
+                        lineKey: 3,
+                        citation: `Exposé Des Sept Âges De L’Église, ${pages}`,
+                        content: 'Texte',
+                    })),
+                    totalLines: 40,
+                    hasMore: true,
+                    nextStartLine: 5,
+                },
+            });
+
+            expect(summary).toContain(
+                'Exposé Des Sept Âges De L’Église, Chapitre 2: 2/40 paragraph(s) (Exposé Des Sept Âges De L’Église, p. 41 … Exposé Des Sept Âges De L’Église, pp. 41–42), more to read',
+            );
+        });
+
         it('tells where a cut Bible passage continues', async () => {
             const summary = await summaryFor(CUT_PASSAGE_RESULT);
 
             expect(summary).toContain('Genèse 3:1-3:2 (2 verse(s), more from verse 3 to 24)');
         });
+    });
+
+    it('shortens book lines and drops the search cursor in recent history', async () => {
+        getRecentMessagesMock.mockReturnValue([
+            {
+                ...textMessage('assistant-book', 'conv-book', 'assistant', 'Livre'),
+                toolResults: [
+                    {
+                        toolCallId: 'book-read',
+                        name: 'getBookContent',
+                        output: {
+                            bookId: 1,
+                            chapter: 2,
+                            languageCode: 'fr',
+                            lines: [
+                                {
+                                    lineKey: 4,
+                                    citation: 'Exposé Des Sept Âges De L’Église, p. 41',
+                                    content: 'É'.repeat(500),
+                                    wmbUrl: 'wmb://book/1/fr/2/4',
+                                },
+                            ],
+                            hasMore: true,
+                            nextStartLine: 5,
+                        },
+                    },
+                    {
+                        toolCallId: 'book-search',
+                        name: 'searchBooks',
+                        output: { results: [], hasMore: true, nextCursor: 'abc' },
+                    },
+                ],
+            },
+        ]);
+
+        const { buildConversationContext } = await import('@main/services/ai/context-memory');
+        const recent =
+            buildConversationContext('conv-book', LARGE_BUDGET).recentMessages[0]?.content ?? '';
+
+        expect(recent).toContain('"citation":"Exposé Des Sept Âges De L’Église, p. 41"');
+        expect(recent).toContain('"wmbUrl":"wmb://book/1/fr/2/4"');
+        expect(recent).toContain('"nextStartLine":5');
+        expect(recent).not.toContain('É'.repeat(500));
+        expect(recent).toContain('[Tool:searchBooks]');
+        expect(recent).not.toContain('nextCursor');
     });
 
     it('keeps the continuation fields of a cut Bible passage in recent history', async () => {

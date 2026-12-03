@@ -1,6 +1,12 @@
 import { createStore } from './create-store';
 
-export type SidebarPanelTab = 0 | 1 | 2;
+export const SIDEBAR_PANEL_TABS = {
+    sermons: 0,
+    bible: 1,
+    books: 2,
+} as const;
+
+export type SidebarPanelTab = (typeof SIDEBAR_PANEL_TABS)[keyof typeof SIDEBAR_PANEL_TABS];
 export type SermonFilterMode = 'search' | 'years' | 'alphabet';
 
 const ALPHA_FIRST = 'A';
@@ -20,7 +26,7 @@ interface SidebarDocumentsState {
 }
 
 export const useSidebarDocumentsStore = createStore<SidebarDocumentsState>((set) => ({
-    panelTab: 0,
+    panelTab: SIDEBAR_PANEL_TABS.sermons,
     sermonFilter: 'search',
     sermonSearchQuery: '',
     sermonSelectedYear: null,

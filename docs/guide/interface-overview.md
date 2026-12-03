@@ -6,11 +6,7 @@
 
 L’écran principal est divisé en plusieurs zones.
 
-<ScreenshotPlaceholder
-  file="fr-interface-overview-main-screen.png"
-  label="Écran principal complet"
-  hint="Prendre un écran large montrant la barre du haut, le menu de gauche, la zone centrale et la colonne de droite."
-/>
+<DocScreenshot src="/screenshots/fr/fr-interface-overview-main-screen.png" alt="Écran principal complet" width="1440" height="900" />
 
 ## 1. La barre du haut
 
@@ -25,12 +21,12 @@ Le menu de gauche contient les pages de travail :
 
 - `Historique`
 - `Recherche`
-- `Assistant`
 - `Sujets`
 - `Notes`
 - `Soulignages`
+- `Assistant`
 - `Bible`
-- `Paramètres`
+- `Paramètres`, tout en bas
 
 Vous pouvez réduire ce menu si vous avez besoin de plus d’espace.
 
@@ -38,7 +34,7 @@ Vous pouvez réduire ce menu si vous avez besoin de plus d’espace.
 
 Le centre de la fenêtre change selon ce que vous faites :
 
-- si vous êtes dans `Lecture`, vous voyez une prédication, un chapitre biblique ou un document personnel
+- si vous êtes dans `Lecture`, vous voyez une prédication, un chapitre biblique, un chapitre de livre ou un document personnel
 - si vous êtes dans `Outils`, vous voyez la page choisie dans le menu de gauche
 
 ## 4. Les onglets
@@ -50,17 +46,22 @@ Cela permet de garder plusieurs lectures à portée de main :
 - une prédication principale
 - une autre prédication pour comparer
 - un chapitre biblique
+- un chapitre d’un livre
 - un document personnel
 
 ## 5. La colonne de droite
 
 Cette colonne sert à ouvrir rapidement du contenu.
 
-Elle contient :
+Elle contient trois onglets :
 
 - `Prédications`
 - `Bible`
-- `Documents`
+- `Livres`
+
+Vos documents personnels s’ouvrent depuis le menu `Fichier` → `Mes documents` (`Ctrl+N`).
+
+<DocScreenshot src="/screenshots/fr/fr-interface-overview-sidebar-tabs.png" alt="Onglets de la colonne de droite" width="324" height="356" />
 
 ## 6. Les paramètres
 
@@ -68,9 +69,9 @@ Les paramètres sont séparés en plusieurs sections simples :
 
 - `Général`
 - `Vue document`
-- `Langues`
-- `Assistant`
+- `Bibliothèque`
 - `Lecture audio`
+- `Assistant`
 - `Sauvegarde`
 - `Mise à jour`
 
@@ -98,4 +99,5 @@ Retenez cette idée simple :
 - [Utiliser la vue de lecture](/guide/document-view)
 - [Lire les prédications](/guide/sermons)
 - [Utiliser la Bible](/guide/bible)
+- [Lire les livres](/guide/books)
 - [Ajouter vos documents PDF](/guide/custom-documents)

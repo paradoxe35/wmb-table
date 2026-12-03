@@ -27,11 +27,7 @@ This mainly concerns:
 1. Open `Settings`
 2. Click `Backup`
 
-<ScreenshotPlaceholder
-  file="en-settings-backup-tab.png"
-  label="Backup tab in settings"
-  hint="Show Google sign in, active or paused state, the sync switch, last activity, and any visible error message."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-backup-tab.png" alt="Backup tab in settings" width="748" height="463" />
 
 ## What sync means
 

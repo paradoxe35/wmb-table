@@ -4,7 +4,7 @@
 
 ## Para qué sirven los subrayados
 
-Cuando lee una predicación, la Biblia o un documento personal, puede subrayar un pasaje para encontrarlo más tarde.
+Cuando lee una predicación, la Biblia, un libro o un documento personal, puede subrayar un pasaje para encontrarlo más tarde.
 
 Todos sus subrayados se reúnen en un solo lugar: la página **Subrayados**.
 
@@ -20,11 +20,7 @@ En el menú de la izquierda, haga clic en `Subrayados`.
 
 La página muestra todos sus subrayados, del más reciente al más antiguo.
 
-<ScreenshotPlaceholder
-  file="es-highlights-page.png"
-  label="Página de subrayados"
-  hint="Mostrar la lista de subrayados con colores, títulos de documentos, extractos de texto y paginación."
-/>
+<DocScreenshot src="/screenshots/es/es-highlights-page.png" alt="Página de subrayados" width="1440" height="900" />
 
 ## Lo que ve para cada subrayado
 
@@ -32,7 +28,7 @@ Cada elemento de la lista muestra:
 
 - **el color** que eligió (un pequeño círculo de color)
 - **el título del documento** donde se encuentra el pasaje
-- **el tipo de documento**: predicación, Biblia o documento personal
+- **el tipo de documento**: predicación, Biblia, libro o documento personal
 - **un extracto del texto** subrayado
 - **su comentario**, si agregó uno
 
@@ -56,6 +52,7 @@ La aplicación abre directamente el documento correspondiente:
 
 - si es una predicación, se abre en una pestaña
 - si es un capítulo bíblico, se abre en una pestaña
+- si es un capítulo de un libro, se abre en una pestaña, en el pasaje subrayado
 - si es un documento personal, se abre de la misma manera
 
 Es la forma más rápida de volver a un pasaje que había notado.
@@ -82,7 +79,7 @@ Los subrayados se crean desde la vista de lectura, no desde esta página.
 
 Estos son los pasos:
 
-1. abra una predicación, un capítulo bíblico o un documento personal
+1. abra una predicación, un capítulo bíblico, un capítulo de un libro o un documento personal
 2. seleccione el texto que desea marcar
 3. haga clic derecho
 4. elija `Souligner`
@@ -94,11 +91,7 @@ El pasaje aparecerá luego aquí, en la página de subrayados.
 
 La guía completa de lectura se encuentra en [Usar la vista de lectura](/es/guide/document-view).
 
-<ScreenshotPlaceholder
-  file="es-highlights-create-from-reading.png"
-  label="Crear un subrayado desde la lectura"
-  hint="Mostrar un texto seleccionado con el menú de clic derecho y la opción Souligner."
-/>
+<DocScreenshot src="/screenshots/es/es-highlights-create-from-reading.png" alt="Crear un subrayado desde la lectura" width="916" height="420" />
 
 ## Sincronización
 

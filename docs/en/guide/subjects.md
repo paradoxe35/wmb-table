@@ -16,11 +16,7 @@ Subjects are especially useful when you prepare around the same themes often, su
 
 In the left menu, click `Subjects`.
 
-<ScreenshotPlaceholder
-  file="en-subjects-page.png"
-  label="Subjects page with list and content"
-  hint="Show subject creation, subject search, and several references displayed on the right."
-/>
+<DocScreenshot src="/screenshots/en/en-subjects-page.png" alt="Subjects page with list and content" width="1440" height="900" />
 
 ## Creating a subject
 
@@ -34,11 +30,12 @@ You can add:
 
 - a sermon passage
 - a Bible verse
+- a passage from a book
 - a passage from a personal document
 
 ## Adding a passage from the reading view
 
-While reading a sermon, the Bible, or a personal document, you can send a passage directly into a subject.
+While reading a sermon, the Bible, a book, or a personal document, you can send a passage directly into a subject.
 
 Do this:
 
@@ -47,17 +44,9 @@ Do this:
 3. choose `Add to subject`
 4. choose the subject from the list
 
-<ScreenshotPlaceholder
-  file="en-subject-add-from-reading-menu.png"
-  label="Adding a passage to a subject from the reading view"
-  hint="Show selected text in the reading view with the right-click menu and the Add to subject option."
-/>
+<DocScreenshot src="/screenshots/en/en-subject-add-from-reading-menu.png" alt="Adding a passage to a subject from the reading view" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="en-subject-select-modal-from-reading.png"
-  label="Subject selection window"
-  hint="Show the subject selection window after choosing Add to subject."
-/>
+<DocScreenshot src="/screenshots/en/en-subject-select-modal-from-reading.png" alt="Subject selection window" width="500" height="353" />
 
 ## Reordering references
 

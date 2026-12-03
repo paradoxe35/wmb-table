@@ -1,4 +1,5 @@
 import type { AiToolResult } from '@shared/ai.types';
+import type { BookSearchToolHit } from './tools/types';
 
 const TOOL_LIST_PREVIEW_LIMIT = 3;
 
@@ -121,6 +122,69 @@ export function summarizeToolResult(result: AiToolResult, charLimit: number): st
             if (output && typeof output === 'object') {
                 const title = String(output.title ?? output.documentId ?? 'document');
                 return `${title}: ${truncate(normalizeWhitespace(String(output.content ?? '')), charLimit)}`;
+            }
+            break;
+
+        case 'getBooks':
+            if (output && Array.isArray(output.books))
+                return summarizeList(
+                    output.books.map(
+                        (book: { title?: string; bookId?: number; textInstalled?: boolean }) =>
+                            book?.textInstalled === false
+                                ? `${book.title} (not downloaded)`
+                                : String(book?.title ?? book?.bookId ?? ''),
+                    ),
+                    `${output.books.length} book(s)`,
+                );
+            break;
+
+        case 'getBookChapters':
+            if (output && Array.isArray(output.chapters))
+                return `${String(output.title ?? output.bookId ?? 'book')}: ${output.chapters.length} chapter(s)`;
+            break;
+
+        case 'searchBooks':
+            if (output && Array.isArray(output.results)) {
+                const summaries = output.results
+                    .slice(0, TOOL_LIST_PREVIEW_LIMIT)
+                    .map((hit: Partial<BookSearchToolHit>) => {
+                        const citations = [
+                            ...new Set(
+                                (hit?.matches ?? [])
+                                    .map((match) => match?.citation)
+                                    .filter((citation) => typeof citation === 'string'),
+                            ),
+                        ];
+                        const chapter = `${String(hit?.bookTitle ?? hit?.bookId ?? '?')}, ${String(hit?.chapterName || hit?.chapterTitle || hit?.chapter)}`;
+                        return citations.length > 0
+                            ? `${chapter} (${citations.join('; ')})`
+                            : chapter;
+                    });
+                const extra =
+                    output.results.length > TOOL_LIST_PREVIEW_LIMIT
+                        ? ` +${output.results.length - TOOL_LIST_PREVIEW_LIMIT} more`
+                        : '';
+                const missing =
+                    Array.isArray(output.missingPackLanguages) &&
+                    output.missingPackLanguages.length > 0
+                        ? ` (not downloaded: ${output.missingPackLanguages.join(', ')})`
+                        : '';
+                return `${output.results.length} book chapter hit(s): ${summaries.join('; ')}${extra}${missing}`;
+            }
+            break;
+
+        case 'getBookContent':
+            if (output && Array.isArray(output.lines)) {
+                const citations: string[] = output.lines
+                    .map((line: { citation?: unknown }) => line?.citation)
+                    .filter(
+                        (citation: unknown): citation is string => typeof citation === 'string',
+                    );
+                const first = citations[0];
+                const last = citations.at(-1);
+                const range = first ? ` (${first === last ? first : `${first} … ${last}`})` : '';
+                const more = output.hasMore ? ', more to read' : '';
+                return `${String(output.bookTitle ?? 'book')}, ${String(output.chapterName ?? output.chapter)}: ${output.lines.length}/${String(output.totalLines ?? output.lines.length)} paragraph(s)${range}${more}`;
             }
             break;
 

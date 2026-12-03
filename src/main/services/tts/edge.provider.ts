@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { readFile, unlink } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import log from 'electron-log';
-import { EdgeTTS } from 'node-edge-tts';
 import pLimitModule from 'p-limit';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { SimpleCache } from '@main/lib/simple-cache';
@@ -18,6 +17,7 @@ import type {
     TtsVoice,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
+import { defaultEdgeVoice, edgeVoiceLocale, effectiveEdgeVoice } from '@shared/edge-voice';
 import {
     HttpStatusError,
     RetryableError,
@@ -26,6 +26,7 @@ import {
     retryNetworkCall,
 } from '@main/lib/network-retry';
 import { trimMp3Silence } from './silence';
+import { createEdgeTts } from './edge-endpoint';
 
 // ── Voice listing ──
 
@@ -115,7 +116,7 @@ function toFinalError(error: unknown): unknown {
 export class EdgeProvider implements TtsProvider {
     readonly type: TtsProviderType = 'edge';
     readonly trimSilence = trimMp3Silence;
-    private voiceId = 'fr-FR-DeniseNeural';
+    private voiceId?: string;
 
     private async fetchVoices(): Promise<EdgeVoiceEntry[]> {
         return voiceCache.getOrFetch(async () => {
@@ -159,12 +160,35 @@ export class EdgeProvider implements TtsProvider {
         return { supported: true };
     }
 
-    async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
-        const voice = request.voiceId ?? this.voiceId;
-        const rate = rateToEdgeFormat(request.rate ?? 1);
-        const locale = voice.split('-').slice(0, 2).join('-');
+    private async listedVoices(): Promise<TtsVoice[]> {
+        return (await this.fetchVoices()).map(edgeVoiceToTtsVoice);
+    }
 
-        const tts = new EdgeTTS({
+    /** Without the voice list, a chosen voice is used as it is. */
+    async effectiveVoiceId(
+        voiceId: string | undefined,
+        language: string,
+    ): Promise<string | undefined> {
+        let voices: TtsVoice[];
+        try {
+            voices = await this.listedVoices();
+        } catch (error) {
+            if (voiceId) return voiceId;
+            throw error;
+        }
+        return effectiveEdgeVoice(voices, voiceId, language);
+    }
+
+    async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
+        const voice = await this.effectiveVoiceId(
+            request.voiceId || this.voiceId,
+            request.language,
+        );
+        if (!voice) throw new Error(`Edge TTS has no voice for ${request.language}`);
+        const rate = rateToEdgeFormat(request.rate ?? 1);
+        const locale = edgeVoiceLocale(voice);
+
+        const tts = createEdgeTts({
             voice,
             lang: locale,
             rate,
@@ -213,21 +237,12 @@ export class EdgeProvider implements TtsProvider {
         cfg?: TtsProviderSettings,
     ): Promise<Partial<TtsProviderSettings> | null> {
         const code = voiceLanguageCode(langCode);
-
-        if (cfg?.voiceId) {
-            const voiceLocale = cfg.voiceId.split('-')[0].toLowerCase(); // Edge voice IDs are already ISO (e.g. fr-FR-DeniseNeural)
-            if (voiceLocale === code) return null;
+        const current = cfg?.voiceId;
+        if (current && current.split('-')[0].toLowerCase() === code) {
+            const effective = await this.effectiveVoiceId(current, code);
+            return effective === current ? null : { voiceId: effective ?? '' };
         }
-
-        const voices = await this.fetchVoices();
-        const matches = voices.filter((v) => v.Locale.split('-')[0].toLowerCase() === code);
-        if (matches.length === 0) {
-            return { voiceId: '' };
-        }
-
-        const male = matches.find((v) => v.Gender.toLowerCase() === 'male');
-        const chosen = male ?? matches[0];
-        return { voiceId: chosen.ShortName };
+        return { voiceId: defaultEdgeVoice(await this.listedVoices(), code) ?? '' };
     }
 
     setConfig(settings: TtsProviderSettings): void {

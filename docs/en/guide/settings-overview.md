@@ -6,21 +6,17 @@
 
 In the left menu, click `Settings`.
 
-The settings page contains several simple tabs:
+The settings page contains several simple tabs. If the window is too narrow to show them all, the last ones are behind the `…` button at the end of the row of tabs:
 
 - `General`
 - `Document View`
 - `Library`
+- `Text-to-Speech`
 - `Assistant`
-- `Audio Reading`
 - `Backup`
 - `Update`
 
-<ScreenshotPlaceholder
-  file="en-settings-overview-page.png"
-  label="Main settings page with all tabs"
-  hint="Take a screen showing the General, Document View, Languages, Assistant, Audio Reading, Backup, and Update tabs."
-/>
+<DocScreenshot src="/screenshots/en/en-settings-overview-page.png" alt="Main settings page with all tabs" width="810" height="577" />
 
 ## What each tab is for
 
@@ -62,12 +58,12 @@ This section is used for the AI feature.
 It lets you:
 
 - choose the AI provider
-- configure a local model or an online service
+- set up an online service or Ollama on your computer
 - control language behavior
 
 After you have started using the app, Wmb Table may also show a small reminder for this feature if it is still not configured.
 
-### Audio Reading
+### Text-to-Speech
 
 Use this section to:
 
@@ -106,7 +102,7 @@ If you want to…
 - manage tab behavior or reading resume: open `Document View`
 - change your library language: open `Library`
 - set up AI chat: open `Assistant`
-- listen to a sermon or Bible chapter: open `Audio Reading`
+- listen to a sermon or Bible chapter: open `Text-to-Speech`
 - protect your work: open `Backup`
 - install the latest version: open `Update`
 
@@ -117,7 +113,7 @@ For a new user, the simplest order is:
 1. `Library` to choose your language
 2. `Document View` if you want to adjust tabs and reading resume
 3. `Assistant` when you want to use the AI feature
-4. `Audio Reading` if you want voice reading
+4. `Text-to-Speech` if you want voice reading
 5. `Backup` if you want to secure your work
 6. `Update` from time to time
 
@@ -128,6 +124,6 @@ For a new user, the simplest order is:
 - [Library](/en/guide/languages)
 - [Assistant](/en/guide/settings-assistant)
 - [AI Chat](/en/guide/ai-chat)
-- [Audio Reading and Voices](/en/guide/audio-and-tts)
+- [Text-to-Speech and Voices](/en/guide/audio-and-tts)
 - [Backup and Sync](/en/guide/backup-and-sync)
 - [Updates](/en/guide/updates)

@@ -195,61 +195,67 @@ export default function SermonHeader({
                 )}
             </div>
             <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
-            <Space size="small" className="sermon-header__side sermon-header__side--right">
-                {meta.audioLink && (
-                    <Tooltip
-                        title={isPlaying ? t('Pause audio') : t("Écouter l'audio")}
-                        open={audioTooltipOpen}
-                        onOpenChange={(open) => {
-                            setAudioTooltipOpen(open && !audioTooltipSuppressed);
-                        }}
-                    >
-                        <Button
-                            type="text"
-                            size="small"
-                            icon={isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                            onClick={handleAudioPlay}
-                            onMouseLeave={() => {
-                                setAudioTooltipSuppressed(false);
+            <div className="sermon-header__side sermon-header__side--right">
+                <Space size="small" className="sermon-header__group">
+                    {meta.audioLink && (
+                        <Tooltip
+                            title={isPlaying ? t('Pause audio') : t("Écouter l'audio")}
+                            open={audioTooltipOpen}
+                            onOpenChange={(open) => {
+                                setAudioTooltipOpen(open && !audioTooltipSuppressed);
                             }}
-                            aria-label={isPlaying ? t('Pause audio') : t("Écouter l'audio")}
-                            style={isPlaying ? audioActiveStyle : undefined}
-                        />
-                    </Tooltip>
-                )}
-                {tts && <TtsButton tts={tts} />}
-                {canOpenTranslations && (
-                    <Tooltip title={t('Traductions')}>
+                        >
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                                onClick={handleAudioPlay}
+                                onMouseLeave={() => {
+                                    setAudioTooltipSuppressed(false);
+                                }}
+                                aria-label={isPlaying ? t('Pause audio') : t("Écouter l'audio")}
+                                style={isPlaying ? audioActiveStyle : undefined}
+                            />
+                        </Tooltip>
+                    )}
+                    {tts && <TtsButton tts={tts} />}
+                    {canOpenTranslations && (
+                        <Tooltip title={t('Traductions')}>
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={<TranslationOutlined />}
+                                onClick={handleOtherTranslations}
+                                aria-label={t('Traductions')}
+                            />
+                        </Tooltip>
+                    )}
+                </Space>
+                <Space size="small" className="sermon-header__group">
+                    <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
+                </Space>
+                <Space size="small" className="sermon-header__group">
+                    <Tooltip title={t('Sélectionnez un paragraphe')}>
                         <Button
                             type="text"
                             size="small"
-                            icon={<TranslationOutlined />}
-                            onClick={handleOtherTranslations}
-                            aria-label={t('Traductions')}
+                            icon={<NumberOutlined />}
+                            onClick={() => setParagraphModalOpen(true)}
+                            aria-label={t('Sélectionnez un paragraphe')}
                         />
                     </Tooltip>
-                )}
-                <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                <Tooltip title={t('Sélectionnez un paragraphe')}>
-                    <Button
-                        type="text"
-                        size="small"
-                        icon={<NumberOutlined />}
-                        onClick={() => setParagraphModalOpen(true)}
-                        aria-label={t('Sélectionnez un paragraphe')}
-                    />
-                </Tooltip>
-                <Tooltip title={t('Rechercher')}>
-                    <Button
-                        type="text"
-                        size="small"
-                        icon={<SearchOutlined />}
-                        onClick={() => activeTabKey && openSearchBar(activeTabKey)}
-                        aria-label={t('Rechercher')}
-                    />
-                </Tooltip>
-                <ReadingModeToggle />
-            </Space>
+                    <Tooltip title={t('Rechercher')}>
+                        <Button
+                            type="text"
+                            size="small"
+                            icon={<SearchOutlined />}
+                            onClick={() => activeTabKey && openSearchBar(activeTabKey)}
+                            aria-label={t('Rechercher')}
+                        />
+                    </Tooltip>
+                    <ReadingModeToggle />
+                </Space>
+            </div>
             <ParagraphNavigatorModal
                 open={paragraphModalOpen}
                 onClose={() => setParagraphModalOpen(false)}

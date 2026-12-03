@@ -30,4 +30,32 @@ describe('AI system prompt', () => {
         );
         expect(prompt).toContain('Bad: `[65-0801M, §133](...)`');
     });
+
+    it('tells the model about the two books, their tools and their links', () => {
+        const prompt = buildSystemPrompt({ ...baseInput });
+
+        expect(prompt).toContain(
+            "two books compiled from the prophet's sermons: An Exposition of the Seven Church Ages, and Spiritual Building Stones, which are excerpts from his sermons",
+        );
+        expect(prompt).toContain(
+            'the Church Ages by printed page, a Building Stone by its number and footnote',
+        );
+        expect(prompt).toContain('name the sermon the passage comes from');
+        expect(prompt).not.toContain("Cite them as the prophet's teaching");
+        expect(prompt).toContain('Use `searchBooks` to find words in them, `getBookContent`');
+        expect(prompt).toContain('download it from the Livres tab');
+        expect(prompt).toContain('Format: `[{citation}]({wmbUrl})`');
+        expect(prompt).toContain('never cite a book with §');
+        expect(prompt).toContain('copy both fields verbatim from the book tool result');
+        expect(prompt).toContain('The link text is the whole citation field, book title included');
+        expect(prompt).toContain('[{book title}, ¶ {n} (p. {page})]({wmbUrl})');
+        expect(prompt).not.toMatch(/wmb:\/\/book\/\d/);
+        expect(prompt).not.toMatch(/An Exposition of the Seven Church Ages, p\./);
+        expect(prompt).toContain('Never build, edit or guess a book link');
+        expect(prompt).toContain('never turn sermon paragraph numbers into book pages');
+        expect(prompt).toContain('a question about "l’Exposé"');
+        expect(prompt).not.toMatch(/lineNumber|§\{/);
+        expect(prompt).toContain('(`sermon`, `bible`, `book`, or `doc`)');
+        expect(prompt).toContain('sermon, Bible, book, and custom document citations');
+    });
 });

@@ -2,9 +2,20 @@ import { Worker } from 'node:worker_threads';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import log from 'electron-log';
-import type { SermonParagraph, MatchingParagraphSnippet, SimilarParagraph } from '@shared/types';
+import type {
+    SermonParagraph,
+    MatchingParagraphSnippet,
+    SimilarParagraph,
+    SearchMode,
+} from '@shared/types';
 import * as refRepo from '@main/database/repositories/reference.repository';
-import { getIndexesDir } from '@main/lib/app-paths';
+import * as booksRepo from '@main/database/repositories/books.repository';
+import { getBooksDir, getIndexesDir } from '@main/lib/app-paths';
+import type {
+    BookChapterHitResult,
+    BookLineResult,
+    BookMatchingLineResult,
+} from './tantivy-worker/book-reads';
 import workerPath from './tantivy.worker?modulePath';
 
 // ---------------------------------------------------------------------------
@@ -12,6 +23,11 @@ import workerPath from './tantivy.worker?modulePath';
 // ---------------------------------------------------------------------------
 
 export type { SermonParagraph } from '@shared/types';
+export type {
+    BookChapterHitResult,
+    BookLineResult,
+    BookMatchingLineResult,
+} from './tantivy-worker/book-reads';
 
 export interface GroupedSearchHit {
     translationId: number;
@@ -43,16 +59,50 @@ export interface FindSimilarRawResult {
 // Worker management
 // ---------------------------------------------------------------------------
 
+type IndexKind = 'sermon' | 'book';
+
+interface IndexResidency {
+    loaded: string[];
+    inFlight: Map<string, number>;
+    maxLoaded: number;
+    open: (langCode: string) => Promise<void>;
+    closeMethod: string;
+    listMethod: string;
+}
+
 let worker: Worker | null = null;
 let requestId = 0;
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
-const inFlightByLanguage = new Map<string, number>();
-const MAX_LOADED_INDEXES = 1;
 let indexMutationQueue: Promise<void> = Promise.resolve();
 
-// Installed languages are discovered from disk. Loaded languages track worker residency.
+// Installed sermon languages are discovered from disk. `loaded` tracks worker residency;
+// books have their own budget so reading a book never evicts the sermon index, or the reverse.
 let installedLanguagesCache: string[] = [];
-let loadedLanguagesCache: string[] = [];
+const residency: Record<IndexKind, IndexResidency> = {
+    sermon: {
+        loaded: [],
+        inFlight: new Map(),
+        maxLoaded: 1,
+        open: openSermonIndexInWorker,
+        closeMethod: 'closeIndex',
+        listMethod: 'getInstalledLanguages',
+    },
+    book: {
+        loaded: [],
+        inFlight: new Map(),
+        maxLoaded: 1,
+        open: openBookIndexInWorker,
+        closeMethod: 'closeBookIndex',
+        listMethod: 'getLoadedBookLanguages',
+    },
+};
+
+function resetResidency(): void {
+    for (const state of Object.values(residency)) {
+        state.loaded = [];
+        state.inFlight.clear();
+    }
+}
 
 function getWorker(): Worker {
     if (!worker) throw new Error('Tantivy worker not initialized');
@@ -122,44 +172,11 @@ function getLangTitlesMap(): Record<string, string> {
 // Public API
 // ---------------------------------------------------------------------------
 
-async function syncLoadedLanguagesCache(): Promise<void> {
-    loadedLanguagesCache = await call<string[]>('getInstalledLanguages');
+async function syncLoaded(kind: IndexKind): Promise<void> {
+    residency[kind].loaded = await call<string[]>(residency[kind].listMethod);
 }
 
-function incrementInFlight(langCode: string): void {
-    inFlightByLanguage.set(langCode, (inFlightByLanguage.get(langCode) ?? 0) + 1);
-}
-
-async function closeIndexNoLock(langCode: string): Promise<void> {
-    if (!loadedLanguagesCache.includes(langCode)) {
-        return;
-    }
-
-    await call('closeIndex', langCode);
-    await syncLoadedLanguagesCache();
-}
-
-async function evictIdleIndexesNoLock(): Promise<void> {
-    if (loadedLanguagesCache.length <= MAX_LOADED_INDEXES) {
-        return;
-    }
-
-    for (const langCode of [...loadedLanguagesCache]) {
-        if (loadedLanguagesCache.length <= MAX_LOADED_INDEXES) {
-            break;
-        }
-        if ((inFlightByLanguage.get(langCode) ?? 0) > 0) {
-            continue;
-        }
-        await closeIndexNoLock(langCode);
-    }
-}
-
-async function ensureIndexLoadedNoLock(langCode: string): Promise<void> {
-    if (loadedLanguagesCache.includes(langCode)) {
-        return;
-    }
-
+async function openSermonIndexInWorker(langCode: string): Promise<void> {
     installedLanguagesCache = getInstalledLanguageCodesOnDisk();
     if (!installedLanguagesCache.includes(langCode)) {
         throw new Error(`No Tantivy index installed for language "${langCode}"`);
@@ -167,35 +184,82 @@ async function ensureIndexLoadedNoLock(langCode: string): Promise<void> {
 
     const lang = refRepo.getLanguageByCode(langCode);
     await call('openIndex', getIndexesDir(), langCode, lang?.title ?? null);
-    await syncLoadedLanguagesCache();
 }
 
-async function ensureIndexLoaded(langCode: string): Promise<void> {
+export function getBookIndexPath(langCode: string): string {
+    return join(getBooksDir(), langCode);
+}
+
+export function isBookIndexInstalled(langCode: string): boolean {
+    return existsSync(join(getBookIndexPath(langCode), 'meta.json'));
+}
+
+async function openBookIndexInWorker(langCode: string): Promise<void> {
+    if (!isBookIndexInstalled(langCode)) {
+        throw new Error(`Book pack "${langCode}" is not installed`);
+    }
+
+    const language = booksRepo.getBookLanguage(langCode);
+    const stemmerLanguage = language?.stemmers_supported ? language.title : null;
+    await call('openBookIndex', getBookIndexPath(langCode), langCode, stemmerLanguage);
+}
+
+async function closeIndexNoLock(kind: IndexKind, langCode: string): Promise<void> {
+    if (!residency[kind].loaded.includes(langCode)) {
+        return;
+    }
+
+    await call(residency[kind].closeMethod, langCode);
+    await syncLoaded(kind);
+}
+
+async function evictIdleIndexesNoLock(kind: IndexKind): Promise<void> {
+    const state = residency[kind];
+    for (const langCode of [...state.loaded]) {
+        if (state.loaded.length <= state.maxLoaded) {
+            break;
+        }
+        if ((state.inFlight.get(langCode) ?? 0) > 0) {
+            continue;
+        }
+        await closeIndexNoLock(kind, langCode);
+    }
+}
+
+async function ensureIndexLoadedNoLock(kind: IndexKind, langCode: string): Promise<void> {
+    if (residency[kind].loaded.includes(langCode)) {
+        return;
+    }
+
+    await residency[kind].open(langCode);
+    await syncLoaded(kind);
+}
+
+async function loadIndex(kind: IndexKind, langCode: string): Promise<void> {
     await enqueueIndexMutation(async () => {
-        await ensureIndexLoadedNoLock(langCode);
-        await evictIdleIndexesNoLock();
+        await ensureIndexLoadedNoLock(kind, langCode);
+        await evictIdleIndexesNoLock(kind);
     });
 }
 
-async function releaseIdleIndexes(): Promise<void> {
-    await enqueueIndexMutation(async () => {
-        await evictIdleIndexesNoLock();
-    });
-}
-
-async function runWithLoadedIndex<T>(langCode: string, operation: () => Promise<T>): Promise<T> {
-    incrementInFlight(langCode);
+async function runWithLoadedIndex<T>(
+    kind: IndexKind,
+    langCode: string,
+    operation: () => Promise<T>,
+): Promise<T> {
+    const { inFlight } = residency[kind];
+    inFlight.set(langCode, (inFlight.get(langCode) ?? 0) + 1);
     try {
-        await ensureIndexLoaded(langCode);
+        await loadIndex(kind, langCode);
         return await operation();
     } finally {
-        const nextCount = (inFlightByLanguage.get(langCode) ?? 1) - 1;
+        const nextCount = (inFlight.get(langCode) ?? 1) - 1;
         if (nextCount > 0) {
-            inFlightByLanguage.set(langCode, nextCount);
+            inFlight.set(langCode, nextCount);
         } else {
-            inFlightByLanguage.delete(langCode);
+            inFlight.delete(langCode);
         }
-        await releaseIdleIndexes();
+        await enqueueIndexMutation(() => evictIdleIndexesNoLock(kind));
     }
 }
 
@@ -204,8 +268,7 @@ export async function initializeTantivy(): Promise<void> {
         rejectPendingRequests('Tantivy worker restarted');
         await worker.terminate();
         worker = null;
-        loadedLanguagesCache = [];
-        inFlightByLanguage.clear();
+        resetResidency();
         indexMutationQueue = Promise.resolve();
     }
 
@@ -228,25 +291,28 @@ export async function initializeTantivy(): Promise<void> {
     const langTitles = getLangTitlesMap();
     installedLanguagesCache = getInstalledLanguageCodesOnDisk();
     await call('initialize', indexesDir, langTitles, []);
-    await syncLoadedLanguagesCache();
+    await syncLoaded('sermon');
     log.info(
-        `[tantivy] Worker initialized, ${loadedLanguagesCache.length} index(es) loaded out of ${installedLanguagesCache.length} installed`,
+        `[tantivy] Worker initialized, ${residency.sermon.loaded.length} index(es) loaded out of ${installedLanguagesCache.length} installed`,
     );
 }
 
 export async function openIndex(langCode: string): Promise<void> {
-    await enqueueIndexMutation(async () => {
-        await ensureIndexLoadedNoLock(langCode);
-        await evictIdleIndexesNoLock();
-    });
+    await loadIndex('sermon', langCode);
 }
 
 export async function closeAllIndexes(): Promise<void> {
     await enqueueIndexMutation(async () => {
         await call('closeAllIndexes');
-        loadedLanguagesCache = [];
+        resetResidency();
         installedLanguagesCache = getInstalledLanguageCodesOnDisk();
     });
+}
+
+/** Unloads a book index so its files can be deleted or replaced. */
+export async function closeBookIndex(langCode: string): Promise<void> {
+    if (!worker) return;
+    await enqueueIndexMutation(() => closeIndexNoLock('book', langCode));
 }
 
 export function getInstalledLanguages(): string[] {
@@ -254,7 +320,11 @@ export function getInstalledLanguages(): string[] {
 }
 
 export function getLoadedLanguages(): string[] {
-    return loadedLanguagesCache;
+    return residency.sermon.loaded;
+}
+
+export function getLoadedBookLanguages(): string[] {
+    return residency.book.loaded;
 }
 
 export async function getSermonParagraphs(
@@ -262,7 +332,7 @@ export async function getSermonParagraphs(
     translationId: number,
     sermonId?: number,
 ): Promise<SermonParagraph[]> {
-    return runWithLoadedIndex(langCode, () =>
+    return runWithLoadedIndex('sermon', langCode, () =>
         call<SermonParagraph[]>('getSermonParagraphs', langCode, translationId, sermonId),
     );
 }
@@ -274,7 +344,7 @@ export async function searchSermons(
     offset: number,
     mode: 'any' | 'all' | 'exact' = 'all',
 ): Promise<SearchSermonResult> {
-    return runWithLoadedIndex(langCode, () =>
+    return runWithLoadedIndex('sermon', langCode, () =>
         call<SearchSermonResult>('searchSermons', langCode, queryText, limit, offset, mode),
     );
 }
@@ -284,7 +354,7 @@ export async function getSearchSnippet(
     queryText: string,
     docAddress: { segmentOrd: number; doc: number },
 ): Promise<string> {
-    return runWithLoadedIndex(langCode, () =>
+    return runWithLoadedIndex('sermon', langCode, () =>
         call<string>('getSearchSnippet', langCode, queryText, docAddress),
     );
 }
@@ -296,7 +366,7 @@ export async function getMatchingParagraphs(
     sermonDate: number,
     mode: 'any' | 'all' | 'exact' = 'all',
 ): Promise<MatchingParagraphSnippet[]> {
-    return runWithLoadedIndex(langCode, () =>
+    return runWithLoadedIndex('sermon', langCode, () =>
         call<MatchingParagraphSnippet[]>(
             'getMatchingParagraphs',
             langCode,
@@ -315,7 +385,7 @@ export async function findSimilarSermons(
     paragraphIndex: number,
     limit?: number,
 ): Promise<FindSimilarRawResult> {
-    return runWithLoadedIndex(langCode, () =>
+    return runWithLoadedIndex('sermon', langCode, () =>
         call<FindSimilarRawResult>(
             'findSimilarSermons',
             langCode,
@@ -333,8 +403,47 @@ export async function terminateWorker(): Promise<void> {
         await worker.terminate();
         worker = null;
         installedLanguagesCache = [];
-        loadedLanguagesCache = [];
-        inFlightByLanguage.clear();
+        resetResidency();
         indexMutationQueue = Promise.resolve();
     }
+}
+
+export async function getBookChapterLines(
+    langCode: string,
+    bookId: number,
+    chapter: number,
+): Promise<BookLineResult[]> {
+    return runWithLoadedIndex('book', langCode, () =>
+        call<BookLineResult[]>('getBookChapterLines', langCode, bookId, chapter),
+    );
+}
+
+export async function searchBookChapters(
+    langCode: string,
+    queryText: string,
+    mode: SearchMode,
+    bookIds: number[],
+): Promise<BookChapterHitResult[]> {
+    return runWithLoadedIndex('book', langCode, () =>
+        call<BookChapterHitResult[]>('searchBookChapters', langCode, queryText, mode, bookIds),
+    );
+}
+
+export async function getBookChapterMatches(
+    langCode: string,
+    queryText: string,
+    mode: SearchMode,
+    bookId: number,
+    chapter: number,
+): Promise<BookMatchingLineResult[]> {
+    return runWithLoadedIndex('book', langCode, () =>
+        call<BookMatchingLineResult[]>(
+            'getBookChapterMatches',
+            langCode,
+            queryText,
+            mode,
+            bookId,
+            chapter,
+        ),
+    );
 }

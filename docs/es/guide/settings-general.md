@@ -4,7 +4,7 @@
 
 ## Dónde abrirla
 
-1. Abra `Ajustes`
+1. Abra `Configuración`
 2. Haga clic en `General`
 
 ## Lo que puede ver
@@ -24,11 +24,7 @@ Puede ver por ejemplo:
 - el estado de la copia de seguridad
 - el estado de las actualizaciones
 
-<ScreenshotPlaceholder
-  file="es-settings-general-tab.png"
-  label="Pestaña General"
-  hint="Mostrar apariencia, tamaño del texto, idioma de la biblioteca, idioma de la interfaz, idiomas instalados, copia de seguridad y actualización."
-/>
+<DocScreenshot src="/screenshots/es/es-settings-general-tab.png" alt="Pestaña General" width="748" height="601" />
 
 ## Apariencia
 
@@ -74,16 +70,16 @@ Use esta página cuando quiera:
 
 Si algunas funciones importantes todavía no están configuradas, Wmb Table puede mostrar más tarde una pequeña notificación discreta en la parte superior para recordarle:
 
-- el Assistant IA
-- la Lectura en audio
+- el Asistente IA
+- el Texto a voz
 - la Copia de seguridad
 
 Puede hacer clic para abrir el ajuste correcto, o cerrarla y la aplicación se lo recordará más tarde.
 
 ## Ver también
 
-- [Vista general de ajustes](/es/guide/settings-overview)
-- [Ajustes de la vista de lectura](/es/guide/settings-document-view)
+- [Vista general de la configuración](/es/guide/settings-overview)
+- [Configuración de la vista de lectura](/es/guide/settings-document-view)
 - [Idiomas](/es/guide/languages)
 - [Copia de seguridad y sincronización](/es/guide/backup-and-sync)
 - [Actualizaciones](/es/guide/updates)

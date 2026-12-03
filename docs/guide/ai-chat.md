@@ -19,6 +19,7 @@ Elle peut vous aider à :
 - approfondir un sujet de façon interactive en posant plusieurs questions de suite
 - retrouver un passage biblique
 - voir les versions bibliques disponibles
+- chercher et lire dans les livres : l’Exposé des Sept Âges de l’Église et les Pierres de construction spirituelle
 - retrouver vos sujets existants
 - créer un nouveau sujet
 - ajouter un passage biblique à un sujet
@@ -34,11 +35,7 @@ L’idée simple est celle-ci : au lieu de refaire vous-même plusieurs recherch
 
 La discussion IA se trouve toujours dans la barre latérale de l’application, avec les autres outils.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-sidebar-entry.png"
-  label="Entrée Assistant dans le menu de gauche"
-  hint="Montrer l’entrée Assistant dans la barre latérale."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-sidebar-entry.png" alt="Entrée Assistant dans le menu de gauche" width="520" height="389" />
 
 ## Ce que vous voyez dans la page Assistant
 
@@ -48,11 +45,7 @@ La page de discussion IA contient trois zones simples :
 - au centre, les messages
 - en bas, la zone où vous écrivez votre demande
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-main-screen.png"
-  label="Page principale de discussion IA"
-  hint="Montrer la liste des conversations à gauche, les messages au centre et la zone de saisie en bas."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-main-screen.png" alt="Page principale de discussion IA" width="1440" height="900" />
 
 ## Gérer une conversation
 
@@ -78,6 +71,7 @@ Le document exporté reste volontairement simple : un titre, la date de créatio
 - `Compare ce que le prophète dit sur la foi dans plusieurs prédications`
 - `Aide-moi à approfondir le thème du baptême`
 - `Montre-moi le passage de Jean 3:16`
+- `Que dit l’Exposé des Sept Âges de l’Église sur l’âge d’Éphèse ?`
 - `Liste mes sujets sur la foi`
 - `Ajoute Jean 3:16 au sujet Salut`
 
@@ -89,29 +83,24 @@ La discussion IA travaille avec les informations déjà présentes dans Wmb Tabl
 - les prédications disponibles dans votre bibliothèque
 - la recherche dans le contenu des prédications
 - les versions bibliques disponibles
+- les deux livres, quand leur texte est téléchargé
 - vos sujets
 - vos notes
 - vos documents personnels
 
-L’application peut aussi afficher de petits repères sous la réponse pour montrer ce que l’assistant a utilisé.
+Pendant que l’assistant prépare sa réponse, de petits repères s’affichent sous le texte pour montrer ce qu’il utilise : recherche de sermons, lecture d’un sermon, passage biblique, ajout au sujet, ajout à la note, etc. Ils disparaissent quand la réponse est terminée.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-tool-results.png"
-  label="Repères d’actions dans la discussion IA"
-  hint="Montrer une réponse IA avec les petites étiquettes indiquant recherche de sermons, passage biblique, ajout au sujet ou ajout à la note."
-/>
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-tool-results.png" alt="Repères d’actions dans la discussion IA" width="666" height="500" />
 
 ## Références cliquables
 
-Quand l'assistant vous donne des résultats, les références aux prédications, passages bibliques et documents apparaissent sous forme de petites étiquettes cliquables.
+Quand l'assistant vous donne des résultats, les références aux prédications, passages bibliques, chapitres des livres et documents apparaissent sous forme de petites étiquettes cliquables.
 
-En cliquant dessus, vous ouvrez directement le document au bon endroit.
+En cliquant dessus, vous ouvrez directement le document au bon endroit. Une référence à un livre ouvre le chapitre à la ligne citée.
 
-<ScreenshotPlaceholder
-  file="fr-ai-chat-reference-links.png"
-  label="Références cliquables dans la discussion IA"
-  hint="Montrer une réponse IA contenant des étiquettes cliquables pour les sermons, la Bible et les documents."
-/>
+Si le texte d’un livre n’est pas téléchargé, l’assistant vous invite à le télécharger depuis l’onglet `Livres`.
+
+<DocScreenshot src="/screenshots/fr/fr-ai-chat-reference-links.png" alt="Références cliquables dans la discussion IA" width="666" height="492" />
 
 Dans le PDF exporté, ces références restent visibles comme repères bleus, mais elles ne sont pas exportées comme liens internes cliquables.
 
@@ -130,3 +119,4 @@ La discussion IA aide surtout quand :
 - [Créer des sujets](/guide/subjects)
 - [Prendre des notes](/guide/notes)
 - [Utiliser la Bible](/guide/bible)
+- [Lire les livres](/guide/books)

@@ -3,6 +3,7 @@ import { Reorder } from 'framer-motion';
 import {
     CustomerServiceOutlined,
     FileOutlined,
+    ReadOutlined,
     SnippetsOutlined,
     SoundOutlined,
 } from '@ant-design/icons';
@@ -15,7 +16,9 @@ import { formatShortDate } from '@renderer/utils/sermon-utils';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import { useAudioStore, useSermonsById } from '@renderer/stores';
 import { isSermonAudioLoaded } from '@renderer/stores/audio.store';
+import { useBookTabDetails } from '@renderer/hooks/use-book-tab-details';
 import { BibleIcons } from '../icons';
+import { BookChapterMarker } from '../book-chapter-marker';
 
 const SpeakerSvg = () => (
     <svg viewBox="0 0 1024 1024" width="1em" height="1em" fill="currentColor">
@@ -30,6 +33,7 @@ const ICON_STYLE = { fontSize: 'var(--fs-base)' };
 function getTabIcon(tab: DocumentTab) {
     if (tab.type === 'bible') return <BibleIcons />;
     if (tab.type === 'custom') return <SnippetsOutlined style={ICON_STYLE} />;
+    if (tab.type === 'book') return <ReadOutlined style={ICON_STYLE} />;
     return <FileOutlined style={ICON_STYLE} />;
 }
 
@@ -150,8 +154,10 @@ function TabItem({
     const audioState = useTabAudioState(tab);
     const tabFavicon = getTabFavicon(tab, audioState);
     const sermonsById = useSermonsById();
-    const tabTooltip = getTabTooltip(tab, sermonsById);
+    const bookDetails = useBookTabDetails(tab);
+    const tabTooltip = bookDetails?.fullTitle ?? getTabTooltip(tab, sermonsById);
     const tabLabel = getTabLabel(tab, sermonsById);
+    const showsBookMarker = bookDetails && !audioState.isPlaying && !audioState.isPaused;
 
     return (
         <Dropdown menu={{ items: contextMenuItems }} trigger={['contextMenu']}>
@@ -205,7 +211,15 @@ function TabItem({
                     </svg>
                 </div>
                 <div className="chrome-tab-content">
-                    <div className="chrome-tab-favicon">{tabFavicon}</div>
+                    {showsBookMarker ? (
+                        <BookChapterMarker
+                            label={bookDetails.chapterLabel}
+                            className="chrome-tab-book-marker"
+                            active={isActive}
+                        />
+                    ) : (
+                        <div className="chrome-tab-favicon">{tabFavicon}</div>
+                    )}
                     <div className="chrome-tab-title" title={tabTooltip}>
                         {tabLabel}
                     </div>

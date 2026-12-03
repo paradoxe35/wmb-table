@@ -96,29 +96,23 @@ const HighlightedText = memo(function HighlightedText({
     maxChars?: number;
 }) {
     const parts = useMemo(() => {
-        // 1. Mode-aware ranges (phrase spans for exact, individual words for all/any)
-        let ranges: HighlightRange[];
+        // 1. The search service's ranges, which the opened document marks too; else mode-aware ones
+        let ranges: HighlightRange[] = highlights ?? [];
 
-        if (maxChars && text.length > maxChars) {
+        if (ranges.length === 0 && maxChars && text.length > maxChars) {
             const window = extractSnippetWindow(text, query, mode, maxChars);
             if (window.ranges.length > 0) {
                 return buildPartsFromRanges(window.text, window.ranges, className);
             }
-            ranges = [];
-        } else {
+        } else if (ranges.length === 0) {
             ranges = getHighlightRanges(text, query, mode);
-        }
-
-        // 2. Fallback to Tantivy highlights if our regex found nothing
-        if (ranges.length === 0 && highlights && highlights.length > 0) {
-            ranges = highlights;
         }
 
         if (ranges.length === 0) {
             return maxChars && text.length > maxChars ? [text.slice(0, maxChars) + '...'] : [text];
         }
 
-        // 3. Truncate if needed, render
+        // 2. Truncate if needed, render
         if (maxChars && text.length > maxChars) {
             const window = truncateAroundRanges(text, mergeRanges(ranges), maxChars);
             return buildPartsFromRanges(window.text, window.ranges, className);

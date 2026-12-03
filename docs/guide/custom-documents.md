@@ -13,13 +13,11 @@ Vous pouvez ajouter des PDF comme :
 
 ## Ouvrir la gestion des documents
 
-Dans la colonne de droite, ouvrez l’onglet `Documents`.
+Ouvrez le menu `Fichier` en haut de la fenêtre, puis cliquez sur `Mes documents`.
 
-<ScreenshotPlaceholder
-  file="fr-custom-documents-modal.png"
-  label="Fenêtre de gestion des documents PDF"
-  hint="Montrer la liste des documents, la recherche, le bouton Ajouter et les actions voir/supprimer."
-/>
+Vous pouvez aussi utiliser le raccourci `Ctrl+N`.
+
+<DocScreenshot src="/screenshots/fr/fr-custom-documents-modal.png" alt="Fenêtre de gestion des documents PDF" width="560" height="345" />
 
 ## Ajouter un PDF
 
@@ -37,7 +35,7 @@ L’application extrait ensuite le texte du PDF pour le rendre lisible dans Wmb 
 
 Quand le document est prêt :
 
-- il apparaît dans la liste des documents
+- il apparaît dans la liste de `Mes documents`
 - vous pouvez cliquer dessus pour l’ouvrir
 - il s’ouvre comme un onglet de lecture
 
@@ -56,7 +54,7 @@ Selon le contenu extrait, vous pouvez :
 
 Si vous n’avez plus besoin d’un document :
 
-1. ouvrez la gestion des documents
+1. ouvrez `Mes documents` (`Fichier` → `Mes documents` ou `Ctrl+N`)
 2. repérez le document
 3. cliquez sur supprimer
 

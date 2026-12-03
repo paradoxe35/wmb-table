@@ -53,11 +53,12 @@ export function search(
           )
         : undefined;
 
-    // Filter by language for sermon/bible, but keep custom documents (language-independent).
+    // Filter by language for sermon/bible, but keep custom documents (language-independent)
+    // and books, which fall back to English per book whatever the library language.
     // The document type now lives only inside document_identity JSON.
     const langFilter = languageCode
         ? or(
-              sql`json_extract(${highlights.documentIdentity}, '$.documentType') = 'custom'`,
+              sql`json_extract(${highlights.documentIdentity}, '$.documentType') IN ('custom', 'book')`,
               eq(highlights.languageCode, languageCode),
           )
         : undefined;

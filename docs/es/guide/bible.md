@@ -15,11 +15,7 @@ Puede abrir la Biblia:
 2. elija un libro
 3. elija un capítulo
 
-<ScreenshotPlaceholder
-  file="es-bible-book-browser.png"
-  label="Navegación de la Biblia por testamento, libro y capítulo"
-  hint="Mostrar un testamento abierto, un libro seleccionado y la lista de capítulos o versículos."
-/>
+<DocScreenshot src="/screenshots/es/es-bible-book-browser.png" alt="Navegación de la Biblia por testamento, libro y capítulo" width="1440" height="900" />
 
 ## Cambiar la versión bíblica
 
@@ -46,14 +42,10 @@ El recorrido simple es:
 4. espere a que termine
 5. use después esa versión normalmente
 
-<ScreenshotPlaceholder
-  file="es-bible-remote-version-download.png"
-  label="Descarga de una versión bíblica remota"
-  hint="Mostrar una versión instalada y al menos una versión con botón de descarga o indicador de progreso."
-/>
+<DocScreenshot src="/screenshots/es/es-bible-remote-version-download.png" alt="Descarga de una versión bíblica remota" width="916" height="364" />
 
 ## Ver también
 
-- [Lectura en audio y voces](/es/guide/audio-and-tts)
+- [Texto a voz y voces](/es/guide/audio-and-tts)
 - [Crear temas](/es/guide/subjects)
 - [Buscar](/es/guide/search)

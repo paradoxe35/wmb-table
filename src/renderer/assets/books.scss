@@ -1,0 +1,685 @@
+// ---------------------------------------------------------------------------
+// Sidebar: book list and chapter picker
+// ---------------------------------------------------------------------------
+.sidebar-books {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+
+    &__notices {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 8px 10px 4px;
+    }
+
+    &__overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--ant-color-bg-container, #fff);
+    }
+}
+
+.book-list-item {
+    &--not-installed {
+        .book-list-item__title {
+            color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        }
+
+        .book-list-item__meta {
+            color: var(--ant-color-text-quaternary, rgba(0, 0, 0, 0.25));
+        }
+
+        &:hover {
+            background: transparent;
+        }
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: var(--fs-rel-3xl);
+        font-weight: 500;
+        line-height: 1.35;
+        color: var(--ant-color-text, #45474a);
+    }
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+}
+
+.book-language-badge {
+    margin: 0;
+    padding: 0 4px;
+    font-size: var(--fs-rel-2xs);
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.03em;
+}
+
+.book-pack-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px 6px 10px;
+    border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+    border-radius: var(--ant-border-radius-lg, 8px);
+    background: transparent;
+    color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+    font-size: var(--fs-rel-lg);
+    line-height: 1.4;
+
+    &--failed {
+        border-color: var(--ant-color-error-border, #ffccc7);
+    }
+
+    &--attention {
+        animation: book-pack-notice-attention 1.2s ease-out;
+    }
+
+    &__icon {
+        flex: 0 0 auto;
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+
+        .book-pack-notice--failed & {
+            color: var(--ant-color-error, #ff4d4f);
+        }
+
+        .book-pack-notice--done & {
+            color: var(--ant-color-success, #52c41a);
+        }
+    }
+
+    &__body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    // The badge keeps to the first line of the title instead of dropping to a line of its own.
+    &__title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+
+        .book-language-badge {
+            flex: none;
+        }
+
+        .book-pack-notice--update & {
+            color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+        }
+    }
+
+    &__error {
+        cursor: help;
+        border-radius: 2px;
+        text-decoration: underline dotted;
+        text-decoration-color: var(--ant-color-text-quaternary, rgba(0, 0, 0, 0.25));
+        text-underline-offset: 3px;
+
+        &:focus-visible {
+            outline: 2px solid var(--ant-color-primary, #1677ff);
+            outline-offset: 1px;
+        }
+    }
+
+    &__footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 8px;
+    }
+
+    &__detail {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__action.ant-btn {
+        flex: 0 0 auto;
+        margin-left: auto;
+        font-size: inherit;
+    }
+
+    .book-pack-progress {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        min-height: 24px;
+    }
+
+    .book-pack-progress__caption {
+        order: 1;
+        white-space: nowrap;
+    }
+
+    .book-pack-progress__track {
+        flex: 1;
+    }
+}
+
+@keyframes book-pack-notice-attention {
+    0%,
+    40% {
+        border-color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        box-shadow: 0 0 0 3px var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+    }
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+
+.book-pack-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    &__caption {
+        font-size: 0.92em;
+        color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__track {
+        position: relative;
+        height: 6px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+    }
+
+    &__fill {
+        height: 100%;
+        border-radius: inherit;
+        background: var(--ant-color-primary, #1677ff);
+        transition: width 0.3s ease-out;
+    }
+
+    &__track--indeterminate &__fill {
+        position: absolute;
+        width: 35%;
+        animation: book-pack-progress-slide 1.3s ease-in-out infinite;
+    }
+}
+
+@keyframes book-pack-progress-slide {
+    0% {
+        left: -35%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .book-pack-progress__track--indeterminate .book-pack-progress__fill {
+        left: 0;
+        width: 100%;
+        opacity: 0.35;
+        animation: none;
+    }
+
+    .book-pack-notice--attention {
+        animation-duration: 0.01s;
+    }
+}
+
+.book-pack-download-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    .book-pack-progress {
+        width: min(280px, 100%);
+        text-align: left;
+    }
+
+    &__error {
+        color: var(--ant-color-error, #ff4d4f);
+        cursor: help;
+    }
+}
+
+.book-chapters {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+
+    &__header {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px;
+    }
+
+    &__title {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__search-slot {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 24px;
+
+        > div {
+            display: flex;
+        }
+    }
+
+    &__search-field {
+        width: 100%;
+    }
+
+    &__search {
+        width: 100%;
+    }
+}
+
+.book-chapter-marker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+    color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.book-chapter-marker--active {
+    background: var(--ant-color-fill, rgba(0, 0, 0, 0.15));
+    color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+}
+
+// Every marker of a book is as wide as its longest number (Stones run to "101A"), so the
+// titles start in one column.
+.book-chapters[data-marker-length='3'] .book-chapter-row__marker {
+    flex-basis: max(28px, 2.4em);
+}
+
+.book-chapters[data-marker-length='4'] .book-chapter-row__marker {
+    flex-basis: max(28px, 3em);
+}
+
+.book-chapter-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 12px 7px 10px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+    transition: background var(--transition-fast);
+
+    &:hover {
+        background: color-mix(in srgb, var(--ant-color-primary, #1990ff) 4%, transparent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--ant-color-primary, #1990ff);
+        outline-offset: -2px;
+    }
+
+    &--active {
+        border-left-color: var(--ant-color-primary, #1990ff);
+        background: var(--ant-color-primary-bg, rgba(24, 143, 255, 0.1));
+    }
+
+    &__marker {
+        flex: 0 0 28px;
+        height: 28px;
+        border-radius: 14px;
+        font-size: var(--fs-rel-md);
+    }
+
+    &__title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        padding-top: 4px;
+        font-size: var(--fs-rel-xl);
+        line-height: 1.4;
+        color: var(--ant-color-text, #45474a);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Book chapter document
+// ---------------------------------------------------------------------------
+.book-content-header {
+    &__book {
+        font-size: var(--fs-rel-3xl);
+        color: var(--ant-color-text-secondary, #6b7280);
+        letter-spacing: 0.02em;
+        margin-bottom: 0.2em;
+    }
+
+    &__title {
+        margin-top: 0.3em;
+    }
+}
+
+.sermon-paragraph--heading,
+.sermon-paragraph--epigraph {
+    .line-number {
+        visibility: hidden;
+    }
+}
+
+.sermon-paragraph--heading {
+    margin-top: 1.1em;
+    margin-bottom: 0.3em;
+    font-size: 1.08em;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ant-color-text, #1f1f1f);
+}
+
+.sermon-paragraph--epigraph {
+    margin: 0.4em 0 0.8em;
+
+    .paragraph-content {
+        padding-left: 0.9em;
+        border-left: 3px solid var(--ant-color-primary-border, #91caff);
+        font-style: italic;
+        color: var(--ant-color-text-secondary, #6b7280);
+    }
+}
+
+// The printed books set Scripture (`^…^`) in italics and the quoted emphasis (`*…*`) in bold.
+.book-scripture {
+    font-style: italic;
+}
+
+.book-emphasis {
+    font-weight: 600;
+}
+
+.book-citation {
+    color: var(--ant-color-primary, #1990ff);
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+
+    &:hover,
+    &:focus-visible {
+        text-decoration-style: solid;
+    }
+
+    &--unavailable {
+        color: var(--ant-color-text-secondary, #6b7280);
+        cursor: default;
+        text-decoration: none;
+    }
+}
+
+// Edition marks are drawn from data attributes, so their text never joins the paragraph text.
+.book-page-label {
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: calc(12px + var(--paragraph-number-gutter));
+    text-align: right;
+    font-size: 0.68em;
+    line-height: 1.2;
+    color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    user-select: none;
+    pointer-events: none;
+
+    &::before {
+        content: attr(data-page);
+    }
+}
+
+.sermon-paragraph--numbered .book-page-label {
+    top: 2.35em;
+}
+
+.book-page-break {
+    user-select: none;
+
+    &::before {
+        content: attr(data-page);
+        display: inline-block;
+        margin: 0 0.3em;
+        padding-left: 0.3em;
+        border-left: 1px solid var(--ant-color-border, #d9d9d9);
+        font-size: 0.68em;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 1;
+        vertical-align: 0.35em;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.book-footnote {
+    font-size: 0.72em;
+    line-height: 0;
+    color: var(--ant-color-text-secondary, #6b7280);
+    font-style: normal;
+    font-weight: 500;
+
+    &::before {
+        content: '[' attr(data-footnote) ']';
+    }
+
+    &--link {
+        color: var(--ant-color-primary, #1990ff);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
+
+    // The citation a footnote stands for stays in the text for offsets and copies, unseen.
+    &__source {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+.book-references {
+    margin: 1.6em 12px 0;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--ant-color-border-secondary, #f0f0f0);
+    font-size: 0.9em;
+
+    &__title {
+        margin: 0 0 0.5em;
+        font-size: 1em;
+        font-weight: 600;
+        color: var(--ant-color-text, #1f1f1f);
+    }
+
+    &__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    &__entry {
+        margin: 0.2em 0;
+        padding-left: 2.2em;
+        text-indent: -2.2em;
+        line-height: 1.6;
+        color: var(--ant-color-text-secondary, #6b7280);
+    }
+
+    &__number {
+        display: inline-block;
+        min-width: 2.2em;
+        text-indent: 0;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.book-chapter-row__page {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-top: 6px;
+    font-size: var(--fs-rel-md);
+    color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    font-variant-numeric: tabular-nums;
+}
+
+.book-section-list {
+    max-height: 60vh;
+    overflow: auto;
+
+    &__item {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: var(--ant-border-radius, 6px);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04));
+        }
+    }
+
+    &__number {
+        flex: 0 0 1.6em;
+        text-align: right;
+        color: var(--ant-color-text-secondary, #6b7280);
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__title {
+        flex: 1;
+    }
+}
+
+@keyframes book-page-turn-flash {
+    0%,
+    100% {
+        background-color: transparent;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+    }
+    20%,
+    70% {
+        background-color: var(--ant-color-primary-bg, rgba(24, 143, 255, 0.196));
+        color: var(--ant-color-primary, #1677ff);
+    }
+}
+
+.book-page-break--flash::before {
+    border-radius: 3px;
+    animation: book-page-turn-flash 2.4s ease-in-out;
+}
+
+.sermon-header .book-page-button {
+    height: auto;
+    min-height: 26px;
+    padding: 1px 10px;
+    line-height: 1.4;
+    background: var(--ant-color-fill-quaternary, rgba(0, 0, 0, 0.02));
+    border: 1px solid var(--ant-color-border, #e8e8e8);
+    border-radius: var(--ant-border-radius-lg, 8px);
+    color: var(--ant-color-text, #1f1f1f);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &:hover {
+        background: var(--ant-color-fill-secondary, rgba(0, 0, 0, 0.06));
+    }
+}
+
+.book-page-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &__form {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px 8px;
+    }
+
+    &__help {
+        grid-column: 1 / -1;
+        font-size: var(--fs-sm, 12px);
+        color: var(--ant-color-text-secondary, #6b7280);
+
+        &--error {
+            color: var(--ant-color-error, #ff4d4f);
+        }
+    }
+
+    &__label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 600;
+        color: var(--ant-color-text, #1f1f1f);
+    }
+
+    &__span {
+        font-weight: 400;
+        color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+        font-variant-numeric: tabular-nums;
+    }
+
+    // The padding gives the focus ring room inside the scroll area; the negative margins keep the
+    // buttons flush with the field above and put the scrollbar's lane just outside them.
+    &__grid {
+        --focus-room: 4px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(3.5em, 1fr));
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-gutter: stable;
+        padding: var(--focus-room);
+        margin: calc(-1 * var(--focus-room));
+        margin-right: calc(-1 * (var(--focus-room) + var(--scrollbar-width, 0px)));
+
+        .ant-btn {
+            width: 100%;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    &__empty {
+        color: var(--ant-color-text-secondary, #6b7280);
+    }
+}

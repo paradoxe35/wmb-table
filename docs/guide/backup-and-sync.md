@@ -27,11 +27,7 @@ Cette fonction concerne surtout :
 1. Ouvrez `Paramètres`
 2. Cliquez sur `Sauvegarde`
 
-<ScreenshotPlaceholder
-  file="fr-settings-backup-tab.png"
-  label="Onglet Sauvegarde des paramètres"
-  hint="Montrer la connexion Google, l’état actif ou en pause, l’interrupteur de synchronisation, la dernière activité et un message d’erreur éventuel."
-/>
+<DocScreenshot src="/screenshots/fr/fr-settings-backup-tab.png" alt="Onglet Sauvegarde des paramètres" width="748" height="463" />
 
 ## Ce que veut dire synchronisation
 

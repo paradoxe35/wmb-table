@@ -19,14 +19,11 @@ const en: Record<string, string> = {
     // ── Sidebar documents ──
     Prédications: 'Sermons',
     Bible: 'Bible',
-    Documents: 'Documents',
     'Aucun document ajouté': 'No documents added',
-    'Ajouter un document': 'Add a document',
     'Choisir un document': 'Choose a document',
     'Choisir une date': 'Choose a date',
     'Mes documents': 'My documents',
     Gérer: 'Manage',
-    'Gérer mes documents': 'Manage my documents',
     Alphabet: 'Alphabet',
     Année: 'Year',
     Années: 'Years',
@@ -390,6 +387,14 @@ const en: Record<string, string> = {
     'Documents personnalisés': 'Custom documents',
     'Lecture du document': 'Reading document',
 
+    // ── AI books ──
+    'Liste des livres': 'Book list',
+    'Chapitres du livre': 'Book chapters',
+    'Recherche dans les livres': 'Book search',
+    'Lecture du livre': 'Reading book',
+    'Téléchargez le texte de ce livre depuis l’onglet Livres pour le lire.':
+        "Download this book's text from the Books tab to read it.",
+
     // ── General tab ──
     'Langue active': 'content language',
     'Langue de la bibliothèque': 'Library language',
@@ -476,6 +481,7 @@ const en: Record<string, string> = {
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',
+    Go: 'GB',
 
     // ── TTS provider browser ──
     Voix: 'Voice',
@@ -623,6 +629,17 @@ const en: Record<string, string> = {
     'Votre recherche doit comporter au moins trois caractères':
         'Your search must contain at least three characters',
     'Erreur lors de la recherche': 'Error during search',
+
+    // ── Search corpus ──
+    Livres: 'Books',
+    Livre: 'Book',
+    'Chercher dans': 'Search in',
+    'Mode de recherche': 'Search mode',
+    'Trouvé dans {{count}} chapitre': 'Found in {{count}} chapter',
+    'Trouvé dans {{count}} chapitres': 'Found in {{count}} chapters',
+    'Texte des livres non téléchargé : {{languages}}': 'Book text not downloaded: {{languages}}',
+    'Téléchargez-le depuis l’onglet Livres de la barre latérale pour chercher dans ces livres.':
+        'Download it from the Books tab in the sidebar to search these books.',
 
     // ── Subject ──
     'Créer un sujet': 'Create a subject',
@@ -880,6 +897,62 @@ const en: Record<string, string> = {
     Testament: 'Testament',
     'Ajouter à un sujet': 'Add to a subject',
 
+    // ── Books ──
+    '1 chapitre': '1 chapter',
+    '{{count}} chapitres': '{{count}} chapters',
+    '1 pierre': '1 stone',
+    '{{count}} pierres': '{{count}} stones',
+    'Ce livre n’existe pas en texte dans votre langue. Il est affiché en {{language}}.':
+        'This book has no text in your language. It is shown in {{language}}.',
+    'Impossible de charger les livres': 'Unable to load the books',
+    'Aucun livre disponible': 'No books available',
+    'Nouvelle version du texte': 'New text version',
+    'Mise à jour du texte…': 'Updating the text…',
+    'La mise à jour a échoué.': 'The update failed.',
+    'Le téléchargement a échoué.': 'The download failed.',
+    'Texte des livres non téléchargé': 'Book text not downloaded',
+    'Téléchargement du texte…': 'Downloading the text…',
+    'Préparation…': 'Preparing…',
+    'Installation…': 'Installing…',
+    '{{done}} sur {{total}}': '{{done}} of {{total}}',
+    '{{percent}} %': '{{percent}}%',
+    'Vérifiez votre connexion Internet, puis réessayez.':
+        'Check your Internet connection, then try again.',
+    'Le texte des livres est prêt': 'The book text is ready',
+    'Texte des livres mis à jour': 'Book text updated',
+    'Le texte actuel reste utilisable.': 'The current text can still be used.',
+    'Télécharger ({{size}})': 'Download ({{size}})',
+    Chapitre: 'Chapter',
+    'Rechercher un chapitre': 'Search for a chapter',
+    'Impossible de charger les chapitres': 'Unable to load the chapters',
+    'Aucun chapitre trouvé': 'No chapter found',
+    'Sections du chapitre': 'Chapter sections',
+    'Ce chapitre n’a pas de sections': 'This chapter has no sections',
+    'Aller à la page': 'Go to page',
+    Page: 'Page',
+    Aller: 'Go',
+    'Numéro de page': 'Page number',
+    'Pages de ce chapitre': 'Pages in this chapter',
+    'Ce chapitre n’a pas de pages imprimées': 'This chapter has no printed pages',
+    'Toute page du livre, de {{first}} à {{last}}':
+        'Any page of the book, from {{first}} to {{last}}',
+    'Saisissez un numéro de page de {{first}} à {{last}}.':
+        'Enter a page number from {{first}} to {{last}}.',
+    'La page {{page}} n’est pas dans ce livre. Choisissez une page de {{first}} à {{last}}.':
+        'Page {{page}} is not in this book. Choose a page from {{first}} to {{last}}.',
+    'Le texte de ce livre n’est pas téléchargé': 'The text of this book is not downloaded',
+    'Téléchargez le texte pour lire ce chapitre.': 'Download the text to read this chapter.',
+    'Ce chapitre est introuvable': 'This chapter cannot be found',
+    'Ce passage du livre est introuvable dans la bibliothèque.':
+        'This book passage is not in the library.',
+    'Livre introuvable dans la bibliothèque': 'Book not in the library',
+    'Page seule : passage ambigu': 'Page only: ambiguous passage',
+    'Chapitre introuvable': 'Chapter not found',
+    'Pierre absente de votre édition': 'Stone not in your edition',
+    'Impossible de charger ce chapitre': 'Unable to load this chapter',
+    "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
+    'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',
+
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Error loading notes',
     'Note supprimée': 'Note deleted',
@@ -894,6 +967,10 @@ const en: Record<string, string> = {
 
     // ── Inline search bar ──
     'Aller au paragraphe': 'Go to paragraph',
+
+    // ── Document types from newer versions ──
+    'Ce document nécessite une version plus récente de Wmb Table.':
+        'This document needs a newer version of Wmb Table.',
 
     // ── Langue label ──
     'Langue:': 'Language:',
@@ -1292,6 +1369,7 @@ const en: Record<string, string> = {
 
     // ── wmb:// reference modal ──
     'Référence introuvable': 'Reference not found',
+    Références: 'References',
     'Chargement de la référence…': 'Loading reference…',
     'Paragraphe {{n}}': 'Paragraph {{n}}',
     Sermon: 'Sermon',

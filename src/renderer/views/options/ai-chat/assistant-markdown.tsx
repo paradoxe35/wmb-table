@@ -4,6 +4,7 @@ import { PictureOutlined } from '@ant-design/icons';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { toSafeExternalUrl } from '@shared/external-url';
+import { repairWmbMarkdownLinks } from '@shared/wmb-link';
 import AiReferenceLink from './ai-reference-link';
 
 const { Text } = Typography;
@@ -17,12 +18,10 @@ export function toChatMarkdownUrl(url: string): string | null {
 }
 
 function sanitizeWmbLinks(content: string): string {
-    return content
-        .replace(/`(\[[^\]]+\]\(wmb:\/\/[^)]+\))`/g, '$1')
-        .replace(
-            /\]\(wmb:\/\/([^)]+)\)/g,
-            (_, path: string) => `](wmb://${path.replace(/ /g, '%20')})`,
-        );
+    return repairWmbMarkdownLinks(content).replace(
+        /\]\(wmb:\/\/([^)]+)\)/g,
+        (_, path: string) => `](wmb://${path.replace(/ /g, '%20')})`,
+    );
 }
 
 /**

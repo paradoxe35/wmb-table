@@ -1,20 +1,19 @@
-import { join, dirname } from 'node:path';
-import { createWriteStream, existsSync, statSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import { mkdir, rm, rename } from 'node:fs/promises';
-import { pipeline } from 'node:stream/promises';
-import * as yauzl from 'yauzl';
 import log from 'electron-log';
 import type { DownloadableLanguage, InstalledLanguage, LanguageInstallAction } from '@shared/types';
 import * as tantivyService from './tantivy.service';
 import * as refRepo from '../database/repositories/reference.repository';
 import * as languageSourcesRepo from '../database/repositories/language-sources.repository';
 import { getIndexesDir } from '@main/lib/app-paths';
+import { getGitHubReleaseAssetUrl, githubHead } from '@main/lib/github';
 import {
-    getGitHubReleaseAssetUrl,
-    githubHead,
-    resolveGitHubDownloadRequest,
-} from '@main/lib/github';
-import { downloadResumableFile } from '@main/lib/resumable-download';
+    downloadPackArchive,
+    extractZip,
+    getDirectorySize,
+    parseFileSizeLabel,
+} from '@main/lib/pack-archive';
 import type {
     InstalledLanguageSourceType,
     StoredInstalledLanguageSource,
@@ -56,24 +55,6 @@ export interface LanguageInstallResult {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function getDirectorySize(dirPath: string): number {
-    let total = 0;
-    try {
-        const entries = readdirSync(dirPath, { withFileTypes: true });
-        for (const entry of entries) {
-            const fullPath = join(dirPath, entry.name);
-            if (entry.isFile()) {
-                total += statSync(fullPath).size;
-            } else if (entry.isDirectory()) {
-                total += getDirectorySize(fullPath);
-            }
-        }
-    } catch {
-        // directory may not exist
-    }
-    return total;
-}
 
 function normalizeHeaderValue(value: string | null): string | null {
     const trimmed = value?.trim();
@@ -159,50 +140,6 @@ function hasLanguageUpdate(
     }
 
     return false;
-}
-
-function extractZip(zipPath: string, destDir: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        yauzl.open(zipPath, { lazyEntries: true }, (err, zipFile) => {
-            if (err || !zipFile) {
-                return reject(err ?? new Error('Failed to open zip'));
-            }
-
-            zipFile.on('error', reject);
-            zipFile.on('end', () => {
-                zipFile.close();
-                resolve();
-            });
-
-            zipFile.readEntry();
-            zipFile.on('entry', (entry: yauzl.Entry) => {
-                const outPath = join(destDir, entry.fileName);
-
-                if (/\/$/.test(entry.fileName)) {
-                    mkdir(outPath, { recursive: true })
-                        .then(() => zipFile.readEntry())
-                        .catch(reject);
-                    return;
-                }
-
-                mkdir(dirname(outPath), { recursive: true })
-                    .then(() => {
-                        zipFile.openReadStream(entry, (streamErr, readStream) => {
-                            if (streamErr || !readStream) {
-                                return reject(
-                                    streamErr ?? new Error('Failed to open entry stream'),
-                                );
-                            }
-                            const writeStream = createWriteStream(outPath);
-                            pipeline(readStream, writeStream)
-                                .then(() => zipFile.readEntry())
-                                .catch(reject);
-                        });
-                    })
-                    .catch(reject);
-            });
-        });
-    });
 }
 
 async function tryResolveRemoteLanguageSource(
@@ -329,43 +266,18 @@ async function downloadLanguageArchive(
         throw new Error(`Language "${langCode}" not found in reference database`);
     }
 
-    const primaryArchivePath = getArchiveTempPath(indexesDir, langCode, 'primary');
-    try {
-        await downloadResumableFile({
-            url: lang.url,
-            destinationPath: primaryArchivePath,
-            reuseExistingFile: true,
-            onProgress: (progress) => onProgress(progress.percentage),
-            onWarning: (warning) => log.warn('[language-pack] Primary download warning', warning),
-        });
-
-        return {
-            archivePath: primaryArchivePath,
-            sourceType: 'primary',
-            sourceUrl: lang.url,
-            headers: await getPrimarySourceHeaders(lang.url),
-        };
-    } catch (error) {
-        log.warn('[language-pack] Primary download error, trying fallback:', error);
-    }
-
-    const githubArchivePath = getArchiveTempPath(indexesDir, langCode, 'github');
-    const request = await resolveGitHubDownloadRequest(lang.fileName);
-    await downloadResumableFile({
-        url: request.url,
-        headers: request.headers,
-        destinationPath: githubArchivePath,
-        reuseExistingFile: true,
-        onProgress: (progress) => onProgress(progress.percentage),
-        onWarning: (warning) => log.warn('[language-pack] GitHub download warning', warning),
+    const archive = await downloadPackArchive({
+        primaryUrl: lang.url,
+        fileName: lang.fileName,
+        getTempPath: (sourceType) => getArchiveTempPath(indexesDir, langCode, sourceType),
+        onProgress,
+        logTag: 'language-pack',
     });
-
-    return {
-        archivePath: githubArchivePath,
-        sourceType: 'github',
-        sourceUrl: getGitHubReleaseAssetUrl(lang.fileName),
-        headers: await getGitHubSourceHeaders(lang.fileName),
-    };
+    const headers =
+        archive.sourceType === 'primary'
+            ? await getPrimarySourceHeaders(lang.url)
+            : await getGitHubSourceHeaders(lang.fileName);
+    return { ...archive, headers };
 }
 
 // ---------------------------------------------------------------------------
@@ -493,24 +405,13 @@ export async function getDownloadableLanguages(): Promise<DownloadableLanguage[]
             : refRepo.getAllSermons().length;
         const audioCount = refRepo.getAudioCountForLanguage(lang.code);
 
-        let filesize = 0;
-        const match = lang.fileSize.match(/([\d.]+)\s*(\w+)/);
-        if (match) {
-            const num = parseFloat(match[1]);
-            const unit = match[2].toUpperCase();
-            if (unit === 'MB') filesize = Math.round(num * 1024 * 1024);
-            else if (unit === 'KB') filesize = Math.round(num * 1024);
-            else if (unit === 'GB') filesize = Math.round(num * 1024 * 1024 * 1024);
-            else filesize = Math.round(num);
-        }
-
         return {
             code: lang.code,
             language: lang.nativeTitle,
             enLanguage: lang.title,
             sermonsAvailable,
             sermonsWithAudio: audioCount,
-            filesize,
+            filesize: parseFileSizeLabel(lang.fileSize),
             installed: installed.has(lang.code),
         };
     });

@@ -12,7 +12,12 @@ import {
 import { debounce } from '@renderer/utils/functions';
 import { hasSearchableLength } from '@shared/searchable';
 
-export default function InlineSearchBar() {
+interface InlineSearchBarProps {
+    /** How the document cites the paragraph of the current match; sermons show their ¶ number. */
+    describeParagraph?: (paragraphIndex: number) => string;
+}
+
+export default function InlineSearchBar({ describeParagraph }: InlineSearchBarProps) {
     const { t } = useTranslation();
     const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
     const activeTitle = useDocumentTabsStore(selectActiveTabTitle);
@@ -33,6 +38,13 @@ export default function InlineSearchBar() {
         activeTabKey ? s.documentViewQueries[activeTabKey] : null,
     );
     const searchMode = useSearchStore((s) => s.searchMode);
+    const location = describeParagraph
+        ? currentParagraphIndex != null
+            ? describeParagraph(currentParagraphIndex)
+            : ''
+        : currentParagraphIndex != null
+          ? `¶${currentParagraphIndex}`
+          : '¶-';
 
     const inputRef = useRef<InputRef>(null);
     const searchTermRef = useRef('');
@@ -138,8 +150,7 @@ export default function InlineSearchBar() {
                     whiteSpace: 'nowrap',
                 }}
             >
-                {currentParagraphIndex != null ? `¶${currentParagraphIndex}` : '¶-'}
-                {' · '}
+                {location && `${location} · `}
                 {totalMatches > 0 ? `${currentMatchIndex + 1} / ${totalMatches}` : '0 / 0'}
             </span>
             <Button

@@ -4,13 +4,11 @@
 
 ## Abrir la gestión de documentos
 
-En el panel derecho, abra `Documentos`.
+Abra el menú `Archivo` arriba de la ventana y luego haga clic en `Mis documentos`.
 
-<ScreenshotPlaceholder
-  file="es-custom-documents-modal.png"
-  label="Ventana de gestión de documentos PDF"
-  hint="Mostrar la lista de documentos, la búsqueda, el botón Agregar y las acciones ver/eliminar."
-/>
+También puede usar el atajo `Ctrl+N`.
+
+<DocScreenshot src="/screenshots/es/es-custom-documents-modal.png" alt="Ventana de gestión de documentos PDF" width="560" height="345" />
 
 ## Agregar un PDF
 

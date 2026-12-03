@@ -21,6 +21,8 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { buildParagraphReference } from '@shared/types';
+import { formatListedParagraph } from '@shared/book-citation';
+import { toPlainDocumentText } from '@shared/document-markup';
 import type {
     ParagraphReference,
     DocumentType,
@@ -36,6 +38,7 @@ import { useAppStore, useDocumentTabsStore } from '@renderer/stores';
 import { HIGHLIGHT_EVENT } from '@renderer/utils/events';
 import { getHighlightsPageHelp } from './components/option-help-content';
 import OptionPageLayout from './components/option-page-layout';
+import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 
@@ -49,7 +52,8 @@ interface HighlightGroup {
     groupId: string;
     documentTitle: string;
     reference: ParagraphReference;
-    paragraphIndex: number;
+    /** "45" for a sermon paragraph, "p. 135" for a book line; null when nothing applies. */
+    label: string | null;
     hasLeadingEllipsis: boolean;
     color: string;
     comment?: string;
@@ -60,6 +64,11 @@ interface HighlightGroup {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** "45. " before a sermon snippet, "p. 135 — " before a book one. */
+function formatListedLabel(reference: ParagraphReference, label: string): string {
+    return reference.documentIdentity.documentType === 'book' ? `${label} — ` : `${label}. `;
+}
 
 function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
     const map = new Map<string, HighlightGroup>();
@@ -85,7 +94,11 @@ function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
                               item.languageCode,
                               item.textSnippet,
                           ),
-                paragraphIndex: item.paragraphIndex,
+                label: formatListedParagraph(
+                    item.documentIdentity.documentType,
+                    item.paragraphIndex,
+                    item.bookCitation,
+                ),
                 hasLeadingEllipsis: item.startOffset > 0,
                 color: item.color,
                 comment: item.comment,
@@ -97,12 +110,6 @@ function groupHighlights(items: HighlightItem[]): HighlightGroup[] {
 
     return [...map.values()];
 }
-
-const DOC_TYPE_META: Record<DocumentType, { color: string; label: string }> = {
-    sermon: { color: 'blue', label: 'Prédication' },
-    bible: { color: 'green', label: 'Bible' },
-    custom: { color: 'orange', label: 'Document' },
-};
 
 // ---------------------------------------------------------------------------
 // Hooks
@@ -146,7 +153,7 @@ function ColorDot({ color }: { color: string }) {
 
 function DocumentTypeTag({ documentType }: { documentType: DocumentType }) {
     const { t } = useTranslation();
-    const meta = DOC_TYPE_META[documentType] ?? DOC_TYPE_META.sermon;
+    const meta = getDocumentTypeMeta(documentType);
 
     return (
         <Tag
@@ -171,7 +178,10 @@ function HighlightListItem({
     const { t } = useTranslation();
     const { resolveTitle } = useDocumentPresentation();
 
-    let snippet = group.reference.textSnippet ?? '';
+    let snippet = toPlainDocumentText(
+        group.reference.documentIdentity.documentType,
+        group.reference.textSnippet ?? '',
+    );
     if (group.hasLeadingEllipsis && snippet) {
         snippet = `...${snippet}`;
     }
@@ -215,7 +225,8 @@ function HighlightListItem({
                     <DocumentTypeTag documentType={group.reference.documentIdentity.documentType} />
                 </div>
                 <Text type="secondary" style={{ fontSize: 'var(--fs-rel-lg)', lineHeight: 1.3 }}>
-                    {group.paragraphIndex}. {snippet}
+                    {group.label && formatListedLabel(group.reference, group.label)}
+                    {snippet}
                 </Text>
                 {group.comment && (
                     <Text

@@ -45,6 +45,10 @@ const TOOL_META: Record<string, ToolMeta> = {
     getCustomDocuments: { label: 'Documents personnalisés', icon: <FolderOpenOutlined /> },
     searchCustomDocuments: { label: 'Recherche dans les documents', icon: <SearchOutlined /> },
     getCustomDocumentContent: { label: 'Lecture du document', icon: <ReadOutlined /> },
+    getBooks: { label: 'Liste des livres', icon: <ReadOutlined /> },
+    getBookChapters: { label: 'Chapitres du livre', icon: <ReadOutlined /> },
+    searchBooks: { label: 'Recherche dans les livres', icon: <SearchOutlined /> },
+    getBookContent: { label: 'Lecture du livre', icon: <ReadOutlined /> },
     researchTopic: { label: 'Recherche approfondie', icon: <BulbOutlined />, color: 'purple' },
     readSermon: { label: 'Lecture du sermon', icon: <ReadOutlined />, color: 'purple' },
 };

@@ -16,7 +16,12 @@ const ALLOWED_TOP_LEVEL_ENTRIES = new Set(['out', 'node_modules', 'package.json'
 const FORBIDDEN_FILE_NAME = /^\.env(\.|$)|\.sqlite/;
 const BUILD_TOOL_PATH =
     /(^|\/)node_modules\/(sentry|oxc-parser|@oxc-parser|@sentry\/bundler-plugins)(\/|$)/;
-const REQUIRED_RESOURCES = ['database/data.sqlite', 'database/bible-index.json', 'drizzle'];
+const REQUIRED_RESOURCES = [
+    'database/data.sqlite',
+    'database/books.sqlite',
+    'database/bible-index.json',
+    'drizzle',
+];
 const BETTER_SQLITE_PREBUILDS = 'app.asar.unpacked/node_modules/better-sqlite3/prebuilds';
 
 export function findForbiddenEntries(entryPaths) {

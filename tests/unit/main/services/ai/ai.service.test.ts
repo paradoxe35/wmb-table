@@ -19,6 +19,9 @@ const updateConversationMock = vi.fn();
 const touchConversationMock = vi.fn();
 const shouldGenerateTitleMock = vi.fn();
 const generateConversationTitleMock = vi.fn();
+const getMessagesMock = vi.fn().mockReturnValue([]);
+const exportHtmlToPdfMock = vi.fn();
+const createBookLinkResolverMock = vi.fn();
 
 vi.mock('ai', async (importOriginal) => ({
     ...(await importOriginal<typeof import('ai')>()),
@@ -37,7 +40,7 @@ vi.mock('@main/database/repositories/ai.repository', () => ({
     syncMessage: vi.fn(),
     getMessage: vi.fn().mockReturnValue(null),
     deleteMessage: vi.fn(),
-    getMessages: vi.fn().mockReturnValue([]),
+    getMessages: getMessagesMock,
     deleteConversation: vi.fn(),
     getConversations: vi.fn().mockReturnValue([]),
 }));
@@ -102,6 +105,11 @@ vi.mock('@shared/constants', () => ({
 
 vi.mock('@main/lib/logger', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@main/lib/pdf-export', () => ({ exportHtmlToPdf: exportHtmlToPdfMock }));
+vi.mock('@main/services/books/book-link-resolver', () => ({
+    createBookLinkResolver: createBookLinkResolverMock,
 }));
 
 const { AiService } = await import('@main/services/ai/ai.service');
@@ -771,5 +779,40 @@ describe('AiService', () => {
                 /Duplicate/,
             );
         });
+    });
+
+    it('exports a conversation with its book links checked in the content language', async () => {
+        getConversationMock.mockReturnValue({
+            id: 'c1',
+            title: 'Sardes',
+            summary: null,
+            aiTitle: false,
+            createdAt: '2026-12-02T10:00:00.000Z',
+            updatedAt: '2026-12-02T10:00:00.000Z',
+        });
+        getMessagesMock.mockReturnValueOnce([
+            {
+                id: 'm1',
+                conversationId: 'c1',
+                role: 'assistant',
+                content: '[An Exposition, p. 89-90](wmb://book/1/en/13/89)',
+                toolCalls: [],
+                toolResults: [],
+                createdAt: '2026-12-02T10:00:00.000Z',
+            },
+        ]);
+        createBookLinkResolverMock.mockReturnValue(async () => ({
+            status: 'resolved',
+            href: 'wmb://book/1/fr/7',
+            label: 'Exposé Des Sept Âges De L’Église, Chapitre 7',
+        }));
+        exportHtmlToPdfMock.mockResolvedValue({ status: 'saved', filePath: '/tmp/x.pdf' });
+
+        await new AiService().exportConversationPdf({} as never, 'c1');
+
+        expect(createBookLinkResolverMock).toHaveBeenCalledWith('fr');
+        const [{ html }] = exportHtmlToPdfMock.mock.calls[0];
+        expect(html).toContain('Exposé Des Sept Âges De L’Église, Chapitre 7');
+        expect(html).not.toContain('An Exposition');
     });
 });

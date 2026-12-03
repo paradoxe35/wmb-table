@@ -6,11 +6,7 @@
 
 In the left menu, click `Notes`.
 
-<ScreenshotPlaceholder
-  file="en-notes-list-page.png"
-  label="Notes list"
-  hint="Show note cards, the new note button, and the search field."
-/>
+<DocScreenshot src="/screenshots/en/en-notes-list-page.png" alt="Notes list" width="1440" height="900" />
 
 ## Creating a note
 
@@ -68,23 +64,11 @@ In other words, `Add to note` is not only for copying text. It is mainly used to
 
 After that, your note keeps a clear link to the exact place.
 
-<ScreenshotPlaceholder
-  file="en-note-create-reference-in-editor.png"
-  label="Creating a reference inside the note"
-  hint="Show the note editor with selected text ready to become a reference."
-/>
+<DocScreenshot src="/screenshots/en/en-note-create-reference-in-editor.png" alt="Creating a reference inside the note" width="893" height="392" />
 
-<ScreenshotPlaceholder
-  file="en-note-add-reading-passage-menu.png"
-  label="Adding a passage to a note from the reading view"
-  hint="Show a selected passage in the reading view with the right-click menu and the Add to note option."
-/>
+<DocScreenshot src="/screenshots/en/en-note-add-reading-passage-menu.png" alt="Adding a passage to a note from the reading view" width="916" height="420" />
 
-<ScreenshotPlaceholder
-  file="en-note-reference-select-modal.png"
-  label="Choosing the note reference to complete"
-  hint="Show the window with the current note and the list of available references."
-/>
+<DocScreenshot src="/screenshots/en/en-note-reference-select-modal.png" alt="Choosing the note reference to complete" width="560" height="354" />
 
 ## Opening a reference from a note
 
@@ -100,11 +84,7 @@ When the note is ready, you can export it as a PDF.
 
 In that PDF, internal Wmb Table references stay visible as blue reference markers, but they are not exported as clickable links.
 
-<ScreenshotPlaceholder
-  file="en-note-editor-toolbar.png"
-  label="Note editor toolbar"
-  hint="Show the back button, note name, reading mode, and PDF export."
-/>
+<DocScreenshot src="/screenshots/en/en-note-editor-toolbar.png" alt="Note editor toolbar" width="893" height="254" />
 
 ## See also
 
