@@ -233,7 +233,6 @@ export function BookPackNotice({
                                 <Button
                                     ref={actionRef}
                                     size="small"
-                                    type="default"
                                     className="book-pack-notice__action"
                                     onClick={start}
                                 >

@@ -27,7 +27,7 @@ Chaque livre est traité séparément : l’un peut être dans votre langue et l
 
 Le texte des livres n’est pas inclus au départ. Vous le téléchargez vous-même, une fois par langue.
 
-Tant qu’il manque, un encadré en haut de l’onglet `Livres` indique `Le texte des livres n’est pas encore téléchargé`, avec la taille du téléchargement et un bouton `Télécharger`. Les livres sont affichés en gris en dessous.
+Tant qu’il manque, un encadré en haut de l’onglet `Livres` indique `Texte des livres non téléchargé`, avec la taille du téléchargement et un bouton `Télécharger`. Les livres sont affichés en gris en dessous.
 
 1. ouvrez l’onglet `Livres`
 2. dans l’encadré du haut, cliquez sur `Télécharger`

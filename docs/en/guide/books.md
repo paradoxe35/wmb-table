@@ -27,7 +27,7 @@ Each book is handled on its own: one can be in your language while the other is 
 
 The book text is not included at first. You download it yourself, once per language.
 
-While it is missing, a box at the top of the `Books` tab says `The book text is not downloaded yet`, with the download size and a `Download` button. The books below it are shown in gray.
+While it is missing, a box at the top of the `Books` tab says `Book text not downloaded`, with the download size and a `Download` button. The books below it are shown in gray.
 
 1. open the `Books` tab
 2. in the box at the top, click `Download`
