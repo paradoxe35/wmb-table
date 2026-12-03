@@ -145,7 +145,9 @@ describe('the Bible versions modal', () => {
         fireEvent.click(within(rowOf(DARBY.name)).getByRole('button'));
         expect(bibleApi.downloadVersion).toHaveBeenCalledWith('DARBY');
         act(() => useBibleStore.getState().updateDownload('DARBY', 42));
-        expect(within(rowOf(DARBY.name)).getByRole('progressbar')).toBeTruthy();
+        expect(
+            within(rowOf(DARBY.name)).getByRole('progressbar', { name: 'Téléchargement de Darby' }),
+        ).toBeTruthy();
         expect(within(rowOf(MARTIN.name)).getByText('Télécharger')).toBeTruthy();
 
         fireEvent.click(within(modal()).getByRole('button', { name: /close|fermer/i }));
@@ -229,6 +231,7 @@ describe('the Bible versions modal', () => {
             'Toutes les versions bibliques de cette langue sont installées.',
             'Télécharger',
             'Actif',
+            'Téléchargement de {{name}}',
         ];
         expect(keys.filter((key) => !(locale as Record<string, string>)[key])).toEqual([]);
     });

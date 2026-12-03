@@ -797,12 +797,11 @@ const en: Record<string, string> = {
     'Langue: {{name}}': 'Language: {{name}}',
 
     // ── Bible version selector ──
-    'Version:': 'Version:',
-    'Télécharger {{name}}': 'Download {{name}}',
     'Télécharger une version': 'Download a version',
     "Télécharger d'autres versions": 'Download other versions',
     'Versions bibliques': 'Bible versions',
     'Utiliser cette version': 'Use this version',
+    'Téléchargement de {{name}}': 'Downloading {{name}}',
     'Toutes les versions bibliques de cette langue sont installées.':
         'All Bible versions in this language are installed.',
     '{{count}} versions à télécharger': '{{count}} versions to download',
@@ -886,11 +885,8 @@ const en: Record<string, string> = {
     'Aucun résultat trouvé': 'No results found',
 
     // ── Bible search ──
-    'Tous les testaments': 'All testaments',
     'Nouveau Testament': 'New Testament',
     'Ancien Testament': 'Old Testament',
-    'Faites vos recherches biblique ici': 'Search the Bible here',
-    Testaments: 'Testaments',
     'Trouvé dans {{count}} verset': 'Found in {{count}} verse',
     'Trouvé dans {{count}} versets': 'Found in {{count}} verses',
 
@@ -899,7 +895,6 @@ const en: Record<string, string> = {
     'Aucune version biblique active disponible.': 'No active Bible version is available.',
     Ancien: 'Old',
     Testament: 'Testament',
-    'Ajouter à un sujet': 'Add to a subject',
 
     // ── Books ──
     '1 chapitre': '1 chapter',
@@ -1190,18 +1185,6 @@ const en: Record<string, string> = {
         'Add references to the Bible or sermons so you can find the source later.',
     'Utilisez les sujets pour classer des références, et les notes pour développer votre pensée.':
         'Use subjects to organize references, and notes to develop your thinking.',
-    'Que fait cette page Bible ?': 'What does this Bible page do?',
-    'Cette page sert surtout à rechercher dans la Bible et à gérer les versions bibliques.':
-        'This page is mainly for searching the Bible and managing Bible versions.',
-    'Retrouvez vite un mot, une expression ou un passage biblique.':
-        'Quickly find a word, phrase, or Bible passage.',
-    'Filtrez la recherche par testament pour aller plus vite.':
-        'Filter search by testament to get there faster.',
-    'Comparez ou téléchargez des versions bibliques selon vos besoins.':
-        'Compare or download Bible versions according to your needs.',
-    'Par rapport à la Bible dans la barre latérale': 'Compared with the Bible in the sidebar',
-    'La barre latérale est plus adaptée pour ouvrir et lire un chapitre. Cette page est plus utile pour la recherche et la gestion des versions.':
-        'The sidebar is better suited to opening and reading a chapter. This page is more useful for search and version management.',
     'À quoi servent les réglages de Lecture audio ?': 'What are the Text-to-Speech settings for?',
     'Cet onglet configure la voix qui lira vos prédications, chapitres bibliques et documents personnels.':
         'This tab configures the voice that reads your sermons, Bible chapters, and personal documents.',

@@ -788,8 +788,6 @@ const sw: Record<string, string> = {
     'Langue: {{name}}': 'Lugha: {{name}}',
 
     // ── Bible version selector ──
-    'Version:': 'Toleo:',
-    'Télécharger {{name}}': 'Pakua {{name}}',
 
     // ── Delete button ──
     'Confirmer la suppression?': 'Thibitisha kufuta?',
@@ -870,11 +868,8 @@ const sw: Record<string, string> = {
     'Aucun résultat trouvé': 'Hakuna matokeo yaliyopatikana',
 
     // ── Bible search ──
-    'Tous les testaments': 'Agano zote',
     'Nouveau Testament': 'Agano Jipya',
     'Ancien Testament': 'Agano la Kale',
-    'Faites vos recherches biblique ici': 'Tafuta Biblia hapa',
-    Testaments: 'Agano',
     'Trouvé dans {{count}} verset': 'Imepatikana katika mstari {{count}}',
     'Trouvé dans {{count}} versets': 'Imepatikana katika mistari {{count}}',
 
@@ -884,7 +879,6 @@ const sw: Record<string, string> = {
         'Hakuna toleo la Biblia linalotumika linalopatikana.',
     Ancien: 'Kale',
     Testament: 'Agano',
-    'Ajouter à un sujet': 'Ongeza kwenye mada',
 
     // ── Books ──
     '1 chapitre': 'Sura moja',
@@ -1176,19 +1170,6 @@ const sw: Record<string, string> = {
         'Ongeza marejeo ya Biblia au mahubiri ili upate chanzo tena baadaye.',
     'Utilisez les sujets pour classer des références, et les notes pour développer votre pensée.':
         'Tumia mada kupanga marejeo, na vidokezo kukuza mawazo yako.',
-    'Que fait cette page Bible ?': 'Ukurasa huu wa Biblia hufanya nini?',
-    'Cette page sert surtout à rechercher dans la Bible et à gérer les versions bibliques.':
-        'Ukurasa huu hutumika hasa kutafuta ndani ya Biblia na kusimamia matoleo ya Biblia.',
-    'Retrouvez vite un mot, une expression ou un passage biblique.':
-        'Pata haraka neno, kifungu au sehemu ya Biblia.',
-    'Filtrez la recherche par testament pour aller plus vite.':
-        'Chuja utafutaji kwa agano ili kufika haraka zaidi.',
-    'Comparez ou téléchargez des versions bibliques selon vos besoins.':
-        'Linganisha au pakua matoleo ya Biblia kulingana na mahitaji yako.',
-    'Par rapport à la Bible dans la barre latérale':
-        'Kwa kulinganisha na Biblia kwenye upau wa pembeni',
-    'La barre latérale est plus adaptée pour ouvrir et lire un chapitre. Cette page est plus utile pour la recherche et la gestion des versions.':
-        'Upau wa pembeni unafaa zaidi kwa kufungua na kusoma sura. Ukurasa huu ni wa msaada zaidi kwa utafutaji na usimamizi wa matoleo.',
     'À quoi servent les réglages de Lecture audio ?':
         'Mipangilio ya usomaji wa sauti hutumika kwa nini?',
     'Cet onglet configure la voix qui lira vos prédications, chapitres bibliques et documents personnels.':
@@ -1300,6 +1281,7 @@ const sw: Record<string, string> = {
     "Télécharger d'autres versions": 'Pakua matoleo mengine',
     'Versions bibliques': 'Matoleo ya Biblia',
     'Utiliser cette version': 'Tumia toleo hili',
+    'Téléchargement de {{name}}': 'Inapakua {{name}}',
     'Toutes les versions bibliques de cette langue sont installées.':
         'Matoleo yote ya Biblia ya lugha hii yamesakinishwa.',
     '{{count}} versions à télécharger': 'Matoleo {{count}} ya kupakua',

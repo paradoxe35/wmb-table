@@ -26,7 +26,7 @@ function VersionAction({
                 type="circle"
                 size={24}
                 percent={progress}
-                aria-label={t('Télécharger {{name}}', { name: version.name })}
+                aria-label={t('Téléchargement de {{name}}', { name: version.name })}
             />
         );
     }
