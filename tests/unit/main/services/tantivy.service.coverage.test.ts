@@ -37,7 +37,7 @@ let temp: ReturnType<typeof createTempDir>;
 
 function writeFrenchPack(translationIds: number[]): void {
     const dir = join(temp.path, 'indexes', 'fr');
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     writeSermonIndex(
         dir,
         'fr',
@@ -58,6 +58,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
+    await tantivy.terminateWorker();
     writeFrenchPack([SHP, VGR]);
     await tantivy.initializeTantivy();
 });
