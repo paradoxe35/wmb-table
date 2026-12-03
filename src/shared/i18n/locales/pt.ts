@@ -941,6 +941,9 @@ const pt: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Não foi possível carregar este capítulo',
     "Cette prédication n'est pas dans la bibliothèque": 'Esta pregação não está na biblioteca',
     'Ouvrir la prédication « {{title}} »': 'Abrir a pregação “{{title}}”',
+    matin: 'manhã',
+    'après-midi': 'tarde',
+    soir: 'noite',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Erro ao carregar as notas',

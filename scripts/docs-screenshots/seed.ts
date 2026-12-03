@@ -9,7 +9,7 @@ import type {
     ParagraphReference,
     SermonDocumentIdentity,
 } from '@shared/types';
-import type { DocsApp } from './docs-app';
+import { withPlainApostrophes, type DocsApp } from './docs-app';
 import { buildSimplePdf } from './simple-pdf';
 import type {
     BibleVerseRef,
@@ -46,6 +46,8 @@ interface Paragraph {
 interface SeededPassage {
     identity: SermonDocumentIdentity;
     title: string;
+    /** The phrase as the pack writes it. */
+    phrase: string;
     startOffset: number;
     endOffset: number;
     paragraphText: string;
@@ -139,17 +141,21 @@ export class StudySeeder {
 
     private async passage(passage: SermonPassage): Promise<SeededPassage> {
         const paragraphText = await this.paragraphText(passage.sermonId, passage.paragraph);
-        const startOffset = paragraphText.indexOf(passage.phrase);
+        const startOffset = withPlainApostrophes(paragraphText).indexOf(
+            withPlainApostrophes(passage.phrase),
+        );
         if (startOffset < 0) {
             throw new Error(
                 `"${passage.phrase}" is not in ${passage.sermonId} §${passage.paragraph}: ${paragraphText.slice(0, 300)}`,
             );
         }
+        const endOffset = startOffset + passage.phrase.length;
         return {
             identity: this.identity(passage.sermonId),
             title: this.sermon(passage.sermonId).title,
+            phrase: paragraphText.slice(startOffset, endOffset),
             startOffset,
-            endOffset: startOffset + passage.phrase.length,
+            endOffset,
             paragraphText,
         };
     }
@@ -276,7 +282,7 @@ export class StudySeeder {
                         endOffset: passage.endOffset,
                     },
                 ],
-                textSnippet: highlight.passage.phrase,
+                textSnippet: passage.phrase,
                 color: HIGHLIGHT_COLORS[highlight.color] ?? highlight.color,
                 comment: highlight.comment,
                 languageCode: this.content.lang,
@@ -284,12 +290,8 @@ export class StudySeeder {
         }
     }
 
-    private sermonReference(passage: SermonPassage): DocumentReference {
-        return paragraphReference(
-            this.identity(passage.sermonId),
-            passage.paragraph,
-            passage.phrase,
-        );
+    private sermonReference(passage: SermonPassage, phrase: string): DocumentReference {
+        return paragraphReference(this.identity(passage.sermonId), passage.paragraph, phrase);
     }
 
     private bibleReference(verse: BibleBook): DocumentReference {
@@ -318,8 +320,8 @@ export class StudySeeder {
                         'subjects.createItem',
                         created.id,
                         passage.title,
-                        this.sermonReference(item.sermon),
-                        partial + item.sermon.phrase,
+                        this.sermonReference(item.sermon, passage.phrase),
+                        partial + passage.phrase,
                     );
                     continue;
                 }

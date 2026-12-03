@@ -112,13 +112,13 @@ Por eso la lectura muestra:
 
 - en el margen, la página impresa donde empieza un párrafo, por ejemplo `p. 21`, y en español el número de párrafo
 - una pequeña marca `│22` donde la página cambia en medio de un párrafo
-- para una Piedra, su número en el encabezado y notas como `[4]` en lugar de los sermones citados; haga clic en una nota para abrir el sermón, y al final de la Piedra la lista `Referencias` da el título, la fecha y los párrafos de cada sermón
+- para una Piedra, su número en el encabezado y cada sermón citado escrito en el texto con su fecha y su párrafo, por ejemplo `[El Cuarto Sello - 21 de marzo de 1963, § 23]`; haga clic en él para abrir el sermón, y al final de la Piedra la lista `Referencias` da las fuentes tal como la edición las imprime
 
 Estas marcas no forman parte del texto: no se copian, no se subrayan y no se leen en voz alta. Al copiar un pasaje, la fuente indica la página, o la Piedra y la nota.
 
 Esta información existe para los idiomas cuya edición PDF se ha analizado, y solo si el texto descargado es el que se usó en el análisis. Si no, el libro se muestra sin páginas ni notas, y nunca con datos erróneos.
 
-<DocScreenshot src="/screenshots/es/es-books-pages-and-references.png" alt="Páginas impresas y notas de una Piedra" width="880" height="1387" />
+<DocScreenshot src="/screenshots/es/es-books-pages-and-references.png" alt="Páginas impresas y sermones citados de una Piedra" width="880" height="1421" />
 
 ## Ir a una página
 

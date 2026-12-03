@@ -112,14 +112,14 @@ So the reading view shows:
 
 - in the margin, the printed page where a paragraph starts, for example `p. 135`
 - a small `│136` mark where the page turns inside a paragraph
-- for a Stone, its number in the header (`Spiritual Building Stone No. 62`) and footnotes such as `[4]` in place of the cited sermons; click a footnote to open the sermon, and at the end of the Stone the `References` list gives the title, date and paragraphs of each sermon
+- for a Stone, its number in the header (`Spiritual Building Stone No. 62`) and each cited sermon written out in the text with its date and paragraph, for example `[The Fourth Seal - March 21, 1963, § 23]`; click it to open the sermon, and at the end of the Stone the `References` list gives the sources as the edition prints them
 - in the Spanish edition of the Church Ages, the paragraph numbers it prints
 
 These marks are not part of the text: they are not copied, highlighted or read aloud. When you copy a passage, the source gives the page, or the Stone and footnote.
 
 This information exists for the languages whose PDF edition has been analysed, and only when the downloaded text is the one the analysis used. Otherwise the book shows without pages or footnotes, and nothing wrong is shown.
 
-<DocScreenshot src="/screenshots/en/en-books-pages-and-references.png" alt="Printed pages and the footnotes of a Stone" width="880" height="1396" />
+<DocScreenshot src="/screenshots/en/en-books-pages-and-references.png" alt="Printed pages and the cited sermons of a Stone" width="880" height="1431" />
 
 ## Going to a page
 

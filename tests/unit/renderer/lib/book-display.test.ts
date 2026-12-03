@@ -12,7 +12,10 @@ import {
     describeBookSelection,
     formatBookChapterDisplayHeading,
     toBookDocumentParagraphs,
+    toSpokenBookParagraphs,
+    formatBookCitationLabel,
 } from '@renderer/lib/book-display';
+import i18n from '@renderer/i18n';
 import {
     CHAPTER_THREE,
     CHAPTER_THREE_PRINTED,
@@ -178,6 +181,88 @@ describe('toBookDocumentParagraphs', () => {
             '63-0321',
             '99-0101',
         ]);
+    });
+});
+
+describe('toSpokenBookParagraphs', () => {
+    const paragraphs = toBookDocumentParagraphs(CHAPTER_THREE.paragraphs, 'fr');
+    const spoken = toSpokenBookParagraphs(paragraphs);
+
+    it('blanks the citations so the voice skips them, at the same offsets', () => {
+        expect(spoken[4].content.replace(/\s+/g, ' ')).toBe('Il l’a dit. Voir .');
+        expect(spoken.map((p) => [p.paragraphIndex, p.content.length])).toEqual(
+            paragraphs.map((p) => [p.paragraphIndex, p.content.length]),
+        );
+        expect(spoken[4].content.indexOf('Voir')).toBe(paragraphs[4].content.indexOf('Voir'));
+    });
+
+    it('keeps lines without a citation as they are', () => {
+        expect(spoken.slice(0, 4).map((p) => p.content)).toEqual(
+            paragraphs.slice(0, 4).map((p) => p.content),
+        );
+    });
+});
+
+describe('formatBookCitationLabel', () => {
+    const translate = ((key: string, options?: { lng?: string }) =>
+        i18n.t(key, options)) as unknown as TFunction;
+    const label = (title: string, sermonId: string, language: string, fallback = 'fr') =>
+        formatBookCitationLabel(translate, { title, sermonId }, language, fallback);
+
+    it('writes the date out in the book language', () => {
+        expect(label('Questions & Réponses', '54-0515', 'fr')).toBe(
+            '[Questions & Réponses - 15 mai 1954]',
+        );
+        expect(label('Questions And Answers', '54-0515', 'en')).toBe(
+            '[Questions And Answers - May 15, 1954]',
+        );
+        expect(label('Preguntas', '54-0515', 'es')).toBe('[Preguntas - 15 de mayo de 1954]');
+    });
+
+    it.each([
+        ['fr', '65-0725M', '[Les Oints - 25 juillet 1965, matin]'],
+        ['fr', '65-0725A', '[Les Oints - 25 juillet 1965, après-midi]'],
+        ['fr', '65-0725E', '[Les Oints - 25 juillet 1965, soir]'],
+        ['en', '65-0725M', '[Les Oints - July 25, 1965, morning]'],
+        ['pt', '65-0725E', '[Les Oints - 25 de julho de 1965, noite]'],
+        ['sw', '65-0725M', '[Les Oints - 25 Julai 1965, asubuhi]'],
+        ['es', '65-0725A', '[Les Oints - 25 de julio de 1965, tarde]'],
+    ])('names the part of day in %s for %s', (language, sermonId, expected) => {
+        expect(label('Les Oints', sermonId, language)).toBe(expected);
+    });
+
+    it('ignores other letters after the date', () => {
+        expect(label('Titre', '63-0317B', 'fr')).toBe('[Titre - 17 mars 1963]');
+    });
+
+    it('writes the date in a book language the interface lacks, without a part of day', () => {
+        expect(label('Titel', '65-0725M', 'de', 'en')).toBe('[Titel - 25. Juli 1965]');
+        expect(label('Название', '63-0324E', 'ru', 'fr')).toBe('[Название - 24 марта 1963 г.]');
+    });
+
+    it('falls back to the interface language for a book language no date format knows', () => {
+        expect(label('Umboni', '63-1128M', 'nya', 'en')).toBe('[Umboni - November 28, 1963]');
+    });
+
+    it.each(['54-1340', '54-0231', '5-0515', 'ABC', ''])(
+        'shows the title alone when %j names no day',
+        (sermonId) => {
+            expect(label('Questions & Réponses', sermonId, 'fr')).toBe('[Questions & Réponses]');
+        },
+    );
+
+    it('ends with the place in the sermon, after the part of day', () => {
+        const withPlace = (sermonId: string, place: string) =>
+            formatBookCitationLabel(
+                translate,
+                { title: 'Le Christ ', sermonId },
+                'fr',
+                'fr',
+                place,
+            );
+        expect(withPlace('64-0409', '§ E-23')).toBe('[Le Christ - 9 avril 1964, § E-23]');
+        expect(withPlace('63-0324E', 'page 44')).toBe('[Le Christ - 24 mars 1963, soir, page 44]');
+        expect(withPlace('', '§ 3')).toBe('[Le Christ - § 3]');
     });
 });
 

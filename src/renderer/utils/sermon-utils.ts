@@ -1,5 +1,5 @@
 import { upperFirst } from 'lodash';
-import { resolveDateLocale } from '@shared/constants';
+import { getSupportedUiLanguage, resolveDateLocale } from '@shared/constants';
 import { getLanguageDisplayName } from '@shared/tts.types';
 import type {
     AudioDocumentPlayRequest,
@@ -84,6 +84,45 @@ export function formatSermonDate(
     fallbackLocale?: string | null,
 ): string {
     return formatLongDate(dateMs, locale, fallbackLocale, 'UTC');
+}
+
+/**
+ * "15 mai 1954": the sermon's day without its weekday, in `locale` even when it is not an
+ * interface language ("15. Mai 1954"), else in the fallback.
+ */
+export function formatSermonDay(
+    dateMs: number,
+    locale: string = 'en',
+    fallbackLocale?: string | null,
+): string {
+    const [ownLocale] = getSupportedUiLanguage(locale)
+        ? []
+        : Intl.DateTimeFormat.supportedLocalesOf(locale);
+    return new Date(dateMs).toLocaleDateString(
+        ownLocale ?? resolveDateLocale(locale, fallbackLocale),
+        { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' },
+    );
+}
+
+export type SermonTimeOfDay = 'morning' | 'afternoon' | 'evening';
+
+const SERMON_ID_DATE = /^(\d{2})-(\d{2})(\d{2})([A-Z])?$/;
+const TIMES_OF_DAY: Record<string, SermonTimeOfDay> = {
+    M: 'morning',
+    A: 'afternoon',
+    E: 'evening',
+};
+
+/** The day a sermon id names ("65-0725M" is the morning of 25 July 1965), or null if it names none. */
+export function parseSermonIdDate(
+    sermonId: string,
+): { dateMs: number; timeOfDay: SermonTimeOfDay | null } | null {
+    const match = SERMON_ID_DATE.exec(sermonId);
+    if (!match) return null;
+    const [, year, month, day, letter] = match;
+    const date = new Date(Date.UTC(1900 + Number(year), Number(month) - 1, Number(day)));
+    if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return null;
+    return { dateMs: date.getTime(), timeOfDay: (letter && TIMES_OF_DAY[letter]) || null };
 }
 
 /** Unlike sermon dates, which are UTC days, `dayStartMs` is a local midnight. */

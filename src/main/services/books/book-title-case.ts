@@ -77,7 +77,7 @@ function caseLetterRun(text: string, run: LetterRun, previous: LetterRun | null)
 }
 
 /**
- * Capitalises every word, as the library's sermon titles do ("Exposé Des Sept Âges De L’Église").
+ * Capitalises every word of a heading line, as the library's sermon titles do ("Exposé Des Sept Âges De L’Église").
  * Parts after a hyphen or an elided article are words too ("Jésus-Christ", "L’Église"), but an
  * English contraction is not ("The Lord’s Day"). Roman numerals, words glued to a number
  * ("63-0901E", "1st") and mixed-case names ("McKay") are kept, and a line that is only a
@@ -115,7 +115,7 @@ function tidyTitleSpacing(title: string, langCode: string): string {
         : tidied.replace(SPACE_BEFORE_HIGH_PUNCTUATION, '');
 }
 
-/** A catalogue title (book, chapter, section) as the app shows it. */
+/** A catalogue title (book, chapter, section) as the book writes it, with its spacing tidied. */
 export function formatBookTitle(title: string, langCode: string): string {
-    return toBookTitleCase(tidyTitleSpacing(normalizeBookText(title), langCode));
+    return tidyTitleSpacing(normalizeBookText(title), langCode);
 }

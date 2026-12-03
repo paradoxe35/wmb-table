@@ -45,9 +45,9 @@ describe('book citations', () => {
         expect(formatStoneNumber(lang, null, '62')).toBe(stone);
     });
 
-    it('names the Stone with its chapter name: « Pierre De Construction Spirituelle n° 38A »', () => {
-        expect(formatStoneNumber('fr', 'Pierre De Construction Spirituelle', '38A')).toBe(
-            'Pierre De Construction Spirituelle n° 38A',
+    it('names the Stone with its chapter name: « Pierre de Construction Spirituelle n° 38A »', () => {
+        expect(formatStoneNumber('fr', 'Pierre de Construction Spirituelle', '38A')).toBe(
+            'Pierre de Construction Spirituelle n° 38A',
         );
     });
 
@@ -74,15 +74,15 @@ describe('book citations', () => {
     it.each([
         [
             'fr',
-            'Pierre De Construction Spirituelle',
+            'Pierre de Construction Spirituelle',
             '101A',
-            'Pierre De Construction Spirituelle n° 101A',
+            'Pierre de Construction Spirituelle n° 101A',
         ],
         [
             'fr',
-            'Pierre De Construction Spirituelle',
+            'Pierre de Construction Spirituelle',
             '101B',
-            'Pierre De Construction Spirituelle n° 101B',
+            'Pierre de Construction Spirituelle n° 101B',
         ],
         ['en', 'Spiritual Building Stone', '38B', 'Spiritual Building Stone No. 38B'],
         ['es', 'Bloque Espiritual', '62A', 'Bloque Espiritual n.º 62A'],

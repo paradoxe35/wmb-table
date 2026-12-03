@@ -112,14 +112,14 @@ La lecture montre donc :
 
 - dans la marge, la page imprimée où commence un paragraphe, par exemple `p. 135`
 - un petit repère `│136` là où la page change au milieu d’un paragraphe
-- pour une Pierre, son numéro en en-tête (`Pierre De Construction Spirituelle n° 62`) et des notes `[4]` à la place des prédications citées ; cliquez sur une note pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne le titre, la date et les paragraphes de chaque prédication
+- pour une Pierre, son numéro en en-tête (`Pierre De Construction Spirituelle n° 62`) et chaque prédication citée écrite dans le texte avec sa date et son paragraphe, par exemple `[Le Quatrième Sceau - 21 mars 1963, § 23]` ; cliquez dessus pour ouvrir la prédication, et à la fin de la Pierre la liste `Références` donne les sources comme l’édition les imprime
 - dans l’édition espagnole de l’Exposé, les numéros de paragraphe qu’elle imprime
 
 Ces repères ne font pas partie du texte : ils ne sont ni copiés, ni soulignés, ni lus à voix haute. Quand vous copiez un passage, la source indique la page ou la Pierre et la note.
 
 Ces informations existent pour les langues dont l’édition PDF a été analysée, et seulement si le texte téléchargé est celui qui a servi à l’analyse. Sinon, le livre s’affiche sans pages ni notes, et rien de faux n’est montré.
 
-<DocScreenshot src="/screenshots/fr/fr-books-pages-and-references.png" alt="Pages imprimées et notes d’une Pierre" width="880" height="1362" />
+<DocScreenshot src="/screenshots/fr/fr-books-pages-and-references.png" alt="Pages imprimées et prédications citées d’une Pierre" width="880" height="1363" />
 
 ## Aller à une page
 

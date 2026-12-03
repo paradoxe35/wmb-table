@@ -95,7 +95,7 @@ export interface StudyContent {
     tabSermonIds: string[];
     bibleTab: { bookCode: string; chapter: string };
     bookTab: { bookId: number; chapter: number };
-    /** A Building Stone (its `chapter` value) with footnotes and a Reference list. */
+    /** A Building Stone (its `chapter` value) with footnoted citations and a Reference list. */
     stoneChapter: number;
     /** Selected and right-clicked in the reading view. */
     selection: SermonPassage;

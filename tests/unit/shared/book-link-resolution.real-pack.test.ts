@@ -355,7 +355,7 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
         await expect(
             resolveLink(
                 'wmb://book/2/fr/9999/1',
-                `Pierre De Construction Spirituelle n° ${missing.label}`,
+                `Pierre de Construction Spirituelle n° ${missing.label}`,
                 'fr',
             ),
         ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
@@ -375,16 +375,16 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
         await expect(
             resolveLink(
                 'wmb://book/2/fr/9999/1',
-                'Pierre De Construction Spirituelle n° 101',
+                'Pierre de Construction Spirituelle n° 101',
                 'fr',
             ),
         ).resolves.toEqual({ status: 'unresolved', reason: 'chapter' });
     });
 
     it.each([
-        ['fr', 224, 'Pierre De Construction Spirituelle n° 101A'],
-        ['fr', 225, 'Pierre De Construction Spirituelle n° 101B'],
-        ['fr', 38, 'Pierre De Construction Spirituelle n° 38A'],
+        ['fr', 224, 'Pierre de Construction Spirituelle n° 101A'],
+        ['fr', 225, 'Pierre de Construction Spirituelle n° 101B'],
+        ['fr', 38, 'Pierre de Construction Spirituelle n° 38A'],
         ['en', 37, 'Spiritual Building Stone No. 38B'],
         ['en', 132, 'Spiritual Building Stone No. 132A'],
         ['es', 38, 'Bloque Espiritual n.º 38A'],
@@ -416,11 +416,11 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
 
     it('still opens a linked Stone cited without its letter, and cites it with the letter', async () => {
         await expect(
-            resolveLink('wmb://book/2/fr/225/1', 'Pierre De Construction Spirituelle n° 101', 'fr'),
+            resolveLink('wmb://book/2/fr/225/1', 'Pierre de Construction Spirituelle n° 101', 'fr'),
         ).resolves.toMatchObject({
             status: 'resolved',
             href: 'wmb://book/2/fr/225/1',
-            label: expect.stringMatching(/^Pierre De Construction Spirituelle n° 101B\b/),
+            label: expect.stringMatching(/^Pierre de Construction Spirituelle n° 101B\b/),
         });
     });
 
@@ -498,7 +498,7 @@ describe.skipIf(!hasPacks)('book links in answers, on the real catalogue and pac
     });
 
     it.each([
-        ['fr', 'Pierre De Construction Spirituelle'],
+        ['fr', 'Pierre de Construction Spirituelle'],
         ['en', 'Spiritual Building Stone'],
     ])(
         'cites a %s Building Stone with its number and footnote source',

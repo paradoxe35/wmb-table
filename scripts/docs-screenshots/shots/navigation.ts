@@ -1,4 +1,11 @@
-import { byText, padClip, type Clip, type DocsApp } from '../docs-app';
+import {
+    byText,
+    padClip,
+    withPlainApostrophes,
+    withPlainApostrophesInPage,
+    type Clip,
+    type DocsApp,
+} from '../docs-app';
 
 export const MENU = (key: string) => `document.querySelector('[data-menu-id$="-${key}"]')`;
 export const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
@@ -119,7 +126,7 @@ export async function selectPhraseIn(
         `(() => {
             const content = ${container};
             if (!content) return null;
-            const at = content.textContent.indexOf(${JSON.stringify(phrase)});
+            const at = ${withPlainApostrophesInPage('content.textContent')}.indexOf(${JSON.stringify(withPlainApostrophes(phrase))});
             if (at < 0) return null;
             const charRect = (index) => {
                 const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
@@ -160,7 +167,7 @@ export async function selectPhraseIn(
         clickCount: 1,
     });
     await app.waitFor(
-        `window.getSelection().toString().trim() === ${JSON.stringify(phrase)}`,
+        `${withPlainApostrophesInPage('window.getSelection().toString().trim()')} === ${JSON.stringify(withPlainApostrophes(phrase))}`,
         'the selection',
     );
     return {

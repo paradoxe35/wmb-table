@@ -939,6 +939,9 @@ const sw: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Imeshindwa kupakia sura hii',
     "Cette prédication n'est pas dans la bibliothèque": 'Mahubiri haya hayamo maktabani',
     'Ouvrir la prédication « {{title}} »': 'Fungua mahubiri “{{title}}”',
+    matin: 'asubuhi',
+    'après-midi': 'mchana',
+    soir: 'jioni',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Hitilafu wakati wa kupakia vidokezo',

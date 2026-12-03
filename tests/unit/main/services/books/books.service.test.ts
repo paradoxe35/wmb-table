@@ -95,7 +95,7 @@ describe('resolveBookLanguage', () => {
 });
 
 describe('getBooks', () => {
-    it('lists only books 1 and 2, title-cased, with the pack of the resolved language', () => {
+    it('lists only books 1 and 2, titled as the book writes them, with the pack of the resolved language', () => {
         installedPacks.add('fr');
         const books = booksService.getBooks('fr');
 
@@ -118,14 +118,14 @@ describe('getBooks', () => {
             },
         });
         expect(books[1]).toMatchObject({
-            title: 'Pierres De Construction Spirituelle',
-            chapterName: 'Pierre De Construction Spirituelle',
+            title: 'Pierres de Construction Spirituelle',
+            chapterName: 'Pierre de Construction Spirituelle',
             shortChapterName: 'Pierre',
             chapterCount: 1,
         });
     });
 
-    it('title-cases the chapter names like the book titles, in every script', () => {
+    it('keeps the chapter names as the book writes them, in every script', () => {
         const chapterNamesOf = (lang: string) =>
             booksService
                 .getBooks(lang)
@@ -133,7 +133,7 @@ describe('getBooks', () => {
 
         expect(chapterNamesOf('fr')).toEqual([
             ['fr', 'Chapitre', null],
-            ['fr', 'Pierre De Construction Spirituelle', 'Pierre'],
+            ['fr', 'Pierre de Construction Spirituelle', 'Pierre'],
         ]);
         expect(chapterNamesOf('en')[1]).toEqual(['en', 'Spiritual Building Stone', 'Stone']);
         expect(chapterNamesOf('af')[0]).toEqual(['af', 'Hoofstuk', null]);
@@ -142,7 +142,7 @@ describe('getBooks', () => {
             shortChapterName: 'حجر',
         });
         expect(booksService.getBookInfo(2, 'sq')).toMatchObject({
-            chapterName: 'Guri I Ndërtimit Frymor',
+            chapterName: 'Guri i Ndërtimit Frymor',
             shortChapterName: 'Gur',
         });
     });
@@ -180,34 +180,34 @@ describe('getBooks', () => {
 });
 
 describe('getChapters', () => {
-    it('returns chapters in order with labels, title-cased titles and plain section titles', () => {
+    it('returns chapters in order with labels, titles as written and plain section titles', () => {
         expect(booksService.getChapters(1, 'en')).toEqual([
             { chapter: 0, label: '', title: 'Introduction', sections: [] },
             {
                 chapter: 1,
                 label: '1',
-                title: 'The Revelation Of Jesus Christ',
+                title: 'THE REVELATION OF JESUS CHRIST',
                 sections: [
                     { lineIndex: 1, title: 'Revelation 1:1-20' },
-                    { lineIndex: 3, title: 'The Lord’s Day' },
+                    { lineIndex: 3, title: 'THE LORD’S DAY' },
                 ],
             },
         ]);
     });
 
-    it('title-cases French titles and sections', () => {
+    it('keeps French titles and sections as written', () => {
         const [, patmos] = booksService.getChapters(1, 'fr');
         expect(patmos).toEqual({
             chapter: 2,
             label: '2',
-            title: 'La Vision De Patmos',
+            title: 'La Vision de Patmos',
             sections: [
                 { lineIndex: 1, title: 'Apocalypse 1.9-20' },
-                { lineIndex: 3, title: 'Dans L’Esprit Au Jour Du Seigneur' },
+                { lineIndex: 3, title: 'DANS L’ESPRIT AU JOUR DU SEIGNEUR' },
             ],
         });
         expect(booksService.getChapters(2, 'fr')[0].title).toBe(
-            'Le Mystère De La Croix Est Maintenant Révélé - La Chrétienté Est Une Abnégation De Soi',
+            'LE MYSTÈRE DE LA CROIX EST MAINTENANT RÉVÉLÉ - La chrétienté est une abnégation de soi',
         );
     });
 
@@ -231,7 +231,7 @@ describe('getChapterContent', () => {
 
         expect(getBookChapterLinesMock).toHaveBeenCalledWith('en', 1, 1);
         expect(content?.book).toMatchObject({ bookId: 1, languageCode: 'en', chapterCount: 2 });
-        expect(content?.chapter.title).toBe('The Revelation Of Jesus Christ');
+        expect(content?.chapter.title).toBe('THE REVELATION OF JESUS CHRIST');
         expect(content?.paragraphs).toEqual([
             { lineIndex: 1, kind: 'heading', content: '^Revelation 1:1-20^' },
             { lineIndex: 2, kind: 'text', content: 'On *the Lord’s day*.' },
