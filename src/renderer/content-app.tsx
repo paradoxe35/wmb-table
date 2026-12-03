@@ -18,7 +18,6 @@ import InstalledLanguagesListener from './components/installed-languages-listene
 import Search from './views/options/search';
 import History from './views/options/history';
 import Subject from './views/options/subject';
-import Bible from './views/options/bible';
 import Settings from './views/options/settings';
 import DocumentView from './views/document-view';
 import AiChatView from './views/options/ai-chat';
@@ -69,11 +68,6 @@ const AppOptions = memo(function AppOptions(): ReactElement {
             highlights: (
                 <Loader>
                     <Highlights />
-                </Loader>
-            ),
-            bible: (
-                <Loader>
-                    <Bible />
                 </Loader>
             ),
             settings: (
