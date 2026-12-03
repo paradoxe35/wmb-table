@@ -941,6 +941,10 @@ const en: Record<string, string> = {
         'Page {{page}} is not in this book. Choose a page from {{first}} to {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'The text of this book is not downloaded',
     'Téléchargez le texte pour lire ce chapitre.': 'Download the text to read this chapter.',
+    'Cette prédication n’est plus disponible dans cette langue':
+        'This sermon is no longer available in this language',
+    'Mettez à jour la langue dans Paramètres › Bibliothèque.':
+        'Update the language in Settings › Library.',
     'Ce chapitre est introuvable': 'This chapter cannot be found',
     'Ce passage du livre est introuvable dans la bibliothèque.':
         'This book passage is not in the library.',

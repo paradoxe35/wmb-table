@@ -11,6 +11,8 @@ import type {
 import * as refRepo from '@main/database/repositories/reference.repository';
 import * as booksRepo from '@main/database/repositories/books.repository';
 import { getBooksDir, getIndexesDir } from '@main/lib/app-paths';
+import * as sermonCoverage from './sermon-coverage';
+import type { IndexedTranslation } from './sermon-coverage';
 import type {
     BookChapterHitResult,
     BookLineResult,
@@ -74,6 +76,39 @@ let worker: Worker | null = null;
 let requestId = 0;
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
 let indexMutationQueue: Promise<void> = Promise.resolve();
+
+// Reads that have their index open and are running in the worker, so a replacement can wait for them.
+const runningReads = new Map<string, number>();
+const readsFinished = new Map<string, Array<() => void>>();
+
+function readKey(kind: IndexKind, langCode: string): string {
+    return `${kind}:${langCode}`;
+}
+
+function startRead(kind: IndexKind, langCode: string): void {
+    const key = readKey(kind, langCode);
+    runningReads.set(key, (runningReads.get(key) ?? 0) + 1);
+}
+
+function finishRead(kind: IndexKind, langCode: string): void {
+    const key = readKey(kind, langCode);
+    const remaining = (runningReads.get(key) ?? 1) - 1;
+    if (remaining > 0) {
+        runningReads.set(key, remaining);
+        return;
+    }
+    runningReads.delete(key);
+    for (const resolve of readsFinished.get(key) ?? []) resolve();
+    readsFinished.delete(key);
+}
+
+function waitForRunningReads(kind: IndexKind, langCode: string): Promise<void> {
+    const key = readKey(kind, langCode);
+    if (!runningReads.has(key)) return Promise.resolve();
+    return new Promise((resolve) => {
+        readsFinished.set(key, [...(readsFinished.get(key) ?? []), resolve]);
+    });
+}
 
 // Installed sermon languages are discovered from disk. `loaded` tracks worker residency;
 // books have their own budget so reading a book never evicts the sermon index, or the reverse.
@@ -184,6 +219,17 @@ async function openSermonIndexInWorker(langCode: string): Promise<void> {
 
     const lang = refRepo.getLanguageByCode(langCode);
     await call('openIndex', getIndexesDir(), langCode, lang?.title ?? null);
+    await loadSermonCoverage(langCode);
+}
+
+async function loadSermonCoverage(langCode: string): Promise<void> {
+    try {
+        const indexed = await call<IndexedTranslation[] | null>('listIndexedSermons', langCode);
+        sermonCoverage.setIndexedSermons(langCode, indexed);
+    } catch (error) {
+        sermonCoverage.forgetIndexedSermons(langCode);
+        log.warn(`[tantivy] Could not list the sermons of index "${langCode}":`, error);
+    }
 }
 
 export function getBookIndexPath(langCode: string): string {
@@ -249,10 +295,17 @@ async function runWithLoadedIndex<T>(
 ): Promise<T> {
     const { inFlight } = residency[kind];
     inFlight.set(langCode, (inFlight.get(langCode) ?? 0) + 1);
+    let reading = false;
     try {
-        await loadIndex(kind, langCode);
+        await enqueueIndexMutation(async () => {
+            await ensureIndexLoadedNoLock(kind, langCode);
+            await evictIdleIndexesNoLock(kind);
+            startRead(kind, langCode);
+            reading = true;
+        });
         return await operation();
     } finally {
+        if (reading) finishRead(kind, langCode);
         const nextCount = (inFlight.get(langCode) ?? 1) - 1;
         if (nextCount > 0) {
             inFlight.set(langCode, nextCount);
@@ -290,8 +343,12 @@ export async function initializeTantivy(): Promise<void> {
     const indexesDir = getIndexesDir();
     const langTitles = getLangTitlesMap();
     installedLanguagesCache = getInstalledLanguageCodesOnDisk();
+    sermonCoverage.forgetIndexedSermons();
     await call('initialize', indexesDir, langTitles, []);
     await syncLoaded('sermon');
+    for (const langCode of residency.sermon.loaded) {
+        await loadSermonCoverage(langCode);
+    }
     log.info(
         `[tantivy] Worker initialized, ${residency.sermon.loaded.length} index(es) loaded out of ${installedLanguagesCache.length} installed`,
     );
@@ -306,6 +363,20 @@ export async function closeAllIndexes(): Promise<void> {
         await call('closeAllIndexes');
         resetResidency();
         installedLanguagesCache = getInstalledLanguageCodesOnDisk();
+    });
+}
+
+/**
+ * Replaces an installed sermon index. `swap` runs while the index is closed and no read can
+ * reopen it; reads resume once the new index is open and its sermons are listed.
+ */
+export async function replaceIndex(langCode: string, swap: () => Promise<void>): Promise<void> {
+    await enqueueIndexMutation(async () => {
+        await waitForRunningReads('sermon', langCode);
+        await closeIndexNoLock('sermon', langCode);
+        await swap();
+        await ensureIndexLoadedNoLock('sermon', langCode);
+        await evictIdleIndexesNoLock('sermon');
     });
 }
 

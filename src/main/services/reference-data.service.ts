@@ -1,4 +1,5 @@
 import * as refRepo from '../database/repositories/reference.repository';
+import { hasIndexedSermons, hasSermonContent, rememberBehindCatalog } from './sermon-coverage';
 import type { TranslationRow } from '../database/repositories/reference.repository';
 import type {
     AvailableTranslation,
@@ -28,6 +29,17 @@ type TranslationMeta = Pick<
  */
 function makeId(langCode: string, translatorId: number, sermonId: string): string {
     return `${langCode}:${translatorId}:${sermonId}`;
+}
+
+/** Little Storehouse names an unattributed translator "-"; it gets the label of unnamed translations. */
+function getTranslatorLabel(translatorId: number, translatorName: string): string {
+    return /[\p{L}\p{N}]/u.test(translatorName) ? translatorName : `T${translatorId}`;
+}
+
+function isReadable(
+    sermon: Pick<SermonMeta, 'languageCode' | 'translationId' | 'dateMs'>,
+): boolean {
+    return hasSermonContent(sermon.languageCode, sermon.translationId, sermon.dateMs);
 }
 
 function sermonToMeta(s: RefSermon, langCode: string, audioLink: string | null): SermonMeta {
@@ -74,7 +86,7 @@ function translationToMeta(
         title: t.title,
         enTitle: t.sermon_title,
         audioLink,
-        translationName: t.translator_name,
+        translationName: getTranslatorLabel(t.translator_id, t.translator_name),
         dateMs: t.sermon_date_ms,
         minutes: t.sermon_minutes,
         location: t.location_name,
@@ -161,7 +173,7 @@ function updatePrimaryListItem(
 }
 
 /**
- * Get the full sermon list for a language.
+ * Get the sermons of a language whose text is in the installed index.
  * - English (translationsSupport=false): one entry per sermon, tid=0
  * - Others: one entry per (sermon, translator) from the translation table
  */
@@ -172,18 +184,39 @@ export function getSermonListForLanguage(langCode: string): SermonMeta[] {
     if (!lang.translationsSupport) {
         const audioMap = refRepo.getAudioMapForLanguage(langCode);
         const sermons = refRepo.getAllSermons();
-        return sermons.map((s) => sermonToMeta(s, langCode, audioMap.get(s.id) ?? null));
+        return sermons
+            .map((s) => sermonToMeta(s, langCode, audioMap.get(s.id) ?? null))
+            .filter(isReadable);
     }
 
     const audioMap = refRepo.getAudioTitleMapForLanguage(langCode);
     const translations = refRepo.getTranslationsForLanguage(langCode);
-    return translations.map((t) =>
-        translationToMeta(
-            t,
-            langCode,
-            refRepo.getAudioFromTitleMap(audioMap, t.sermon_id, t.translator_name),
-        ),
-    );
+    return translations
+        .map((t) =>
+            translationToMeta(
+                t,
+                langCode,
+                refRepo.getAudioFromTitleMap(audioMap, t.sermon_id, t.translator_name),
+            ),
+        )
+        .filter(isReadable);
+}
+
+/** True when data.sqlite lists sermons the installed index has no text for. */
+export function isIndexBehindCatalog(langCode: string): boolean {
+    if (!hasIndexedSermons(langCode)) return false;
+    return rememberBehindCatalog(langCode, () => {
+        const lang = refRepo.getLanguageByCode(langCode);
+        if (!lang) return false;
+        const catalogue: Array<[translationId: number, dateMs: number]> = lang.translationsSupport
+            ? refRepo
+                  .getTranslationsForLanguage(langCode)
+                  .map((t) => [t.translator_id, t.sermon_date_ms])
+            : refRepo.getAllSermons().map((s) => [0, s.dateMs]);
+        return catalogue.some(
+            ([translationId, dateMs]) => !hasSermonContent(langCode, translationId, dateMs),
+        );
+    });
 }
 
 /**
@@ -199,15 +232,12 @@ export function getSermonListDeduplicated(langCode: string): SermonListItemWithT
         const audioSermonIds = refRepo.getAudioSermonIdsForLanguage(langCode);
         return refRepo
             .getAllSermons()
-            .map((sermon) => {
-                const meta = sermonToListItem(sermon, langCode, audioSermonIds.has(sermon.id));
-                return {
-                    ...meta,
-                    availableTranslations: [
-                        toAvailableTranslation({ ...meta, translationName: null }),
-                    ],
-                };
-            })
+            .map((sermon) => sermonToListItem(sermon, langCode, audioSermonIds.has(sermon.id)))
+            .filter(isReadable)
+            .map((meta) => ({
+                ...meta,
+                availableTranslations: [toAvailableTranslation({ ...meta, translationName: null })],
+            }))
             .sort(compareSermonDateDesc);
     }
 
@@ -223,6 +253,9 @@ export function getSermonListDeduplicated(langCode: string): SermonListItemWithT
                 translation.translator_name,
             ) !== null,
         );
+        if (!isReadable(meta)) {
+            continue;
+        }
         const existing = grouped.get(meta.sermonId);
 
         if (!existing) {
@@ -233,7 +266,10 @@ export function getSermonListDeduplicated(langCode: string): SermonListItemWithT
                         translationId: meta.translationId,
                         languageCode: meta.languageCode,
                         title: meta.title,
-                        translationName: translation.translator_name,
+                        translationName: getTranslatorLabel(
+                            translation.translator_id,
+                            translation.translator_name,
+                        ),
                         hasAudio: meta.hasAudio,
                     }),
                 ],
@@ -246,7 +282,10 @@ export function getSermonListDeduplicated(langCode: string): SermonListItemWithT
                 translationId: meta.translationId,
                 languageCode: meta.languageCode,
                 title: meta.title,
-                translationName: translation.translator_name,
+                translationName: getTranslatorLabel(
+                    translation.translator_id,
+                    translation.translator_name,
+                ),
                 hasAudio: meta.hasAudio,
             }),
         );
@@ -264,9 +303,19 @@ export function getSermonListDeduplicated(langCode: string): SermonListItemWithT
 }
 
 /**
- * Get a specific sermon meta by translator ID and language.
+ * Get a specific sermon meta by translator ID and language, or null when the installed index lacks its text.
  */
 export function getSermonMeta(
+    translatorId: number,
+    langCode: string,
+    sermonId?: string,
+): SermonMeta | null {
+    const meta = getCatalogSermonMeta(translatorId, langCode, sermonId);
+    return meta && isReadable(meta) ? meta : null;
+}
+
+/** The catalogue entry whether or not the installed index has its text, for exports that only need the title. */
+export function getCatalogSermonMeta(
     translatorId: number,
     langCode: string,
     sermonId?: string,
@@ -305,7 +354,9 @@ export function getTranslationsForSermonInLanguage(
     if (!lang.translationsSupport) {
         const sermon = refRepo.getSermonById(sermonId);
         if (!sermon) return [];
-        return [sermonToMeta(sermon, langCode, refRepo.getAudioForSermonByIds(sermonId, langCode))];
+        return [
+            sermonToMeta(sermon, langCode, refRepo.getAudioForSermonByIds(sermonId, langCode)),
+        ].filter(isReadable);
     }
 
     const translations = refRepo.getTranslationsForSermonAndLanguage(sermonId, langCode);
@@ -322,6 +373,7 @@ export function getTranslationsForSermonInLanguage(
                 refRepo.getAudioFromTitleMap(audioMap, sermonId, t.translator_name),
             ),
         )
+        .filter(isReadable)
         .sort((left, right) => left.translationId - right.translationId);
 }
 
@@ -336,11 +388,15 @@ export function getTranslationsForSermon(
     const installed = installedLanguages ? new Set(installedLanguages) : null;
     return rows
         .filter((r) => !installed || installed.has(r.lang_code))
+        .filter((r) => hasSermonContent(r.lang_code, r.translation_id, r.sermon_date_ms))
         .map((r) => ({
             translationId: r.translation_id,
             languageCode: r.lang_code,
             title: r.title,
-            translationName: r.translator_name,
+            translationName:
+                r.translator_name === null
+                    ? null
+                    : getTranslatorLabel(r.translation_id, r.translator_name),
         }));
 }
 
@@ -348,38 +404,9 @@ export function getTranslationsForSermon(
  * Get sermon list grouped by year.
  */
 export function getSermonsByYear(langCode: string): Record<string, SermonMeta[]> {
-    const lang = refRepo.getLanguageByCode(langCode);
-    if (!lang) {
-        return {};
-    }
-
     const grouped: Record<string, SermonMeta[]> = {};
-
-    if (!lang.translationsSupport) {
-        const audioMap = refRepo.getAudioMapForLanguage(langCode);
-        for (const sermon of refRepo.getAllSermons()) {
-            pushGroupedByYear(
-                grouped,
-                sermonToMeta(sermon, langCode, audioMap.get(sermon.id) ?? null),
-            );
-        }
-    } else {
-        const audioMap = refRepo.getAudioTitleMapForLanguage(langCode);
-        for (const translation of refRepo.getTranslationsForLanguage(langCode)) {
-            pushGroupedByYear(
-                grouped,
-                translationToMeta(
-                    translation,
-                    langCode,
-                    refRepo.getAudioFromTitleMap(
-                        audioMap,
-                        translation.sermon_id,
-                        translation.translator_name,
-                    ),
-                ),
-            );
-        }
+    for (const sermon of getSermonListForLanguage(langCode)) {
+        pushGroupedByYear(grouped, sermon);
     }
-
     return grouped;
 }

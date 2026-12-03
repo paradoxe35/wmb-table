@@ -17,6 +17,8 @@ export interface StoredInstalledLanguageSource extends StoredLanguageHeaders {
     sourceUrl: string;
     fileName: string;
     updateAvailable: boolean;
+    /** Written only by an install that downloaded this pack and scanned the new index. */
+    verifiedDownload: boolean;
     installedAt: Date | null;
     lastCheckedAt: Date | null;
     createdAt: Date | null;
@@ -29,6 +31,7 @@ export interface UpsertInstalledLanguageSourceInput extends StoredLanguageHeader
     sourceUrl: string;
     fileName: string;
     updateAvailable?: boolean;
+    verifiedDownload?: boolean;
     installedAt?: string;
     lastCheckedAt?: string | null;
 }
@@ -50,6 +53,7 @@ function mapRow(
         contentLength: row.contentLength ?? null,
         versionId: row.versionId ?? null,
         updateAvailable: row.updateAvailable,
+        verifiedDownload: row.verifiedDownload,
         installedAt: row.installedAt ? new Date(row.installedAt) : null,
         lastCheckedAt: row.lastCheckedAt ? new Date(row.lastCheckedAt) : null,
         createdAt: row.createdAt ? new Date(row.createdAt) : null,
@@ -84,6 +88,7 @@ export function upsertInstalledLanguageSource(
             contentLength: input.contentLength,
             versionId: input.versionId,
             updateAvailable: input.updateAvailable ?? false,
+            verifiedDownload: input.verifiedDownload ?? false,
             installedAt: input.installedAt ?? now,
             lastCheckedAt: input.lastCheckedAt ?? now,
             createdAt: now,
@@ -100,6 +105,7 @@ export function upsertInstalledLanguageSource(
                 contentLength: input.contentLength,
                 versionId: input.versionId,
                 updateAvailable: input.updateAvailable ?? false,
+                verifiedDownload: input.verifiedDownload ?? false,
                 installedAt: input.installedAt ?? now,
                 lastCheckedAt: input.lastCheckedAt ?? now,
                 updatedAt: now,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Result } from 'antd';
 import {
     useDocumentTabsStore,
     useAppStore,
@@ -40,7 +41,7 @@ import { getDocumentIdentityKey } from '@shared/types';
 
 export default function SermonDocumentView() {
     const { t } = useTranslation();
-    const { content, loading } = useSermonContent();
+    const { content, loading, unavailable } = useSermonContent();
     const containerRef = useRef<HTMLDivElement>(null);
     const contextTargetRef = useRef<Element | null>(null);
     const search = useSearchHighlight();
@@ -187,6 +188,18 @@ export default function SermonDocumentView() {
         const dateLabel = content.meta.dateMs ? formatDateShort(content.meta.dateMs) : '';
         return dateLabel ? `${content.meta.title} — ${dateLabel}` : content.meta.title;
     }, [content?.meta.title, content?.meta.dateMs, formatDateShort]);
+
+    if (unavailable) {
+        return (
+            <div className="mock-browser-content">
+                <Result
+                    status="warning"
+                    title={t('Cette prédication n’est plus disponible dans cette langue')}
+                    subTitle={t('Mettez à jour la langue dans Paramètres › Bibliothèque.')}
+                />
+            </div>
+        );
+    }
 
     return (
         <DocumentBody

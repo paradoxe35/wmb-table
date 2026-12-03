@@ -13,6 +13,7 @@ import {
     getMatchingParagraphs,
     getSearchSnippet,
     getSermonParagraphs,
+    listIndexedSermons,
     searchSermons,
 } from './tantivy-worker/search-reads';
 import { findSimilarSermons } from './tantivy-worker/similarity';
@@ -69,6 +70,7 @@ export const workerMethods: Record<string, (...args: never[]) => unknown> = {
     closeAllIndexes,
     getInstalledLanguages,
     getSermonParagraphs,
+    listIndexedSermons,
     searchSermons,
     getSearchSnippet,
     getMatchingParagraphs,

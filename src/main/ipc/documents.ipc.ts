@@ -14,14 +14,13 @@ export function registerDocumentsHandlers(): void {
     registerHandler(
         DocumentChannels.getSermonContent,
         async (_event, langCode, translationId, sermonId) => {
-            const meta = referenceDataService.getSermonMeta(translationId, langCode, sermonId);
-            if (!meta)
-                throw new Error(
-                    `Sermon not found: tid=${translationId} sermonId=${sermonId} (${langCode})`,
-                );
+            const meta =
+                referenceDataService.getSermonMeta(translationId, langCode, sermonId) ??
+                referenceDataService.getTranslationsForSermonInLanguage(sermonId, langCode)[0];
+            if (!meta) return null;
             const paragraphs = await tantivyService.getSermonParagraphs(
                 langCode,
-                translationId,
+                meta.translationId,
                 meta.dateMs,
             );
             return { meta, paragraphs };

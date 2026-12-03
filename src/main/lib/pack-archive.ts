@@ -39,6 +39,15 @@ export function parseFileSizeLabel(label: string | null | undefined): number {
     return Math.round(value * (SIZE_UNITS[match[2].toUpperCase()] ?? 1));
 }
 
+/** True when `bytes` rounds to the catalogue size label, as 191909715 does to "183.02 MB". */
+export function matchesFileSizeLabel(bytes: number, label: string | null | undefined): boolean {
+    const match = label?.match(/([\d.]+)\s*(\w+)/);
+    if (!match) return false;
+    const unit = SIZE_UNITS[match[2].toUpperCase()] ?? 1;
+    const decimals = match[1].split('.')[1]?.length ?? 0;
+    return Math.abs(bytes / unit - parseFloat(match[1])) <= 0.5 / 10 ** decimals;
+}
+
 export function getDirectorySize(dirPath: string): number {
     let total = 0;
     try {

@@ -39,7 +39,7 @@ function renderDocumentRef(item: SubjectDocumentItem): string {
         : null;
     const sermon =
         documentIdentity.documentType === 'sermon'
-            ? referenceDataService.getSermonMeta(
+            ? referenceDataService.getCatalogSermonMeta(
                   documentIdentity.translationId,
                   documentIdentity.languageCode,
                   documentIdentity.sermonId,

@@ -1,0 +1,1 @@
+ALTER TABLE `installed_language_sources` ADD `verified_download` integer DEFAULT false NOT NULL;

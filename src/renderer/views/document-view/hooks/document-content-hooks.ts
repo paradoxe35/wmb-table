@@ -7,7 +7,7 @@ import type {
     SermonContent,
     SermonTab,
 } from '@shared/types';
-import { normalizeBibleAbbreviation } from '@shared/types';
+import { getTabKey, normalizeBibleAbbreviation } from '@shared/types';
 
 const MAX_CACHE_ENTRIES = 50;
 
@@ -107,13 +107,16 @@ export function useSermonContent() {
     const activeTab = useDocumentTabsStore(selectActiveSermonTab);
     const setActiveContent = useSermonStore((s) => s.setActiveContent);
     const activeContent = useSermonStore((s) => s.activeContent);
+    const updateSermonTab = useDocumentTabsStore((s) => s.updateSermonTab);
     const [loading, setLoading] = useState(false);
+    const [unavailable, setUnavailable] = useState(false);
 
     const tabSermonId = activeTab?.documentId;
     const tabTranslationId = activeTab?.translationId;
     const tabLanguage = activeTab?.languageCode;
 
     useEffect(() => {
+        setUnavailable(false);
         if (!activeTab || !tabSermonId || !tabLanguage) {
             setActiveContent(null);
             return;
@@ -137,7 +140,28 @@ export function useSermonContent() {
             .getSermonContent(tabLanguage, translationId, tabSermonId)
             .then((content) => {
                 if (cancelled) return;
-                boundedSet(contentCache, cacheKey, content);
+                if (!content) {
+                    setActiveContent(null);
+                    setLoading(false);
+                    setUnavailable(true);
+                    return;
+                }
+                const { meta } = content;
+                boundedSet(
+                    contentCache,
+                    buildSermonContentKey(meta.languageCode, meta.translationId, meta.sermonId),
+                    content,
+                );
+                if (meta.translationId !== translationId) {
+                    // The installed pack lacks this translation: the tab follows the one that was read.
+                    updateSermonTab(getTabKey(activeTab), {
+                        title: meta.title,
+                        documentId: meta.sermonId,
+                        translationId: meta.translationId,
+                        languageCode: meta.languageCode,
+                    });
+                    return;
+                }
                 setActiveContent(content);
                 setLoading(false);
             })
@@ -151,9 +175,9 @@ export function useSermonContent() {
         return () => {
             cancelled = true;
         };
-    }, [activeTab, tabSermonId, tabLanguage, setActiveContent, tabTranslationId]);
+    }, [activeTab, tabSermonId, tabLanguage, setActiveContent, tabTranslationId, updateSermonTab]);
 
-    return { content: activeContent, loading };
+    return { content: activeContent, loading, unavailable };
 }
 
 export function useCustomDocumentContent(documentId?: string, expectedLanguageCode?: string) {

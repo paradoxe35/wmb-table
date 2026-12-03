@@ -115,6 +115,63 @@ describe('reference.repository', () => {
         expect(url).not.toContain('VGR.m4a');
     });
 
+    it('getAudioForTranslationByIds uses audio titled with another translator as a last resort', () => {
+        const url = refRepo.getAudioForTranslationByIds('59-0125', 'fa', 'MH');
+        expect(url).toContain('FRS59-0125%20Be%20Certain%20Of%20God%20VGR.m4a');
+    });
+
+    it('getAudioFromTitleMap keeps the translator match, then untitled audio, before any audio', () => {
+        const fa = refRepo.getAudioTitleMapForLanguage('fa');
+        expect(refRepo.getAudioFromTitleMap(fa, '59-0125', 'MH')).toBe(
+            refRepo.getAudioForTranslationByIds('59-0125', 'fa', 'MH'),
+        );
+
+        const fr = refRepo.getAudioTitleMapForLanguage('fr');
+        expect(refRepo.getAudioFromTitleMap(fr, '47-0412', 'VGR')).toContain('VGR.m4a');
+        expect(refRepo.getAudioFromTitleMap(fr, '47-0412', 'SHP')).toContain('47-0412.mp3');
+        expect(refRepo.getAudioFromTitleMap(fr, 'XX-XXXX', 'SHP')).toBeNull();
+    });
+
+    it.each(['fa', 'fr', 'ru', 'sw', 'ta', 'pl'])(
+        'scopes the unclaimed audio of %s to its own translators without changing the result',
+        (langCode) => {
+            const rows = db
+                .prepare(
+                    `SELECT s.id AS sermon_id, a.path
+                     FROM audio a
+                     JOIN sermon s ON a.sermon_id = s.isar_id
+                     JOIN language lang ON a.language_id = lang.isar_id
+                     JOIN audio_title at ON a.title_id = at.isar_id
+                     WHERE lang.code = ?
+                       AND NOT EXISTS (
+                           SELECT 1 FROM translation t
+                           JOIN translator tr ON t.translator_id = tr.isar_id
+                           WHERE t.sermon_id = a.sermon_id
+                             AND t.language_id = a.language_id
+                             AND tr.name = at.value)
+                     ORDER BY a.isar_id`,
+                )
+                .all(langCode) as Array<{ sermon_id: string; path: string }>;
+            const expected = new Map<string, string>();
+            for (const row of rows) {
+                if (!expected.has(row.sermon_id)) expected.set(row.sermon_id, row.path);
+            }
+
+            const unclaimed = refRepo.getAudioTitleMapForLanguage(langCode).unclaimed;
+            expect([...unclaimed.keys()].sort()).toEqual([...expected.keys()].sort());
+            for (const [sermonId, path] of expected) {
+                expect(decodeURIComponent(unclaimed.get(sermonId)!)).toContain(path);
+            }
+        },
+    );
+
+    it('leaves audio of another translator alone when that translator has the sermon too', () => {
+        expect(refRepo.getAudioForTranslationByIds('50-0100', 'fr', 'SHP')).toBeNull();
+        expect(refRepo.getAudioForTranslationByIds('50-0100', 'fr', 'VGR')).toContain('VGR');
+        const fr = refRepo.getAudioTitleMapForLanguage('fr');
+        expect(refRepo.getAudioFromTitleMap(fr, '50-0100', 'SHP')).toBeNull();
+    });
+
     it('getTranslationCountForLanguage returns count', () => {
         const count = refRepo.getTranslationCountForLanguage('fr');
         expect(count).toBeGreaterThan(100);

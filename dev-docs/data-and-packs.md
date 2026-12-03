@@ -22,6 +22,20 @@ They are opened read-only. See [`specs/databases.md`](../specs/databases.md) for
 
 The app downloads a pack from its upstream URL first, then falls back to the asset of the same name on the GitHub release `v1.0.0`.
 
+### Sermon packs older than `data.sqlite`
+
+`data.sqlite` ships with the app, but an installed sermon pack keeps the content of the day it was downloaded. When an app update brings a newer catalogue, it can list translations the installed index has no text for (Little Storehouse 2.1.0 added 99 French translations, translator `fr-4`, and 19 more VGR ones).
+
+- **Coverage.** When the Tantivy worker opens an index, it lists which `(translation_id, sermon_date)` pairs have text (one terms aggregation, about 10 ms for French). `src/main/services/sermon-coverage.ts` keeps that list per language. An index it cannot scan counts as complete, as before. Installing or updating a pack swaps the files inside the index queue (running reads finish first, later reads wait), then opens and lists the new index. The "index is behind the catalogue" answer is remembered until the index is listed again.
+- **Display.** `reference-data.service.ts` leaves out every catalogue entry without text: the library, the translation switcher, the cross-language list, the AI and MCP tools, and `getSermonMeta`. A saved tab or bookmark on a missing translation opens the first installed translation of that sermon and the tab follows it. When the sermon has no installed translation at all, the view says so instead of showing a blank page.
+- **Removed translators.** The same fallback covers a saved tab or link on a translator the new catalogue no longer has for that sermon. Highlights are kept per translation, so a tab that falls back never paints the other translation's highlights.
+- **Labels.** Little Storehouse names an unattributed translator `-`. A translator name without a letter or digit is shown as `T<id>`, the label the renderer already gives a translation without a name.
+- **Update check.** A pack update is offered when the remote headers differ from the stored ones, as before, or when the installed index lacks catalogue entries and the remote pack's `Content-Length` matches the catalogue's `file_size` label (the pack the catalogue was built with; an older remote pack has another size, so a lagging mirror gives no false update). The only exception is a source row marked `verified_download` (written only after the app itself downloaded, installed and scanned that pack) whose size and ETag equal the remote: that pack was already installed and is itself incomplete, so it is not offered again and a warning is logged at install. Rows recorded by an update check, including those v2.2.0 recorded from the v6 headers for an older index, are never marked, so they are offered. The first check of a launch ignores the 5-hour interval for such a pack, and the GitHub release listing is shared by concurrent checks and re-read after 10 minutes, so a refreshed mirror is seen without a restart.
+
+### Sermon audio
+
+A translation plays the audio titled with its translator's name, else untitled audio. As a last resort it plays audio titled with a translator who has no translation of that sermon in that language: upstream titles some recordings `VGR` in languages that only have `MH`, or for sermons with no `VGR` translation.
+
 ### Mirroring packs to the release
 
 `scripts/mirror-to-github-release.sh` (`pnpm mirror:release`) copies every sermon and book pack listed in the databases to the release, and uploads the Bibles found in `build/bibles`. It skips assets that are already there, so it is safe to rerun. It needs `curl`, `jq` and a `GITHUB_TOKEN` with repo scope.

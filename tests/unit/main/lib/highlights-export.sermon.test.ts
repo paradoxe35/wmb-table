@@ -4,7 +4,7 @@ import type { HighlightItem } from '@shared/types';
 const { getSermonParagraphsMock } = vi.hoisted(() => ({ getSermonParagraphsMock: vi.fn() }));
 
 vi.mock('@main/services/reference-data.service', () => ({
-    getSermonMeta: () => ({ title: 'La foi est une ferme assurance', dateMs: 0 }),
+    getCatalogSermonMeta: () => ({ title: 'La foi est une ferme assurance', dateMs: 0 }),
 }));
 vi.mock('@main/services/tantivy.service', () => ({ getSermonParagraphs: getSermonParagraphsMock }));
 vi.mock('@main/database/repositories/bible.repository', () => ({ getBooks: vi.fn() }));

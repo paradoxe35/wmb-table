@@ -1,4 +1,5 @@
 import { Index, Query, SnippetGenerator, type DocAddress } from '@pngwasi/node-tantivy-binding';
+import type { IndexedTranslation } from '../sermon-coverage';
 import { buildLegacyQuery, buildModeQuery } from './query-builders';
 import {
     extractNumeric,
@@ -332,4 +333,52 @@ export function getMatchingParagraphs(
             },
         ];
     });
+}
+
+interface TermsAggregation {
+    buckets: Array<{ key: number; doc_count: number; sermonDates?: TermsAggregation }>;
+    sum_other_doc_count: number;
+}
+
+/** Docs without the field, or beyond the bucket limit, are missing from the buckets. */
+function countsEveryDoc(aggregation: TermsAggregation | undefined, docs: number): boolean {
+    if (!aggregation || aggregation.sum_other_doc_count > 0) return false;
+    return aggregation.buckets.reduce((sum, bucket) => sum + bucket.doc_count, 0) === docs;
+}
+
+const MAX_TRANSLATIONS = 1_000;
+const MAX_SERMON_DATES = 100_000;
+
+/** Which sermons each translation has text for, or null when the index cannot tell (no fast fields). */
+export function listIndexedSermons(langCode: string): IndexedTranslation[] | null {
+    const searcher = getIndex(langCode).searcher();
+    let translations: TermsAggregation;
+    try {
+        const result = searcher.aggregate(
+            Query.allQuery(),
+            JSON.stringify({
+                translations: {
+                    terms: { field: 'translation_id', size: MAX_TRANSLATIONS },
+                    aggs: {
+                        sermonDates: { terms: { field: 'sermon_date', size: MAX_SERMON_DATES } },
+                    },
+                },
+            }),
+        );
+        translations = (JSON.parse(result) as { translations: TermsAggregation }).translations;
+    } catch {
+        return null;
+    }
+
+    const complete =
+        countsEveryDoc(translations, searcher.numDocs) &&
+        translations.buckets.every((bucket) =>
+            countsEveryDoc(bucket.sermonDates, bucket.doc_count),
+        );
+    if (!complete) return null;
+
+    return translations.buckets.map((bucket) => ({
+        translationId: Number(bucket.key),
+        sermonDates: bucket.sermonDates!.buckets.map((date) => Number(date.key)),
+    }));
 }

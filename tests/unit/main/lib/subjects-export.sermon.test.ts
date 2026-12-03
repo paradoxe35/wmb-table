@@ -5,7 +5,7 @@ import {
     type SubjectDocumentItem,
 } from '@shared/types';
 
-vi.mock('@main/services/reference-data.service', () => ({ getSermonMeta: () => null }));
+vi.mock('@main/services/reference-data.service', () => ({ getCatalogSermonMeta: () => null }));
 vi.mock('@main/services/books/books.service', () => ({ getBookInfo: vi.fn() }));
 vi.mock('@main/lib/i18n', () => ({ default: { t: (key: string) => key, language: 'fr' } }));
 

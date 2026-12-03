@@ -3,7 +3,7 @@ import type { HighlightItem } from '@shared/types';
 
 const { getChapterContentMock } = vi.hoisted(() => ({ getChapterContentMock: vi.fn() }));
 
-vi.mock('@main/services/reference-data.service', () => ({ getSermonMeta: vi.fn() }));
+vi.mock('@main/services/reference-data.service', () => ({ getCatalogSermonMeta: vi.fn() }));
 vi.mock('@main/services/tantivy.service', () => ({ getSermonParagraphs: vi.fn() }));
 vi.mock('@main/database/repositories/bible.repository', () => ({ getBooks: vi.fn() }));
 vi.mock('@main/database/repositories/custom-documents.repository', () => ({

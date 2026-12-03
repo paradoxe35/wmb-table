@@ -1,9 +1,9 @@
 import { message } from 'antd';
 import type { MenuProps } from 'antd';
 import { SoundOutlined } from '@ant-design/icons';
-import { createElement, useCallback, useEffect, useMemo, useState } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildParagraphReference } from '@shared/types';
+import { buildParagraphReference, getDocumentIdentityKey } from '@shared/types';
 import { resolveUiLanguage } from '@shared/constants';
 import {
     type AddDocumentReferenceDetail,
@@ -407,18 +407,33 @@ export function useContextMenuItems(
 }
 
 export function useDocumentHighlights(documentIdentity: DocumentIdentity | undefined) {
-    const [highlights, setHighlights] = useState<HighlightItem[]>([]);
+    const documentKey = documentIdentity ? getDocumentIdentityKey(documentIdentity) : null;
+    const currentKeyRef = useRef(documentKey);
+    currentKeyRef.current = documentKey;
+    // Offsets belong to one document: a tab that moves to another translation must not paint
+    // the previous one's highlights while its own are loading.
+    const [loaded, setLoaded] = useState<{ documentKey: string | null; items: HighlightItem[] }>({
+        documentKey: null,
+        items: [],
+    });
+    const highlights = useMemo(
+        () => (loaded.documentKey === documentKey ? loaded.items : []),
+        [loaded, documentKey],
+    );
 
     const fetchHighlights = useCallback(() => {
-        if (!documentIdentity) {
-            setHighlights([]);
+        if (!documentIdentity || !documentKey) {
+            setLoaded({ documentKey: null, items: [] });
             return;
         }
+        const keep = (items: HighlightItem[]) => {
+            if (currentKeyRef.current === documentKey) setLoaded({ documentKey, items });
+        };
         window.api.highlights
             .getByDocument(documentIdentity)
-            .then(setHighlights)
-            .catch(() => setHighlights([]));
-    }, [documentIdentity]);
+            .then(keep)
+            .catch(() => keep([]));
+    }, [documentIdentity, documentKey]);
 
     useEffect(() => {
         fetchHighlights();
