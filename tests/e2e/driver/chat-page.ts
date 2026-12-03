@@ -309,6 +309,13 @@ export class ChatPage {
         return paths;
     }
 
+    /** Saves `<name>.png` at once, in the current theme, for a state that lasts only a moment. */
+    async screenshotNow(name: string): Promise<string> {
+        const path = join(this.screenshotDir, `${name}.png`);
+        writeFileSync(path, await this.cdp.screenshot());
+        return path;
+    }
+
     /** Ant Design animates colour changes, so wait past its transitions before a screenshot. */
     private async waitForPaint(): Promise<void> {
         await this.cdp.evaluate(

@@ -9,6 +9,7 @@ import { lifecycleCases } from './lifecycle-cases';
 import { uiReviewCases } from './ui-review-cases';
 import { searchCorpusCases } from './search-corpus-cases';
 import { layoutCases } from './layout-cases';
+import { bibleVersionsCases } from './bible-versions-cases';
 
 const hasAssistantText = (facts: ChatFacts) => lastAssistantText(facts).length > 0;
 const TRUNCATION_NOTICE_FR = /Réponse coupée/;
@@ -923,3 +924,4 @@ cases.push(...bookCases, ...booksUiCases);
 cases.push(...searchCorpusCases);
 cases.push(...forwardCompatCases);
 cases.push(...layoutCases);
+cases.push(...bibleVersionsCases);
