@@ -901,7 +901,7 @@ const pt: Record<string, string> = {
     'Mise à jour du texte…': 'Atualizando o texto…',
     'La mise à jour a échoué.': 'A atualização falhou.',
     'Le téléchargement a échoué.': 'O download falhou.',
-    'Le texte des livres n’est pas encore téléchargé': 'O texto dos livros ainda não foi baixado',
+    'Texte des livres non téléchargé': 'Texto dos livros não baixado',
     'Téléchargement du texte…': 'Baixando o texto…',
     'Préparation…': 'Preparando…',
     'Installation…': 'Instalando…',

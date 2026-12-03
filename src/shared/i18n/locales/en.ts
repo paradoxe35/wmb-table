@@ -910,7 +910,7 @@ const en: Record<string, string> = {
     'Mise à jour du texte…': 'Updating the text…',
     'La mise à jour a échoué.': 'The update failed.',
     'Le téléchargement a échoué.': 'The download failed.',
-    'Le texte des livres n’est pas encore téléchargé': 'The book text is not downloaded yet',
+    'Texte des livres non téléchargé': 'Book text not downloaded',
     'Téléchargement du texte…': 'Downloading the text…',
     'Préparation…': 'Preparing…',
     'Installation…': 'Installing…',
