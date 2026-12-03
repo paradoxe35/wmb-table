@@ -904,8 +904,7 @@ const es: Record<string, string> = {
     'Mise à jour du texte…': 'Actualizando el texto…',
     'La mise à jour a échoué.': 'La actualización falló.',
     'Le téléchargement a échoué.': 'La descarga falló.',
-    'Le texte des livres n’est pas encore téléchargé':
-        'El texto de los libros aún no está descargado',
+    'Texte des livres non téléchargé': 'Texto de los libros no descargado',
     'Téléchargement du texte…': 'Descargando el texto…',
     'Préparation…': 'Preparando…',
     'Installation…': 'Instalando…',

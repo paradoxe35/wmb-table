@@ -899,7 +899,7 @@ const sw: Record<string, string> = {
     'Mise à jour du texte…': 'Inasasisha maandishi…',
     'La mise à jour a échoué.': 'Kusasisha kumeshindwa.',
     'Le téléchargement a échoué.': 'Upakuaji umeshindwa.',
-    'Le texte des livres n’est pas encore téléchargé': 'Maandishi ya vitabu bado hayajapakuliwa',
+    'Texte des livres non téléchargé': 'Maandishi ya vitabu hayajapakuliwa',
     'Téléchargement du texte…': 'Inapakua maandishi…',
     'Préparation…': 'Inaandaa…',
     'Installation…': 'Inasakinisha…',

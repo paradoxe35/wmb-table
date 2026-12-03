@@ -27,7 +27,7 @@ Cada libro se trata por separado: uno puede estar en su idioma y el otro en ingl
 
 El texto de los libros no viene incluido al principio. Usted lo descarga, una vez por idioma.
 
-Mientras falte, un recuadro arriba de la pestaña `Libros` indica `El texto de los libros aún no está descargado`, con el tamaño de la descarga y un botón `Descargar`. Los libros aparecen en gris debajo.
+Mientras falte, un recuadro arriba de la pestaña `Libros` indica `Texto de los libros no descargado`, con el tamaño de la descarga y un botón `Descargar`. Los libros aparecen en gris debajo.
 
 1. abra la pestaña `Libros`
 2. en el recuadro de arriba, haga clic en `Descargar`
