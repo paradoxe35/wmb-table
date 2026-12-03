@@ -9,7 +9,7 @@ Download Wmb Table from the download section on the home page and choose the fil
 - Windows: `.exe`
 - macOS Apple Silicon: `.dmg`
 - macOS Intel: `.dmg`
-- Linux: `.AppImage`, `.deb`, or `.tar.gz`
+- Linux: `.AppImage`, `.deb`, `.rpm`, or `.pacman`
 
 ## Windows
 
@@ -50,20 +50,22 @@ Because of that, macOS may block the first launch until you authorize it manuall
 6. Scroll to the security section near the bottom.
 7. Find the message saying macOS blocked Wmb Table.
 8. Click `Open Anyway`.
-9. Confirm by clicking `Open`.
+9. Enter your login password, then click `OK`.
+
+The `Open Anyway` button stays available for about an hour after you try to open the app.
 
 After that, the app should open normally.
 
-### Another possible method
+### On macOS Sonoma or older
 
-On some Macs, this also works:
+On macOS Sonoma (14) and older versions, this also works:
 
 1. Open `Applications`.
 2. Right-click `Wmb Table`.
 3. Click `Open`.
 4. Confirm by clicking `Open`.
 
-If macOS still blocks the app, use the `System Settings > Privacy & Security > Open Anyway` method above.
+Since macOS Sequoia (15), right-clicking is no longer enough: use the `System Settings > Privacy & Security > Open Anyway` method above.
 
 ## Linux
 
@@ -86,27 +88,38 @@ chmod +x Wmb-Table-*.AppImage
 ./Wmb-Table-*.AppImage
 ```
 
-### Debian or Ubuntu
+On Ubuntu 22.04 and newer, the AppImage needs `libfuse2` to start. Install it with:
 
-If you prefer a system package, download the `.deb` file and install it with your package manager.
+```bash
+sudo apt install libfuse2t64   # Ubuntu 24.04 and newer
+sudo apt install libfuse2      # Ubuntu 22.04
+```
 
-### tar.gz
+### System packages
 
-Use this if you prefer a manual portable install.
+If you prefer a system package, download the one for your distribution and install it:
 
-Extract the archive, then open the application from the extracted folder.
+- Debian or Ubuntu: `.deb`
+- Fedora: `.rpm`
+- Arch Linux: `.pacman`
+
+```bash
+sudo apt install ./wmb-table_*_amd64.deb    # Debian, Ubuntu
+sudo dnf install ./wmb-table-*.x86_64.rpm   # Fedora
+sudo pacman -U ./wmb-table-*.pacman         # Arch Linux
+```
 
 ## Which file should you choose
 
 - Windows: use `.exe`
 - macOS: use the `.dmg` that matches your Mac
-- Linux: use `.AppImage` first unless you specifically want `.deb` or `.tar.gz`
+- Linux: use `.AppImage` first unless you want a system package (`.deb`, `.rpm`, or `.pacman`)
 
 ## If the app does not open
 
 - confirm that you downloaded the correct file for your system
 - on macOS, complete the manual authorization in `Privacy & Security`
-- on Linux, make sure the AppImage is executable
+- on Linux, make sure the AppImage is executable and, on Ubuntu, that `libfuse2` is installed
 - download the file again if the first download was incomplete
 
 ## See also
