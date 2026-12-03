@@ -8,6 +8,7 @@ const SIDEBAR_TABS = `[...document.querySelectorAll('.panel__group .tab')]`;
 const SIDER_TRIGGER = `document.querySelector('.ant-layout-sider-trigger')`;
 const SHORT_WINDOW = { width: 1280, height: 560 } as const;
 const PANEL_NAMES = ['Prédications', 'Bible', 'Livres'];
+const SERMON_FILTER_CARD_PADDING = 24;
 
 /** Whether a control is inside the window and is what a click on its centre would hit. */
 const READ_SHELL = `(() => {
@@ -46,6 +47,7 @@ const READ_SIDEBAR = `(() => {
     const control = sidebar.querySelector('.ant-input-search, .ant-select, .book-pack-notice');
     const itemLeft = inset(item);
     const list = sidebar.querySelector('.container-y, [data-testid="virtuoso-scroller"]');
+    const listFrame = list?.closest('.document-list');
     const noticeBox = notice?.getBoundingClientRect();
     const badgeOnFirstLine = (element) => {
         const title = element.querySelector('.book-pack-notice__title');
@@ -69,8 +71,8 @@ const READ_SIDEBAR = `(() => {
         listBottomGap: list ? Math.round(box.bottom - list.getBoundingClientRect().bottom) : null,
         itemLeft,
         controlLeft: inset(control),
-        itemRight: insetRight(item),
-        controlRight: insetRight(control),
+        listPaddingRight: listFrame ? getComputedStyle(listFrame).paddingRight : null,
+        listGutter: list ? getComputedStyle(list).scrollbarGutter : null,
         notice: noticeBox && {
             left: Math.round(noticeBox.left - box.left),
             right: Math.round(box.right - noticeBox.right),
@@ -101,8 +103,8 @@ interface SidebarFacts {
     listBottomGap: number | null;
     itemLeft: number | null;
     controlLeft: number | null;
-    itemRight: number | null;
-    controlRight: number | null;
+    listPaddingRight: string | null;
+    listGutter: string | null;
     notice?: {
         left: number;
         right: number;
@@ -175,16 +177,22 @@ function checkSidebar(ctx: CaseContext, sidebar: SidebarFacts, panel: string, wh
         sidebar.listBottomGap !== null && Math.abs(sidebar.listBottomGap) <= 1,
         sidebar.listBottomGap,
     );
+    if (panel === PANEL_NAMES[0]) {
+        ctx.check(
+            `the ${panel} search, years and A-Z card keeps its 24px padding ${when}`,
+            sidebar.controlLeft === SERMON_FILTER_CARD_PADDING && sidebar.itemLeft === 10,
+            sidebar,
+        );
+    } else {
+        ctx.check(
+            `the ${panel} picker or notice lines up with the list below it ${when}`,
+            sidebar.itemLeft !== null && sidebar.controlLeft === sidebar.itemLeft,
+            sidebar,
+        );
+    }
     ctx.check(
-        `the ${panel} search box, picker or notice lines up with the list below it ${when}`,
-        sidebar.itemLeft !== null && sidebar.controlLeft === sidebar.itemLeft,
-        sidebar,
-    );
-    ctx.check(
-        `the ${panel} list ends as far from the right edge as the control above it ${when}`,
-        sidebar.itemRight !== null &&
-            sidebar.controlRight !== null &&
-            Math.abs(sidebar.itemRight - sidebar.controlRight) <= 1,
+        `the ${panel} list keeps its 4px right padding, with no lane kept for the scrollbar ${when}`,
+        sidebar.listPaddingRight === '4px' && sidebar.listGutter === 'auto',
         sidebar,
     );
 }
@@ -378,8 +386,16 @@ const HEADER_WINDOWS = [
     { width: 700, height: 720, expanded: false },
     { width: 820, height: 720, expanded: false },
     { width: 933, height: 640, expanded: true },
+    { width: 1000, height: 520, expanded: false },
     { width: 1280, height: 720, expanded: false },
 ] as const;
+/** From this window width every header has room for main's one-row layout. */
+const ONE_ROW_WINDOW = 1000;
+/** Header and right-side heights of main's one-row header, measured on main. */
+const MAIN_HEADER_HEIGHTS = {
+    default: { header: 49, side: 36 },
+    'x-large': { header: 55, side: 42 },
+} as const;
 const DOCUMENT_KINDS = ['sermon', 'bible', 'book', 'custom'];
 const MAX_EMPTY_BAND = 8;
 
@@ -432,8 +448,10 @@ const READ_HEADER = `(() => {
     const groups = [...header.querySelectorAll('.sermon-header__group')];
     const overfull = groups.filter((group) => naturalWidth(group) > room + 0.5);
     return {
+        compact: style.display === 'flex',
         width: Math.round(box.width),
         height: Math.round(box.height),
+        sideHeight: Math.round(header.querySelector('.sermon-header__side--right').getBoundingClientRect().height),
         rows: rows.length,
         largestGap: Math.max(...gaps),
         sideways: header.scrollWidth - header.clientWidth,
@@ -462,8 +480,11 @@ const SCROLL_DOCUMENT_TO_END = `(() => {
 })()`;
 
 interface HeaderFacts {
+    /** The narrow layout, its groups of controls on centred rows. */
+    compact: boolean;
     width: number;
     height: number;
+    sideHeight: number;
     rows: number;
     largestGap: number;
     sideways: number;
@@ -547,17 +568,30 @@ function checkHeader(
     header: HeaderFacts | null,
     when: string,
     hasPageNumber: boolean,
+    font: keyof typeof MAIN_HEADER_HEIGHTS,
 ): void {
     ctx.check(
         `the header shows every control, Search and Reading mode included ${when}`,
         !!header && header.cut.length === 0 && header.sideways <= 0 && header.reachable,
         header,
     );
-    ctx.check(
-        `the header has no empty band and keeps each group of buttons on one row ${when}`,
-        !!header && header.largestGap <= MAX_EMPTY_BAND && header.splitGroups === 0,
-        header,
-    );
+    if (header?.compact) {
+        ctx.check(
+            `the narrow header has no empty band and keeps each group of buttons on one row ${when}`,
+            header.largestGap <= MAX_EMPTY_BAND && header.splitGroups === 0,
+            header,
+        );
+    } else {
+        const main = MAIN_HEADER_HEIGHTS[font];
+        ctx.check(
+            `the one-row header is as tall as on main ${when}`,
+            !!header &&
+                header.rows === 1 &&
+                header.height === main.header &&
+                header.sideHeight === main.side,
+            header,
+        );
+    }
     if (hasPageNumber) {
         ctx.check(
             `the book page number stays on one line ${when}`,
@@ -570,7 +604,7 @@ function checkHeader(
 const documentHeaders: E2eCase = {
     name: 'document-headers',
     description:
-        'Sermon, Bible, book and imported document headers stay compact and keep every control in reach, wide or narrow',
+        "Sermon, Bible, book and imported document headers keep main's one-row look where it fits, and every control in reach when narrow",
     async run(ctx) {
         const opened = await openOneOfEachDocument(ctx);
         try {
@@ -584,13 +618,20 @@ const documentHeaders: E2eCase = {
                         const kind = DOCUMENT_KINDS[index];
                         const when = `(${kind}, ${width}px window, ${font} text)`;
                         const atTop = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
-                        checkHeader(ctx, atTop, when, kind === 'book');
+                        checkHeader(ctx, atTop, when, kind === 'book', font);
+                        if (width >= ONE_ROW_WINDOW) {
+                            ctx.check(
+                                `the header keeps main's one-row layout where it fits ${when}`,
+                                atTop?.compact === false,
+                                atTop,
+                            );
+                        }
                         await ctx.page.evaluate(SCROLL_DOCUMENT_TO_END);
                         await ctx.page.evaluate(
                             `new Promise((resolve) => setTimeout(resolve, 400))`,
                         );
                         const scrolled = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
-                        checkHeader(ctx, scrolled, `${when}, scrolled`, kind === 'book');
+                        checkHeader(ctx, scrolled, `${when}, scrolled`, kind === 'book', font);
                         if (atTop?.overfullGroups === 0 && scrolled?.overfullGroups === 0) {
                             ctx.check(
                                 `the header keeps its height when the title appears on scroll ${when}`,
@@ -619,17 +660,23 @@ const PICKER_BUTTONS = [
     'button[aria-label="Sélectionnez un paragraphe"]',
 ];
 
+const PICKER_NUMBER = `${VISIBLE_MODAL}?.querySelector('.ant-modal-body .ant-btn-dashed')`;
+
 /** How the number buttons fill the picker, measured against the field row above them. */
 const READ_NUMBER_GRID = `(() => {
     const modal = ${VISIBLE_MODAL};
-    const grid = modal.querySelector('.document-number-grid');
+    const grid = modal.querySelector('.ant-modal-body .ant-btn-dashed').parentElement;
     const edge = modal.querySelector('.book-page-picker__form, .ant-segmented').getBoundingClientRect();
+    const style = getComputedStyle(grid);
     const box = grid.getBoundingClientRect();
     const elements = [...grid.querySelectorAll('button')];
     const buttons = elements.map((button) => button.getBoundingClientRect());
     const firstRow = buttons.filter((button) => Math.abs(button.top - buttons[0].top) < 1);
     const last = firstRow[firstRow.length - 1];
     return {
+        bookGrid: grid.classList.contains('book-page-picker__grid'),
+        layout: [style.display, style.flexWrap, style.rowGap, style.columnGap, style.maxHeight].join(' '),
+        buttonMinWidths: [...new Set(elements.map((button) => button.style.minWidth))],
         columns: firstRow.length,
         fullRow: buttons.length > firstRow.length,
         leftGap: Math.round(firstRow[0].left - edge.left),
@@ -644,6 +691,10 @@ const READ_NUMBER_GRID = `(() => {
 })()`;
 
 interface NumberGridFacts {
+    bookGrid: boolean;
+    /** display, flex-wrap, row and column gaps, and max height of the box holding the numbers. */
+    layout: string;
+    buttonMinWidths: string[];
     columns: number;
     fullRow: boolean;
     leftGap: number;
@@ -656,10 +707,27 @@ interface NumberGridFacts {
     scrolls: boolean;
 }
 
+const MAIN_NUMBER_ROW = 'flex wrap 4px 4px 350px';
+
+function checkBookPageGrid(ctx: CaseContext, grid: NumberGridFacts, when: string): void {
+    ctx.check(
+        `the page numbers line up with both ends of the row above them ${when}`,
+        grid.bookGrid &&
+            Math.abs(grid.leftGap) <= 1 &&
+            (!grid.fullRow || Math.abs(grid.rightGap) <= 1),
+        grid,
+    );
+    ctx.check(
+        `the page numbers sit in equal columns, never cut or scrolling sideways, with room for the focus ring ${when}`,
+        grid.widths.length === 1 && grid.cutText === 0 && grid.sideways <= 0 && grid.focusRoom >= 3,
+        grid,
+    );
+}
+
 const numberPickers: E2eCase = {
     name: 'number-pickers',
     description:
-        'The paragraph, verse and page pickers spread their numbers over the full width, in equal columns',
+        "The paragraph and verse pickers keep main's wrapping row of numbers; only the book page picker spreads its pages over the full width, in equal columns",
     async run(ctx) {
         const opened = await openOneOfEachDocument(ctx, 'last');
         try {
@@ -672,11 +740,7 @@ const numberPickers: E2eCase = {
                     const opener = `document.querySelector('.mock-browser-content .sermon-header ${PICKER_BUTTONS[index]}')`;
                     await waitFor(ctx, opener, `the ${kind} picker button`);
                     await ctx.page.clickElement(opener, `the ${kind} picker button`);
-                    await waitFor(
-                        ctx,
-                        `${VISIBLE_MODAL}?.querySelector('.document-number-grid button')`,
-                        `the ${kind} picker`,
-                    );
+                    await waitFor(ctx, PICKER_NUMBER, `the ${kind} picker`);
                     if (kind === 'sermon') {
                         await ctx.page.clickElement(
                             `[...${VISIBLE_MODAL}.querySelectorAll('.ant-segmented-item')].find((item) => item.textContent.trim() === '1x')`,
@@ -693,20 +757,20 @@ const numberPickers: E2eCase = {
                             grid,
                         );
                     }
-                    ctx.check(
-                        `the numbers line up with both ends of the row above them ${when}`,
-                        Math.abs(grid.leftGap) <= 1 &&
-                            (!grid.fullRow || Math.abs(grid.rightGap) <= 1),
-                        grid,
-                    );
-                    ctx.check(
-                        `the numbers sit in equal columns, never cut or scrolling sideways, with room for the focus ring ${when}`,
-                        grid.widths.length === 1 &&
-                            grid.cutText === 0 &&
-                            grid.sideways <= 0 &&
-                            grid.focusRoom >= 3,
-                        grid,
-                    );
+                    if (kind === 'book') {
+                        checkBookPageGrid(ctx, grid, when);
+                    } else {
+                        ctx.check(
+                            `the picker keeps main's numbers: a wrapping row with 4px gaps, at most 350px high, each at least 36px wide ${when}`,
+                            !grid.bookGrid &&
+                                grid.layout === MAIN_NUMBER_ROW &&
+                                grid.buttonMinWidths.length === 1 &&
+                                grid.buttonMinWidths[0] === '36px' &&
+                                grid.cutText === 0 &&
+                                grid.sideways <= 0,
+                            grid,
+                        );
+                    }
                     await ctx.shot(`${font}-${kind}`);
                     await ctx.page.clickElement(
                         `${VISIBLE_MODAL}.querySelector('.ant-modal-close')`,
@@ -742,12 +806,18 @@ const readCrowding = (area: string, controls: string) => `(() => {
         }
     }));
     const all = [...root.querySelectorAll('*')].filter(visible);
+    const clipped = (element) => {
+        for (let parent = element.parentElement; parent && parent !== root; parent = parent.parentElement) {
+            if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(parent).overflowX)) return true;
+        }
+        return false;
+    };
     return {
         overlapping: overlapping.slice(0, 5),
         outside: all
             .filter((element) => {
                 const rect = element.getBoundingClientRect();
-                return rect.left < box.left - 0.5 || rect.right > box.right + 0.5;
+                return (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) && !clipped(element);
             })
             .map(name)
             .slice(0, 5),
@@ -772,140 +842,92 @@ async function showOption(ctx: CaseContext, key: string): Promise<void> {
     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 600))`);
 }
 
-/** How strongly each theme choice stands out from the control behind it (contrast ratio; 1 = not at all). */
-const READ_THEME_CHOICE = `(() => {
-    const control = document.querySelector('.settings-choice');
-    const items = [...control.querySelectorAll('.ant-segmented-item')];
-    const thumb = control.querySelector('.ant-segmented-thumb');
-    // Through a canvas, which reads every colour syntax, color(srgb …) from color-mix() included.
-    const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-    const parse = (color) => {
-        pixel.clearRect(0, 0, 1, 1);
-        pixel.fillStyle = color;
-        pixel.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
-        return [r, g, b, a / 255];
-    };
-    const alpha = (color) => (color.length > 3 ? color[3] : 1);
-    const backdrop = (element) => {
-        const layers = [];
-        for (let current = element; current; current = current.parentElement) {
-            const color = parse(getComputedStyle(current).backgroundColor);
-            if (color.length < 3 || alpha(color) === 0) continue;
-            layers.unshift(color);
-            if (alpha(color) === 1) break;
-        }
-        return layers.reduce(
-            (below, color) => below.map((value, i) => alpha(color) * color[i] + (1 - alpha(color)) * value),
-            [255, 255, 255],
-        );
-    };
-    const track = backdrop(control);
-    const over = (color) => color.slice(0, 3).map((value, i) => alpha(color) * value + (1 - alpha(color)) * track[i]);
-    const luminance = (color) => {
-        const [r, g, b] = color.map((value) => {
-            const v = value / 255;
-            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const contrast = (color) => {
-        const [high, low] = [luminance(over(color)), luminance(track)].sort((a, b) => b - a);
-        return (high + 0.05) / (low + 0.05);
-    };
-    const marks = items.map((item) => {
-        const style = getComputedStyle(item);
-        const colors = [parse(style.backgroundColor)];
-        const ring = style.boxShadow.match(/rgba?\\([^)]*\\)/);
-        if (ring) colors.push(parse(ring[0]));
-        const box = item.getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const y = box.top + box.height / 2;
-        const slide = thumb?.getBoundingClientRect();
-        const shown = thumb?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-        if (shown && slide && slide.width > 0 && x > slide.left && x < slide.right && y > slide.top && y < slide.bottom) {
-            colors.push(parse(getComputedStyle(thumb).backgroundColor));
-        }
-        const ratios = colors.filter((color) => color.length >= 3 && alpha(color) > 0).map(contrast);
-        return Math.round(Math.max(1, ...ratios) * 100) / 100;
-    });
-    const checked = items.findIndex((item) => item.querySelector('input')?.checked);
-    const textContrast = (() => {
-        const item = items[checked];
-        if (!item) return 0;
-        const fill = parse(getComputedStyle(item).backgroundColor);
-        const behind = fill.length >= 3 && alpha(fill) > 0 ? over(fill) : track;
-        const text = parse(getComputedStyle(item).color).slice(0, 3);
-        const [high, low] = [luminance(text), luminance(behind)].sort((a, b) => b - a);
-        return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
-    })();
+/** The Settings choices as main shows them: stock antd Segmented controls, one row each unless the window is too narrow. */
+const READ_SETTINGS_CHOICES = `(() => {
+    const controls = [...document.querySelectorAll('.settings-page [role="tabpanel"] .ant-segmented')];
+    const theme = controls[0];
+    const items = [...theme.querySelectorAll('.ant-segmented-item')];
     return {
         theme: document.documentElement.getAttribute('data-theme'),
-        checked,
-        marks,
-        textContrast,
-        slideOver: !thumb,
-        grid: getComputedStyle(control.querySelector('.ant-segmented-group')).display === 'grid',
+        rows: controls.map((control) => new Set([...control.querySelectorAll('.ant-segmented-item')].map((item) => Math.round(item.getBoundingClientRect().top))).size),
+        sideways: controls.map((control) => control.scrollWidth > control.clientWidth + 1),
+        stock: controls.every((control) => control.className.split(' ').every((name) => name.startsWith('ant-') || name.startsWith('css-'))
+            && getComputedStyle(control.querySelector('.ant-segmented-group')).display !== 'grid'),
+        checked: items.findIndex((item) => item.querySelector('input')?.checked),
+        selected: items.map((item, index) => (item.classList.contains('ant-segmented-item-selected') ? index : -1)).filter((index) => index >= 0),
     };
 })()`;
 
-interface ThemeChoiceFacts {
+interface SettingsChoiceFacts {
     theme: string | null;
+    /** Rows of items each choice control takes. */
+    rows: number[];
+    sideways: boolean[];
+    /** No class or layout of the app's own on the controls. */
+    stock: boolean;
     checked: number;
-    marks: number[];
-    /** Contrast of the picked choice's label against its own background. */
-    textContrast: number;
-    /** antd keeps the thumb until its slide ends, and only then marks the picked item itself. */
-    slideOver: boolean;
-    grid: boolean;
+    selected: number[];
 }
 
 const DARK_CHOICE = 3;
 
 /** Through the radio itself: the tooltip of the choice clicked before can cover this one for a moment. */
-async function clickThemeChoice(ctx: CaseContext, index: number): Promise<ThemeChoiceFacts> {
+async function clickThemeChoice(ctx: CaseContext, index: number): Promise<SettingsChoiceFacts> {
     await ctx.page.evaluate(
-        `document.querySelector('.settings-choice').querySelectorAll('.ant-segmented-item-input')[${index}].click()`,
+        `document.querySelector('.settings-page .ant-segmented').querySelectorAll('.ant-segmented-item-input')[${index}].click()`,
     );
     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 800))`);
-    return ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+    return ctx.page.evaluate<SettingsChoiceFacts>(READ_SETTINGS_CHOICES);
 }
 
 function checkPickedChoice(
     ctx: CaseContext,
-    choice: ThemeChoiceFacts,
+    choice: SettingsChoiceFacts,
     index: number,
     theme: string,
     when: string,
 ): void {
-    const layout = choice.grid ? 'grid' : 'row';
     ctx.check(
-        `the picked theme choice stands out clearly and alone in a ${layout}, ${theme} theme ${when}`,
+        `the picked theme choice is marked by antd's stock Segmented, ${theme} theme ${when}`,
         choice.theme === theme &&
+            choice.stock &&
             choice.checked === index &&
-            choice.slideOver &&
-            choice.textContrast >= 4.5 &&
-            choice.marks[index] >= 3 &&
-            choice.marks.every((mark, i) => i === index || mark < 1.5),
+            choice.selected.length === 1 &&
+            choice.selected[0] === index,
         choice,
     );
 }
 
-/**
- * Picks dark, then the theme it had; each time only the picked choice stands out, clearly, in the
- * light and the dark theme.
- */
+/** Picks dark, then the theme it had; each time antd marks only the picked choice, in the light and the dark theme. */
 async function checkThemeChoices(ctx: CaseContext, when: string): Promise<void> {
-    const before = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+    const before = await ctx.page.evaluate<SettingsChoiceFacts>(READ_SETTINGS_CHOICES);
     checkPickedChoice(ctx, await clickThemeChoice(ctx, DARK_CHOICE), DARK_CHOICE, 'dark', when);
-    const restored = await clickThemeChoice(ctx, before.checked);
+    await clickThemeChoice(ctx, before.checked);
     for (const theme of ['dark', 'light'] as const) {
         await ctx.page.setTheme(theme);
         await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 800))`);
-        const choice = await ctx.page.evaluate<ThemeChoiceFacts>(READ_THEME_CHOICE);
+        const choice = await ctx.page.evaluate<SettingsChoiceFacts>(READ_SETTINGS_CHOICES);
         checkPickedChoice(ctx, choice, before.checked, theme, when);
     }
-    await ctx.shot(`theme-picked-${restored.grid ? 'grid' : 'row'}`);
+    await ctx.shot('theme-picked');
+}
+
+/** At 900px wide, menu folded, main fits every choice on one row, without a scrollbar of its own. */
+async function checkChoicesOnOneRow(ctx: CaseContext): Promise<void> {
+    await ctx.page.setViewport(900, 700);
+    await setMenuExpanded(ctx, false);
+    await showOption(ctx, 'settings');
+    const choices = await ctx.page.evaluate<SettingsChoiceFacts>(READ_SETTINGS_CHOICES);
+    ctx.check(
+        'the Settings choices sit on one row without scrolling sideways (900x700, collapsed menu, default text)',
+        choices.stock &&
+            choices.rows.length >= 2 &&
+            choices.rows.every((rows) => rows === 1) &&
+            choices.sideways.every((sideways) => !sideways),
+        choices,
+    );
+    await ctx.shot('choices-900');
+    await ctx.page.resetViewport();
 }
 
 /** Lines the AI chat pane title takes. */
@@ -969,7 +991,7 @@ async function checkEmptyConversationList(ctx: CaseContext): Promise<void> {
 const smallWindowPages: E2eCase = {
     name: 'small-window-pages',
     description:
-        'In a small window the History date bar, the Settings choices and the chat title neither overlap nor scroll sideways; the picked Settings choice always stands out',
+        "In a small window the History date bar, the Settings choices and the chat title neither overlap nor stick out; the Settings choices keep main's stock look and fit one row at 900px",
     async run(ctx) {
         const opened = await openOneOfEachDocument(ctx);
         try {
@@ -1012,11 +1034,11 @@ const smallWindowPages: E2eCase = {
                     readCrowding('.settings-page [role="tabpanel"]', '.ant-segmented-item'),
                 );
                 ctx.check(
-                    `nothing in Settings scrolls sideways, overlaps or sticks out ${when}`,
+                    `nothing in Settings overlaps or sticks out, and only a choice too wide for the window scrolls sideways, as on main ${when}`,
                     !!settings &&
                         settings.overlapping.length === 0 &&
                         settings.outside.length === 0 &&
-                        settings.sideways.length === 0,
+                        settings.sideways.every((name) => name.startsWith('div.ant-segmented')),
                     settings,
                 );
                 await ctx.shot(`${font}-${nav}-settings`);
@@ -1045,6 +1067,8 @@ const smallWindowPages: E2eCase = {
                 wide,
             );
             await checkThemeChoices(ctx, '(1280x720, x-large text)');
+            await setFontSize(ctx, 'default');
+            await checkChoicesOnOneRow(ctx);
             await checkEmptyConversationList(ctx);
         } finally {
             await ctx.page.setUiLanguage('fr');
@@ -1123,10 +1147,12 @@ const stoneMarkers: E2eCase = {
 
 /** Overlay scrollbars as on macOS (no width), the app's thin ones, and wide classic ones. */
 const SCROLLBAR_KINDS = [
-    { name: 'overlay', css: '* { scrollbar-width: none !important; }', sidebar: true },
-    { name: 'thin', css: '', sidebar: true },
-    { name: 'wide', css: '* { scrollbar-width: auto !important; }', sidebar: false },
+    { name: 'overlay', css: '* { scrollbar-width: none !important; }' },
+    { name: 'thin', css: '' },
+    { name: 'wide', css: '* { scrollbar-width: auto !important; }' },
 ] as const;
+/** A chapter with more pages than the picker shows at once. */
+const SHORT_PAGE_GRID = '.book-page-picker__grid { max-height: 60px !important; }';
 
 async function emulateScrollbars(ctx: CaseContext, css: string): Promise<void> {
     await ctx.page.evaluate(`(() => {
@@ -1142,19 +1168,11 @@ async function emulateScrollbars(ctx: CaseContext, css: string): Promise<void> {
     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 300))`);
 }
 
-async function openEveryParagraphPicker(ctx: CaseContext): Promise<NumberGridFacts> {
-    await showDocument(ctx, 0);
-    const opener = `document.querySelector('.mock-browser-content .sermon-header ${PICKER_BUTTONS[0]}')`;
-    await ctx.page.clickElement(opener, 'the paragraph picker button');
-    await waitFor(
-        ctx,
-        `${VISIBLE_MODAL}?.querySelector('.document-number-grid button')`,
-        'the paragraph picker',
-    );
-    await ctx.page.clickElement(
-        `[...${VISIBLE_MODAL}.querySelectorAll('.ant-segmented-item')].find((item) => item.textContent.trim() === '1x')`,
-        'every paragraph',
-    );
+async function openBookPagePicker(ctx: CaseContext): Promise<NumberGridFacts> {
+    await showDocument(ctx, 2);
+    const opener = `document.querySelector('.mock-browser-content .sermon-header ${PICKER_BUTTONS[2]}')`;
+    await ctx.page.clickElement(opener, 'the page picker button');
+    await waitFor(ctx, PICKER_NUMBER, 'the page picker');
     await ctx.page.evaluate(`new Promise((resolve) => setTimeout(resolve, 400))`);
     return ctx.page.evaluate<NumberGridFacts>(READ_NUMBER_GRID);
 }
@@ -1162,30 +1180,18 @@ async function openEveryParagraphPicker(ctx: CaseContext): Promise<NumberGridFac
 const scrollbarWidths: E2eCase = {
     name: 'scrollbar-widths',
     description:
-        'Sidebar lists and number pickers stay flush with the controls above them, whatever width the system gives scrollbars',
+        'A scrolling book page picker stays flush with the field row above it, whatever width the system gives scrollbars',
     async run(ctx) {
-        const opened = await openOneOfEachDocument(ctx);
+        const opened = await openOneOfEachDocument(ctx, 'last');
         try {
             for (const kind of SCROLLBAR_KINDS) {
-                await emulateScrollbars(ctx, kind.css);
+                await emulateScrollbars(ctx, `${kind.css} ${SHORT_PAGE_GRID}`);
                 const when = `(${kind.name} scrollbars)`;
-                if (kind.sidebar) {
-                    for (const index of [0, 1]) {
-                        await showPanel(ctx, index);
-                        const sidebar = await ctx.page.evaluate<SidebarFacts>(READ_SIDEBAR);
-                        ctx.check(
-                            `the ${PANEL_NAMES[index]} list ends as far from the right edge as the control above it ${when}`,
-                            sidebar.itemRight !== null &&
-                                sidebar.controlRight !== null &&
-                                Math.abs(sidebar.itemRight - sidebar.controlRight) <= 1,
-                            sidebar,
-                        );
-                    }
-                }
-                const grid = await openEveryParagraphPicker(ctx);
+                const grid = await openBookPagePicker(ctx);
                 ctx.check(
-                    `a scrolling paragraph picker lines up with both ends of the row above it ${when}`,
-                    grid.scrolls &&
+                    `a scrolling page picker lines up with both ends of the row above it ${when}`,
+                    grid.bookGrid &&
+                        grid.scrolls &&
                         Math.abs(grid.leftGap) <= 1 &&
                         Math.abs(grid.rightGap) <= 1 &&
                         grid.sideways <= 0,
