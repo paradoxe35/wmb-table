@@ -502,7 +502,13 @@ interface OpenedDocuments {
     previousTabs: unknown[];
 }
 
-/** One open tab of each document type, the way the app keeps tabs between sessions. */
+/** One of the longest Bible titles the app builds: "Cantique des Cantiques 8 (LSG)". */
+const LONG_BIBLE = { book: '22O', chapter: '8', version: 'LSG' } as const;
+
+/**
+ * One open tab of each document type, the way the app keeps tabs between sessions: the sermon with
+ * the most translations, and a long Bible title with its version.
+ */
 async function openOneOfEachDocument(
     ctx: CaseContext,
     bookChapter: 'first' | 'last' = 'first',
@@ -511,19 +517,21 @@ async function openOneOfEachDocument(
     const opened = await ctx.page.evaluate<OpenedDocuments>(`(async () => {
         const lang = await window.api.app.getContentLanguage();
         const previousTabs = await window.api.documents.getTabs(lang);
-        const [sermon] = await window.api.documents.getSermonList(lang);
+        const translations = (item) => (item.availableTranslations ?? []).length;
+        const [sermon] = (await window.api.documents.getTitles(lang)).sort((a, b) => translations(b) - translations(a));
         const title = 'Notes de culte ' + Date.now();
         const custom = await window.api.app.createCustomDocument(title, {
             fileName: 'notes.pdf',
             mimeType: 'application/pdf',
             bytes: Uint8Array.from(atob(${JSON.stringify(pdf)}), (c) => c.charCodeAt(0)),
         }, lang);
-        const version = (await window.api.bible.getActiveVersion()).abbreviation;
+        const [verse] = await window.api.bible.getBooks({ book: ${JSON.stringify(LONG_BIBLE.book)}, chapter: ${JSON.stringify(LONG_BIBLE.chapter)}, bibleVersionAbbreviation: ${JSON.stringify(LONG_BIBLE.version)} });
+        const bibleTitle = verse.bookName + ' ' + ${JSON.stringify(LONG_BIBLE.chapter)} + ' (' + ${JSON.stringify(LONG_BIBLE.version)} + ')';
         const chapters = await window.api.books.getChapters(1, 'en');
         const chapter = chapters[${bookChapter === 'first' ? '0' : 'chapters.length - 1'}];
         await window.api.documents.saveTabs(lang, [
             { type: 'sermon', title: sermon.title, documentId: sermon.sermonId, translationId: sermon.translationId, languageCode: lang, active: true },
-            { type: 'bible', title: 'Genesis 1', documentId: '01O:1', bibleBook: '01O', bibleChapter: '1', bibleVersionAbbreviation: version, active: false },
+            { type: 'bible', title: bibleTitle, documentId: ${JSON.stringify(`${LONG_BIBLE.book}:${LONG_BIBLE.chapter}`)}, bibleBook: ${JSON.stringify(LONG_BIBLE.book)}, bibleChapter: ${JSON.stringify(LONG_BIBLE.chapter)}, bibleVersionAbbreviation: ${JSON.stringify(LONG_BIBLE.version)}, active: false },
             { type: 'book', title: chapter.title, documentId: '1:' + chapter.chapter, bookId: 1, bookChapter: chapter.chapter, bookLanguageCode: 'en', active: false },
             { type: 'custom', title, documentId: custom.id, active: false },
         ]);
@@ -601,6 +609,30 @@ function checkHeader(
     }
 }
 
+const SWEEP = { widest: 1440, narrowest: 600, step: 8, height: 720 } as const;
+
+/** From the widest window down to the narrowest, no header control is cut and nothing scrolls sideways. */
+async function sweepHeaderWidths(ctx: CaseContext, font: string): Promise<void> {
+    await setMenuExpanded(ctx, false);
+    for (let index = 0; index < DOCUMENT_KINDS.length; index++) {
+        await ctx.page.setViewport(SWEEP.widest, SWEEP.height);
+        await showDocument(ctx, index);
+        const bad: { window: number; header: HeaderFacts | null }[] = [];
+        for (let width = SWEEP.widest; width >= SWEEP.narrowest; width -= SWEEP.step) {
+            await ctx.page.setViewport(width, SWEEP.height);
+            const header = await ctx.page.evaluate<HeaderFacts | null>(READ_HEADER);
+            if (!header || header.cut.length > 0 || header.sideways > 0 || !header.reachable) {
+                bad.push({ window: width, header });
+            }
+        }
+        ctx.check(
+            `no header control is cut and the header never scrolls sideways, ${SWEEP.widest}px down to ${SWEEP.narrowest}px windows (${DOCUMENT_KINDS[index]}, ${font} text)`,
+            bad.length === 0,
+            bad.slice(0, 3),
+        );
+    }
+}
+
 const documentHeaders: E2eCase = {
     name: 'document-headers',
     description:
@@ -642,6 +674,7 @@ const documentHeaders: E2eCase = {
                         await ctx.shot(`${font}-${width}-${kind}`);
                     }
                 }
+                await sweepHeaderWidths(ctx, font);
                 await ctx.page.resetViewport();
             }
         } finally {
@@ -806,18 +839,17 @@ const readCrowding = (area: string, controls: string) => `(() => {
         }
     }));
     const all = [...root.querySelectorAll('*')].filter(visible);
-    const clipped = (element) => {
-        for (let parent = element.parentElement; parent && parent !== root; parent = parent.parentElement) {
-            if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(parent).overflowX)) return true;
-        }
-        return false;
+    // A stock Segmented too wide for the window scrolls its items, as on main.
+    const insideScrollingChoice = (element) => {
+        const choice = element.parentElement?.closest('.ant-segmented');
+        return !!choice && root.contains(choice) && choice.scrollWidth > choice.clientWidth + 1;
     };
     return {
         overlapping: overlapping.slice(0, 5),
         outside: all
             .filter((element) => {
                 const rect = element.getBoundingClientRect();
-                return (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) && !clipped(element);
+                return (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) && !insideScrollingChoice(element);
             })
             .map(name)
             .slice(0, 5),
