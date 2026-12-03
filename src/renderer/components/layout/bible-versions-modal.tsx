@@ -85,7 +85,7 @@ export default function BibleVersionsModal({
             open={open}
             onCancel={onClose}
             footer={null}
-            width={480}
+            width={420}
         >
             <div className="bible-versions-modal">
                 {rows.map((version) => (

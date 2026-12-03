@@ -30,7 +30,7 @@ Debajo de la lista de versiones, pulse `Descargar otras versiones`.
 
 Se abre la ventana `Versiones bíblicas`. Muestra las versiones del idioma de su biblioteca que aún no están instaladas.
 
-<DocScreenshot src="/screenshots/es/es-bible-versions-modal.png" alt="Ventana Versiones bíblicas" width="528" height="257" />
+<DocScreenshot src="/screenshots/es/es-bible-versions-modal.png" alt="Ventana Versiones bíblicas" width="468" height="257" />
 
 Después:
 

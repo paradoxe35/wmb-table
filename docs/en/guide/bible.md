@@ -32,7 +32,7 @@ Under the version list, click `Download other versions`.
 
 The `Bible versions` window opens. It lists the versions in your library language that are not installed yet.
 
-<DocScreenshot src="/screenshots/en/en-bible-versions-modal.png" alt="Bible versions window" width="528" height="257" />
+<DocScreenshot src="/screenshots/en/en-bible-versions-modal.png" alt="Bible versions window" width="468" height="257" />
 
 Then:
 
