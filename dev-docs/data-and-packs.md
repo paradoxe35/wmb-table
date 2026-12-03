@@ -36,12 +36,12 @@ bash scripts/mirror-to-github-release.sh --force-push-languages --download-dir=t
 
 Book packs that are empty upstream (`ar`, `sq`) are skipped.
 
-`--force-push-languages` replaces each sermon pack listed in `data.sqlite` after an upstream update. It also needs `unzip`, `node` and the installed dependencies. For each language it:
+`--force-push-languages` replaces each sermon pack listed in `data.sqlite` after an upstream update. It only handles sermon packs: book packs and Bible files are left alone in that run. It also needs `unzip`, `node`, `column` and the installed dependencies. For each language it:
 
 1. downloads the upstream zip, or reuses the file in the download folder when its size matches upstream;
 2. checks it is a non-empty zip that opens as a Tantivy index with the app's binding, has the fields the app reads, and returns hits for a search (`scripts/verify-language-index.mjs`). If the check fails, the release asset is kept and the language is reported as failed;
 3. skips it when the release asset already has the same size and sha256 digest;
-4. uploads it as `index-<code>.uploading.zip`, renames the old asset to `index-<code>.previous.zip`, renames the upload to `index-<code>.zip`, then deletes the old one. If a rename fails, the old asset gets its name back.
+4. uploads it as `index-<code>.uploading.zip`, renames the old asset to `index-<code>.previous.zip`, renames the upload to `index-<code>.zip`, then deletes the old one. If a rename fails, the old asset gets its name back. If GitHub gives no answer to a write, the script says the state is unknown and a rerun sorts it out.
 
 A failed step leaves the release with a working pack under its real name, or with the old and new packs under the two other names. Rerunning the script finishes the job: it reuses an uploaded `.uploading.zip` with the right content and removes leftovers once the real asset is up to date. Assets that aren't listed in `data.sqlite` (such as `index-hye.zip`) are never touched.
 

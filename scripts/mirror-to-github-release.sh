@@ -61,7 +61,7 @@ fi
 
 REQUIRED_COMMANDS="curl jq"
 if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
-    REQUIRED_COMMANDS="$REQUIRED_COMMANDS unzip node"
+    REQUIRED_COMMANDS="$REQUIRED_COMMANDS unzip node column"
 fi
 
 for cmd in $REQUIRED_COMMANDS; do
@@ -104,25 +104,29 @@ echo "Release ID: $RELEASE_ID"
 
 # --- Get existing assets for idempotency -------------------------------------
 
+# Prints every asset as {id, name, size, digest, url}; GitHub returns at most 100 per page.
+fetch_release_assets() {
+    local assets="[]" page=1 page_assets
+    while true; do
+        page_assets=$(curl --silent \
+            -H "$AUTH_HEADER" \
+            "$API/repos/$REPO/releases/$RELEASE_ID/assets?per_page=100&page=$page")
+        if ! echo "$page_assets" | jq -e 'type == "array"' &>/dev/null; then
+            echo "ERROR: Could not list release assets: $page_assets" >&2
+            return 1
+        fi
+        if [ "$(echo "$page_assets" | jq 'length')" -eq 0 ]; then break; fi
+        assets=$({
+            echo "$assets"
+            echo "$page_assets" | jq -c '[.[] | {id, name, size, digest, url}]'
+        } | jq -c -s 'add')
+        ((page++))
+    done
+    echo "$assets"
+}
+
 echo "Fetching existing release assets..."
-ASSETS_JSON="[]"
-page=1
-while true; do
-    page_assets=$(curl --silent \
-        -H "$AUTH_HEADER" \
-        "$API/repos/$REPO/releases/$RELEASE_ID/assets?per_page=100&page=$page")
-    if ! echo "$page_assets" | jq -e 'type == "array"' &>/dev/null; then
-        echo "ERROR: Could not list release assets: $page_assets" >&2
-        exit 1
-    fi
-    count=$(echo "$page_assets" | jq 'length')
-    if [ "$count" -eq 0 ]; then break; fi
-    ASSETS_JSON=$({
-        echo "$ASSETS_JSON"
-        echo "$page_assets" | jq -c '[.[] | {id, name, size, digest, url}]'
-    } | jq -c -s 'add')
-    ((page++))
-done
+ASSETS_JSON=$(fetch_release_assets) || exit 1
 EXISTING_ASSETS=$(echo "$ASSETS_JSON" | jq -r '.[].name')
 echo "Found $(echo "$ASSETS_JSON" | jq length) existing assets"
 
@@ -143,7 +147,7 @@ upload_file() {
     file_name=$(basename "$file_path")
     local content_type="${2:-application/octet-stream}"
 
-    if echo "$EXISTING_ASSETS" | grep -qx "$file_name"; then
+    if echo "$EXISTING_ASSETS" | grep -qxF "$file_name"; then
         echo "  SKIP $file_name (already uploaded)"
         ((skipped++)) || true
         return 0
@@ -175,16 +179,17 @@ upload_file() {
 
 remove_existing_asset_name() {
     local file_name="$1"
-    EXISTING_ASSETS=$(printf '%s\n' "$EXISTING_ASSETS" | grep -vx "$file_name" || true)
+    EXISTING_ASSETS=$(printf '%s\n' "$EXISTING_ASSETS" | grep -vxF "$file_name" || true)
 }
 
 delete_release_asset_by_name() {
     local file_name="$1"
-    local asset_id
-    asset_id=$(curl --silent \
-        -H "$AUTH_HEADER" \
-        "$API/repos/$REPO/releases/$RELEASE_ID/assets?per_page=200" \
-        | jq -r ".[] | select(.name == \"$file_name\") | .id // empty")
+    local assets asset_id
+    if ! assets=$(fetch_release_assets); then
+        ((failed++)) || true
+        return 1
+    fi
+    asset_id=$(echo "$assets" | jq -r --arg name "$file_name" 'first(.[] | select(.name == $name) | .id) // empty')
 
     if [ -z "$asset_id" ]; then
         return 0
@@ -197,8 +202,14 @@ delete_release_asset_by_name() {
     fi
 
     echo "  Replacing existing $file_name (asset $asset_id)..."
-    curl --silent -X DELETE -H "$AUTH_HEADER" \
-        "$API/repos/$REPO/releases/assets/$asset_id" >/dev/null
+    local status
+    status=$(curl --silent --output /dev/null --write-out '%{http_code}' -X DELETE -H "$AUTH_HEADER" \
+        "$API/repos/$REPO/releases/assets/$asset_id") || status="000"
+    if [[ "$status" != 2* ]]; then
+        echo "  FAIL delete $file_name (HTTP $status); not uploading it again" >&2
+        ((failed++)) || true
+        return 1
+    fi
     remove_existing_asset_name "$file_name"
 }
 
@@ -208,7 +219,7 @@ mirror_remote_file() {
     local url="$2"
     local force="${3:-0}"
 
-    if [ "$force" -ne 1 ] && echo "$EXISTING_ASSETS" | grep -qx "$file_name"; then
+    if [ "$force" -ne 1 ] && echo "$EXISTING_ASSETS" | grep -qxF "$file_name"; then
         echo "  SKIP (already uploaded)"
         ((skipped++)) || true
         return 0
@@ -222,10 +233,9 @@ mirror_remote_file() {
     local local_path="$TMP_DIR/$file_name"
 
     if curl --fail --progress-bar --show-error --retry 3 --location -o "$local_path" "$url"; then
-        if [ "$force" -eq 1 ]; then
-            delete_release_asset_by_name "$file_name"
+        if [ "$force" -ne 1 ] || delete_release_asset_by_name "$file_name"; then
+            upload_file "$local_path" || true
         fi
-        upload_file "$local_path" || true
         rm -f "$local_path"
     else
         echo "  FAIL download from $url" >&2
@@ -343,15 +353,31 @@ verify_language_pack() {
     return "$status"
 }
 
+# WRITE_STATUS keeps the last HTTP status; 000 means no answer, so the write may or may not have happened.
+WRITE_STATUS=""
+
 github_write() {
     local method="$1" url="$2" body="${3:-}"
-    local status
     local args=(--silent --output "$RESPONSE_FILE" --write-out '%{http_code}' -X "$method" -H "$AUTH_HEADER")
     if [ -n "$body" ]; then
         args+=(-H "Content-Type: application/json" -d "$body")
     fi
-    status=$(curl "${args[@]}" "$url") || status="000"
-    [[ "$status" == 2* ]]
+    : >"$RESPONSE_FILE"
+    WRITE_STATUS=$(curl "${args[@]}" "$url") || WRITE_STATUS="000"
+    [[ "$WRITE_STATUS" == 2* ]]
+}
+
+write_outcome_unknown() {
+    [[ "$WRITE_STATUS" == 000 || "$WRITE_STATUS" == 2* ]]
+}
+
+# Describes the release after a failed write: unchanged when GitHub refused it, unknown when it never answered.
+release_state_after_failure() {
+    if write_outcome_unknown; then
+        echo "no answer from GitHub (HTTP $WRITE_STATUS), so the release state is unknown; re-run to check and finish"
+    else
+        echo "GitHub refused it (HTTP $WRITE_STATUS); $1"
+    fi
 }
 
 delete_asset() {
@@ -365,24 +391,35 @@ rename_asset() {
         [ "$(jq -r '.name // empty' "$RESPONSE_FILE")" = "$new_name" ]
 }
 
-# Prints the new asset's id once GitHub reports the full size (and the same digest, when it gives one).
+# Sets UPLOADED_ID once GitHub reports the full size (and the same digest, when it gives one).
+UPLOADED_ID=""
+
 upload_asset_as() {
     local path="$1" name="$2" size="$3" sha="$4"
-    local status
-    status=$(curl --silent --output "$RESPONSE_FILE" --write-out '%{http_code}' \
+    UPLOADED_ID=""
+    : >"$RESPONSE_FILE"
+    WRITE_STATUS=$(curl --silent --output "$RESPONSE_FILE" --write-out '%{http_code}' \
         -H "$AUTH_HEADER" \
         -H "Content-Type: application/octet-stream" \
         -X POST \
         --data-binary @"$path" \
-        "$UPLOAD_API/repos/$REPO/releases/$RELEASE_ID/assets?name=$name") || status="000"
-    [[ "$status" == 2* ]] || return 1
+        "$UPLOAD_API/repos/$REPO/releases/$RELEASE_ID/assets?name=$name") || WRITE_STATUS="000"
+    [[ "$WRITE_STATUS" == 2* ]] || return 1
 
     local uploaded_size uploaded_digest
     uploaded_size=$(jq -r '.size // empty' "$RESPONSE_FILE")
     uploaded_digest=$(jq -r '.digest // empty' "$RESPONSE_FILE")
     [ "$uploaded_size" = "$size" ] || return 1
     if [ -n "$uploaded_digest" ] && [ "$uploaded_digest" != "sha256:$sha" ]; then return 1; fi
-    jq -r '.id' "$RESPONSE_FILE"
+    UPLOADED_ID=$(jq -r '.id' "$RESPONSE_FILE")
+}
+
+upload_failure_details() {
+    if [[ "$WRITE_STATUS" == 2* ]]; then
+        echo "GitHub stored a different size or digest; "
+    elif [ -s "$RESPONSE_FILE" ]; then
+        echo "$(head -c 300 "$RESPONSE_FILE"); "
+    fi
 }
 
 remove_leftover_asset() {
@@ -419,11 +456,11 @@ swap_in_uploaded_pack() {
     if [ -n "$current" ]; then
         current_id=$(asset_field "$current" id)
         if [ -n "$backup" ] && ! delete_asset "$(asset_field "$backup" id)"; then
-            echo "  FAIL deleting stale $backup_name; release unchanged, $temp_name kept for the next run" >&2
+            echo "  FAIL deleting stale $backup_name: $(release_state_after_failure "$file_name unchanged, $temp_name kept for the next run")" >&2
             return 1
         fi
         if ! rename_asset "$current_id" "$backup_name"; then
-            echo "  FAIL moving $file_name aside; release unchanged, $temp_name kept for the next run" >&2
+            echo "  FAIL moving $file_name aside: $(release_state_after_failure "$file_name unchanged, $temp_name kept for the next run")" >&2
             return 1
         fi
         backup_id="$current_id"
@@ -432,7 +469,9 @@ swap_in_uploaded_pack() {
     fi
 
     if ! rename_asset "$temp_id" "$file_name"; then
-        if [ -n "$current_id" ] && rename_asset "$current_id" "$file_name"; then
+        if write_outcome_unknown; then
+            echo "  FAIL renaming $temp_name: $(release_state_after_failure "")" >&2
+        elif [ -n "$current_id" ] && rename_asset "$current_id" "$file_name"; then
             echo "  FAIL renaming $temp_name; old $file_name restored, re-run to retry" >&2
         else
             echo "  FAIL renaming $temp_name; old pack is $backup_name, new pack is $temp_name, re-run to finish" >&2
@@ -504,17 +543,18 @@ replace_language_pack() {
         echo "  Reusing uploaded $temp_name"
     else
         if [ -n "$temp" ] && ! delete_asset "$(asset_field "$temp" id)"; then
-            echo "  FAIL deleting stale $temp_name; release unchanged" >&2
+            echo "  FAIL deleting stale $temp_name: $(release_state_after_failure "$file_name unchanged")" >&2
             ((failed++)) || true
             record_language "$code" "$release_size" "$size" "failed, kept"
             return 0
         fi
-        if ! temp_id=$(upload_asset_as "$path" "$temp_name" "$size" "$sha"); then
-            echo "  FAIL upload $temp_name: $(head -c 300 "$RESPONSE_FILE" 2>/dev/null); release unchanged" >&2
+        if ! upload_asset_as "$path" "$temp_name" "$size" "$sha"; then
+            echo "  FAIL upload $temp_name: $(upload_failure_details)$(release_state_after_failure "$file_name unchanged")" >&2
             ((failed++)) || true
             record_language "$code" "$release_size" "$size" "upload failed, kept"
             return 0
         fi
+        temp_id="$UPLOADED_ID"
     fi
 
     if ! swap_in_uploaded_pack "$file_name" "$temp_id" "$current" "$backup" "$backup_name" "$temp_name"; then
@@ -561,67 +601,72 @@ if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
     printf '%s\n' "${LANGUAGE_REPORT[@]}" | column -t -s $'\t'
 fi
 
-# --- Download and upload book text packs -------------------------------------
-
-echo ""
-echo "=== Book text packs ==="
-
-BOOKS_JSON=$(node scripts/extract-language-files.mjs --books 2>/dev/null)
-BOOKS_COUNT=$(echo "$BOOKS_JSON" | jq length)
-
-echo "Found $BOOKS_COUNT book text packs in books.sqlite"
-if [ "$FORCE_PUSH_BOOKS" -eq 1 ]; then
-    echo "  Force push enabled for book text packs."
-fi
-echo ""
-
-for i in $(seq 0 $((BOOKS_COUNT - 1))); do
-    FILE_NAME=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileName")
-    URL=$(echo "$BOOKS_JSON" | jq -r ".[$i].url")
-    CODE=$(echo "$BOOKS_JSON" | jq -r ".[$i].code")
-    FILE_SIZE=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileSize")
-
-    echo "[$((i + 1))/$BOOKS_COUNT] $CODE ($FILE_NAME, $FILE_SIZE)"
-
-    # Upstream lists these at 0.00 MB: the zip holds an index with no segments, so no text.
-    if [ "$FILE_SIZE" = "$EMPTY_BOOK_PACK_SIZE" ]; then
-        echo "  SKIP (empty pack upstream)"
-        ((skipped++)) || true
-        continue
-    fi
-
-    mirror_remote_file "$FILE_NAME" "$URL" "$FORCE_PUSH_BOOKS"
-done
-
-# --- Upload Bible database files ---------------------------------------------
-
-BIBLE_DIR="build/bibles"
-
-echo ""
-echo "=== Bible database files ==="
-
-if [ -d "$BIBLE_DIR" ]; then
-    # Always re-upload bible-index.json (it changes when versions are added/removed)
-    INDEX_FILE="$BIBLE_DIR/bible-index.json"
-    if [ -f "$INDEX_FILE" ]; then
-        delete_release_asset_by_name "bible-index.json"
-        upload_file "$INDEX_FILE" "application/json"
-    fi
-
-    if [ "$FORCE_PUSH_BIBLE" -eq 1 ]; then
-        echo "  Force push enabled for Bible SQLite assets."
-    fi
-
-    for bible_file in "$BIBLE_DIR"/*.sqlite; do
-        [ -f "$bible_file" ] || continue
-        if [ "$FORCE_PUSH_BIBLE" -eq 1 ]; then
-            delete_release_asset_by_name "$(basename "$bible_file")"
-        fi
-        upload_file "$bible_file"
-    done
+if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
+    echo ""
+    echo "Book and Bible assets are left alone with --force-push-languages."
 else
-    echo "  No Bible files found in $BIBLE_DIR"
-    echo "  Run: node scripts/build-bible-db.mjs"
+    # --- Download and upload book text packs -------------------------------------
+
+    echo ""
+    echo "=== Book text packs ==="
+
+    BOOKS_JSON=$(node scripts/extract-language-files.mjs --books 2>/dev/null)
+    BOOKS_COUNT=$(echo "$BOOKS_JSON" | jq length)
+
+    echo "Found $BOOKS_COUNT book text packs in books.sqlite"
+    if [ "$FORCE_PUSH_BOOKS" -eq 1 ]; then
+        echo "  Force push enabled for book text packs."
+    fi
+    echo ""
+
+    for i in $(seq 0 $((BOOKS_COUNT - 1))); do
+        FILE_NAME=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileName")
+        URL=$(echo "$BOOKS_JSON" | jq -r ".[$i].url")
+        CODE=$(echo "$BOOKS_JSON" | jq -r ".[$i].code")
+        FILE_SIZE=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileSize")
+
+        echo "[$((i + 1))/$BOOKS_COUNT] $CODE ($FILE_NAME, $FILE_SIZE)"
+
+        # Upstream lists these at 0.00 MB: the zip holds an index with no segments, so no text.
+        if [ "$FILE_SIZE" = "$EMPTY_BOOK_PACK_SIZE" ]; then
+            echo "  SKIP (empty pack upstream)"
+            ((skipped++)) || true
+            continue
+        fi
+
+        mirror_remote_file "$FILE_NAME" "$URL" "$FORCE_PUSH_BOOKS"
+    done
+
+    # --- Upload Bible database files ---------------------------------------------
+
+    BIBLE_DIR="build/bibles"
+
+    echo ""
+    echo "=== Bible database files ==="
+
+    if [ -d "$BIBLE_DIR" ]; then
+        # Always re-upload bible-index.json (it changes when versions are added/removed)
+        INDEX_FILE="$BIBLE_DIR/bible-index.json"
+        if [ -f "$INDEX_FILE" ]; then
+            if delete_release_asset_by_name "bible-index.json"; then
+                upload_file "$INDEX_FILE" "application/json" || true
+            fi
+        fi
+
+        if [ "$FORCE_PUSH_BIBLE" -eq 1 ]; then
+            echo "  Force push enabled for Bible SQLite assets."
+        fi
+
+        for bible_file in "$BIBLE_DIR"/*.sqlite; do
+            [ -f "$bible_file" ] || continue
+            if [ "$FORCE_PUSH_BIBLE" -ne 1 ] || delete_release_asset_by_name "$(basename "$bible_file")"; then
+                upload_file "$bible_file" || true
+            fi
+        done
+    else
+        echo "  No Bible files found in $BIBLE_DIR"
+        echo "  Run: node scripts/build-bible-db.mjs"
+    fi
 fi
 
 # --- Summary -----------------------------------------------------------------
