@@ -7,6 +7,9 @@ import type { Shot, ShotContext } from './types';
 const NOTICE = `document.querySelector('.ant-notification-notice')`;
 const UPDATE_TAB_ALERT = `document.querySelector('.settings-page .ant-alert, .settings-page .ant-progress')`;
 
+/** package.json keeps a placeholder version; releases set the real one when they are tagged. */
+const RELEASED_VERSION = '2.2.0';
+
 const DOWNLOAD_SIZE = 98_400_000;
 const DOWNLOADED_SHARE = 0.42;
 
@@ -23,16 +26,14 @@ async function simulateUpdate(
     app: DocsApp,
     state: Pick<UpdaterNotification, 'type' | 'progress'>,
 ): Promise<void> {
-    const current = await app.evaluate<UpdaterNotification>('window.api.app.getUpdateStatus()');
-    const currentVersion = current.currentVersion ?? '1.0.0';
     const notification: UpdaterNotification = {
         ...state,
-        currentVersion,
+        currentVersion: RELEASED_VERSION,
         updateInfo:
             state.type === 'noUpdate'
                 ? undefined
                 : {
-                      version: nextMinorVersion(currentVersion),
+                      version: nextMinorVersion(RELEASED_VERSION),
                       releaseDate: new Date().toISOString(),
                   },
         updaterEnabled: true,
