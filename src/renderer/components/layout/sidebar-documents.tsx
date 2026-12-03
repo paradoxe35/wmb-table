@@ -78,9 +78,6 @@ export default function SidebarDocuments() {
     );
 }
 
-/** The same side inset as the panel's other rows and its list. */
-const FILTER_CARD_STYLES = { body: { padding: '8px 10px' } };
-
 const alpha = Array.from(Array(26)).map((_e, i) => i + 65);
 const alphabets = alpha.map((x) => String.fromCharCode(x));
 
@@ -105,7 +102,7 @@ const DocumentByAlphabetic = () => {
 
     return (
         <>
-            <Card variant="borderless" styles={FILTER_CARD_STYLES}>
+            <Card variant="borderless">
                 <Select
                     className="w-100 max-w-100"
                     placeholder={t('Alphabet')}
@@ -147,7 +144,7 @@ const DocumentByYears = () => {
 
     return (
         <>
-            <Card variant="borderless" styles={FILTER_CARD_STYLES}>
+            <Card variant="borderless">
                 <Select
                     className="w-100 max-w-100"
                     placeholder={t('Année')}
@@ -212,7 +209,7 @@ const DocumentSearch = () => {
 
     return (
         <>
-            <Card variant="borderless" styles={FILTER_CARD_STYLES}>
+            <Card variant="borderless" styles={{ body: { paddingBottom: 8 } }}>
                 <Search
                     placeholder={t('Recherche')}
                     allowClear
