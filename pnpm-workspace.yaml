@@ -14,3 +14,8 @@ onlyBuiltDependencies: ['electron', 'esbuild']
 
 minimumReleaseAgeExclude:
     - sherpa-onnx@1.13.5
+    - '@pngwasi/node-tantivy-binding-darwin-arm64@0.3.5'
+    - '@pngwasi/node-tantivy-binding-darwin-x64@0.3.5'
+    - '@pngwasi/node-tantivy-binding-linux-x64-gnu@0.3.5'
+    - '@pngwasi/node-tantivy-binding-win32-x64-msvc@0.3.5'
+    - '@pngwasi/node-tantivy-binding@0.3.5'

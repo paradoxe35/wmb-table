@@ -38,8 +38,8 @@ importers:
                 specifier: 2.4.0
                 version: 2.4.0
             '@pngwasi/node-tantivy-binding':
-                specifier: ^0.3.4
-                version: 0.3.4
+                specifier: ^0.3.5
+                version: 0.3.5
             '@sentry/electron':
                 specifier: ^8.4.0
                 version: 8.4.0(rollup@4.68.8)
@@ -2264,47 +2264,47 @@ packages:
             }
         engines: { node: '>=14.18.0' }
 
-    '@pngwasi/node-tantivy-binding-darwin-arm64@0.3.4':
+    '@pngwasi/node-tantivy-binding-darwin-arm64@0.3.5':
         resolution:
             {
-                integrity: sha512-gX1RdlMc1JF0IiKJz7Lb3B5txDgtk+BK9pmBQUJ4PfAlKXTwoDMltUjojnc2A349SVNml/2fnF90TEszLzBFOg==,
+                integrity: sha512-VEpe8+oNUgjZj5nzLAsg5zlvZsmt01GMoQelDx5UX3Y5NUSk0SV12TiRz9k9QaAx//RTG7hFPTfT0yAPHQ3flg==,
             }
         engines: { node: '>= 22.15.1' }
         cpu: [arm64]
         os: [darwin]
 
-    '@pngwasi/node-tantivy-binding-darwin-x64@0.3.4':
+    '@pngwasi/node-tantivy-binding-darwin-x64@0.3.5':
         resolution:
             {
-                integrity: sha512-v5d34PjL3qy1NZhrdjeaefJyt6M5hHTApKSyvDRjv8vjbtZyti4dHw8aHMdGwk7cqpc46QFXpJ+RP4BydiNeTg==,
+                integrity: sha512-4z7v92IBFqLAi/xIWwSXfTQ9ZEMnxxtB1Rk4G5EmUh+9V1LTiURoDoAsN7LLCQ4bxM7qXYz6V21r4qyfmDulQw==,
             }
         engines: { node: '>= 22.15.1' }
         cpu: [x64]
         os: [darwin]
 
-    '@pngwasi/node-tantivy-binding-linux-x64-gnu@0.3.4':
+    '@pngwasi/node-tantivy-binding-linux-x64-gnu@0.3.5':
         resolution:
             {
-                integrity: sha512-eeHJF5t4dBvZbnI0EDSoea8CQ6CKlk/2lEJLPzxvS+I2Txhsy6pAb6Hpht+AauE5L0XWTUVg4W6x3OnIP6w+2Q==,
+                integrity: sha512-z5NTOi33dh9LJcbjJyCuqcdqq7Wl0xpJeuzLTEBqqnpzMBkzFo6Z64LTUFJytA9zpJNPGOTErXYqs0XNJ87HUg==,
             }
         engines: { node: '>= 22.15.1' }
         cpu: [x64]
         os: [linux]
         libc: [glibc]
 
-    '@pngwasi/node-tantivy-binding-win32-x64-msvc@0.3.4':
+    '@pngwasi/node-tantivy-binding-win32-x64-msvc@0.3.5':
         resolution:
             {
-                integrity: sha512-BUZtgJi02K7yxrbrM1bde6RqwTW06qGEE4T115nTiRj6sqfi1IM3raM++rNheHBcgut8bjAoA9rolHxgVHe1mQ==,
+                integrity: sha512-SePyfWcD85ayk+9fzzt3z4y09ePIk8IhJliSEh04oNA/9acy4mPUkraG39NcjkPE40Hue3R/Hy3VwhqXzy6NZQ==,
             }
         engines: { node: '>= 22.15.1' }
         cpu: [x64]
         os: [win32]
 
-    '@pngwasi/node-tantivy-binding@0.3.4':
+    '@pngwasi/node-tantivy-binding@0.3.5':
         resolution:
             {
-                integrity: sha512-/Vxxbd3VZyL/fjPcdhdn+Thbzstan7Kr4tDiCNZ2IveigVOagzENGplVFpQhlyW5SEyMUaObyNmjoNtQZYjFKQ==,
+                integrity: sha512-qrYoJww6YUgNXEwzOkIcxpPs3INWKx3Deklawf/WqBD7UUrPsS4/zU4zkEy74Ud0WhAES5+FqYMiXvgoXFTf5Q==,
             }
         engines: { node: '>= 22.15.1' }
 
@@ -10554,24 +10554,24 @@ snapshots:
             tslib: 2.9.1
             webcrypto-core: 1.9.2
 
-    '@pngwasi/node-tantivy-binding-darwin-arm64@0.3.4':
+    '@pngwasi/node-tantivy-binding-darwin-arm64@0.3.5':
         optional: true
 
-    '@pngwasi/node-tantivy-binding-darwin-x64@0.3.4':
+    '@pngwasi/node-tantivy-binding-darwin-x64@0.3.5':
         optional: true
 
-    '@pngwasi/node-tantivy-binding-linux-x64-gnu@0.3.4':
+    '@pngwasi/node-tantivy-binding-linux-x64-gnu@0.3.5':
         optional: true
 
-    '@pngwasi/node-tantivy-binding-win32-x64-msvc@0.3.4':
+    '@pngwasi/node-tantivy-binding-win32-x64-msvc@0.3.5':
         optional: true
 
-    '@pngwasi/node-tantivy-binding@0.3.4':
+    '@pngwasi/node-tantivy-binding@0.3.5':
         optionalDependencies:
-            '@pngwasi/node-tantivy-binding-darwin-arm64': 0.3.4
-            '@pngwasi/node-tantivy-binding-darwin-x64': 0.3.4
-            '@pngwasi/node-tantivy-binding-linux-x64-gnu': 0.3.4
-            '@pngwasi/node-tantivy-binding-win32-x64-msvc': 0.3.4
+            '@pngwasi/node-tantivy-binding-darwin-arm64': 0.3.5
+            '@pngwasi/node-tantivy-binding-darwin-x64': 0.3.5
+            '@pngwasi/node-tantivy-binding-linux-x64-gnu': 0.3.5
+            '@pngwasi/node-tantivy-binding-win32-x64-msvc': 0.3.5
 
     '@rc-component/async-validator@6.0.0':
         dependencies:

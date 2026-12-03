@@ -59,7 +59,7 @@
         "@googleapis/oauth2": "^10.0.1",
         "@modelcontextprotocol/node": "2.1.2",
         "@modelcontextprotocol/server": "2.4.0",
-        "@pngwasi/node-tantivy-binding": "^0.3.4",
+        "@pngwasi/node-tantivy-binding": "^0.3.5",
         "@sentry/electron": "^8.4.0",
         "@turbodocx/html-to-docx": "^1.23.3",
         "ai": "7.0.181",
