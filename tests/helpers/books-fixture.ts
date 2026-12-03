@@ -342,7 +342,11 @@ export function writeBookIndex(
 
 export function createTempDir(prefix: string): { path: string; cleanup: () => void } {
     const path = mkdtempSync(join(tmpdir(), prefix));
-    return { path, cleanup: () => rmSync(path, { recursive: true, force: true }) };
+    return {
+        path,
+        cleanup: () =>
+            rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }),
+    };
 }
 
 /** A minimal stored (uncompressed) zip, enough for yauzl. */

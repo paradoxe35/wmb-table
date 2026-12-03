@@ -117,7 +117,8 @@ export function createBibleFixture(): void {
 }
 
 export function removeBibleFixture(): void {
-    if (fixtureDir) rmSync(fixtureDir, { recursive: true, force: true });
+    if (fixtureDir)
+        rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     fixtureDir = null;
 }
 
