@@ -790,8 +790,6 @@ const pt: Record<string, string> = {
     'Langue: {{name}}': 'Idioma: {{name}}',
 
     // ── Bible version selector ──
-    'Version:': 'Versão:',
-    'Télécharger {{name}}': 'Baixar {{name}}',
 
     // ── Delete button ──
     'Confirmer la suppression?': 'Confirmar exclusão?',
@@ -873,11 +871,8 @@ const pt: Record<string, string> = {
     'Aucun résultat trouvé': 'Nenhum resultado encontrado',
 
     // ── Bible search ──
-    'Tous les testaments': 'Todos os testamentos',
     'Nouveau Testament': 'Novo Testamento',
     'Ancien Testament': 'Antigo Testamento',
-    'Faites vos recherches biblique ici': 'Pesquise a Bíblia aqui',
-    Testaments: 'Testamentos',
     'Trouvé dans {{count}} verset': 'Encontrado em {{count}} versículo',
     'Trouvé dans {{count}} versets': 'Encontrado em {{count}} versículos',
 
@@ -886,7 +881,6 @@ const pt: Record<string, string> = {
     'Aucune version biblique active disponible.': 'Nenhuma versão bíblica ativa disponível.',
     Ancien: 'Antigo',
     Testament: 'Testamento',
-    'Ajouter à un sujet': 'Adicionar a um assunto',
 
     // ── Books ──
     '1 chapitre': '1 capítulo',
@@ -1178,18 +1172,6 @@ const pt: Record<string, string> = {
         'Adicione referências para a Bíblia ou para os sermões para reencontrar a fonte depois.',
     'Utilisez les sujets pour classer des références, et les notes pour développer votre pensée.':
         'Use os assuntos para organizar referências e as notas para desenvolver seu pensamento.',
-    'Que fait cette page Bible ?': 'O que faz esta página da Bíblia?',
-    'Cette page sert surtout à rechercher dans la Bible et à gérer les versions bibliques.':
-        'Esta página serve principalmente para pesquisar na Bíblia e gerenciar versões bíblicas.',
-    'Retrouvez vite un mot, une expression ou un passage biblique.':
-        'Encontre rapidamente uma palavra, uma expressão ou uma passagem bíblica.',
-    'Filtrez la recherche par testament pour aller plus vite.':
-        'Filtre a pesquisa por testamento para ir mais rápido.',
-    'Comparez ou téléchargez des versions bibliques selon vos besoins.':
-        'Compare ou baixe versões bíblicas conforme suas necessidades.',
-    'Par rapport à la Bible dans la barre latérale': 'Em comparação com a Bíblia na barra lateral',
-    'La barre latérale est plus adaptée pour ouvrir et lire un chapitre. Cette page est plus utile pour la recherche et la gestion des versions.':
-        'A barra lateral é mais adequada para abrir e ler um capítulo. Esta página é mais útil para pesquisa e gerenciamento de versões.',
     'À quoi servent les réglages de Lecture audio ?':
         'Para que servem as configurações de Leitura em áudio?',
     'Cet onglet configure la voix qui lira vos prédications, chapitres bibliques et documents personnels.':
@@ -1300,6 +1282,11 @@ const pt: Record<string, string> = {
         'Ela também permite filtrar, reabrir a fonte exata ou exportar a lista em PDF.',
     'Télécharger une version': 'Baixar uma versão',
     "Télécharger d'autres versions": 'Baixar outras versões',
+    'Versions bibliques': 'Versões bíblicas',
+    'Utiliser cette version': 'Usar esta versão',
+    'Téléchargement de {{name}}': 'Baixando {{name}}',
+    'Toutes les versions bibliques de cette langue sont installées.':
+        'Todas as versões bíblicas deste idioma estão instaladas.',
     '{{count}} versions à télécharger': '{{count}} versões para baixar',
 
     // ── Notes editor toolbar (Tiptap) ──

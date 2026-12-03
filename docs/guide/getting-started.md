@@ -48,12 +48,12 @@ Pour ouvrir votre première prédication :
 
 ## Si vous voulez aussi la Bible
 
-Vous pouvez ouvrir la Bible depuis la colonne de droite ou depuis le menu `Bible` à gauche.
+Vous pouvez ouvrir la Bible depuis l’onglet `Bible` de la colonne de droite.
 
 Cela vous permet :
 
 - de lire un chapitre
-- de rechercher un verset
+- de rechercher un verset depuis `Recherche`, en choisissant `Bible`
 - de garder la Bible ouverte dans un autre onglet pendant que vous lisez une prédication
 
 ## Si vous voulez lire les livres

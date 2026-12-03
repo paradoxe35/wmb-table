@@ -30,7 +30,7 @@ export async function openSettingsTab(app: DocsApp, key: string): Promise<void> 
 }
 
 /** The settings page, from its title down to `bottom` (the end of its content by default). */
-async function settingsClip(app: DocsApp, bottom?: number): Promise<Clip> {
+export async function settingsClip(app: DocsApp, bottom?: number): Promise<Clip> {
     const page = await app.boxOf(SETTINGS_PAGE, 'the settings page');
     const end = bottom ?? Math.min(page.y + page.height, 900);
     return padClip({ x: page.x, y: page.y, width: page.width, height: end - page.y }, 24);

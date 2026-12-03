@@ -170,8 +170,8 @@ function formatSize(bytes: number): string {
 
 function assetExtension(asset: ReleaseAsset): string {
     const lower = asset.name.toLowerCase();
-    return lower.endsWith('.tar.gz')
-        ? 'tar.gz'
+    return lower.endsWith('.pkg.tar.zst')
+        ? 'pacman'
         : (asset.name.split('.').pop()?.toLowerCase() ?? '');
 }
 
@@ -191,8 +191,9 @@ function assetLabel(asset: ReleaseAsset): string {
 
     if (asset.platform === 'linux') {
         if (extension === 'appimage') return 'Linux AppImage';
-        if (extension === 'deb') return 'Linux DEB Package';
-        if (extension === 'tar.gz') return 'Linux TAR.GZ Archive';
+        if (extension === 'deb') return 'Linux DEB (Debian, Ubuntu)';
+        if (extension === 'rpm') return 'Linux RPM (Fedora)';
+        if (extension === 'pacman') return 'Linux Pacman (Arch Linux)';
     }
 
     return asset.name;
@@ -268,10 +269,6 @@ function preferredAssetForPlatform(
             asset.name.toLowerCase().endsWith('.deb'),
         ) ??
         firstMatch(platformAssets, (asset) => asset.name.toLowerCase().endsWith('.deb')) ??
-        firstArchMatch(platformAssets, options.preferredArch, (asset) =>
-            asset.name.toLowerCase().endsWith('.tar.gz'),
-        ) ??
-        firstMatch(platformAssets, (asset) => asset.name.toLowerCase().endsWith('.tar.gz')) ??
         firstArchMatch(platformAssets, options.preferredArch, () => true) ??
         firstMatch(platformAssets, () => true)
     );

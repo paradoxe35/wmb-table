@@ -88,6 +88,10 @@ export class CaseContext {
         );
     }
 
+    async shotNow(state: string): Promise<void> {
+        this.screenshots.push(await this.page.screenshotNow(`${this.caseName}-${state}`));
+    }
+
     async waitUntil(
         predicate: (facts: ChatFacts) => boolean,
         label: string,

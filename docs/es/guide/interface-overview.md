@@ -12,7 +12,7 @@ La pantalla principal está dividida en varias zonas.
 
 Arriba encontrará dos vistas principales:
 
-- `Herramientas`: para búsqueda, notas, temas, Biblia, Asistente y configuración
+- `Herramientas`: para búsqueda, notas, temas, Asistente y configuración
 - `Lectura`: para leer el contenido abierto en pestañas
 
 ## 2. Menú izquierdo
@@ -25,7 +25,6 @@ El menú izquierdo contiene las páginas de trabajo:
 - `Notas`
 - `Subrayados`
 - `Asistente`
-- `Biblia`
 - `Configuración`, abajo del todo
 
 ## 3. Zona central

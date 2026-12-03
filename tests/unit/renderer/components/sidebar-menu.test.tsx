@@ -31,6 +31,20 @@ describe('SidebarMenu', () => {
         vi.unstubAllGlobals();
     });
 
+    it('has no Bible page: the Bible lives in the right column and the Search page', () => {
+        const html = renderWithStoredSettings(createDefaultAiSettings());
+        const keys = [...html.matchAll(/data-menu-id="[^"]*-test-id-([a-z-]+)"/g)].map((m) => m[1]);
+        expect(keys).toEqual([
+            'history',
+            'search',
+            'subject',
+            'editor',
+            'highlights',
+            'ai-chat',
+            'settings',
+        ]);
+    });
+
     it('shows the assistant with the default settings', () => {
         const html = renderWithStoredSettings(createDefaultAiSettings());
         expect(html).toMatch(/data-menu-id="[^"]*ai-chat"/);

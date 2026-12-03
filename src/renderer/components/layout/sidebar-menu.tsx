@@ -12,7 +12,6 @@ import {
 import { Menu, Layout } from 'antd';
 import type { MenuProps } from 'antd';
 import { useAppStore } from '@renderer/stores';
-import { BibleIcons } from '../icons';
 import AudioDocumentPlayerIndicator from '../audio-document-player-indicator';
 
 const { Sider } = Layout;
@@ -27,14 +26,9 @@ const mainOptions: OptionDef[] = [
     { key: 'highlights', name: 'Soulignages', icon: <BgColorsOutlined /> },
 ];
 
-const secondaryOptions: OptionDef[] = [{ key: 'bible', name: 'Bible', icon: <BibleIcons /> }];
-
 const bottomOptions: OptionDef[] = [
     { key: 'settings', name: 'Paramètres', icon: <SettingOutlined /> },
 ];
-
-// Options that participate in Ctrl+Shift+Tab cycling (exclude settings)
-const cyclableOptions = [...mainOptions, ...secondaryOptions];
 
 export default function SidebarMenu({
     collapsed,
@@ -70,7 +64,6 @@ export default function SidebarMenu({
                 label: t('Assistant'),
                 onClick: () => showOptions('ai-chat'),
             },
-            ...secondaryOptions.map(toItem),
         ],
         [showOptions, t, toItem],
     );
@@ -82,9 +75,9 @@ export default function SidebarMenu({
 
     useEffect(() => {
         return window.api.on.switchOnOptions(() => {
-            let index = cyclableOptions.findIndex((v) => optionViewRef.current === v.key);
-            index = index >= 0 && cyclableOptions[index + 1] ? index + 1 : 0;
-            showOptions(cyclableOptions[index].key as 'search');
+            let index = mainOptions.findIndex((v) => optionViewRef.current === v.key);
+            index = index >= 0 && mainOptions[index + 1] ? index + 1 : 0;
+            showOptions(mainOptions[index].key as 'search');
         });
     }, [showOptions]);
 

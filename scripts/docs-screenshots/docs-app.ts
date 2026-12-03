@@ -36,6 +36,7 @@ export class DocsApp {
     readonly options: DocsAppOptions;
     readonly process: AppProcess;
     private session: CdpSession | null = null;
+    private mainSession: CdpSession | null = null;
     private height = VIEWPORT.height;
 
     constructor(options: DocsAppOptions) {
@@ -45,6 +46,7 @@ export class DocsApp {
             profileParent: join(options.repoRoot, 'tmp/docs-screenshots/profiles'),
             screen: `${VIEWPORT.width}x${VIEWPORT.height}x24`,
             systemLocale: SYSTEM_LOCALES[options.lang],
+            inspectMainProcess: true,
         });
     }
 
@@ -84,6 +86,7 @@ export class DocsApp {
 
     async stop(): Promise<void> {
         this.session?.close();
+        this.mainSession?.close();
         await this.process.stop();
     }
 
@@ -143,6 +146,12 @@ export class DocsApp {
 
     evaluate<T>(expression: string, timeoutMs?: number): Promise<T> {
         return this.cdp.evaluate<T>(expression, timeoutMs);
+    }
+
+    /** Runs `expression` in the main process, where `process.mainModule.require` loads Electron. */
+    async evaluateInMainProcess<T>(expression: string): Promise<T> {
+        this.mainSession ??= await this.process.connectMainProcess();
+        return this.mainSession.evaluate<T>(expression);
     }
 
     /** Elements cannot cross CDP by value, so a found element counts as `true`. */

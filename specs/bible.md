@@ -80,7 +80,7 @@ Fetched from GitHub releases and cached at `userData/databases/bibles/bible-inde
 
 ## Version Switching
 
-1. User clicks a version tag in `BibleVersionSelector`
+1. User picks a version in the version select of the right column's Bible tab (`CompactVersionSelector`), or clicks « Utiliser cette version » in the « Versions bibliques » modal (`BibleVersionsModal`)
 2. IPC `bible:switchVersion(abbreviation)` called
 3. Service closes current Bible DB, opens new one (read-only, mmap 256MB)
 4. `bible-version-changed` event fires, UI reloads book index

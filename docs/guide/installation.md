@@ -9,17 +9,13 @@ Téléchargez Wmb Table depuis la section de téléchargement de la page d’acc
 - Windows : `.exe`
 - macOS Apple Silicon : `.dmg`
 - macOS Intel : `.dmg`
-- Linux : `.AppImage`, `.deb` ou `.tar.gz`
+- Linux : `.AppImage`, `.deb`, `.rpm` ou `.pacman`
 
 ## Windows
 
 Pour la plupart des utilisateurs, le fichier le plus simple est l’installateur `.exe`.
 
-<ScreenshotPlaceholder
-  file="fr-installation-windows-installer.png"
-  label="Installateur Windows ou avertissement de sécurité"
-  hint="Montrer soit la fenêtre d’installation de Wmb Table, soit l’avertissement de sécurité Windows affiché avant l’installation."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-windows-installer.png" alt="Installateur Windows de Wmb Table : pour qui l’installer" width="569" height="457" />
 
 1. Téléchargez le fichier `.exe` pour Windows.
 2. Ouvrez le fichier.
@@ -36,11 +32,7 @@ Wmb Table n’est actuellement pas signé sur macOS.
 
 ### Installer l’application
 
-<ScreenshotPlaceholder
-  file="fr-installation-macos-dmg.png"
-  label="Fenêtre DMG sur macOS"
-  hint="Montrer le DMG ouvert avec Wmb Table et le dossier Applications."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-macos-dmg.png" alt="Fenêtre du DMG avec Wmb Table et le dossier Applications" width="604" height="472" />
 
 1. Téléchargez le fichier `.dmg` correspondant à votre Mac.
 2. Ouvrez le `.dmg`.
@@ -48,11 +40,7 @@ Wmb Table n’est actuellement pas signé sur macOS.
 
 ### Autoriser la première ouverture
 
-<ScreenshotPlaceholder
-  file="fr-installation-macos-open-anyway.png"
-  label="Autorisation macOS dans Confidentialité et sécurité"
-  hint="Montrer la page Confidentialité et sécurité avec le message de blocage et le bouton Ouvrir quand même."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-macos-open-anyway.png" alt="Confidentialité et sécurité avec le bouton Ouvrir quand même" width="864" height="564" />
 
 1. Ouvrez `Applications`.
 2. Essayez d’ouvrir `Wmb Table`.
@@ -62,20 +50,22 @@ Wmb Table n’est actuellement pas signé sur macOS.
 6. Descendez jusqu’à la zone de sécurité en bas de la page.
 7. Trouvez le message indiquant que macOS a bloqué Wmb Table.
 8. Cliquez sur `Ouvrir quand même`.
-9. Confirmez en cliquant sur `Ouvrir`.
+9. Quand l’avertissement s’affiche à nouveau, cliquez sur `Ouvrir`. Si macOS le demande, saisissez votre mot de passe d’ouverture de session, puis cliquez sur `OK`.
+
+Le bouton `Ouvrir quand même` reste disponible environ une heure après votre essai d’ouverture.
 
 Après cela, l’application devrait s’ouvrir normalement.
 
-### Autre méthode possible
+### Sur macOS Sonoma ou plus ancien
 
-Sur certains Mac, cette méthode fonctionne aussi :
+Sur macOS Sonoma (14) et les versions plus anciennes, cette méthode fonctionne aussi :
 
 1. Ouvrez `Applications`.
 2. Faites un clic droit sur `Wmb Table`.
 3. Cliquez sur `Ouvrir`.
 4. Confirmez en cliquant sur `Ouvrir`.
 
-Si macOS bloque encore l’application, utilisez la méthode `Réglages Système > Confidentialité et sécurité > Ouvrir quand même`.
+Depuis macOS Sequoia (15), le clic droit ne suffit plus : utilisez la méthode `Réglages Système > Confidentialité et sécurité > Ouvrir quand même`.
 
 ## Linux
 
@@ -85,11 +75,7 @@ Vous pouvez choisir le format qui convient le mieux à votre système.
 
 C’est généralement l’option la plus simple.
 
-<ScreenshotPlaceholder
-  file="fr-installation-linux-appimage.png"
-  label="Fichier AppImage sur Linux ou étape de lancement"
-  hint="Montrer le fichier AppImage téléchargé, son autorisation d’exécution, ou le premier lancement depuis le gestionnaire de fichiers."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-linux-appimage.png" alt="Terminal : rendre le fichier AppImage exécutable puis le lancer" width="784" height="234" />
 
 1. Téléchargez le fichier `.AppImage`.
 2. Rendez-le exécutable si nécessaire.
@@ -102,27 +88,38 @@ chmod +x Wmb-Table-*.AppImage
 ./Wmb-Table-*.AppImage
 ```
 
-### Debian ou Ubuntu
+Sur Ubuntu 22.04 et plus récent, l’AppImage a besoin de `libfuse2` pour démarrer. Installez-le avec :
 
-Si vous préférez un paquet système, téléchargez le fichier `.deb` et installez-le avec votre gestionnaire de paquets.
+```bash
+sudo apt install libfuse2t64   # Ubuntu 24.04 et plus récent
+sudo apt install libfuse2      # Ubuntu 22.04
+```
 
-### tar.gz
+### Paquets système
 
-Utilisez cette option si vous préférez une installation portable manuelle.
+Si vous préférez un paquet système, téléchargez celui de votre distribution et installez-le :
 
-Décompressez l’archive puis ouvrez l’application depuis le dossier extrait.
+- Debian ou Ubuntu : `.deb`
+- Fedora : `.rpm`
+- Arch Linux : `.pacman`
+
+```bash
+sudo apt install ./wmb-table_*_amd64.deb    # Debian, Ubuntu
+sudo dnf install ./wmb-table-*.x86_64.rpm   # Fedora
+sudo pacman -U ./wmb-table-*.pacman         # Arch Linux
+```
 
 ## Quel fichier choisir
 
 - Windows : utilisez `.exe`
 - macOS : utilisez le `.dmg` correspondant à votre Mac
-- Linux : utilisez d’abord `.AppImage`, sauf si vous voulez précisément `.deb` ou `.tar.gz`
+- Linux : utilisez d’abord `.AppImage`, sauf si vous voulez un paquet système (`.deb`, `.rpm` ou `.pacman`)
 
 ## Si l’application ne s’ouvre pas
 
 - vérifiez que vous avez téléchargé le bon fichier pour votre système
 - sur macOS, faites bien l’autorisation manuelle dans `Confidentialité et sécurité`
-- sur Linux, vérifiez que l’AppImage est exécutable
+- sur Linux, vérifiez que l’AppImage est exécutable et, sur Ubuntu, que `libfuse2` est installé
 - retéléchargez le fichier si le premier téléchargement était incomplet
 
 ## Voir aussi

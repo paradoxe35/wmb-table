@@ -1,15 +1,16 @@
 import { byText, type Clip, type DocsApp } from '../docs-app';
 import {
+    around,
     closeModals,
     OPEN_MODAL,
     openSidebarTab,
     openTab,
-    openTool,
     showReading,
     SIDEBAR_TABS,
     waitForModal,
 } from './navigation';
 import type { Shot, ShotContext } from './types';
+import { uiText } from './ui-text';
 
 const RIGHT_COLUMN = `${SIDEBAR_TABS}[0]?.closest('.panel__group')`;
 const inRightColumn = (selector: string) =>
@@ -32,6 +33,20 @@ async function rightColumnClip(app: DocsApp, bottom = 900, leftContext = 0): Pro
         width: column.width + leftContext,
         height: bottom - 64,
     };
+}
+
+/** Shows the Bible tab of the right column and returns its « Télécharger d'autres versions » button. */
+async function openOtherVersionsButton(ctx: ShotContext): Promise<string> {
+    const { app } = ctx;
+    await showReading(app);
+    await openSidebarTab(app, 1);
+    const button = byText(
+        '.layout__sidebar button',
+        uiText(ctx.content.lang, "Télécharger d'autres versions"),
+    );
+    await app.waitFor(button, 'the other versions button');
+    await app.settle(400);
+    return button;
 }
 
 async function bookTabTitle(ctx: ShotContext): Promise<string> {
@@ -147,13 +162,24 @@ export const libraryShots: Shot[] = [
         },
     },
     {
-        name: 'bible-remote-version-download',
+        name: 'bible-other-versions-button',
+        cleanup: (ctx) => openSidebarTab(ctx.app, 0),
+        async run(ctx) {
+            await openOtherVersionsButton(ctx);
+            return rightColumnClip(ctx.app, 420, 24);
+        },
+    },
+    {
+        name: 'bible-versions-modal',
+        async cleanup(ctx) {
+            await closeModals(ctx.app);
+            await openSidebarTab(ctx.app, 0);
+        },
         async run(ctx) {
             const { app } = ctx;
-            await openTool(app, 'bible');
-            const versions = `document.querySelector('.ant-btn-dashed')?.closest('.ant-space')`;
-            const row = await app.boxOf(versions, 'the versions');
-            return { x: 210, y: 76, width: 916, height: row.y + row.height - 76 + 230 };
+            await app.click(await openOtherVersionsButton(ctx), 'the other versions button');
+            await waitForModal(app, 'the Bible versions window');
+            return around(app, [OPEN_MODAL], 24);
         },
     },
     {

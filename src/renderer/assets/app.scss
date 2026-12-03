@@ -695,10 +695,6 @@ body {
     font-size: var(--fs-rel-6xl);
 }
 
-.content-description-2 {
-    font-size: var(--fs-rel-5xl);
-}
-
 // ---------------------------------------------------------------------------
 // Option page headers & inline help
 // ---------------------------------------------------------------------------
@@ -833,51 +829,6 @@ body {
     padding-top: 10px;
     border-top: 1px solid var(--ant-color-split, rgba(5, 5, 5, 0.06));
     color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
-}
-
-// ---------------------------------------------------------------------------
-// Bible
-// ---------------------------------------------------------------------------
-.bible-option-page {
-    padding-bottom: var(--option-page-inline-padding);
-}
-
-.bible-option-page__sticky-header {
-    position: sticky;
-    top: 0;
-    z-index: 6;
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    background: var(--ant-color-bg-container, #fff);
-    box-shadow: 0 1px 0 var(--ant-color-split, rgba(5, 5, 5, 0.06));
-}
-
-.bible-option-page__menu.ant-menu {
-    margin-bottom: 7px;
-    background: transparent;
-}
-
-.bible-version-bar {
-    padding: 8px 0;
-    margin-bottom: 4px;
-}
-
-.bible-search-content {
-    padding: 0 8px;
-}
-
-.verse-item {
-    &:hover {
-        .verse-action {
-            visibility: visible;
-            opacity: 1;
-        }
-    }
-    .verse-action {
-        visibility: hidden;
-        opacity: 0;
-        transition: all var(--transition-normal);
-    }
 }
 
 // ---------------------------------------------------------------------------

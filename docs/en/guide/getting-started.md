@@ -48,12 +48,12 @@ To open your first sermon:
 
 ## If you also want the Bible
 
-You can open the Bible from the right panel or from the `Bible` page on the left.
+You can open the Bible from the `Bible` tab of the right panel.
 
 This lets you:
 
 - read a chapter
-- search for a verse
+- search for a verse from `Search`, by choosing `Bible`
 - keep the Bible open in another tab while you read a sermon
 
 ## If you want to read the books

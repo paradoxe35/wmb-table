@@ -10,7 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { PlusOutlined } from '@ant-design/icons';
 import { BibleBook, NoteItemReferenceBible } from '@shared/types';
-import { BibleContent } from '../bible';
+import { BibleContent } from '../bible/bible-content';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { useValueStateRef } from '@renderer/hooks';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -210,7 +210,7 @@ export function ReferenceBibleModal({
                 {showBible && (
                     <Col span={13}>
                         <div style={{ overflow: 'auto', maxHeight: 400 }}>
-                            <BibleContent onClick={onClickVerse} compact />
+                            <BibleContent onClick={onClickVerse} />
                         </div>
                     </Col>
                 )}

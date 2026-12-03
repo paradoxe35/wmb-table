@@ -12,6 +12,8 @@ export interface AppProcessOptions {
     startTimeoutMs?: number;
     /** The computer's language the app sees, e.g. `es_ES`. French unless a run asks otherwise. */
     systemLocale?: string;
+    /** Opens the Node inspector of the main process, for `connectMainProcess`. */
+    inspectMainProcess?: boolean;
 }
 
 const LOCALE_VARIABLES = new Set(['LANG', 'LANGUAGE', 'LC_ALL', 'LC_MESSAGES']);
@@ -46,6 +48,7 @@ export class AppProcess {
     private output = '';
     private exit: { code: number | null; signal: string | null } | null = null;
     private readonly options: AppProcessOptions;
+    private mainInspectPort: number | null = null;
 
     constructor(options: AppProcessOptions) {
         this.options = options;
@@ -67,6 +70,8 @@ export class AppProcess {
             throw new Error('The app is not built. Run `pnpm build` first.');
         }
         const debugPort = await freePort();
+        if (this.options.inspectMainProcess) this.mainInspectPort = await freePort();
+        const inspectArgs = this.mainInspectPort ? [`--inspect=${this.mainInspectPort}`] : [];
         const electron = join(repoRoot, 'node_modules/.bin/electron');
         const screen = this.options.screen ?? '1440x900x24';
         this.child = spawn(
@@ -76,6 +81,7 @@ export class AppProcess {
                 '-s',
                 `-screen 0 ${screen}`,
                 electron,
+                ...inspectArgs,
                 '.',
                 '--no-sandbox',
                 `--remote-debugging-port=${debugPort}`,
@@ -116,6 +122,19 @@ export class AppProcess {
         await this.killGroup();
         // A helper process killed with the group may still flush into the profile for a moment.
         rmSync(this.profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+
+    async connectMainProcess(): Promise<CdpSession> {
+        if (!this.mainInspectPort)
+            throw new Error('The main process was started without its inspector');
+        const response = await fetch(`http://127.0.0.1:${this.mainInspectPort}/json/list`);
+        const [target] = (await response.json()) as PageTarget[];
+        if (!target) {
+            throw new Error(
+                `The main process inspector on port ${this.mainInspectPort} lists no target`,
+            );
+        }
+        return CdpSession.connect(target.webSocketDebuggerUrl, ['Runtime']);
     }
 
     private async waitForPage(debugPort: number): Promise<PageTarget> {

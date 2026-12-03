@@ -61,31 +61,6 @@ export function getNotesPageHelp(t: TFunction): InlineHelpContent {
     };
 }
 
-export function getBiblePageHelp(t: TFunction): InlineHelpContent {
-    return {
-        title: t('Que fait cette page Bible ?'),
-        summary: t(
-            'Cette page sert surtout à rechercher dans la Bible et à gérer les versions bibliques.',
-        ),
-        sections: [
-            {
-                title: t('Ce que cette fonction vous apporte'),
-                items: [
-                    t('Retrouvez vite un mot, une expression ou un passage biblique.'),
-                    t('Filtrez la recherche par testament pour aller plus vite.'),
-                    t('Comparez ou téléchargez des versions bibliques selon vos besoins.'),
-                ],
-            },
-            {
-                title: t('Par rapport à la Bible dans la barre latérale'),
-                description: t(
-                    'La barre latérale est plus adaptée pour ouvrir et lire un chapitre. Cette page est plus utile pour la recherche et la gestion des versions.',
-                ),
-            },
-        ],
-    };
-}
-
 export function getTtsSettingsHelp(t: TFunction): InlineHelpContent {
     return {
         title: t('À quoi servent les réglages de Lecture audio ?'),
