@@ -30,9 +30,22 @@ The app downloads a pack from its upstream URL first, then falls back to the ass
 GITHUB_TOKEN=… bash scripts/mirror-to-github-release.sh
 bash scripts/mirror-to-github-release.sh --force-push-books   # replace the book packs after an upstream update
 bash scripts/mirror-to-github-release.sh --force-push-bible   # replace the Bible files
+bash scripts/mirror-to-github-release.sh --force-push-languages --dry-run --download-dir=tmp/mirror-v6   # report only
+bash scripts/mirror-to-github-release.sh --force-push-languages --download-dir=tmp/mirror-v6   # replace the sermon packs
 ```
 
 Book packs that are empty upstream (`ar`, `sq`) are skipped.
+
+`--force-push-languages` replaces each sermon pack listed in `data.sqlite` after an upstream update. It also needs `unzip`, `node` and the installed dependencies. For each language it:
+
+1. downloads the upstream zip, or reuses the file in the download folder when its size matches upstream;
+2. checks it is a non-empty zip that opens as a Tantivy index with the app's binding, has the fields the app reads, and returns hits for a search (`scripts/verify-language-index.mjs`). If the check fails, the release asset is kept and the language is reported as failed;
+3. skips it when the release asset already has the same size and sha256 digest;
+4. uploads it as `index-<code>.uploading.zip`, renames the old asset to `index-<code>.previous.zip`, renames the upload to `index-<code>.zip`, then deletes the old one. If a rename fails, the old asset gets its name back.
+
+A failed step leaves the release with a working pack under its real name, or with the old and new packs under the two other names. Rerunning the script finishes the job: it reuses an uploaded `.uploading.zip` with the right content and removes leftovers once the real asset is up to date. Assets that aren't listed in `data.sqlite` (such as `index-hye.zip`) are never touched.
+
+`--dry-run` makes no change to the release. It still downloads and checks every pack, and prints what it would replace or skip. `--download-dir=DIR` keeps the downloaded packs there for later runs; without it they go to `tmp/release-assets` and are deleted after upload.
 
 ## Refreshing the sermon and book data
 
