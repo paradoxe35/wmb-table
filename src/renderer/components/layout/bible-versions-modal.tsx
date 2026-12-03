@@ -24,7 +24,7 @@ function VersionAction({
         return (
             <Progress
                 type="circle"
-                size={28}
+                size={24}
                 percent={progress}
                 aria-label={t('Télécharger {{name}}', { name: version.name })}
             />
@@ -104,7 +104,7 @@ export default function BibleVersionsModal({
                         <Typography.Text ellipsis={{ tooltip: version.name }} style={{ flex: 1 }}>
                             {version.name}
                         </Typography.Text>
-                        <div style={{ flexShrink: 0 }}>
+                        <div style={{ flexShrink: 0, display: 'flex' }}>
                             <VersionAction
                                 version={version}
                                 isActive={activeVersion === version.abbreviation}
