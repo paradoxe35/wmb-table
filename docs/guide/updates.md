@@ -9,11 +9,17 @@ Ouvrez :
 1. `Paramètres`
 2. `Mise à jour`
 
-<ScreenshotPlaceholder
-  file="fr-settings-update-tab.png"
-  label="Page de mise à jour"
-  hint="Montrer le bouton Vérifier, un état de mise à jour disponible ou à jour, et la progression du téléchargement."
-/>
+L’onglet montre votre version actuelle et le bouton `Vérifier`.
+
+## Quand une nouvelle version est disponible
+
+L’application vérifie d’elle-même au démarrage. Si une nouvelle version existe, un message apparaît en haut à droite.
+
+<DocScreenshot src="/screenshots/fr/fr-update-available-notification.png" alt="Message Mise à jour disponible avec le bouton Voir la mise à jour" width="432" height="182" />
+
+Cliquez sur `Voir la mise à jour` pour ouvrir l’onglet `Mise à jour`. Il indique la nouvelle version.
+
+<DocScreenshot src="/screenshots/fr/fr-settings-update-tab.png" alt="Onglet Mise à jour avec une nouvelle version et le bouton Mettre à jour" width="748" height="500" />
 
 ## Vérifier manuellement
 
@@ -25,13 +31,23 @@ L’application vous indiquera ensuite :
 - si vous êtes déjà à jour
 - s’il y a eu une erreur
 
+<DocScreenshot src="/screenshots/fr/fr-settings-update-up-to-date.png" alt="Onglet Mise à jour : aucune mise à jour disponible" width="748" height="412" />
+
 ## Télécharger et installer
 
 Si une nouvelle version est disponible :
 
-1. lancez le téléchargement
-2. attendez la fin
-3. cliquez sur le bouton d’installation si l’application le demande
+1. cliquez sur `Mettre à jour`
+2. attendez la fin du téléchargement
+3. cliquez sur `Installer la mise à jour`
+
+Pendant le téléchargement, une barre montre où il en est. `Annuler` l’arrête.
+
+<DocScreenshot src="/screenshots/fr/fr-settings-update-downloading.png" alt="Téléchargement de la mise à jour en cours, avec la barre de progression" width="748" height="458" />
+
+Une fois le téléchargement terminé, `Installer la mise à jour` redémarre l’application avec la nouvelle version.
+
+<DocScreenshot src="/screenshots/fr/fr-settings-update-ready.png" alt="Téléchargement terminé avec le bouton Installer la mise à jour" width="748" height="500" />
 
 ## Quand faire la mise à jour
 

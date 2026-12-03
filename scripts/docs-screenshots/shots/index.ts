@@ -5,6 +5,7 @@ import { settingsShots } from './settings';
 import { setupShots } from './setup';
 import { studyShots } from './study';
 import type { Shot } from './types';
+import { updateShots } from './updates';
 
 const [historyShot, ...otherStudyShots] = studyShots;
 const isBookShot = (shot: Shot) => shot.name.startsWith('books-');
@@ -22,5 +23,6 @@ export const shots: Shot[] = [
     ...otherStudyShots,
     ...libraryShots.filter(isBookShot),
     ...settingsShots,
+    ...updateShots,
     ...assistantShots,
 ];
