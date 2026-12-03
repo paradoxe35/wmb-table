@@ -87,18 +87,39 @@ interface AudioRow {
 interface AudioTitleRow extends AudioRow {
     sermon_id: string;
     audio_title: string | null;
+    unclaimed: number;
 }
 
+/**
+ * Audio of a sermon in a language, picked in this order: titled with the translator's name,
+ * untitled, then titled with a translator who has no translation of that sermon in that
+ * language (upstream titles some recordings with a translator the language lacks).
+ */
 export interface AudioTitleMap {
     exact: Map<string, string>;
     generic: Map<string, string>;
+    unclaimed: Map<string, string>;
 }
+
+// data.sqlite has no indexes: scoping the translator names to one language first keeps this
+// lookup in milliseconds instead of a scan of every translation per audio row.
+const CLAIMED_AUDIO_TITLES = `claimed AS MATERIALIZED (
+    SELECT t.sermon_id, tr.name
+    FROM translation t
+    JOIN translator tr ON t.translator_id = tr.isar_id
+    JOIN language l ON t.language_id = l.isar_id
+    WHERE l.code = @langCode
+)`;
+const AUDIO_TITLE_UNCLAIMED = `NOT EXISTS (
+    SELECT 1 FROM claimed c WHERE c.sermon_id = a.sermon_id AND c.name = at.value
+)`;
 
 interface CrossLangTranslationRow {
     translation_id: number;
     lang_code: string;
     title: string;
     translator_name: string | null;
+    sermon_date_ms: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -279,7 +300,8 @@ export function getTranslationsForSermon(sermonId: string): CrossLangTranslation
             tr.translator_id as translation_id,
             lang.code as lang_code,
             t.title,
-            tr.name as translator_name
+            tr.name as translator_name,
+            s.date_ms as sermon_date_ms
         FROM translation t
         JOIN sermon s ON t.sermon_id = s.isar_id
         JOIN translator tr ON t.translator_id = tr.isar_id
@@ -340,6 +362,7 @@ export function getAudioFromTitleMap(
     return (
         map.exact.get(makeAudioTitleKey(sermonId, translatorName)) ??
         map.generic.get(sermonId) ??
+        map.unclaimed.get(sermonId) ??
         null
     );
 }
@@ -374,19 +397,20 @@ export function getAudioForTranslationByIds(
     translatorName: string,
 ): string | null {
     const stmt = getRefDb().prepare(`
+        WITH ${CLAIMED_AUDIO_TITLES}
         SELECT a.path, lang.audio_path, lang.storage_bucket
         FROM audio a
         JOIN sermon s ON a.sermon_id = s.isar_id
         JOIN language lang ON a.language_id = lang.isar_id
         LEFT JOIN audio_title at ON a.title_id = at.isar_id
-        WHERE s.id = ?
-          AND lang.code = ?
-          AND (at.value = ? OR a.title_id IS NULL)
-        ORDER BY CASE WHEN at.value = ? THEN 0 ELSE 1 END, a.isar_id
+        WHERE s.id = @sermonId
+          AND lang.code = @langCode
+          AND (at.value = @translatorName OR a.title_id IS NULL OR ${AUDIO_TITLE_UNCLAIMED})
+        ORDER BY CASE WHEN at.value = @translatorName THEN 0 WHEN a.title_id IS NULL THEN 1 ELSE 2 END,
+                 a.isar_id
         LIMIT 1
     `);
-    const row = stmt.get(sermonId, langCode, translatorName, translatorName) as
-        AudioRow | undefined;
+    const row = stmt.get({ sermonId, langCode, translatorName }) as AudioRow | undefined;
     if (!row) return null;
     return buildAudioUrl(row);
 }
@@ -416,8 +440,10 @@ export function getAudioMapForLanguage(langCode: string): Map<string, string> {
 
 export function getAudioTitleMapForLanguage(langCode: string): AudioTitleMap {
     const stmt = getRefDb().prepare(`
+        WITH ${CLAIMED_AUDIO_TITLES}
         SELECT s.id as sermon_id,
                at.value as audio_title,
+               ${AUDIO_TITLE_UNCLAIMED} as unclaimed,
                a.path,
                lang.audio_path,
                lang.storage_bucket
@@ -425,17 +451,21 @@ export function getAudioTitleMapForLanguage(langCode: string): AudioTitleMap {
         JOIN sermon s ON a.sermon_id = s.isar_id
         JOIN language lang ON a.language_id = lang.isar_id
         LEFT JOIN audio_title at ON a.title_id = at.isar_id
-        WHERE lang.code = ?
+        WHERE lang.code = @langCode
         ORDER BY a.isar_id
     `);
-    const rows = stmt.all(langCode) as AudioTitleRow[];
+    const rows = stmt.all({ langCode }) as AudioTitleRow[];
     const exact = new Map<string, string>();
     const generic = new Map<string, string>();
+    const unclaimed = new Map<string, string>();
     for (const row of rows) {
         if (row.audio_title) {
             const key = makeAudioTitleKey(row.sermon_id, row.audio_title);
             if (!exact.has(key)) {
                 exact.set(key, buildAudioUrl(row));
+            }
+            if (row.unclaimed && !unclaimed.has(row.sermon_id)) {
+                unclaimed.set(row.sermon_id, buildAudioUrl(row));
             }
             continue;
         }
@@ -444,7 +474,7 @@ export function getAudioTitleMapForLanguage(langCode: string): AudioTitleMap {
             generic.set(row.sermon_id, buildAudioUrl(row));
         }
     }
-    return { exact, generic };
+    return { exact, generic, unclaimed };
 }
 
 export function getAudioSermonIdsForLanguage(langCode: string): Set<string> {

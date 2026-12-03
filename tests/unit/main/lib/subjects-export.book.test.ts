@@ -7,7 +7,7 @@ import {
 
 const { getBookInfoMock } = vi.hoisted(() => ({ getBookInfoMock: vi.fn() }));
 
-vi.mock('@main/services/reference-data.service', () => ({ getSermonMeta: vi.fn() }));
+vi.mock('@main/services/reference-data.service', () => ({ getCatalogSermonMeta: vi.fn() }));
 vi.mock('@main/services/books/books.service', () => ({ getBookInfo: getBookInfoMock }));
 vi.mock('@main/lib/i18n', () => ({ default: { t: (key: string) => key, language: 'fr' } }));
 

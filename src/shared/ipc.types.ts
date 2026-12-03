@@ -379,7 +379,7 @@ export interface InvokeChannelMap {
     [DocumentChannels.getTitles]: { args: [string]; return: SermonListItemWithTranslations[] };
     [DocumentChannels.getSermonContent]: {
         args: [string, number, string];
-        return: SermonContent;
+        return: SermonContent | null;
     };
     [DocumentChannels.getSermonList]: { args: [string, { year?: string }?]; return: SermonMeta[] };
     [DocumentChannels.getSermonsByYear]: { args: [string]; return: Record<string, SermonMeta[]> };

@@ -56,23 +56,34 @@ export interface GitHubDownloadRequest {
     headers?: Record<string, string>;
 }
 
-let releaseAssetsCache: GitHubAsset[] | null = null;
+// Replacing a mirrored pack gives it a new asset id, so a listing kept for the whole session
+// would point update checks at the deleted asset until the app restarts.
+const RELEASE_ASSETS_TTL_MS = 10 * 60 * 1000;
 
-/**
- * Fetch the list of assets for the configured release tag.
- * Cached after the first call.
- */
-async function getReleaseAssets(): Promise<GitHubAsset[]> {
-    if (releaseAssetsCache) return releaseAssetsCache;
+let releaseAssetsCache: { assets: Promise<GitHubAsset[]>; fetchedAt: number } | null = null;
 
+async function fetchReleaseAssets(): Promise<GitHubAsset[]> {
     const url = `${GITHUB_API_BASE}/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_RELEASE_TAG}`;
     const res = await githubFetch(url);
     if (!res.ok) {
         throw new Error(`Failed to fetch release: ${res.status}`);
     }
     const release = (await res.json()) as { assets: GitHubAsset[] };
-    releaseAssetsCache = release.assets ?? [];
-    return releaseAssetsCache;
+    return release.assets ?? [];
+}
+
+/** Concurrent callers share one request; a failed request is not kept. */
+function getReleaseAssets(): Promise<GitHubAsset[]> {
+    if (releaseAssetsCache && Date.now() - releaseAssetsCache.fetchedAt < RELEASE_ASSETS_TTL_MS) {
+        return releaseAssetsCache.assets;
+    }
+
+    const entry = { assets: fetchReleaseAssets(), fetchedAt: Date.now() };
+    releaseAssetsCache = entry;
+    entry.assets.catch(() => {
+        if (releaseAssetsCache === entry) releaseAssetsCache = null;
+    });
+    return entry.assets;
 }
 
 export function getGitHubReleaseAssetUrl(fileName: string): string {

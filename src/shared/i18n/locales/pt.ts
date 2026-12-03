@@ -927,6 +927,10 @@ const pt: Record<string, string> = {
         'A página {{page}} não está neste livro. Escolha uma página de {{first}} a {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'O texto deste livro não foi baixado',
     'Téléchargez le texte pour lire ce chapitre.': 'Baixe o texto para ler este capítulo.',
+    'Cette prédication n’est plus disponible dans cette langue':
+        'Este sermão não está mais disponível neste idioma',
+    'Mettez à jour la langue dans Paramètres › Bibliothèque.':
+        'Atualize o idioma em Configurações › Biblioteca.',
     'Ce chapitre est introuvable': 'Este capítulo não foi encontrado',
     'Ce passage du livre est introuvable dans la bibliothèque.':
         'Esta passagem do livro não está na biblioteca.',

@@ -117,6 +117,7 @@ export const installedLanguageSources = sqliteTable('installed_language_sources'
     contentLength: integer('content_length'),
     versionId: text('version_id'),
     updateAvailable: integer('update_available', { mode: 'boolean' }).notNull().default(false),
+    verifiedDownload: integer('verified_download', { mode: 'boolean' }).notNull().default(false),
     installedAt: text('installed_at').default(sql`(datetime('now'))`),
     lastCheckedAt: text('last_checked_at'),
     createdAt: text('created_at').default(sql`(datetime('now'))`),

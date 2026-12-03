@@ -925,6 +925,10 @@ const sw: Record<string, string> = {
         'Ukurasa {{page}} haumo katika kitabu hiki. Chagua ukurasa kuanzia {{first}} hadi {{last}}.',
     'Le texte de ce livre n’est pas téléchargé': 'Maandishi ya kitabu hiki hayajapakuliwa',
     'Téléchargez le texte pour lire ce chapitre.': 'Pakua maandishi ili usome sura hii.',
+    'Cette prédication n’est plus disponible dans cette langue':
+        'Hubiri hili halipatikani tena kwa lugha hii',
+    'Mettez à jour la langue dans Paramètres › Bibliothèque.':
+        'Sasisha lugha kwenye Mipangilio › Maktaba.',
     'Ce chapitre est introuvable': 'Sura hii haipatikani',
     'Ce passage du livre est introuvable dans la bibliothèque.':
         'Kifungu hiki cha kitabu hakimo maktabani.',

@@ -4,6 +4,7 @@ import { mkdir, rm, rename } from 'node:fs/promises';
 import log from 'electron-log';
 import type { DownloadableLanguage, InstalledLanguage, LanguageInstallAction } from '@shared/types';
 import * as tantivyService from './tantivy.service';
+import { isIndexBehindCatalog } from './reference-data.service';
 import * as refRepo from '../database/repositories/reference.repository';
 import * as languageSourcesRepo from '../database/repositories/language-sources.repository';
 import { getIndexesDir } from '@main/lib/app-paths';
@@ -12,6 +13,7 @@ import {
     downloadPackArchive,
     extractZip,
     getDirectorySize,
+    matchesFileSizeLabel,
     parseFileSizeLabel,
 } from '@main/lib/pack-archive';
 import type {
@@ -27,6 +29,9 @@ export type { InstalledLanguage, DownloadableLanguage } from '@shared/types';
 // ---------------------------------------------------------------------------
 
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 60 * 1000;
+
+// data.sqlite only changes with an app update, so one check per launch is enough to notice it.
+const languagesCheckedThisLaunch = new Set<string>();
 
 type LanguageDownloadSource = {
     archivePath: string;
@@ -142,6 +147,23 @@ function hasLanguageUpdate(
     return false;
 }
 
+/**
+ * The remote pack has the size data.sqlite lists, so it is the pack the catalogue was built with
+ * and has every sermon the catalogue lists. An older remote pack has another size.
+ */
+function isCatalogPack(langCode: string, remote: StoredLanguageHeaders): boolean {
+    const lang = refRepo.getLanguageByCode(langCode);
+    return (
+        !!lang &&
+        remote.contentLength != null &&
+        matchesFileSizeLabel(remote.contentLength, lang.fileSize)
+    );
+}
+
+function isDifferentPack(stored: StoredLanguageHeaders, remote: StoredLanguageHeaders): boolean {
+    return stored.contentLength !== remote.contentLength || stored.etag !== remote.etag;
+}
+
 async function tryResolveRemoteLanguageSource(
     langCode: string,
     sourceType: InstalledLanguageSourceType,
@@ -213,9 +235,12 @@ async function refreshInstalledLanguageUpdate(
     options: Pick<GetInstalledLanguagesOptions, 'force'> = {},
 ): Promise<boolean> {
     const stored = languageSourcesRepo.getInstalledLanguageSource(langCode);
-    if (!shouldCheckForUpdates(stored, options.force)) {
+    const indexBehindCatalog = isIndexBehindCatalog(langCode);
+    const firstCheckOfStaleIndex = indexBehindCatalog && !languagesCheckedThisLaunch.has(langCode);
+    if (!shouldCheckForUpdates(stored, options.force || firstCheckOfStaleIndex)) {
         return stored?.updateAvailable ?? false;
     }
+    languagesCheckedThisLaunch.add(langCode);
 
     const checkedAt = new Date().toISOString();
 
@@ -231,6 +256,11 @@ async function refreshInstalledLanguageUpdate(
             return stored?.updateAvailable ?? false;
         }
 
+        // A pack this app downloaded and found incomplete would not get better by downloading it again.
+        const catalogPackMissing =
+            indexBehindCatalog &&
+            isCatalogPack(langCode, remote.headers) &&
+            !(stored?.verifiedDownload && !isDifferentPack(stored, remote.headers));
         if (!stored) {
             languageSourcesRepo.upsertInstalledLanguageSource({
                 langCode,
@@ -238,13 +268,13 @@ async function refreshInstalledLanguageUpdate(
                 sourceUrl: remote.sourceUrl,
                 fileName: remote.fileName,
                 ...remote.headers,
-                updateAvailable: false,
+                updateAvailable: catalogPackMissing,
                 lastCheckedAt: checkedAt,
             });
-            return false;
+            return catalogPackMissing;
         }
 
-        const updateAvailable = hasLanguageUpdate(stored, remote.headers);
+        const updateAvailable = hasLanguageUpdate(stored, remote.headers) || catalogPackMissing;
         languageSourcesRepo.setInstalledLanguageUpdateStatus(langCode, {
             updateAvailable,
             lastCheckedAt: checkedAt,
@@ -310,12 +340,15 @@ export async function downloadLanguagePack(
         await mkdir(tmpDir, { recursive: true });
         await extractZip(archive.archivePath, tmpDir);
 
-        if (existsSync(finalDir)) {
-            await rm(finalDir, { recursive: true });
+        await tantivyService.replaceIndex(langCode, async () => {
+            if (existsSync(finalDir)) {
+                await rm(finalDir, { recursive: true });
+            }
+            await rename(tmpDir, finalDir);
+        });
+        if (isIndexBehindCatalog(langCode)) {
+            log.warn(`[language-pack] The "${langCode}" pack lacks sermons that data.sqlite lists`);
         }
-
-        await rename(tmpDir, finalDir);
-        await tantivyService.openIndex(langCode);
 
         languageSourcesRepo.upsertInstalledLanguageSource({
             langCode,
@@ -324,6 +357,7 @@ export async function downloadLanguagePack(
             fileName: lang.fileName,
             ...archive.headers,
             updateAvailable: false,
+            verifiedDownload: true,
         });
 
         await rm(archive.archivePath, { force: true });

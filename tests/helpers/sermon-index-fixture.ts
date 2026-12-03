@@ -12,6 +12,7 @@ export interface SermonLineFixture {
     sermonDate: number;
     paragraphIndex: number;
     content: string;
+    translationId?: number;
 }
 
 /** Writes a small sermon index with the same schema as the published language packs. */
@@ -49,7 +50,7 @@ export function writeSermonIndex(
         doc.addInteger('sermon_date', line.sermonDate);
         doc.addUnsigned('line_index', lineIndex);
         doc.addUnsigned('paragraph_index', line.paragraphIndex);
-        doc.addUnsigned('translation_id', translationId);
+        doc.addUnsigned('translation_id', line.translationId ?? translationId);
         doc.addText('stemmed_content', line.content);
         doc.addText('unstemmed_content', line.content);
         writer.addDocument(doc);

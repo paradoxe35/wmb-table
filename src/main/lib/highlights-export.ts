@@ -100,7 +100,7 @@ async function fetchSermonContext(first: HighlightItem): Promise<Partial<Documen
         return { paragraphContents };
     }
 
-    const sermon = referenceDataService.getSermonMeta(
+    const sermon = referenceDataService.getCatalogSermonMeta(
         first.documentIdentity.translationId,
         first.documentIdentity.languageCode,
         first.documentIdentity.sermonId,
