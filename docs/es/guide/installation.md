@@ -15,11 +15,7 @@ Descargue Wmb Table desde la sección de descargas de la página principal y eli
 
 Para la mayoría de los usuarios, el archivo más sencillo es el instalador `.exe`.
 
-<ScreenshotPlaceholder
-  file="es-installation-windows-installer.png"
-  label="Instalador de Windows o aviso de seguridad"
-  hint="Mostrar la ventana del instalador de Wmb Table o el aviso de seguridad de Windows antes de la instalación."
-/>
+<DocScreenshot src="/screenshots/es/es-installation-windows-installer.png" alt="Instalador de Wmb Table para Windows: para quién instalarlo" width="569" height="457" />
 
 1. Descargue el archivo `.exe` para Windows.
 2. Abra el archivo.
@@ -36,23 +32,15 @@ Por eso, macOS puede bloquear la primera apertura hasta que usted lo autorice ma
 
 ### Instalar la aplicación
 
-<ScreenshotPlaceholder
-  file="es-installation-macos-dmg.png"
-  label="Ventana DMG en macOS"
-  hint="Mostrar el DMG abierto con Wmb Table y la carpeta Aplicaciones."
-/>
+<DocScreenshot src="/screenshots/es/es-installation-macos-dmg.png" alt="Ventana del DMG con Wmb Table y la carpeta Applications" width="604" height="472" />
 
 1. Descargue el archivo `.dmg` que corresponde a su Mac.
 2. Abra el `.dmg`.
-3. Arrastre `Wmb Table` a `Aplicaciones`.
+3. Arrastre `Wmb Table` a la carpeta `Applications`.
 
 ### Autorizar la primera apertura
 
-<ScreenshotPlaceholder
-  file="es-installation-macos-open-anyway.png"
-  label="Autorización de macOS en Privacidad y seguridad"
-  hint="Mostrar la página de Privacidad y seguridad con el mensaje de bloqueo y el botón Abrir de todos modos."
-/>
+<DocScreenshot src="/screenshots/es/es-installation-macos-open-anyway.png" alt="Privacidad y seguridad con el botón Abrir de todos modos" width="864" height="564" />
 
 1. Abra `Aplicaciones`.
 2. Intente abrir `Wmb Table`.
@@ -85,11 +73,7 @@ Puede elegir el formato que mejor se adapte a su sistema.
 
 Normalmente es la opción más sencilla.
 
-<ScreenshotPlaceholder
-  file="es-installation-linux-appimage.png"
-  label="Archivo AppImage en Linux o primer inicio"
-  hint="Mostrar el archivo AppImage descargado, el permiso de ejecución o el primer inicio desde el administrador de archivos."
-/>
+<DocScreenshot src="/screenshots/es/es-installation-linux-appimage.png" alt="Terminal: hacer ejecutable el AppImage y abrirlo" width="784" height="234" />
 
 1. Descargue el archivo `.AppImage`.
 2. Déle permiso de ejecución si hace falta.

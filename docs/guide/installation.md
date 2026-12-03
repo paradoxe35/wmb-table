@@ -15,11 +15,7 @@ Téléchargez Wmb Table depuis la section de téléchargement de la page d’acc
 
 Pour la plupart des utilisateurs, le fichier le plus simple est l’installateur `.exe`.
 
-<ScreenshotPlaceholder
-  file="fr-installation-windows-installer.png"
-  label="Installateur Windows ou avertissement de sécurité"
-  hint="Montrer soit la fenêtre d’installation de Wmb Table, soit l’avertissement de sécurité Windows affiché avant l’installation."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-windows-installer.png" alt="Installateur Windows de Wmb Table : pour qui l’installer" width="569" height="457" />
 
 1. Téléchargez le fichier `.exe` pour Windows.
 2. Ouvrez le fichier.
@@ -36,11 +32,7 @@ Wmb Table n’est actuellement pas signé sur macOS.
 
 ### Installer l’application
 
-<ScreenshotPlaceholder
-  file="fr-installation-macos-dmg.png"
-  label="Fenêtre DMG sur macOS"
-  hint="Montrer le DMG ouvert avec Wmb Table et le dossier Applications."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-macos-dmg.png" alt="Fenêtre du DMG avec Wmb Table et le dossier Applications" width="604" height="472" />
 
 1. Téléchargez le fichier `.dmg` correspondant à votre Mac.
 2. Ouvrez le `.dmg`.
@@ -48,11 +40,7 @@ Wmb Table n’est actuellement pas signé sur macOS.
 
 ### Autoriser la première ouverture
 
-<ScreenshotPlaceholder
-  file="fr-installation-macos-open-anyway.png"
-  label="Autorisation macOS dans Confidentialité et sécurité"
-  hint="Montrer la page Confidentialité et sécurité avec le message de blocage et le bouton Ouvrir quand même."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-macos-open-anyway.png" alt="Confidentialité et sécurité avec le bouton Ouvrir quand même" width="864" height="564" />
 
 1. Ouvrez `Applications`.
 2. Essayez d’ouvrir `Wmb Table`.
@@ -85,11 +73,7 @@ Vous pouvez choisir le format qui convient le mieux à votre système.
 
 C’est généralement l’option la plus simple.
 
-<ScreenshotPlaceholder
-  file="fr-installation-linux-appimage.png"
-  label="Fichier AppImage sur Linux ou étape de lancement"
-  hint="Montrer le fichier AppImage téléchargé, son autorisation d’exécution, ou le premier lancement depuis le gestionnaire de fichiers."
-/>
+<DocScreenshot src="/screenshots/fr/fr-installation-linux-appimage.png" alt="Terminal : rendre l’AppImage exécutable puis la lancer" width="784" height="234" />
 
 1. Téléchargez le fichier `.AppImage`.
 2. Rendez-le exécutable si nécessaire.

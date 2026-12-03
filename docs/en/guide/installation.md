@@ -15,11 +15,7 @@ Download Wmb Table from the download section on the home page and choose the fil
 
 For most users, the easiest file is the `.exe` installer.
 
-<ScreenshotPlaceholder
-  file="en-installation-windows-installer.png"
-  label="Windows installer or security prompt"
-  hint="Show either the Wmb Table installer window or the Windows protection warning that appears before installation."
-/>
+<DocScreenshot src="/screenshots/en/en-installation-windows-installer.png" alt="Wmb Table Windows installer: who to install it for" width="569" height="457" />
 
 1. Download the Windows `.exe` file.
 2. Open the file.
@@ -36,11 +32,7 @@ Because of that, macOS may block the first launch until you authorize it manuall
 
 ### Install the app
 
-<ScreenshotPlaceholder
-  file="en-installation-macos-dmg.png"
-  label="macOS DMG window"
-  hint="Show the opened DMG with Wmb Table and the Applications folder."
-/>
+<DocScreenshot src="/screenshots/en/en-installation-macos-dmg.png" alt="DMG window with Wmb Table and the Applications folder" width="604" height="472" />
 
 1. Download the `.dmg` file that matches your Mac.
 2. Open the `.dmg`.
@@ -48,11 +40,7 @@ Because of that, macOS may block the first launch until you authorize it manuall
 
 ### Authorize the first launch
 
-<ScreenshotPlaceholder
-  file="en-installation-macos-open-anyway.png"
-  label="macOS Privacy and Security authorization"
-  hint="Show the Privacy and Security page with the blocked app message and the Open Anyway button."
-/>
+<DocScreenshot src="/screenshots/en/en-installation-macos-open-anyway.png" alt="Privacy & Security with the Open Anyway button" width="864" height="564" />
 
 1. Open `Applications`.
 2. Try to open `Wmb Table`.
@@ -85,11 +73,7 @@ You can choose the package format that fits your system best.
 
 This is usually the simplest option.
 
-<ScreenshotPlaceholder
-  file="en-installation-linux-appimage.png"
-  label="Linux AppImage file or launch step"
-  hint="Show the downloaded AppImage file, its executable permission, or the first launch from the file manager."
-/>
+<DocScreenshot src="/screenshots/en/en-installation-linux-appimage.png" alt="Terminal: make the AppImage executable, then launch it" width="784" height="234" />
 
 1. Download the `.AppImage` file.
 2. Make it executable if needed.
