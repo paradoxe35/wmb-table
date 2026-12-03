@@ -41,6 +41,11 @@ const WRAPPING_ROW_STYLE: React.CSSProperties = {
     alignItems: 'center',
     gap: '4px 12px',
 };
+const SEGMENTED_STYLE: React.CSSProperties = {
+    maxWidth: '100%',
+    overflowX: 'auto',
+    scrollbarWidth: 'thin',
+};
 
 function formatLanguageDisplay(
     code: string | null | undefined,
@@ -317,7 +322,7 @@ export default function GeneralTab() {
         <Card size="small" variant="borderless">
             <Space direction="vertical" style={{ width: '100%' }} size="middle">
                 {/* Theme switcher */}
-                <div className="settings-choice-row" style={WRAPPING_ROW_STYLE}>
+                <div style={WRAPPING_ROW_STYLE}>
                     <Space size="small">
                         <Text type="secondary">
                             <SunIcon style={{ fontSize: 'var(--fs-base)' }} />
@@ -326,7 +331,7 @@ export default function GeneralTab() {
                     </Space>
                     <Segmented
                         size="small"
-                        className="settings-choice"
+                        style={SEGMENTED_STYLE}
                         value={themeMode}
                         onChange={(val) => setThemeMode(val as ThemeMode)}
                         options={themeOptions.map((o) => ({
@@ -348,7 +353,7 @@ export default function GeneralTab() {
                 </div>
 
                 {/* Font size */}
-                <div className="settings-choice-row" style={WRAPPING_ROW_STYLE}>
+                <div style={WRAPPING_ROW_STYLE}>
                     <Space size="small">
                         <Text type="secondary">
                             <FontSizeOutlined />
@@ -357,7 +362,7 @@ export default function GeneralTab() {
                     </Space>
                     <Segmented
                         size="small"
-                        className="settings-choice"
+                        style={SEGMENTED_STYLE}
                         value={fontSizeOption}
                         onChange={(val) => setFontSizeOption(val as FontSizeOption)}
                         options={[

@@ -59,22 +59,31 @@ export default function ParagraphNavigatorModal({
                     block
                 />
             </div>
-            {visibleParagraphs.length === 0 ? (
-                <Empty description={emptyText ?? t('Aucun paragraphe')} />
-            ) : (
-                <div className="document-number-grid">
-                    {visibleParagraphs.map((p) => (
+            <div
+                style={{
+                    maxHeight: 350,
+                    overflow: 'auto',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 4,
+                }}
+            >
+                {visibleParagraphs.length === 0 ? (
+                    <Empty description={emptyText ?? t('Aucun paragraphe')} />
+                ) : (
+                    visibleParagraphs.map((p) => (
                         <Button
                             key={p.paragraphIndex}
                             size="small"
                             type="dashed"
+                            style={{ minWidth: 36 }}
                             onClick={() => scrollTo(p.paragraphIndex)}
                         >
                             {p.paragraphIndex}
                         </Button>
-                    ))}
-                </div>
-            )}
+                    ))
+                )}
+            </div>
         </Modal>
     );
 }

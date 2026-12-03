@@ -1,16 +1,5 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-    Button,
-    Card,
-    ConfigProvider,
-    DatePicker,
-    Empty,
-    Tag,
-    Timeline,
-    Tooltip,
-    Typography,
-    theme,
-} from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Card, DatePicker, Empty, Tag, Timeline, Tooltip, Typography } from 'antd';
 import type { DatePickerProps } from 'antd';
 import {
     LeftOutlined,
@@ -29,25 +18,6 @@ import { getDocumentTypeMeta } from './components/document-type-meta';
 
 const { Text } = Typography;
 type PickerDate = Parameters<NonNullable<DatePickerProps['disabledDate']>>[0];
-
-/** Every type's icon sits in the same round dot that hides the timeline rail behind it. */
-function TimelineDot({ icon }: { icon: ReactNode }) {
-    return <span className="history-item__dot">{icon}</span>;
-}
-
-/** Timeline is built on Steps, which sizes the last ("current") item's dot on its own. */
-function useTimelineDotTheme() {
-    const { token } = theme.useToken();
-    return useMemo(() => {
-        const dotSize = Math.round(token.fontSize * 1.75);
-        return {
-            components: {
-                Timeline: { dotSize },
-                Steps: { dotSize, dotCurrentSize: dotSize },
-            },
-        };
-    }, [token.fontSize]);
-}
 
 // ---------------------------------------------------------------------------
 // Open history item by document type
@@ -71,7 +41,6 @@ function useHistoryItemOpen() {
 
 export default function History() {
     const { t, i18n } = useTranslation();
-    const timelineDotTheme = useTimelineDotTheme();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const [histories, setHistories] = useState<HistoryData[]>([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
@@ -280,44 +249,39 @@ export default function History() {
                     </div>
                 ) : (
                     <div className="history-timeline">
-                        <ConfigProvider theme={timelineDotTheme}>
-                            <Timeline
-                                items={historyItems.map((item) => {
-                                    const meta = getDocumentTypeMeta(
-                                        item.documentIdentity.documentType,
-                                    );
-                                    return {
-                                        key: item.id,
-                                        dot: <TimelineDot icon={meta.icon} />,
-                                        children: (
-                                            <div
-                                                className="history-item"
-                                                onClick={() => openHistoryItem(item)}
-                                            >
-                                                <div className="history-item__header">
-                                                    <Text className="history-item__title">
-                                                        {getItemTitle(item)}
-                                                    </Text>
-                                                    <Tag
-                                                        color={meta.color}
-                                                        bordered={false}
-                                                        className="history-item__tag"
-                                                    >
-                                                        {t(meta.label)}
-                                                    </Tag>
-                                                </div>
-                                                <Text
-                                                    type="secondary"
-                                                    className="history-item__time"
-                                                >
-                                                    {item.time}
+                        <Timeline
+                            items={historyItems.map((item) => {
+                                const meta = getDocumentTypeMeta(
+                                    item.documentIdentity.documentType,
+                                );
+                                return {
+                                    key: item.id,
+                                    dot: meta.icon,
+                                    children: (
+                                        <div
+                                            className="history-item"
+                                            onClick={() => openHistoryItem(item)}
+                                        >
+                                            <div className="history-item__header">
+                                                <Text className="history-item__title">
+                                                    {getItemTitle(item)}
                                                 </Text>
+                                                <Tag
+                                                    color={meta.color}
+                                                    bordered={false}
+                                                    className="history-item__tag"
+                                                >
+                                                    {t(meta.label)}
+                                                </Tag>
                                             </div>
-                                        ),
-                                    };
-                                })}
-                            />
-                        </ConfigProvider>
+                                            <Text type="secondary" className="history-item__time">
+                                                {item.time}
+                                            </Text>
+                                        </div>
+                                    ),
+                                };
+                            })}
+                        />
                     </div>
                 )}
 

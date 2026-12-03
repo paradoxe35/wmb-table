@@ -196,7 +196,7 @@ export default function SermonHeader({
             </div>
             <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
             <div className="sermon-header__side sermon-header__side--right">
-                <div className="sermon-header__group">
+                <Space size="small" className="sermon-header__group">
                     {meta.audioLink && (
                         <Tooltip
                             title={isPlaying ? t('Pause audio') : t("Écouter l'audio")}
@@ -230,11 +230,11 @@ export default function SermonHeader({
                             />
                         </Tooltip>
                     )}
-                </div>
-                <div className="sermon-header__group">
+                </Space>
+                <Space size="small" className="sermon-header__group">
                     <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                </div>
-                <div className="sermon-header__group">
+                </Space>
+                <Space size="small" className="sermon-header__group">
                     <Tooltip title={t('Sélectionnez un paragraphe')}>
                         <Button
                             type="text"
@@ -254,7 +254,7 @@ export default function SermonHeader({
                         />
                     </Tooltip>
                     <ReadingModeToggle />
-                </div>
+                </Space>
             </div>
             <ParagraphNavigatorModal
                 open={paragraphModalOpen}

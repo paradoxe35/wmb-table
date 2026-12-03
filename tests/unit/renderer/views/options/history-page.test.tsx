@@ -68,16 +68,15 @@ afterEach(() => {
 });
 
 describe('History timeline icons', () => {
-    it('puts the icon of every document type in the same round dot', async () => {
+    it('shows the bare icon of every document type on the rail', async () => {
         const { container } = render(<History />);
         await screen.findByText('Lecture book');
 
         const icons = [...container.querySelectorAll('.ant-timeline-item-icon')];
         expect(icons).toHaveLength(Object.keys(identities).length);
         for (const icon of icons) {
-            const dot = icon.querySelector(':scope .history-item__dot');
-            expect(dot).not.toBeNull();
-            expect(dot?.querySelectorAll('.anticon')).toHaveLength(1);
+            expect(icon.querySelectorAll('.anticon')).toHaveLength(1);
+            expect(icon.querySelector(':scope > .anticon')).not.toBeNull();
         }
         const iconNames = icons.map((icon) =>
             icon.querySelector('.anticon')?.getAttribute('aria-label'),
