@@ -112,9 +112,7 @@ describe('SidebarBooks download', () => {
         render(<SidebarBooks />);
         await screen.findByText(CHURCH_AGES_FR.title);
         expect(notices()).toHaveLength(1);
-        expect(notices()[0].textContent).toContain(
-            'Le texte des livres n’est pas encore téléchargé',
-        );
+        expect(notices()[0].textContent).toContain('Texte des livres non téléchargé');
         expect(notices()[0].textContent).toContain('11.7 Mo');
         expect(noticeButtons().map((button) => button.textContent)).toEqual(['Télécharger']);
         expect(noticeButtons()[0].classList.contains('ant-btn-primary')).toBe(true);

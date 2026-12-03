@@ -133,7 +133,7 @@ const bookPackDownloadNotice: E2eCase = {
             })`);
             ctx.check(
                 'one download notice with the size and a primary button, none on the muted books',
-                facts.text.includes('Le texte des livres n’est pas encore téléchargé') &&
+                facts.text.includes('Texte des livres non téléchargé') &&
                     /\d Mo/.test(facts.text) &&
                     facts.text.includes('EN') &&
                     facts.buttons.length === 1 &&

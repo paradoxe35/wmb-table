@@ -126,7 +126,7 @@ function noticeTexts(
         case 'idle':
             return {
                 title: download
-                    ? t('Le texte des livres n’est pas encore téléchargé')
+                    ? t('Texte des livres non téléchargé')
                     : t('Nouvelle version du texte'),
                 detail: sizeLabel ?? undefined,
                 action: download ? t('Télécharger') : t('Mettre à jour'),
