@@ -4,17 +4,14 @@
 
 ## Ouvrir la Bible
 
-Vous pouvez ouvrir la Bible :
-
-- depuis la colonne de droite
-- depuis la page `Bible` dans le menu de gauche
+La Bible s’ouvre depuis l’onglet `Bible` de la colonne de droite.
 
 ## Lire un livre et un chapitre
 
 Le parcours est simple :
 
-1. choisissez un testament
-2. choisissez un livre
+1. ouvrez l’onglet `Bible` de la colonne de droite
+2. choisissez un livre dans la liste (l’Ancien Testament, puis le Nouveau)
 3. choisissez un chapitre
 
 Le chapitre s’ouvre ensuite dans la lecture.
@@ -25,46 +22,46 @@ Le chapitre s’ouvre ensuite dans la lecture.
 
 Wmb Table peut afficher plusieurs versions bibliques.
 
-Selon la langue de votre bibliothèque, vous pouvez :
+En haut de l’onglet `Bible`, la liste montre les versions installées. Choisissez-en une pour lire avec elle.
 
-- utiliser une version déjà installée
-- voir d’autres versions disponibles
-- télécharger une version distante si elle est proposée
-- passer ensuite de l’une à l’autre
-
-Quand une nouvelle version biblique est téléchargée, l’application peut ensuite basculer directement vers elle.
-
-## Les versions distantes
+## Télécharger d’autres versions
 
 Certaines versions bibliques ne sont pas encore présentes sur votre ordinateur au départ.
 
-Dans ce cas, l’application peut vous montrer un bouton de téléchargement à côté du nom de la version.
+Sous la liste des versions, cliquez sur `Télécharger d’autres versions`.
 
-Le fonctionnement est simple :
+<DocScreenshot src="/screenshots/fr/fr-bible-other-versions-button.png" alt="Bouton Télécharger d’autres versions dans l’onglet Bible" width="324" height="356" />
 
-1. ouvrez la Bible
-2. regardez la zone des versions
-3. si une version n’est pas encore présente, cliquez sur son bouton de téléchargement
-4. attendez la fin du téléchargement
-5. utilisez ensuite cette version comme les autres
+La fenêtre `Versions bibliques` s’ouvre. Elle montre les versions de la langue de votre bibliothèque qui ne sont pas encore installées.
 
-<DocScreenshot src="/screenshots/fr/fr-bible-remote-version-download.png" alt="Téléchargement d’une version biblique distante" width="916" height="364" />
+<DocScreenshot src="/screenshots/fr/fr-bible-versions-modal.png" alt="Fenêtre Versions bibliques" width="528" height="257" />
+
+Ensuite :
+
+1. cliquez sur `Télécharger` à côté de la version voulue
+2. un cercle montre l’avancement ; vous pouvez fermer la fenêtre, le téléchargement continue
+3. à la fin, cliquez sur `Utiliser cette version`, ou choisissez-la plus tard dans la liste
+
+Quand toutes les versions sont installées, la fenêtre l’indique et le bouton disparaît de l’onglet `Bible`.
+
+Si la Bible active n’est pas dans la langue de votre bibliothèque, l’onglet propose à la place un bouton avec le nom d’une version de cette langue. Un clic la télécharge. Quand c’est la première version de cette langue, l’application l’utilise dès qu’elle est prête.
 
 ## Rechercher un verset
 
-Dans la Bible, vous pouvez rechercher un mot ou une expression.
+Pour chercher un mot ou une expression dans la Bible :
 
-Vous pouvez aussi limiter la recherche :
+1. cliquez sur `Recherche` dans le menu de gauche
+2. choisissez `Bible` à côté du champ de recherche
+3. lancez la recherche
 
-- à l’Ancien Testament
-- au Nouveau Testament
-
-Les résultats affichent :
+La recherche porte sur la version biblique active. Les résultats affichent :
 
 - le livre
 - le chapitre
 - le verset
 - le texte trouvé
+
+En cliquant sur un résultat, le chapitre s’ouvre au bon verset. Voir [Faire une recherche](/guide/search).
 
 ## Ouvrir la Bible dans un onglet
 
@@ -88,6 +85,8 @@ Cela rend la lecture continue plus simple.
 ## Ajouter un verset à un sujet
 
 Quand un verset est important pour votre message, vous pouvez l’ajouter à un sujet.
+
+Dans le chapitre ouvert, sélectionnez le verset (ou faites un clic droit dessus), puis choisissez `Ajouter au sujet`. Voir [Créer des sujets](/guide/subjects).
 
 Cela permet de regrouper ensemble :
 

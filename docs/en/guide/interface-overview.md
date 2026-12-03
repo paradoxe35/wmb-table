@@ -12,7 +12,7 @@ The main screen is divided into several areas.
 
 At the top of the window, you will find two main views:
 
-- `Tools`: for search, notes, subjects, Bible, the assistant, and settings
+- `Tools`: for search, notes, subjects, the assistant, and settings
 - `Reading`: for reading the content opened in tabs
 
 ## 2. The left menu
@@ -25,7 +25,6 @@ The left menu contains the working pages:
 - `Notes`
 - `Highlights`
 - `Assistant`
-- `Bible`
 - `Settings`, at the very bottom
 
 You can collapse this menu if you need more space.

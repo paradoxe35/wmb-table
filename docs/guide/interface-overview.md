@@ -12,7 +12,7 @@ L’écran principal est divisé en plusieurs zones.
 
 En haut de la fenêtre, vous trouverez deux vues principales :
 
-- `Outils` : pour la recherche, les notes, les sujets, la Bible, l’assistant et les paramètres
+- `Outils` : pour la recherche, les notes, les sujets, l’assistant et les paramètres
 - `Lecture` : pour lire le contenu ouvert dans les onglets
 
 ## 2. Le menu de gauche
@@ -25,7 +25,6 @@ Le menu de gauche contient les pages de travail :
 - `Notes`
 - `Soulignages`
 - `Assistant`
-- `Bible`
 - `Paramètres`, tout en bas
 
 Vous pouvez réduire ce menu si vous avez besoin de plus d’espace.

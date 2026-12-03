@@ -42,7 +42,7 @@ Vous pouvez ajouter à un sujet :
 - un passage d’un livre
 - un passage d’un document personnel
 
-Cela peut se faire depuis la lecture ou depuis la Bible.
+Cela se fait depuis la lecture, y compris dans un chapitre biblique.
 
 ## Ajouter un passage depuis la vue de lecture
 
