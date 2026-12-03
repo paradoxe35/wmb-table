@@ -801,6 +801,10 @@ const en: Record<string, string> = {
     'Télécharger {{name}}': 'Download {{name}}',
     'Télécharger une version': 'Download a version',
     "Télécharger d'autres versions": 'Download other versions',
+    'Versions bibliques': 'Bible versions',
+    'Utiliser cette version': 'Use this version',
+    'Toutes les versions bibliques de cette langue sont installées.':
+        'All Bible versions in this language are installed.',
     '{{count}} versions à télécharger': '{{count}} versions to download',
 
     // ── Delete button ──

@@ -1298,6 +1298,10 @@ const sw: Record<string, string> = {
         'Pia kinakuruhusu kuchuja, kufungua tena chanzo halisi au kuhamisha orodha kuwa PDF.',
     'Télécharger une version': 'Pakua toleo',
     "Télécharger d'autres versions": 'Pakua matoleo mengine',
+    'Versions bibliques': 'Matoleo ya Biblia',
+    'Utiliser cette version': 'Tumia toleo hili',
+    'Toutes les versions bibliques de cette langue sont installées.':
+        'Matoleo yote ya Biblia ya lugha hii yamesakinishwa.',
     '{{count}} versions à télécharger': 'Matoleo {{count}} ya kupakua',
 
     // ── Notes editor toolbar (Tiptap) ──

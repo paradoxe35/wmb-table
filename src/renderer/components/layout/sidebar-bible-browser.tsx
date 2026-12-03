@@ -13,6 +13,7 @@ import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
 import { useAppStore } from '@renderer/stores';
 import ContainerScrollY from '../container-scroll-y';
+import BibleVersionsModal from './bible-versions-modal';
 import { interactiveProps } from '@renderer/utils/interactive';
 
 // ---------------------------------------------------------------------------
@@ -69,7 +70,7 @@ function CompactVersionSelector() {
     const { t } = useTranslation();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
-    const showOptions = useAppStore((s) => s.showOptions);
+    const [versionsModalOpen, setVersionsModalOpen] = useState(false);
     const {
         versions,
         activeVersion,
@@ -118,13 +119,17 @@ function CompactVersionSelector() {
                     size="small"
                     type="dashed"
                     icon={<CloudDownloadOutlined />}
-                    onClick={() => showOptions('bible')}
+                    onClick={() => setVersionsModalOpen(true)}
                     style={ellipsisButtonStyle}
                     title={t("Télécharger d'autres versions")}
                 >
                     <span style={ellipsisLabelStyle}>{t("Télécharger d'autres versions")}</span>
                 </Button>
             )}
+            <BibleVersionsModal
+                open={versionsModalOpen}
+                onClose={() => setVersionsModalOpen(false)}
+            />
         </div>
     );
 }

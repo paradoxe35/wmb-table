@@ -1303,6 +1303,10 @@ const es: Record<string, string> = {
         'También permite filtrar, reabrir la fuente exacta o exportar la lista en PDF.',
     'Télécharger une version': 'Descargar una versión',
     "Télécharger d'autres versions": 'Descargar otras versiones',
+    'Versions bibliques': 'Versiones bíblicas',
+    'Utiliser cette version': 'Usar esta versión',
+    'Toutes les versions bibliques de cette langue sont installées.':
+        'Todas las versiones bíblicas de este idioma están instaladas.',
     '{{count}} versions à télécharger': '{{count}} versiones para descargar',
 
     // ── Notes editor toolbar (Tiptap) ──
