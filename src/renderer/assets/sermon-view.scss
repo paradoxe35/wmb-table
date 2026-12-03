@@ -95,9 +95,31 @@
     }
 }
 
-// Where the widest one-row header stops fitting at the largest text size: a sermon with two
-// translations, and a book chapter with its page button.
-@container document-view (max-width: 470px) {
+// Below the width the longest one-row header needs (a long Bible title with its version, at the
+// largest text size), the chapter title gives way with an ellipsis before any control is cut.
+@container document-view (max-width: 720px) {
+    .sermon-header {
+        grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+    }
+
+    .sermon-header__side--left:has(.bible-chapter-nav) {
+        min-width: 0;
+    }
+
+    .sermon-header .bible-chapter-nav {
+        max-width: 100%;
+    }
+
+    .sermon-header .bible-chapter-nav__title {
+        min-width: 3em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+// Where even a shortened title leaves no room for the controls at the largest text size: a sermon
+// with two translations, and a book chapter with its page button.
+@container document-view (max-width: 500px) {
     .sermon-header {
         @include compact-document-header;
     }

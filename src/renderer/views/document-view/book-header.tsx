@@ -141,7 +141,9 @@ export default function BookHeader({
                                 aria-label={t('Chapitre précédent')}
                             />
                         </Tooltip>
-                        <span className="bible-chapter-nav__title">{chapterLabel}</span>
+                        <span className="bible-chapter-nav__title" title={chapterLabel}>
+                            {chapterLabel}
+                        </span>
                         <Tooltip title={t('Chapitre suivant')}>
                             <Button
                                 type="text"

@@ -242,7 +242,9 @@ function BibleHeader({
                                 aria-label={t('Chapitre précédent')}
                             />
                         </Tooltip>
-                        <span className="bible-chapter-nav__title">{title}</span>
+                        <span className="bible-chapter-nav__title" title={title}>
+                            {title}
+                        </span>
                         <Tooltip title={t('Chapitre suivant')}>
                             <Button
                                 type="text"
