@@ -110,7 +110,7 @@ async function openLinkFromChat(ctx: CaseContext): Promise<void> {
         lineNumbers: [...document.querySelectorAll('.sermon-paragraph--book .line-number')]
             .map((element) => element.textContent)
             .filter(Boolean),
-        editionMarks: document.querySelectorAll('.book-page-label, .book-page-break, .book-footnote').length,
+        editionMarks: document.querySelectorAll('.book-page-label, .book-page-break, .book-citation[data-footnote]').length,
     })`);
     ctx.check('the chapter shows no line numbers', view.lineNumbers.length === 0, view);
     ctx.check('the answer never cites a book with §', !view.label.includes('§'), view);
@@ -428,7 +428,7 @@ async function readStone(ctx: CaseContext): Promise<void> {
 
     const stone = await ctx.page.evaluate<StoneView>(`({
         heading: document.querySelector('.sermon-content-header__date')?.textContent ?? '',
-        footnotes: document.querySelectorAll('.book-footnote').length,
+        footnotes: document.querySelectorAll('.book-citation[data-footnote]').length,
         references: [...document.querySelectorAll('.book-references__entry')].map((entry) => entry.textContent),
     })`);
     ctx.check(
@@ -438,8 +438,8 @@ async function readStone(ctx: CaseContext): Promise<void> {
     );
     if (stone.references.length > 0) {
         ctx.check(
-            'the stone cites its sermons with footnotes and lists them at its end',
-            stone.footnotes > 0 && stone.references[0].startsWith('[1] '),
+            'the stone shows its footnoted sermons inline and lists them at its end',
+            stone.footnotes > 0 && stone.references.every((entry) => /^\[\d+\] \S/.test(entry)),
             stone,
         );
     }

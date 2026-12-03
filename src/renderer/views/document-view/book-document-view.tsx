@@ -22,7 +22,9 @@ import {
     formatBookChapterDisplayHeading,
     formatBookChapterShortLabel,
     toBookDocumentParagraphs,
+    toSpokenBookParagraphs,
 } from '@renderer/lib/book-display';
+import { selectCitedReferenceNotes } from '@renderer/lib/book-reference-notes';
 import { ParagraphList, type TtsControls } from './tts-controls';
 import { BookReferenceList } from './book-references';
 import DocumentBody from './document-body';
@@ -224,7 +226,12 @@ export default function BookDocumentView() {
         () => new Map(paragraphs.map((p) => [p.paragraphIndex, p.displayNumber])),
         [paragraphs],
     );
-    const tts = useTts(paragraphs, ttsLanguage, ttsDocumentKey, {
+    const spokenParagraphs = useMemo(() => toSpokenBookParagraphs(paragraphs), [paragraphs]);
+    const citedNotes = useMemo(
+        () => selectCitedReferenceNotes(paragraphs, content?.references?.notes ?? []),
+        [paragraphs, content?.references?.notes],
+    );
+    const tts = useTts(spokenParagraphs, ttsLanguage, ttsDocumentKey, {
         introText,
         getSegmentLabel: (lineIndex) => {
             const printed = Number(printedNumbers.get(lineIndex));
@@ -316,8 +323,8 @@ export default function BookDocumentView() {
                     highlightsByParagraph={highlightsByParagraph}
                 />
             </div>
-            {content?.references && content.references.notes.length > 0 && (
-                <BookReferenceList notes={content.references.notes} />
+            {content && citedNotes.length > 0 && (
+                <BookReferenceList notes={citedNotes} languageCode={content.book.languageCode} />
             )}
         </DocumentBody>
     );

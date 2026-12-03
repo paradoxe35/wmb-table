@@ -208,6 +208,19 @@ describe.skipIf(!hasPacks)('the PDF layer on the real packs', () => {
         expect(stone.lines[0].wmbUrl).toBe('wmb://book/2/en/62/7');
     });
 
+    it('gives a Reference list shared by two Stones to the one its footnotes are in', async () => {
+        const stone101A = await chapter(2, 'fr', 224);
+        const stone101B = await chapter(2, 'fr', 225);
+        expect(stone101A.references?.notes).toHaveLength(2);
+        expect(stone101B.references?.notes).toEqual([]);
+    });
+
+    it('keeps the Reference list of a Stone the layer placed no footnote in', async () => {
+        const stone13 = await chapter(2, 'en', 12);
+        expect(stone13.paragraphs.some((p) => p.reference?.footnotes.length)).toBe(false);
+        expect(stone13.references?.notes).toHaveLength(18);
+    });
+
     it('cites a French stone by its number even where idx and label differ', async () => {
         const chapters = booksService.getChapters(2, 'fr');
         const shifted = chapters.find((item) => item.pdf && item.label !== String(item.chapter));

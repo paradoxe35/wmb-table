@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     formatCalendarDay,
     formatSermonDate,
+    formatSermonDay,
     namedTranslations,
+    parseSermonIdDate,
 } from '@renderer/utils/sermon-utils';
 import type { AvailableTranslation } from '@shared/types';
 
@@ -63,6 +65,40 @@ describe('formatSermonDate', () => {
     it('keeps the capital letters of Swahili month names', () => {
         expect(formatSermonDate(MARCH_4_1963, 'sw')).toMatch(/^[A-Z].*Machi/);
     });
+});
+
+describe('formatSermonDay', () => {
+    it.each([
+        ['fr', '4 mars 1963'],
+        ['en', 'March 4, 1963'],
+        ['pt', '4 de março de 1963'],
+        ['de', '4. März 1963'],
+    ])('writes the %s day without its weekday', (language, expected) => {
+        expect(formatSermonDay(MARCH_4_1963, language)).toBe(expected);
+    });
+
+    it('falls back for a language no date format knows', () => {
+        expect(formatSermonDay(MARCH_4_1963, 'nya', 'fr')).toBe('4 mars 1963');
+    });
+});
+
+describe('parseSermonIdDate', () => {
+    it.each([
+        ['63-0304', MARCH_4_1963, null],
+        ['63-0304M', MARCH_4_1963, 'morning'],
+        ['63-0304A', MARCH_4_1963, 'afternoon'],
+        ['63-0304E', MARCH_4_1963, 'evening'],
+        ['63-0304B', MARCH_4_1963, null],
+    ])('reads %s', (sermonId, dateMs, timeOfDay) => {
+        expect(parseSermonIdDate(sermonId)).toEqual({ dateMs, timeOfDay });
+    });
+
+    it.each(['63-1304', '63-0230', '63-0300', '630304', '63-0304ME', ''])(
+        'names no day for %j',
+        (sermonId) => {
+            expect(parseSermonIdDate(sermonId)).toBeNull();
+        },
+    );
 });
 
 function translation(translationId: number, translationName: string | null): AvailableTranslation {

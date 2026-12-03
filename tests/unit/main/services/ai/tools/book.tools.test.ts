@@ -176,12 +176,12 @@ describe('book tools', () => {
                     {
                         chapter: 2,
                         label: '2',
-                        title: 'La Vision De Patmos',
+                        title: 'La Vision de Patmos',
                         startPage: '41',
                         endPage: '42',
                         sections: [
                             { lineKey: 1, title: 'Apocalypse 1.9-20' },
-                            { lineKey: 3, title: 'Dans L’Esprit Au Jour Du Seigneur' },
+                            { lineKey: 3, title: 'DANS L’ESPRIT AU JOUR DU SEIGNEUR' },
                         ],
                     },
                 ],
@@ -243,7 +243,7 @@ describe('book tools', () => {
                 [4, 'An Exposition Of The Seven Church Ages, pp. 11–12'],
             ]);
             expect(hit.matches[1]).toMatchObject({
-                sectionTitle: 'The Lord’s Day',
+                sectionTitle: 'THE LORD’S DAY',
                 snippet: 'John was in the Spirit on the Lord’s day and heard the revelation.',
                 wmbUrl: 'wmb://book/1/en/1/4',
             });
@@ -354,7 +354,7 @@ describe('book tools', () => {
                 chapter: 1,
                 chapterLabel: '1',
                 chapterName: 'Chapter 1',
-                chapterTitle: 'The Revelation Of Jesus Christ',
+                chapterTitle: 'THE REVELATION OF JESUS CHRIST',
                 startPage: '11',
                 endPage: '12',
                 totalLines: 4,

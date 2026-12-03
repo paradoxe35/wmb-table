@@ -223,7 +223,7 @@ export const libraryShots: Shot[] = [
         cleanup: showSermonList,
         async run(ctx) {
             await openStone(ctx, ctx.content.stoneChapter);
-            await scrollToBookLine(ctx.app, '.book-footnote', 260);
+            await scrollToBookLine(ctx.app, '.book-citation[data-footnote]', 260);
         },
     },
     {
@@ -253,16 +253,16 @@ export const libraryShots: Shot[] = [
                 `document.querySelector('.book-content-header')`,
                 `document.querySelector('.book-content-header')`,
             );
-            const footnote = await captureParagraphOf(
+            const citation = await captureParagraphOf(
                 app,
-                `document.querySelector('.book-footnote')`,
+                `document.querySelector('.book-citation[data-footnote]')`,
             );
             const references = await captureBetween(
                 app,
                 `document.querySelector('.book-references')`,
                 `document.querySelectorAll('.book-references__entry')[4] ?? document.querySelector('.book-references')`,
             );
-            return { images: [firstPage, pageTurn, stoneHeader, footnote, references] };
+            return { images: [firstPage, pageTurn, stoneHeader, citation, references] };
         },
     },
     {
@@ -336,7 +336,10 @@ async function openStone(ctx: ShotContext, chapter: number): Promise<void> {
         `document.querySelector('.book-chapter-row[data-chapter="${chapter}"]')`,
         'the stone',
     );
-    await app.waitFor(`document.querySelector('.book-footnote')`, 'the stone footnotes');
+    await app.waitFor(
+        `document.querySelector('.book-citation[data-footnote]')`,
+        'the stone citations',
+    );
     await app.evaluate(`document.getElementById('page-container').scrollTop = 0`);
     await app.settle(800);
 }

@@ -70,7 +70,7 @@ describe('searchBooks', () => {
             bookTitle: 'An Exposition Of The Seven Church Ages',
             languageCode: 'en',
             chapterLabel: '1',
-            chapterTitle: 'The Revelation Of Jesus Christ',
+            chapterTitle: 'THE REVELATION OF JESUS CHRIST',
             sectionTitle: 'Revelation 1:1-20',
             hitCount: 3,
         });
@@ -79,7 +79,7 @@ describe('searchBooks', () => {
         ).toEqual([
             [1, 'heading', 'Revelation 1:1-20'],
             [2, 'text', 'Revelation 1:1-20'],
-            [4, 'text', 'The Lord’s Day'],
+            [4, 'text', 'THE LORD’S DAY'],
         ]);
         const heading = chapterOne.lines[0];
         expect(heading.snippet).toBe('Revelation 1:1-20');
@@ -116,7 +116,7 @@ describe('searchBooks', () => {
         ]);
         const patmos = result.hits.find((hit) => hit.bookId === 1)!;
         const [line] = patmos.lines;
-        expect(line.sectionTitle).toBe('Dans L’Esprit Au Jour Du Seigneur');
+        expect(line.sectionTitle).toBe('DANS L’ESPRIT AU JOUR DU SEIGNEUR');
         expect(line.snippet).toContain('[50 kilomètres—N.D.T.]');
         expect(line.highlights.map((range) => line.snippet.slice(range.start, range.end))).toEqual([
             'Église',

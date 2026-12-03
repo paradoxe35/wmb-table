@@ -955,6 +955,9 @@ const en: Record<string, string> = {
     'Impossible de charger ce chapitre': 'Unable to load this chapter',
     "Cette prédication n'est pas dans la bibliothèque": 'This sermon is not in the library',
     'Ouvrir la prédication « {{title}} »': 'Open the sermon “{{title}}”',
+    matin: 'morning',
+    'après-midi': 'afternoon',
+    soir: 'evening',
 
     // ── Notes ──
     'Erreur lors du chargement des notes': 'Error loading notes',

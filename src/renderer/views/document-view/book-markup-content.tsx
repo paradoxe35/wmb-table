@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BookMarkupSegment } from '@shared/book-markup';
 import type { BookFootnote, BookReferenceNote } from '@shared/books.types';
-import type { BookParagraphMarks } from '@renderer/lib/book-display';
+import { getNoteSermonId } from '@shared/book-citation';
+import { formatBookCitationLabel, type BookParagraphMarks } from '@renderer/lib/book-display';
+import {
+    findSoleNoteFor,
+    formatNoteLocator,
+    getNoteTitle,
+} from '@renderer/lib/book-reference-notes';
 import { BookPageBreakMark } from './book-page-marks';
 import { useOpenLibrarySermon } from './use-open-library-sermon';
 
@@ -45,84 +51,87 @@ function activateOnEnter(open: () => void) {
     };
 }
 
+/**
+ * A sermon citation. In a book it reads "[Title - 15 mai 1954, § 23]", the footnote's Reference
+ * entry giving the place: the citation stays in the DOM, hidden, so offsets and copies keep the
+ * plain text, and the label is CSS content. A footnote with no citation in the text is the label alone.
+ */
 function BookCitationLink({
     segment,
+    footnote,
+    note,
+    languageCode,
     children,
 }: {
-    segment: CitationSegment;
-    children: ReactNode;
+    segment?: CitationSegment;
+    footnote?: BookFootnote;
+    note?: BookReferenceNote;
+    languageCode?: string;
+    children?: ReactNode;
 }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { getSermonById, open } = useOpenLibrarySermon();
-    const sermon = getSermonById(segment.sermonId);
+    const sermon = getSermonById(note?.sermonId ?? segment?.sermonId ?? '');
+    const paragraph = note?.sermonId ? note.paragraph : undefined;
+    const label =
+        languageCode === undefined
+            ? undefined
+            : formatBookCitationLabel(
+                  t,
+                  {
+                      title: sermon?.title ?? segment?.title ?? (note && getNoteTitle(note)) ?? '',
+                      sermonId:
+                          sermon?.sermonId ??
+                          segment?.sermonId ??
+                          (note && getNoteSermonId(note)) ??
+                          '',
+                  },
+                  languageCode,
+                  i18n.language,
+                  note && formatNoteLocator(note, languageCode),
+              );
+    const className = ['book-citation', label && 'book-citation--readable']
+        .filter(Boolean)
+        .join(' ');
+    const content =
+        label && children ? (
+            <span className="book-citation__source" aria-hidden="true">
+                {children}
+            </span>
+        ) : (
+            children
+        );
 
     if (!sermon) {
         return (
             <span
-                className="book-citation book-citation--unavailable"
+                className={`${className} book-citation--unavailable`}
+                data-label={label}
+                data-footnote={footnote?.n}
+                role={label ? 'note' : undefined}
+                aria-label={label}
                 title={t("Cette prédication n'est pas dans la bibliothèque")}
             >
-                {children}
+                {content}
             </span>
         );
     }
 
+    const openSermon = () => open(sermon, paragraph);
     return (
         <a
-            className="book-citation"
+            className={className}
+            data-label={label}
+            data-footnote={footnote?.n}
+            aria-label={label}
             role="link"
             tabIndex={0}
             title={t('Ouvrir la prédication « {{title}} »', { title: sermon.title })}
-            onClick={() => open(sermon)}
-            onKeyDown={activateOnEnter(() => open(sermon))}
-        >
-            {children}
-        </a>
-    );
-}
-
-/**
- * A Building Stone footnote "[4]" as the edition prints it. The citation it stands for stays in
- * the DOM, hidden, so offsets and copies keep the plain text; the number is CSS content.
- */
-function BookFootnoteMark({
-    footnote,
-    note,
-    fallbackSermonId,
-    children,
-}: {
-    footnote: BookFootnote;
-    note: BookReferenceNote | undefined;
-    fallbackSermonId?: string;
-    children?: ReactNode;
-}) {
-    const { t } = useTranslation();
-    const { getSermonById, open } = useOpenLibrarySermon();
-    const sermon = getSermonById(note?.sermonId ?? fallbackSermonId ?? '');
-    const paragraph = note?.sermonId ? note.paragraph : undefined;
-    const tooltip = note?.raw ?? '';
-    const content = children ? <span className="book-footnote__source">{children}</span> : null;
-
-    if (!sermon) {
-        return (
-            <sup className="book-footnote" data-footnote={footnote.n} title={tooltip}>
-                {content}
-            </sup>
-        );
-    }
-    const openSermon = () => open(sermon, paragraph);
-    return (
-        <sup
-            className="book-footnote book-footnote--link"
-            data-footnote={footnote.n}
-            role="link"
-            tabIndex={0}
-            title={tooltip || t('Ouvrir la prédication « {{title}} »', { title: sermon.title })}
             onClick={openSermon}
             onKeyDown={activateOnEnter(openSermon)}
         >
             {content}
-        </sup>
+        </a>
     );
 }
 
@@ -165,11 +174,17 @@ function collectInlineMarks(
             node: <BookPageBreakMark page={pageBreak.page} />,
         })),
         ...marks.reference.footnotes
-            .filter((footnote) => !citedFootnotes.has(footnote))
+            .filter((footnote) => !citedFootnotes.has(footnote) && marks.notes.has(footnote.n))
             .map((footnote) => ({
                 offset: footnote.end,
                 key: `footnote-${footnote.n}-${footnote.end}`,
-                node: <BookFootnoteMark footnote={footnote} note={marks.notes.get(footnote.n)} />,
+                node: (
+                    <BookCitationLink
+                        footnote={footnote}
+                        note={marks.notes.get(footnote.n)}
+                        languageCode={marks.languageCode}
+                    />
+                ),
             })),
     ];
     return inline.sort((a, b) => a.offset - b.offset);
@@ -187,7 +202,8 @@ function findCitationFootnote(
 
 /**
  * Renders only each segment's `text`, so the DOM text is the plain text that highlight, search
- * and read-aloud offsets index into. Page turns and footnotes are inserted as empty elements.
+ * and read-aloud offsets index into. Page turns and footnotes without a citation are inserted as
+ * empty elements.
  */
 export function BookMarkupContent<R extends OffsetRange>({
     segments,
@@ -231,25 +247,22 @@ export function BookMarkupContent<R extends OffsetRange>({
         const start = bounds[index];
         const end = bounds[index + 1];
         emitMarksUpTo(start);
-        const footnote = findCitationFootnote(marks, start, end);
-        if (footnote && segment.type === 'citation') {
+        if (segment.type === 'citation') {
+            const footnote = findCitationFootnote(marks, start, end);
             out.push(
-                <BookFootnoteMark
+                <BookCitationLink
                     key={`segment-${index}`}
+                    segment={segment}
                     footnote={footnote}
-                    note={marks?.notes.get(footnote.n)}
-                    fallbackSermonId={segment.sermonId}
+                    note={
+                        footnote
+                            ? marks?.notes.get(footnote.n)
+                            : marks && findSoleNoteFor(marks.notes.values(), segment.sermonId)
+                    }
+                    languageCode={marks?.languageCode}
                 >
                     {renderText(segment.text, start)}
-                </BookFootnoteMark>,
-            );
-            return;
-        }
-        if (segment.type === 'citation') {
-            out.push(
-                <BookSegment key={`segment-${index}`} segment={segment}>
-                    {renderText(segment.text, start)}
-                </BookSegment>,
+                </BookCitationLink>,
             );
             return;
         }

@@ -1,7 +1,7 @@
 import * as booksRepo from '@main/database/repositories/books.repository';
 import * as referenceRepo from '@main/database/repositories/reference.repository';
 import * as tantivyService from '@main/services/tantivy.service';
-import { getBookCitationStyle, withStoneLetter } from '@shared/book-citation';
+import { getBookCitationStyle, toSermonId, withStoneLetter } from '@shared/book-citation';
 import type {
     BookChapterPdf,
     BookChapterReferences,
@@ -54,15 +54,8 @@ export function getChapterPdfMap(bookId: number, langCode: string): Map<number, 
     );
 }
 
-const PRINTED_DATE = /^(\d{2})-(\d{2})-?(\d{2})([A-Z]?)$/;
 /** "par. 23", "pár. 125", "Absch. 9-25": a plain paragraph number, not "E-23" or a page. */
 const PARAGRAPH_LOCATION = /^(?:par|pár|Absch)\.?\s*(\d+)\b/i;
-
-/** The French lists print some dates as "64-04-09". */
-export function toSermonId(date: string | null): string | null {
-    const match = date?.trim().match(PRINTED_DATE);
-    return match ? `${match[1]}-${match[2]}${match[3]}${match[4]}` : null;
-}
 
 function findLibrarySermon(sermonId: string | null): string | undefined {
     if (!sermonId) return undefined;
@@ -110,14 +103,40 @@ export function buildChapterPdfReferences(
         .getPdfMarks(bookId, langCode, chapter)
         .filter((mark) => citesPages || mark.mark !== 'page');
     const applied = applyPdfMarks(lines, marks, citesPages ? pdf.startPage : undefined);
+    const ownsReferences = !citesPages && !belongsToMarkedSibling(bookId, langCode, chapter, marks);
     return {
         lines: applied.references,
         order: applied.order,
         chapter: {
             ...pdf,
-            notes: citesPages
-                ? []
-                : booksRepo.getPdfReferences(langCode, chapter).map(toReferenceNote),
+            notes: ownsReferences
+                ? booksRepo.getPdfReferences(langCode, chapter).map(toReferenceNote)
+                : [],
         },
     };
+}
+
+const hasFootnotes = (marks: booksRepo.BookPdfMarkRow[]) =>
+    marks.some((mark) => mark.mark === 'footnote');
+
+/**
+ * Some editions print one Stone for two of the catalogue (101 for 101A and 101B), and the layer
+ * then gives both the same Reference list; it belongs to the one its footnotes were placed in.
+ */
+function belongsToMarkedSibling(
+    bookId: number,
+    langCode: string,
+    chapter: number,
+    marks: booksRepo.BookPdfMarkRow[],
+): boolean {
+    if (hasFootnotes(marks)) return false;
+    const rows = booksRepo.getPdfChapters(bookId, langCode);
+    const own = rows.find((row) => row.chapter_idx === chapter)?.display_number;
+    return rows.some(
+        (row) =>
+            row.chapter_idx !== chapter &&
+            !!own &&
+            row.display_number === own &&
+            hasFootnotes(booksRepo.getPdfMarks(bookId, langCode, row.chapter_idx)),
+    );
 }

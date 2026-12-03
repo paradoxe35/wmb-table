@@ -435,6 +435,44 @@
         cursor: default;
         text-decoration: none;
     }
+
+    &--readable {
+        font-size: 0.85em;
+        color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+        text-underline-offset: 3px;
+
+        & {
+            text-decoration: underline dotted currentColor 1px;
+        }
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline solid currentColor 1px;
+        }
+
+        &::before {
+            content: attr(data-label);
+        }
+
+        &:hover,
+        &:focus-visible {
+            color: var(--ant-color-text, rgba(0, 0, 0, 0.88));
+        }
+
+        &.book-citation--unavailable {
+            color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+            text-decoration: none;
+        }
+    }
+
+    &__source {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 // Edition marks are drawn from data attributes, so their text never joins the paragraph text.
@@ -477,38 +515,6 @@
         vertical-align: 0.35em;
         color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
         font-variant-numeric: tabular-nums;
-    }
-}
-
-.book-footnote {
-    font-size: 0.72em;
-    line-height: 0;
-    color: var(--ant-color-text-secondary, #6b7280);
-    font-style: normal;
-    font-weight: 500;
-
-    &::before {
-        content: '[' attr(data-footnote) ']';
-    }
-
-    &--link {
-        color: var(--ant-color-primary, #1990ff);
-        cursor: pointer;
-
-        &:hover,
-        &:focus-visible {
-            text-decoration: underline;
-        }
-    }
-
-    // The citation a footnote stands for stays in the text for offsets and copies, unseen.
-    &__source {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
     }
 }
 

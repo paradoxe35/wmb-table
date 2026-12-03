@@ -97,6 +97,26 @@ describe('a sermon paragraph with markup', () => {
         expect(content.querySelector('.book-emphasis')?.textContent).toBe('Faith');
     });
 
+    it('shows a sermon citation as the pack writes it, unlike a book', () => {
+        const [cited] = toSermonDocumentParagraphs([
+            {
+                paragraphIndex: 2,
+                translationId: 0,
+                sermonId: 0,
+                content: 'As I said ~[The Token - 63-0901M]~ here.',
+            },
+        ]);
+        const { container } = render(
+            <div id={DOCUMENT_CONTAINER_ID}>
+                <SermonParagraphView paragraph={cited} search={null} />
+            </div>,
+        );
+        const citation = container.querySelector('.book-citation')!;
+        expect(citation.textContent).toBe('[The Token - 63-0901M]');
+        expect(citation.hasAttribute('data-label')).toBe(false);
+        expect(citation.querySelector('.book-citation__source')).toBeNull();
+    });
+
     it('marks a highlight saved on the raw paragraph on the same words', () => {
         const { container } = renderParagraph([
             savedHighlight('substance of things hoped for,^ ~[Congregation'),

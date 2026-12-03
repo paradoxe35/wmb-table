@@ -21,6 +21,12 @@ import {
     type BookMarkupSegment,
 } from '@shared/book-markup';
 import { searchList } from '@shared/searchable';
+import { getSupportedUiLanguage } from '@shared/constants';
+import {
+    formatSermonDay,
+    parseSermonIdDate,
+    type SermonTimeOfDay,
+} from '@renderer/utils/sermon-utils';
 
 export { formatBookChapterHeading };
 
@@ -30,7 +36,7 @@ const UNNUMBERED_CHAPTER_MARKER = '•';
 type ChapterNames = Pick<BookInfo, 'chapterName' | 'shortChapterName'>;
 type ChapterLabel = Pick<BookChapterSummary, 'label' | 'title'>;
 
-/** The short name for tight places: "Pierre 12" rather than "Pierre De Construction Spirituelle 12". */
+/** The short name for tight places: "Pierre 12" rather than "Pierre de Construction Spirituelle 12". */
 export function formatBookChapterShortLabel(
     book: ChapterNames | undefined,
     chapter: ChapterLabel,
@@ -143,7 +149,7 @@ export function formatBookChapterDisplayHeading(
 
 /**
  * Cites copied ranges of a chapter like the edition: "Exposé…, pp. 135–136",
- * "Pierre De Construction Spirituelle n° 62, [4]", or "Book, Chapitre 3" without its data.
+ * "Pierre de Construction Spirituelle n° 62, [4]", or "Book, Chapitre 3" without its data.
  */
 export function describeBookSelection(
     book: BookInfo,
@@ -176,4 +182,52 @@ export function describeBookSelection(
         chapterName: book.chapterName,
         chapterHeading: formatBookChapterHeading(book.chapterName, chapter.label) ?? chapter.title,
     });
+}
+
+/** The text read aloud: citations turn into as many spaces, so the voice skips them and offsets still fit. */
+export function toSpokenBookParagraphs(
+    paragraphs: readonly BookDocumentParagraph[],
+): { paragraphIndex: number; content: string }[] {
+    return paragraphs.map((paragraph) => ({
+        paragraphIndex: paragraph.paragraphIndex,
+        content: paragraph.segments
+            .map((segment) =>
+                segment.type === 'citation' ? ' '.repeat(segment.text.length) : segment.text,
+            )
+            .join(''),
+    }));
+}
+
+function translateTimeOfDay(t: TFunction, timeOfDay: SermonTimeOfDay, lng: string): string {
+    switch (timeOfDay) {
+        case 'morning':
+            return t('matin', { lng });
+        case 'afternoon':
+            return t('après-midi', { lng });
+        case 'evening':
+            return t('soir', { lng });
+    }
+}
+
+/**
+ * A sermon citation as the book view shows it: "[Questions & Réponses - 15 mai 1954]",
+ * "[… - 25 juillet 1965, matin, § 12]". The date is in the book's language; the part of day only
+ * where the app speaks that language, so the label never mixes two.
+ */
+export function formatBookCitationLabel(
+    t: TFunction,
+    citation: { title: string; sermonId: string },
+    languageCode: string,
+    fallbackLanguage: string,
+    locator?: string | null,
+): string {
+    const date = parseSermonIdDate(citation.sermonId);
+    const uiLanguage = getSupportedUiLanguage(languageCode);
+    const details = [
+        date && formatSermonDay(date.dateMs, languageCode, fallbackLanguage),
+        uiLanguage && date?.timeOfDay && translateTimeOfDay(t, date.timeOfDay, uiLanguage),
+        locator,
+    ].filter(Boolean);
+    const title = citation.title.trim();
+    return details.length > 0 ? `[${title} - ${details.join(', ')}]` : `[${title}]`;
 }

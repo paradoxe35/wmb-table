@@ -39,6 +39,19 @@ export function formatBookPages(languageCode: string, first: string, last?: stri
     return `${words.pages} ${first}–${last}`;
 }
 
+const PRINTED_DATE = /^(\d{2})-(\d{2})-?(\d{2})([A-Z]?)$/;
+
+/** The sermon id a Reference entry's printed date names; the French lists print some as "64-04-09". */
+export function toSermonId(date: string | null): string | null {
+    const match = date?.trim().match(PRINTED_DATE);
+    return match ? `${match[1]}-${match[2]}${match[3]}${match[4]}` : null;
+}
+
+/** The sermon a Reference entry cites: the library's, else the one its printed date names. */
+export function getNoteSermonId(note: Pick<BookReferenceNote, 'sermonId' | 'date'>): string | null {
+    return note.sermonId ?? toSermonId(note.date);
+}
+
 const LETTERED_NUMBER = /^(\d+)[A-Z]$/i;
 
 /**
@@ -56,7 +69,7 @@ export function getChapterCitationNumber(
     return chapter.pdf?.displayNumber || chapter.label;
 }
 
-/** "Spiritual Building Stone No. 62", « Pierre De Construction Spirituelle n° 62 ». */
+/** "Spiritual Building Stone No. 62", « Pierre de Construction Spirituelle n° 62 ». */
 export function formatStoneNumber(
     languageCode: string,
     chapterName: string | null,

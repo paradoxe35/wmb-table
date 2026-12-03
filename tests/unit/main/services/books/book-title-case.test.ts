@@ -101,43 +101,49 @@ describe('formatBookTitle', () => {
     it.each([
         [
             'Tout Ce Que Vous Devez Faire, C´est De l´Accepter Simplement',
-            'Tout Ce Que Vous Devez Faire, C’Est De L’Accepter Simplement',
+            'Tout Ce Que Vous Devez Faire, C’est De l’Accepter Simplement',
         ],
         ['L´Assurance Bénie', 'L’Assurance Bénie'],
-        [
-            'Revêtez-Vous Donc De Toute l´Armure De Dieu',
-            'Revêtez-Vous Donc De Toute L’Armure De Dieu',
-        ],
         ['Nous Sommes Dans L ´Âge De L´Épouse', 'Nous Sommes Dans L’Âge De L’Épouse'],
-        ['Il vous faut obéir - C´est tout !', 'Il Vous Faut Obéir - C’Est Tout !'],
-    ])('normalises acute apostrophes before casing: %s', (input, expected) => {
+        ['Il vous faut obéir - C´est tout !', 'Il vous faut obéir - C’est tout !'],
+    ])('normalises acute apostrophes: %s', (input, expected) => {
         expect(formatBookTitle(input, 'fr')).toBe(expected);
+    });
+
+    it('keeps the casing the book writes', () => {
+        expect(
+            formatBookTitle('Lier et Délier – La Clé Qui Donne Accès au Royaume de Dieu', 'fr'),
+        ).toBe('Lier et Délier – La Clé Qui Donne Accès au Royaume de Dieu');
+        expect(formatBookTitle('Pierres de Construction Spirituelle', 'fr')).toBe(
+            'Pierres de Construction Spirituelle',
+        );
+        expect(formatBookTitle('THE SEVEN CHURCH AGES', 'en')).toBe('THE SEVEN CHURCH AGES');
     });
 
     it('drops stray spaces before punctuation and adds the one after a comma', () => {
         expect(formatBookTitle('Sabendo disso ,Que Nosso Velho Homem', 'pt')).toBe(
-            'Sabendo Disso, Que Nosso Velho Homem',
+            'Sabendo disso, Que Nosso Velho Homem',
         );
         expect(formatBookTitle('“Kukhazikitsidwa .” - Kuikidwa', 'nya')).toBe(
             '“Kukhazikitsidwa.” - Kuikidwa',
         );
         expect(formatBookTitle('Notre Héritage  La Position de Fils', 'fr')).toBe(
-            'Notre Héritage La Position De Fils',
+            'Notre Héritage La Position de Fils',
         );
         expect(formatBookTitle('Who Is the Royal Seed of Abraham ?', 'en')).toBe(
-            'Who Is The Royal Seed Of Abraham?',
+            'Who Is the Royal Seed of Abraham?',
         );
         expect(formatBookTitle('Wie – Wann – Wo wird der dritte Zug wirksam ?', 'de')).toBe(
-            'Wie – Wann – Wo Wird Der Dritte Zug Wirksam?',
+            'Wie – Wann – Wo wird der dritte Zug wirksam?',
         );
         expect(formatBookTitle('Le Signe ... Et La Voix', 'fr')).toBe('Le Signe ... Et La Voix');
         expect(formatBookTitle('Romains 2,5-11', 'fr')).toBe('Romains 2,5-11');
     });
 
     it('keeps the French space before high punctuation', () => {
-        expect(formatBookTitle('Qu’est ce que la Foi ?', 'fr')).toBe('Qu’Est Ce Que La Foi ?');
+        expect(formatBookTitle('Qu’est ce que la Foi ?', 'fr')).toBe('Qu’est ce que la Foi ?');
         expect(formatBookTitle('Lier et délier : Les clés', 'fr')).toBe(
-            'Lier Et Délier : Les Clés',
+            'Lier et délier : Les clés',
         );
     });
 

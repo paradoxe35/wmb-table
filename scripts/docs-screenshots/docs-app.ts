@@ -281,6 +281,18 @@ export class DocsApp {
     }
 }
 
+const APOSTROPHE_VARIANTS = /[’‘´]/g;
+
+/** A pack refresh can trade ’ for ' (or back), so a content phrase matches either way. */
+export function withPlainApostrophes(text: string): string {
+    return text.replace(APOSTROPHE_VARIANTS, "'");
+}
+
+/** Page code giving the same text as `withPlainApostrophes`, for an expression evaluated in the window. */
+export function withPlainApostrophesInPage(expression: string): string {
+    return `${expression}.replace(${APOSTROPHE_VARIANTS.toString()}, "'")`;
+}
+
 export function byText(selector: string, text: string): string {
     return `[...document.querySelectorAll(${JSON.stringify(selector)})].find((el) => el.getBoundingClientRect().width > 0 && el.textContent.includes(${JSON.stringify(text)}))`;
 }
