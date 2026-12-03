@@ -73,7 +73,7 @@ function ChapterPageGrid({ pages, onGo }: { pages: BookPages; onGo: (page: numbe
         );
     }
     return (
-        <div className="book-page-picker__grid document-number-grid">
+        <div className="book-page-picker__grid">
             {pages.stops.map((stop) => {
                 const current = stop.page === pages.currentPage;
                 return (

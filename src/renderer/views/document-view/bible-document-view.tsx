@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Tooltip } from 'antd';
+import { Button, Space, Tooltip } from 'antd';
 import { LeftOutlined, NumberOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import {
     useDocumentTabsStore,
@@ -257,11 +257,13 @@ function BibleHeader({
                 </div>
                 <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
                 <div className="sermon-header__side sermon-header__side--right">
-                    <div className="sermon-header__group">{tts && <TtsButton tts={tts} />}</div>
-                    <div className="sermon-header__group">
+                    <Space size="small" className="sermon-header__group">
+                        {tts && <TtsButton tts={tts} />}
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
                         <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                    </div>
-                    <div className="sermon-header__group">
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
                         <Tooltip title={t('Sélectionnez un verset')}>
                             <Button
                                 type="text"
@@ -281,7 +283,7 @@ function BibleHeader({
                             />
                         </Tooltip>
                         <ReadingModeToggle />
-                    </div>
+                    </Space>
                 </div>
             </div>
             <ParagraphNavigatorModal

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Empty, Modal, Tooltip } from 'antd';
+import { Button, Empty, Modal, Space, Tooltip } from 'antd';
 import {
     LeftOutlined,
     RightOutlined,
@@ -156,13 +156,13 @@ export default function BookHeader({
                 </div>
                 <DocumentHeaderTitle title={compactTitle} visible={showCompactTitle} />
                 <div className="sermon-header__side sermon-header__side--right">
-                    <div className="sermon-header__group">
+                    <Space size="small" className="sermon-header__group">
                         <TtsButton tts={tts} />
-                    </div>
-                    <div className="sermon-header__group">
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
                         <ZoomControls zoom={zoom} onZoomIn={zoomIn} onZoomOut={zoomOut} />
-                    </div>
-                    <div className="sermon-header__group">
+                    </Space>
+                    <Space size="small" className="sermon-header__group">
                         <Tooltip title={t('Sections du chapitre')}>
                             <Button
                                 type="text"
@@ -186,7 +186,7 @@ export default function BookHeader({
                             />
                         </Tooltip>
                         <ReadingModeToggle />
-                    </div>
+                    </Space>
                 </div>
             </div>
             <BookSectionNavigator open={sectionsOpen} sections={sections} onClose={closeSections} />
