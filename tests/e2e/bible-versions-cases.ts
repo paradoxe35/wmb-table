@@ -64,13 +64,13 @@ const PROGRESS_OF = (name: string) => `${rowOf(name)}?.querySelector('[role="pro
 async function downloadFromModal(
     ctx: CaseContext,
     version: BibleVersionInfo,
-    shotName: string,
+    shotName?: string,
 ): Promise<boolean> {
     await ctx.page.clickElement(`${rowOf(version.name)}?.querySelector('button')`, version.name);
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline) {
         if (await ctx.page.evaluate<boolean>(`Boolean(${PROGRESS_OF(version.name)})`)) {
-            await ctx.shotNow(shotName);
+            if (shotName) await ctx.shotNow(shotName);
             return true;
         }
         if (
@@ -130,23 +130,22 @@ async function browseVersions(ctx: CaseContext): Promise<void> {
     await shotSmallWindow(ctx, 'modal-versions-left');
 
     const [first, second, ...rest] = left;
+    const installed = `(async () => Boolean((await window.api.bible.getVersions()).find((v) => v.abbreviation === ${JSON.stringify(first.abbreviation)})?.available))()`;
     ctx.check(
         'the row shows its own progress while it downloads',
-        await downloadFromModal(ctx, first, 'modal-downloading-light'),
-    );
-    const closedWhileDownloading = await ctx.page.evaluate<boolean>(
-        `Boolean(${PROGRESS_OF(first.name)})`,
+        await downloadFromModal(ctx, first),
     );
     await closeModal(ctx);
+    ctx.check(
+        'the modal closes while the download is still running',
+        !(await ctx.page.evaluate<boolean>(installed)),
+    );
     await waitFor(
         ctx,
-        `(async () => (await window.api.bible.getVersions()).find((v) => v.abbreviation === ${JSON.stringify(first.abbreviation)})?.available)()`,
+        installed,
         `${first.name} to be installed with the modal closed`,
         DOWNLOAD_TIMEOUT_MS,
     );
-    ctx.check('a download started in the modal finishes after the modal is closed', true, {
-        closedWhileDownloading,
-    });
     await openModal(ctx);
     await waitForFinished(ctx, first);
     const afterFirst = await readBibleState(ctx);
@@ -168,15 +167,15 @@ async function browseVersions(ctx: CaseContext): Promise<void> {
     );
 
     if (second) {
-        await ctx.page.setTheme('dark');
-        await downloadFromModal(ctx, second, 'modal-downloading-dark');
-        await ctx.page.setTheme('light');
+        await downloadFromModal(ctx, second, 'modal-downloading-light');
         await waitForFinished(ctx, second);
     }
     for (const [index, version] of rest.entries()) {
+        await ctx.page.setTheme('dark');
         await ctx.page.setViewport(820, 560);
-        await downloadFromModal(ctx, version, `modal-downloading-small-${index}`);
+        await downloadFromModal(ctx, version, `modal-downloading-small-dark-${index}`);
         await ctx.page.resetViewport();
+        await ctx.page.setTheme('light');
         await waitForFinished(ctx, version);
     }
     await waitFor(
