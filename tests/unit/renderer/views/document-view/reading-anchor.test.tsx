@@ -6,13 +6,14 @@ import '@renderer/i18n';
 import type { DocumentIdentity } from '@shared/types';
 import { useAppStore } from '@renderer/stores/app.store';
 import { useDocumentViewStore } from '@renderer/stores/document-view.store';
+import { glideScrollBy } from '@renderer/utils/scroll-glide';
 import DocumentBody from '@renderer/views/document-view/document-body';
 import {
     captureReadingAnchor,
     hasReadingAnchorDrifted,
     placeAtReadingAnchor,
     readingAnchorTop,
-} from '@renderer/views/document-view/hooks/reading-anchor';
+} from '@renderer/views/document-view/reading-anchor';
 
 const PARAGRAPH_TEXTS = Array.from(
     { length: 30 },
@@ -37,10 +38,12 @@ class FakeTextLayout {
     readonly gap = 12;
     readonly height = 400;
     scrollTop = 0;
+    /** A header inside the view, above the paragraphs. */
+    contentAbove = 0;
 
     constructor(
         readonly scroller: HTMLElement,
-        readonly shape: () => LayoutShape,
+        public shape: () => LayoutShape,
     ) {}
 
     paragraphs(): HTMLElement[] {
@@ -57,7 +60,7 @@ class FakeTextLayout {
     }
 
     paragraphTopInContent(paragraph: HTMLElement): number {
-        let top = 0;
+        let top = this.contentAbove;
         for (const other of this.paragraphs()) {
             if (other === paragraph) return top;
             top += this.paragraphHeight(other) + this.gap;
@@ -66,7 +69,10 @@ class FakeTextLayout {
     }
 
     contentHeight(): number {
-        return this.paragraphs().reduce((sum, p) => sum + this.paragraphHeight(p) + this.gap, 0);
+        return this.paragraphs().reduce(
+            (sum, p) => sum + this.paragraphHeight(p) + this.gap,
+            this.contentAbove,
+        );
     }
 
     maxScroll(): number {
@@ -95,7 +101,11 @@ class FakeTextLayout {
             configurable: true,
             get: () => this.scrollTop,
             set: (value: number) => {
+                const before = this.scrollTop;
                 this.scrollTop = Math.min(this.maxScroll(), Math.max(0, value));
+                if (this.scrollTop !== before) {
+                    setTimeout(() => this.scroller.dispatchEvent(new Event('scroll')), 0);
+                }
             },
         });
         Object.defineProperty(this.scroller, 'clientHeight', {
@@ -161,9 +171,14 @@ function renderParagraphs(texts: string[], spokenParagraph?: number): HTMLElemen
     return scroller;
 }
 
+const originalRangeRects = Range.prototype.getClientRects;
+const originalRangeBox = Range.prototype.getBoundingClientRect;
+
 afterEach(() => {
     cleanup();
     document.body.innerHTML = '';
+    Range.prototype.getClientRects = originalRangeRects;
+    Range.prototype.getBoundingClientRect = originalRangeBox;
 });
 
 describe('reading anchor', () => {
@@ -247,9 +262,19 @@ describe('reading anchor', () => {
         const anchor = captureReadingAnchor(scroller, null)!;
         expect(hasReadingAnchorDrifted(scroller, anchor)).toBe(false);
 
-        shape = { ...NORMAL, scrollerTop: NORMAL.scrollerTop + 120 };
+        layout.contentAbove = 120;
 
         expect(hasReadingAnchorDrifted(scroller, anchor)).toBe(true);
+    });
+
+    it('leaves a moved or resized view to the resize handling, not to the drift check', () => {
+        setUp();
+        scroller.scrollTop = 1000;
+        const anchor = captureReadingAnchor(scroller, null)!;
+
+        shape = { ...NORMAL, scrollerTop: NORMAL.scrollerTop + 120 };
+
+        expect(hasReadingAnchorDrifted(scroller, anchor)).toBe(false);
     });
 
     it('holds the spoken sentence in place while the voice reads', () => {
@@ -344,16 +369,13 @@ describe.each([
 ])('the shared document body keeps the reading place when $when', ({ textArrivesLater }) => {
     let layout: FakeTextLayout;
     let scroller: HTMLElement;
-    let headerGrowth = 0;
+    let resizeCallbacks: (() => void)[] = [];
 
     const shapeFromDom = (): LayoutShape => {
         const inReadingMode = !!scroller.closest('.reading-mode-content');
         const zoomed = scroller.style.fontSize !== '1.2em';
         const base = inReadingMode ? READING : NORMAL;
-        return {
-            scrollerTop: base.scrollerTop + headerGrowth,
-            width: zoomed ? base.width - 120 : base.width,
-        };
+        return { ...base, width: zoomed ? base.width - 120 : base.width };
     };
 
     const nextFrames = () =>
@@ -371,7 +393,19 @@ describe.each([
         vi.stubGlobal('api', { documents: {} });
         useAppStore.setState({ readingMode: false });
         useDocumentViewStore.setState({ zoom: 100 });
-        headerGrowth = 0;
+        useAppStore.setState({ sidebarHidden: false });
+        resizeCallbacks = [];
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: () => void) {
+                    resizeCallbacks.push(callback);
+                }
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
         const { rerender } = render(<NewDocumentTypeView loading={textArrivesLater} />);
         rerender(<NewDocumentTypeView loading={false} />);
         scroller = document.getElementById('page-container')!;
@@ -383,6 +417,19 @@ describe.each([
         act(() => useAppStore.setState({ readingMode: false }));
         vi.unstubAllGlobals();
     });
+
+    const markAnchor = () => {
+        (window as unknown as { __anchor: unknown }).__anchor = captureReadingAnchor(
+            scroller,
+            null,
+        );
+    };
+
+    /** A header inside the view grows, as the Bible's title does once its book name loads. */
+    const growContentAbove = (pixels: number) => {
+        layout.contentAbove += pixels;
+        scroller.prepend(document.createElement('div'));
+    };
 
     const scrollTo = (scrollTop: number) => {
         scroller.scrollTop = scrollTop;
@@ -429,17 +476,63 @@ describe.each([
 
     it('keeps the line where it is now when the text moved since the last scroll', async () => {
         scrollTo(1200);
-        headerGrowth = 60;
-        (window as unknown as { __anchor: unknown }).__anchor = captureReadingAnchor(
-            scroller,
-            null,
-        );
+        await nextFrames();
+        growContentAbove(60);
+        await nextFrames();
+        markAnchor();
         const before = anchorTop();
 
         act(() => useAppStore.getState().toggleReadingMode());
         await nextFrames();
 
         expect(anchorTop()).toBe(before);
+    });
+
+    it('keeps where the text is now when the window resizes after content moved it', async () => {
+        scrollTo(1200);
+        await nextFrames();
+        growContentAbove(60);
+        await nextFrames();
+        markAnchor();
+        const before = anchorTop();
+
+        layout.shape = () => ({ ...NORMAL, width: 450 });
+        resizeCallbacks.forEach((callback) => callback());
+        await nextFrames();
+
+        expect(anchorTop()).toBe(before);
+    });
+
+    it('lets the voice follow its sentence right after a toggle', async () => {
+        scrollTo(1200);
+        await nextFrames();
+        act(() => useAppStore.getState().toggleReadingMode());
+        const from = scroller.scrollTop;
+
+        glideScrollBy(scroller, 300);
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 900));
+        });
+
+        expect(scroller.scrollTop).toBe(from + 300);
+    });
+
+    it('lets a saved position restored after a late sidebar toggle win', async () => {
+        scrollTo(1200);
+        await nextFrames();
+        act(() => useAppStore.getState().toggleSidebar());
+
+        for (let i = 0; i < 4; i++) {
+            await new Promise((resolve) =>
+                requestAnimationFrame(() => {
+                    scroller.scrollTop = 500;
+                    resolve(null);
+                }),
+            );
+        }
+        await nextFrames();
+
+        expect(scroller.scrollTop).toBe(500);
     });
 
     it('lets the reader scroll right after the toggle', async () => {

@@ -6,19 +6,16 @@
 export interface ReadingAnchor {
     paragraphIndex: string;
     charOffset: number;
-    /** Viewport y the character's line is kept at. */
     top: number;
-    /**
-     * Where the character was last drawn and where the view was then, to tell whether something
-     * else moved the view or the text since.
-     */
+    /** As last seen, to tell whether something else moved the view or the text since. */
     drawnTop: number;
     scrollTop: number;
+    viewTop: number;
+    viewHeight: number;
 }
 
 export interface PlacedReadingAnchor {
     anchor: ReadingAnchor;
-    /** How far the view moved, 0 when the text was already in place or cannot be placed. */
     moved: number;
 }
 
@@ -37,54 +34,68 @@ function visibleArea(scroller: HTMLElement): VisibleArea | null {
     return { top, bottom: top + scroller.clientHeight };
 }
 
-function textNodesOf(element: Element): Text[] {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-    return nodes;
-}
+/** A paragraph's text nodes with where each starts, to reach any character by halving. */
+class ParagraphText {
+    readonly nodes: Text[] = [];
+    readonly starts: number[] = [];
+    readonly length: number;
 
-function characterTop(nodes: Text[], offset: number): number | null {
-    let left = offset;
-    for (const node of nodes) {
-        if (left < node.length) {
-            const range = document.createRange();
-            range.setStart(node, left);
-            range.setEnd(node, left + 1);
-            const rect = Array.from(range.getClientRects()).find((box) => box.height > 0);
-            return rect ? rect.top : null;
+    constructor(paragraph: Element) {
+        const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+        let length = 0;
+        while (walker.nextNode()) {
+            const node = walker.currentNode as Text;
+            this.nodes.push(node);
+            this.starts.push(length);
+            length += node.length;
         }
-        left -= node.length;
+        this.length = length;
     }
-    return null;
-}
 
-/** The first character at or after `offset` that is drawn (collapsed spaces have no box). */
-function drawnCharacterFrom(
-    nodes: Text[],
-    offset: number,
-    length: number,
-): { offset: number; top: number } | null {
-    for (let at = offset; at < length; at++) {
-        const top = characterTop(nodes, at);
-        if (top != null) return { offset: at, top };
+    offsetOf(node: Node): number | null {
+        const index = this.nodes.indexOf(node as Text);
+        return index === -1 ? null : this.starts[index];
     }
-    return null;
-}
 
-/** Lines only go down as the text goes on, so the first line below `y` is found by halving. */
-function firstCharacterBelow(paragraph: Element, y: number): number | null {
-    const nodes = textNodesOf(paragraph);
-    const length = nodes.reduce((sum, node) => sum + node.length, 0);
-    let low = 0;
-    let high = length;
-    while (low < high) {
-        const middle = Math.floor((low + high) / 2);
-        const drawn = drawnCharacterFrom(nodes, middle, high);
-        if (!drawn || drawn.top >= y - LINE_TOLERANCE_PX) high = middle;
-        else low = drawn.offset + 1;
+    characterTop(offset: number): number | null {
+        if (offset < 0 || offset >= this.length) return null;
+        let low = 0;
+        let high = this.nodes.length - 1;
+        while (low < high) {
+            const middle = Math.ceil((low + high) / 2);
+            if (this.starts[middle] <= offset) low = middle;
+            else high = middle - 1;
+        }
+        const node = this.nodes[low];
+        const at = offset - this.starts[low];
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        const rect = Array.from(range.getClientRects()).find((box) => box.height > 0);
+        return rect ? rect.top : null;
     }
-    return drawnCharacterFrom(nodes, low, length)?.offset ?? null;
+
+    /** Collapsed spaces have no box, so this looks on to the next character that is drawn. */
+    drawnCharacterFrom(offset: number, end: number): { offset: number; top: number } | null {
+        for (let at = offset; at < end; at++) {
+            const top = this.characterTop(at);
+            if (top != null) return { offset: at, top };
+        }
+        return null;
+    }
+
+    /** Lines only go down as the text goes on, so the first line below `y` is found by halving. */
+    firstCharacterBelow(y: number): number | null {
+        let low = 0;
+        let high = this.length;
+        while (low < high) {
+            const middle = Math.floor((low + high) / 2);
+            const drawn = this.drawnCharacterFrom(middle, high);
+            if (!drawn || drawn.top >= y - LINE_TOLERANCE_PX) high = middle;
+            else low = drawn.offset + 1;
+        }
+        return this.drawnCharacterFrom(low, this.length)?.offset ?? null;
+    }
 }
 
 function paragraphsOf(scroller: HTMLElement): HTMLElement[] {
@@ -102,13 +113,8 @@ function firstParagraphReaching(paragraphs: HTMLElement[], y: number): number {
     return low;
 }
 
-function offsetWithin(paragraph: Element, node: Node): number {
-    let offset = 0;
-    for (const text of textNodesOf(paragraph)) {
-        if (text === node) return offset;
-        offset += text.length;
-    }
-    return 0;
+function findParagraph(scroller: HTMLElement, paragraphIndex: string): HTMLElement | null {
+    return scroller.querySelector<HTMLElement>(`[data-paragraph-index="${paragraphIndex}"]`);
 }
 
 function spokenSentenceInView(
@@ -117,27 +123,33 @@ function spokenSentenceInView(
 ): { paragraph: HTMLElement; charOffset: number } | null {
     const spoken = scroller.querySelector(SPOKEN_SENTENCE_SELECTOR);
     const paragraph = spoken?.closest<HTMLElement>(PARAGRAPH_SELECTOR);
-    const firstText = spoken && textNodesOf(spoken)[0];
+    const firstText = spoken && new ParagraphText(spoken).nodes[0];
     if (!paragraph || !firstText) return null;
-    const charOffset = offsetWithin(paragraph, firstText);
-    const top = characterTop(textNodesOf(paragraph), charOffset);
-    if (top == null || top < area.top || top >= area.bottom) return null;
+    const text = new ParagraphText(paragraph);
+    const charOffset = text.offsetOf(firstText);
+    const top = charOffset == null ? null : text.characterTop(charOffset);
+    if (charOffset == null || top == null || top < area.top || top >= area.bottom) return null;
     return { paragraph, charOffset };
-}
-
-function findParagraph(scroller: HTMLElement, paragraphIndex: string): HTMLElement | null {
-    return scroller.querySelector<HTMLElement>(`[data-paragraph-index="${paragraphIndex}"]`);
 }
 
 function anchorAt(
     scroller: HTMLElement,
+    area: VisibleArea,
     paragraph: HTMLElement,
     charOffset: number,
 ): ReadingAnchor | null {
-    const top = characterTop(textNodesOf(paragraph), charOffset);
+    const top = new ParagraphText(paragraph).characterTop(charOffset);
     const paragraphIndex = paragraph.dataset.paragraphIndex;
     if (top == null || paragraphIndex == null) return null;
-    return { paragraphIndex, charOffset, top, drawnTop: top, scrollTop: scroller.scrollTop };
+    return {
+        paragraphIndex,
+        charOffset,
+        top,
+        drawnTop: top,
+        scrollTop: scroller.scrollTop,
+        viewTop: area.top,
+        viewHeight: area.bottom - area.top,
+    };
 }
 
 /**
@@ -153,19 +165,19 @@ export function captureReadingAnchor(
 
     const target =
         targetParagraphIndex != null ? findParagraph(scroller, String(targetParagraphIndex)) : null;
-    if (target) return anchorAt(scroller, target, 0);
+    if (target) return anchorAt(scroller, area, target, 0);
 
     const spoken = spokenSentenceInView(scroller, area);
-    if (spoken) return anchorAt(scroller, spoken.paragraph, spoken.charOffset);
+    if (spoken) return anchorAt(scroller, area, spoken.paragraph, spoken.charOffset);
 
     const paragraphs = paragraphsOf(scroller);
     const index = firstParagraphReaching(paragraphs, area.top);
     const paragraph = paragraphs[index];
     if (!paragraph) return null;
-    const charOffset = firstCharacterBelow(paragraph, area.top);
-    if (charOffset != null) return anchorAt(scroller, paragraph, charOffset);
+    const charOffset = new ParagraphText(paragraph).firstCharacterBelow(area.top);
+    if (charOffset != null) return anchorAt(scroller, area, paragraph, charOffset);
     // Only the paragraph's last line is cut at the top: the reader is on the next paragraph
-    return anchorAt(scroller, paragraphs[index + 1] ?? paragraph, 0);
+    return anchorAt(scroller, area, paragraphs[index + 1] ?? paragraph, 0);
 }
 
 export function isVoiceReadingInView(scroller: HTMLElement): boolean {
@@ -175,11 +187,20 @@ export function isVoiceReadingInView(scroller: HTMLElement): boolean {
 
 export function readingAnchorTop(scroller: HTMLElement, anchor: ReadingAnchor): number | null {
     const paragraph = findParagraph(scroller, anchor.paragraphIndex);
-    return paragraph ? characterTop(textNodesOf(paragraph), anchor.charOffset) : null;
+    return paragraph ? new ParagraphText(paragraph).characterTop(anchor.charOffset) : null;
 }
 
-/** The text under the anchor moved without the view moving: content above it grew or shrank. */
+/**
+ * The text under the anchor moved while the view stayed the same size and place: content above
+ * it grew or shrank. A view that moved or resized is left to the resize handling.
+ */
 export function hasReadingAnchorDrifted(scroller: HTMLElement, anchor: ReadingAnchor): boolean {
+    const area = visibleArea(scroller);
+    if (!area) return false;
+    const viewChanged =
+        Math.abs(area.top - anchor.viewTop) > LINE_TOLERANCE_PX ||
+        Math.abs(area.bottom - area.top - anchor.viewHeight) > LINE_TOLERANCE_PX;
+    if (viewChanged) return false;
     const top = readingAnchorTop(scroller, anchor);
     return top == null || Math.abs(top - anchor.drawnTop) > LINE_TOLERANCE_PX;
 }
@@ -204,6 +225,8 @@ export function placeAtReadingAnchor(
             top: target,
             drawnTop: readingAnchorTop(scroller, anchor) ?? top,
             scrollTop: scroller.scrollTop,
+            viewTop: area.top,
+            viewHeight: area.bottom - area.top,
         },
         moved: scroller.scrollTop - before,
     };

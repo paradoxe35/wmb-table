@@ -4,16 +4,17 @@ import { getDocumentIdentityKey, type DocumentIdentity } from '@shared/types';
 import { useAppStore } from '@renderer/stores/app.store';
 import { useDocumentViewStore } from '@renderer/stores/document-view.store';
 import { useThemeStore } from '@renderer/stores/theme.store';
-import { msSinceUserScroll } from '@renderer/utils/user-scroll';
+import { isGliding, stopGlide } from '@renderer/utils/scroll-glide';
+import { isJumpMoving, msSinceUserScroll } from '@renderer/utils/user-scroll';
 import {
     captureReadingAnchor,
     hasReadingAnchorDrifted,
     isVoiceReadingInView,
     placeAtReadingAnchor,
     type ReadingAnchor,
-} from './reading-anchor';
+} from '../reading-anchor';
 
-interface UseDocumentParagraphAnchorOptions {
+interface UseReadingAnchorOptions {
     containerRef: RefObject<HTMLDivElement | null>;
     documentIdentity: DocumentIdentity | null;
     pendingParagraphIndex: number | null;
@@ -50,11 +51,16 @@ function isAtScrollEnd(scroller: HTMLElement): boolean {
     return scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1;
 }
 
+function isMovedByOtherCode(scroller: HTMLElement): boolean {
+    return isGliding(scroller) || isJumpMoving(scroller);
+}
+
 /**
  * Keeps the text the reader is on at the same place on screen while the layout around it
  * changes: reading mode, the sidebar, the text size, the window size, the search bar.
- * The anchor follows every scroll, and is placed back after each resize of the view and over
- * the frames that follow a reflowing setting, until the layout is still.
+ * The anchor follows the scroll, and is placed back after each resize of the view and over
+ * the frames that follow a reflowing setting, until the layout is still or other code moves
+ * the view.
  */
 function keepReadingPlace(
     scroller: HTMLElement,
@@ -63,8 +69,13 @@ function keepReadingPlace(
     let anchor: ReadingAnchor | null = null;
     let settleFrame = 0;
     let settleStartedAt = 0;
+    let placedWhileSettling = false;
+    let frameWork = 0;
+    let captureDue = false;
+    let driftCheckDue = false;
 
     const capture = () => {
+        captureDue = false;
         anchor = captureReadingAnchor(scroller, targetParagraphIndex());
     };
 
@@ -75,7 +86,6 @@ function keepReadingPlace(
         return placed.moved;
     };
 
-    /** Something other than this keeper moved the view since: its place is the one to keep. */
     const movedByOthers = () => {
         if (!anchor) return true;
         const shift = scroller.scrollTop - anchor.scrollTop;
@@ -90,14 +100,45 @@ function keepReadingPlace(
         settleFrame = 0;
     };
 
+    const doFrameWork = () => {
+        frameWork = 0;
+        if (captureDue) capture();
+        if (driftCheckDue) {
+            driftCheckDue = false;
+            if (!isSettling() && anchor && hasReadingAnchorDrifted(scroller, anchor)) capture();
+        }
+    };
+
+    const scheduleFrameWork = () => {
+        frameWork ||= requestAnimationFrame(doFrameWork);
+    };
+
+    const flushCapture = () => {
+        if (!captureDue) return;
+        cancelAnimationFrame(frameWork);
+        frameWork = 0;
+        capture();
+    };
+
+    const queueCapture = () => {
+        captureDue = true;
+        scheduleFrameWork();
+    };
+
     const settle = () => {
         stopSettling();
         settleStartedAt = performance.now();
+        placedWhileSettling = false;
         let frames = 0;
         let stillFrames = 0;
         const step = () => {
             frames += 1;
+            if (isMovedByOtherCode(scroller)) {
+                settleFrame = 0;
+                return;
+            }
             stillFrames = place() === 0 ? stillFrames + 1 : 0;
+            placedWhileSettling = true;
             settleFrame =
                 stillFrames < SETTLED_FRAMES && frames < MAX_SETTLE_FRAMES
                     ? requestAnimationFrame(step)
@@ -106,22 +147,32 @@ function keepReadingPlace(
         settleFrame = requestAnimationFrame(step);
     };
 
-    // While the layout changes, the browser clamps the view to the passing heights; only the
-    // reader's own wheel, keys or drag may take over then
     const readerScrolledWhileSettling = () =>
         msSinceUserScroll(scroller) < performance.now() - settleStartedAt;
 
+    // Until the first placing after a reflow, the browser clamps the view to the passing
+    // heights; those moves are not anyone's, so only the reader's own scroll counts then
+    const isOthersScroll = () => {
+        if (!movedByOthers()) return false;
+        return !isSettling() || placedWhileSettling || readerScrolledWhileSettling();
+    };
+
     const onScroll = () => {
-        if (scroller.clientHeight <= 0) return;
-        if (isSettling() ? !readerScrolledWhileSettling() : !movedByOthers()) return;
+        if (scroller.clientHeight <= 0 || !isOthersScroll()) return;
         stopSettling();
-        capture();
+        queueCapture();
     };
 
     const onResize = () => {
         if (scroller.clientHeight <= 0) return;
-        if (!isSettling() && movedByOthers()) capture();
+        if (captureDue) flushCapture();
+        else if (!isSettling() && movedByOthers()) capture();
         else place();
+    };
+
+    const onContentChange = () => {
+        driftCheckDue = true;
+        scheduleFrameWork();
     };
 
     const isStale = () =>
@@ -132,6 +183,8 @@ function keepReadingPlace(
 
     // A toggle and its way back keep the same anchor, so the reader lands where they started
     const beforeReflow = () => {
+        stopGlide(scroller);
+        flushCapture();
         if (!isSettling() && isStale()) capture();
         settle();
     };
@@ -139,11 +192,15 @@ function keepReadingPlace(
     scroller.addEventListener('scroll', onScroll, { passive: true });
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(scroller);
+    const mutationObserver = new MutationObserver(onContentChange);
+    mutationObserver.observe(scroller, { childList: true, subtree: true, characterData: true });
     const unsubscribe = subscribeToReflowingSettings(beforeReflow);
 
     return () => {
         stopSettling();
+        cancelAnimationFrame(frameWork);
         unsubscribe();
+        mutationObserver.disconnect();
         resizeObserver.disconnect();
         scroller.removeEventListener('scroll', onScroll);
     };
@@ -154,12 +211,12 @@ function keepReadingPlace(
  * elements inside its scroller, and that is all this needs, so a new type keeps the reader's
  * place without code of its own.
  */
-export function useDocumentParagraphAnchor({
+export function useReadingAnchor({
     containerRef,
     documentIdentity,
     pendingParagraphIndex,
     scrollerShown,
-}: UseDocumentParagraphAnchorOptions): void {
+}: UseReadingAnchorOptions): void {
     const documentKey = documentIdentity ? getDocumentIdentityKey(documentIdentity) : null;
     const pendingParagraphIndexRef = useRef(pendingParagraphIndex);
 

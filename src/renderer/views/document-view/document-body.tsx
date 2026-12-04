@@ -12,7 +12,7 @@ import type { DocumentIdentity } from '@shared/types';
 import { DOCUMENT_CONTAINER_ID } from '@renderer/utils/events';
 import InlineSearchBar from '../components/inline-search-bar';
 import { useScrollLock } from '@renderer/hooks/use-scroll-lock';
-import { useDocumentParagraphAnchor } from './hooks/use-document-paragraph-anchor';
+import { useReadingAnchor } from './hooks/use-reading-anchor';
 import { useUserScrollTracking } from './follow-reading';
 import DocumentTopButton from './document-top-button';
 
@@ -60,7 +60,7 @@ export default function DocumentBody({
         documentIdentity,
     );
 
-    useDocumentParagraphAnchor({
+    useReadingAnchor({
         containerRef,
         documentIdentity,
         pendingParagraphIndex,
