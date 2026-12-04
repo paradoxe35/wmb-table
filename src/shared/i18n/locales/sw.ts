@@ -534,8 +534,11 @@ const sw: Record<string, string> = {
         'Chaguo chaguomsingi linafaa kwa matumizi mengi.',
     'Paramètres avancés': 'Mipangilio ya juu',
     'Voix clonées': 'Sauti zilizonakiliwa',
-    'Vos voix personnalisées.': 'Sauti zako maalum.',
     'Cloner une voix': 'Nakili sauti',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Unda sauti kutoka kwa sauti iliyotolewa au kutoka kwa rekodi yako mwenyewe.',
+    'Voix fournies': 'Sauti zilizotolewa',
+    'Votre enregistrement': 'Rekodi yako',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Rekodi sauti ya WAV au MP3 ya sekunde 10 hadi 60 ili kuunda sauti yako mwenyewe.',
     'Nom de la voix (ex: MaVoix)': 'Jina la sauti (mf.: SautiYangu)',
@@ -543,9 +546,6 @@ const sw: Record<string, string> = {
     Cloner: 'Nakili',
     'Voix clonée avec succès': 'Sauti imenakiliwa kwa mafanikio',
     'Voix clonée supprimée': 'Sauti iliyonakiliwa imefutwa',
-    'Voix de référence': 'Sauti za rejea',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Sauti zilizojengewa ndani kwa kunakili sauti. Zinakili ili uzitumie.',
     Cloné: 'Imenakiliwa',
     'Erreur lors de la lecture': 'Hitilafu ya uchezaji',
 

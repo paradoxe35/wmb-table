@@ -67,6 +67,11 @@ function renderProvider(provider: Shown, cfg: TtsProviderSettings = {}) {
 }
 
 const DIVIDER = '—';
+const SECTION_HINT =
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.";
+const OLD_REFERENCE_HINT = 'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.';
+const CONSENT_REASON =
+    "Le clonage demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.";
 
 /** The section titles inside "Paramètres avancés" and the dividers between them, in order. */
 function advancedSections(): string[] {
@@ -126,10 +131,13 @@ describe('"Paramètres avancés" on every provider that clones voices', () => {
             expect(advancedSections()).toEqual([
                 'Modèle',
                 DIVIDER,
-                'Voix de référence',
-                DIVIDER,
                 'Cloner une voix',
+                'Voix fournies',
+                'Votre enregistrement',
             ]);
+            expect(screen.getByText(SECTION_HINT)).toBeTruthy();
+            expect(screen.queryByText('Voix de référence')).toBeNull();
+            expect(screen.queryByText(OLD_REFERENCE_HINT)).toBeNull();
         },
     );
 
@@ -146,11 +154,11 @@ describe('"Paramètres avancés" on every provider that clones voices', () => {
         expect(advancedSections()).toEqual([
             'Modèle',
             DIVIDER,
-            'Voix de référence',
+            'Cloner une voix',
+            'Voix fournies',
+            'Votre enregistrement',
             DIVIDER,
             'Voix clonées',
-            DIVIDER,
-            'Cloner une voix',
         ]);
     });
 
@@ -198,7 +206,7 @@ describe('the reference voice on an OpenAI-compatible server', () => {
         await waitFor(() => expect(api.listOpenAiServerCatalog).toHaveBeenCalledTimes(2));
     });
 
-    it('cannot clone it, and says why, when the server asks for consent', async () => {
+    it('cannot clone it, and says why in a tooltip, when the server asks for consent', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(CONSENT);
         renderProvider('openai-compatible', { baseUrl: LOCAL });
         await openAdvanced();
@@ -206,11 +214,9 @@ describe('the reference voice on an OpenAI-compatible server', () => {
 
         const clone = within(referenceRow()).getByRole('button', { name: /Cloner/ });
         expect((clone as HTMLButtonElement).disabled).toBe(true);
-        expect(
-            screen.getByText(
-                "Le clonage demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.",
-            ),
-        ).toBeTruthy();
+        expect(screen.queryByText(CONSENT_REASON)).toBeNull();
+        fireEvent.mouseEnter(clone.parentElement as HTMLElement);
+        expect(await screen.findByText(CONSENT_REASON)).toBeTruthy();
         fireEvent.click(clone);
         expect(api.cloneVoice).not.toHaveBeenCalled();
     });

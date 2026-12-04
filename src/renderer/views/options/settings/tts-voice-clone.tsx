@@ -13,7 +13,7 @@ import {
 } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TtsProviderType, TtsVoice } from '@shared/tts.types';
-import { languageLabel, voiceLanguageCode } from '@shared/tts.types';
+import { languageLabel, TTS_REFERENCE_VOICES, voiceLanguageCode } from '@shared/tts.types';
 import { TTS_CLONE_MAX_UPLOAD_BYTES, type VoiceCloningSupport } from '@shared/openai-tts-server';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
@@ -55,7 +55,7 @@ export function ClonedVoicesList({ voices, onDelete }: ClonedVoicesListProps) {
     }
 
     return (
-        <Field label={t('Voix clonées')} hint={t('Vos voix personnalisées.')}>
+        <Field label={t('Voix clonées')}>
             <div className="tts-cloned-voices">
                 {voices.map((v) => (
                     <div
@@ -97,8 +97,6 @@ interface VoiceCloneFormProps {
      * recording, optional unless the server asks for it.
      */
     consent?: VoiceCloningSupport;
-    /** A line under the title, such as which models can speak with a cloned voice. */
-    note?: string;
 }
 
 /** The reading language while the reader has not picked one, if the form offers it. */
@@ -115,7 +113,6 @@ export function VoiceCloneForm({
     languages,
     defaultLanguage,
     consent,
-    note,
 }: VoiceCloneFormProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
@@ -174,8 +171,8 @@ export function VoiceCloneForm({
     }
 
     return (
-        <Field
-            label={t('Cloner une voix')}
+        <ClonePart
+            label={t('Votre enregistrement')}
             hint={
                 consent
                     ? t(
@@ -192,7 +189,6 @@ export function VoiceCloneForm({
                 size="small"
                 style={{ width: '100%' }}
             >
-                {note && <Hint>{note}</Hint>}
                 <div style={{ display: 'flex', gap: 8 }}>
                     <Input
                         id="tts-clone-name"
@@ -269,7 +265,27 @@ export function VoiceCloneForm({
                     {t('Cloner')}
                 </Button>
             </Space>
-        </Field>
+        </ClonePart>
+    );
+}
+
+function ClonePart({
+    label,
+    hint,
+    children,
+}: {
+    label: string;
+    hint?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div style={{ marginTop: 8 }}>
+            <Text strong type="secondary" style={{ fontSize: 'var(--fs-rel-2xl)' }}>
+                {label}
+            </Text>
+            {hint && <Hint>{hint}</Hint>}
+            <div style={{ marginTop: 4 }}>{children}</div>
+        </div>
     );
 }
 
@@ -278,17 +294,20 @@ interface VoiceCloningSettingsProps extends VoiceCloneFormProps {
     onDelete: (voiceId: string) => void | Promise<void>;
     /** The language the bundled reference voices are cloned in (they speak French). */
     referenceLanguage?: string;
+    /** A line under the title, such as which models can speak with a cloned voice. */
+    note?: string;
 }
 
 /**
- * The cloning part of "Paramètres avancés", the same on every provider: the bundled reference
- * voices, the cloned voices, then the form. A reference voice has no consent recording, so a
- * server that asks for one can only clone through the form.
+ * The cloning part of "Paramètres avancés", the same on every provider: one section with the
+ * provided voices and the reader's own recording, then the cloned voices. A provided voice has no
+ * consent recording, so a server that asks for one can only clone from a recording.
  */
 export function VoiceCloningSettings({
     clonedVoices,
     onDelete,
     referenceLanguage,
+    note,
     ...form
 }: VoiceCloningSettingsProps) {
     const { t } = useTranslation();
@@ -299,21 +318,32 @@ export function VoiceCloningSettings({
         : undefined;
     return (
         <>
-            <TtsReferenceVoices
-                providerType={form.providerType}
-                clonedVoices={clonedVoices}
-                onVoiceCloned={form.onCloned}
-                cloneLanguage={referenceLanguage}
-                disabledReason={consentReason}
-            />
+            <Field
+                label={t('Cloner une voix')}
+                hint={t(
+                    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.",
+                )}
+            >
+                {note && <Hint>{note}</Hint>}
+                {TTS_REFERENCE_VOICES.length > 0 && (
+                    <ClonePart label={t('Voix fournies')}>
+                        <TtsReferenceVoices
+                            providerType={form.providerType}
+                            clonedVoices={clonedVoices}
+                            onVoiceCloned={form.onCloned}
+                            cloneLanguage={referenceLanguage}
+                            disabledReason={consentReason}
+                        />
+                    </ClonePart>
+                )}
+                <VoiceCloneForm {...form} />
+            </Field>
             {clonedVoices.length > 0 && (
                 <>
                     <Divider style={{ margin: '4px 0' }} />
                     <ClonedVoicesList voices={clonedVoices} onDelete={onDelete} />
                 </>
             )}
-            <Divider style={{ margin: '4px 0' }} />
-            <VoiceCloneForm {...form} />
         </>
     );
 }

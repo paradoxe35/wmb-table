@@ -538,8 +538,11 @@ const es: Record<string, string> = {
         'La opción predeterminada es adecuada para la mayoría de usos.',
     'Paramètres avancés': 'Configuración avanzada',
     'Voix clonées': 'Voces clonadas',
-    'Vos voix personnalisées.': 'Sus voces personalizadas.',
     'Cloner une voix': 'Clonar una voz',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Cree una voz a partir de una voz proporcionada o de su propia grabación.',
+    'Voix fournies': 'Voces proporcionadas',
+    'Votre enregistrement': 'Su grabación',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Grabe un audio WAV o MP3 de 10 a 60 segundos para crear su propia voz.',
     'Nom de la voix (ex: MaVoix)': 'Nombre de la voz (ej: MiVoz)',
@@ -547,9 +550,6 @@ const es: Record<string, string> = {
     Cloner: 'Clonar',
     'Voix clonée avec succès': 'Voz clonada con éxito',
     'Voix clonée supprimée': 'Voz clonada eliminada',
-    'Voix de référence': 'Voces de referencia',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Voces integradas para la clonación vocal. Clónalas para usarlas.',
     Cloné: 'Clonado',
     'Erreur lors de la lecture': 'Error de reproducción',
 
