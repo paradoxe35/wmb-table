@@ -135,7 +135,10 @@ function ServerFields({
                     id="tts-openai-voice"
                     value={voice}
                     placeholder={t('Voix par défaut du serveur')}
-                    options={voiceOptions(voices, t, uiLanguage, speechLanguage)}
+                    options={voiceOptions(voices, t, uiLanguage, speechLanguage, {
+                        model,
+                        models,
+                    })}
                     onChange={(voiceId) => onChange({ voiceId: voiceId || undefined })}
                 />
             </Field>

@@ -644,6 +644,7 @@ const en: Record<string, string> = {
     'Utiliser « {{id}} »': 'Use “{{id}}”',
     'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.':
         'Follows the library language when “Change the voice automatically” is on.',
+    'Voix pour cette langue': 'Voices for this language',
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
     'Nom de la voix': 'Voice name',

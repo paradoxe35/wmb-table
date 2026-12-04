@@ -631,6 +631,7 @@ const sw: Record<string, string> = {
     'Utiliser « {{id}} »': 'Tumia “{{id}}”',
     'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.':
         'Hufuata lugha ya maktaba wakati “Badilisha sauti kiotomatiki” imewashwa.',
+    'Voix pour cette langue': 'Sauti za lugha hii',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
     'Nom de la voix': 'Jina la sauti',

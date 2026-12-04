@@ -304,7 +304,7 @@ const lastSaved = (onUpdate: ReturnType<typeof vi.fn>) =>
 describe('choosing a voice and a model from a server that lists them (Pocket TTS)', () => {
     it('shows the real model and voice the reading will use, with the usual hints', async () => {
         await showServer(POCKET);
-        expect(shownIn('tts-openai-voice')).toBe('Estelle (estelle) · Femme');
+        expect(shownIn('tts-openai-voice')).toBe('Estelle · Femme · français');
         expect(shownIn('tts-openai-model')).toBe('french (Français)');
         expect(screen.getByText(MODEL_HINT)).toBeTruthy();
         expect(screen.getByText(VOICE_HINT)).toBeTruthy();
@@ -313,7 +313,7 @@ describe('choosing a voice and a model from a server that lists them (Pocket TTS
 
     it('shows a saved choice as it is', async () => {
         await showServer(POCKET, { model: 'english', voiceId: 'jane' });
-        expect(shownIn('tts-openai-voice')).toBe('Jane (jane) · Femme');
+        expect(shownIn('tts-openai-voice')).toBe('Jane · Femme · anglais');
         expect(shownIn('tts-openai-model')).toBe('english (Anglais)');
     });
 
@@ -325,19 +325,48 @@ describe('choosing a voice and a model from a server that lists them (Pocket TTS
         expect(labels).toEqual(['english (Anglais)', 'french (Français)', 'africa-swh (Swahili)']);
     });
 
-    it('lists the voices with their gender, then the cloned ones', async () => {
+    function voiceGroups(): Array<[string, string[]]> {
+        const list = openList('tts-openai-voice');
+        const groups: Array<[string, string[]]> = [];
+        for (const node of list.querySelectorAll('.ant-select-item')) {
+            if (node.classList.contains('ant-select-item-group')) {
+                groups.push([node.textContent ?? '', []]);
+            } else {
+                groups.at(-1)?.[1].push(node.textContent ?? '');
+            }
+        }
+        return groups;
+    }
+
+    it('lists the voices the French model can use first, together, then the others', async () => {
         await showServer(POCKET);
-        const labels = [
-            ...openList('tts-openai-voice').querySelectorAll('.ant-select-item-option'),
-        ].map((node) => node.textContent);
-        expect(labels).toContain('Jane (jane) · Femme');
-        expect(labels).toContain('Michael (michael) · Homme');
-        expect(labels.at(-1)).toContain('Papa (papa)');
+        expect(voiceGroups()).toEqual([
+            [
+                'Voix pour cette langue',
+                [
+                    'Alba · Femme · anglais',
+                    'Jane · Femme · anglais',
+                    'Michael · Homme · anglais',
+                    'Estelle · Femme · français',
+                ],
+            ],
+            ['Autres voix', ['swh · swahili']],
+            ['Voix clonées', ['Papa · swahiliClonée']],
+        ]);
+    });
+
+    it('puts the cloned voices the chosen model can use right after its voices', async () => {
+        await showServer(POCKET, { model: 'africa-swh' });
+        expect(voiceGroups().map(([title]) => title)).toEqual([
+            'Voix pour cette langue',
+            'Voix clonées',
+            'Autres voix',
+        ]);
     });
 
     it('saves a voice and a model picked by hand', async () => {
         const onUpdate = await showServer(POCKET);
-        choose('tts-openai-voice', 'Jane (jane) · Femme');
+        choose('tts-openai-voice', 'Jane · Femme · anglais');
         expect(lastSaved(onUpdate)).toMatchObject({ voiceId: 'jane' });
         choose('tts-openai-model', 'english (Anglais)');
         expect(lastSaved(onUpdate)).toMatchObject({ model: 'english' });

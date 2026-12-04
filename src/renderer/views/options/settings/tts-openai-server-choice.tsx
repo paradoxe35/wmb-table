@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { LANG_LABELS_NATIVE, languageLabel, voiceLanguageCode } from '@shared/tts.types';
 import type { TtsVoice } from '@shared/tts.types';
 import type { OpenAiServerModel, VoiceCloningSupport } from '@shared/openai-tts-server';
+import { voiceFitsModel } from '@shared/openai-tts-choice';
 import { ClonedTag } from './tts-voice-clone';
 
 /** How the OpenAI-compatible server's models and voices read in the settings. */
@@ -26,8 +27,29 @@ export function modelText(model: OpenAiServerModel, uiLanguage: string): string 
     return model.language ? `${model.id} (${languageLabel(model.language, uiLanguage)})` : model.id;
 }
 
-function voiceOption(voice: TtsVoice, t: TFunction) {
-    const text = voiceText(voice, t);
+/** Languages French, Spanish and Portuguese write in lower case inside a sentence. */
+const LOWER_CASE_LANGUAGE_NAMES = new Set(['fr', 'es', 'pt']);
+
+function noteLanguage(code: string, uiLanguage: string): string {
+    const label = languageLabel(code, uiLanguage);
+    return LOWER_CASE_LANGUAGE_NAMES.has(voiceLanguageCode(uiLanguage))
+        ? label.charAt(0).toLocaleLowerCase(uiLanguage) + label.slice(1)
+        : label;
+}
+
+/** "Jane · Femme · anglais": the name, then the gender and native language as small notes. */
+function noteText(voice: TtsVoice, t: TFunction, uiLanguage: string): string {
+    const language = voice.languageCodes[0];
+    return [
+        voice.name,
+        genderLabel(t, voice.gender),
+        language && noteLanguage(language, uiLanguage),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+function voiceOption(voice: TtsVoice, t: TFunction, text = voiceText(voice, t)) {
     return {
         label: voice.isCloned ? (
             <span>
@@ -37,21 +59,57 @@ function voiceOption(voice: TtsVoice, t: TFunction) {
         ) : (
             text
         ),
-        searchText: text,
+        searchText: `${text} ${voice.id}`,
         value: voice.id,
     };
 }
 
 /**
+ * When the server says which models each voice works with: the voices the current model can use
+ * first, all together, then the cloned voices it can use, then the others, the cloned ones last.
+ */
+function voiceOptionsByModel(
+    voices: TtsVoice[],
+    t: TFunction,
+    uiLanguage: string,
+    model: string,
+    models: OpenAiServerModel[],
+): AutoCompleteOptions {
+    const usable = (voice: TtsVoice) => voiceFitsModel(voice, model, models);
+    const option = (voice: TtsVoice) => voiceOption(voice, t, noteText(voice, t, uiLanguage));
+    const group = (label: string, items: TtsVoice[]) =>
+        items.length ? [{ label, options: items.map(option) }] : [];
+    const builtIn = voices.filter((voice) => !voice.isCloned);
+    const cloned = voices.filter((voice) => voice.isCloned);
+    return [
+        ...group(t('Voix pour cette langue'), builtIn.filter(usable)),
+        ...group(t('Voix clonées'), cloned.filter(usable)),
+        ...group(
+            t('Autres voix'),
+            builtIn.filter((voice) => !usable(voice)),
+        ),
+        ...group(
+            t('Voix clonées'),
+            cloned.filter((voice) => !usable(voice)),
+        ),
+    ];
+}
+
+/**
  * The server's voices by language, the reading language first and voices of no stated language
- * last, then the cloned voices in their own group.
+ * last, then the cloned voices in their own group. A server that says which models each voice
+ * works with gets the voices of the current model first instead.
  */
 export function voiceOptions(
     voices: TtsVoice[],
     t: TFunction,
     uiLanguage: string,
     speechLanguage: string,
+    current?: { model: string; models: OpenAiServerModel[] },
 ): AutoCompleteOptions {
+    if (current && voices.some((voice) => voice.models?.length)) {
+        return voiceOptionsByModel(voices, t, uiLanguage, current.model, current.models);
+    }
     const cloned = voices.filter((voice) => voice.isCloned);
     const builtIn = voices.filter((voice) => !voice.isCloned);
     const clonedGroup = cloned.length
