@@ -24,6 +24,8 @@ const { default: OpenAiCompatibleConfig } =
     await import('@renderer/views/options/settings/tts-provider-openai-compatible');
 const { default: ElevenLabsConfig } =
     await import('@renderer/views/options/settings/tts-provider-elevenlabs');
+const { default: CartesiaConfig } =
+    await import('@renderer/views/options/settings/tts-provider-cartesia');
 
 const LOCAL = 'http://127.0.0.1:8000/v1';
 const INFO = {
@@ -49,6 +51,8 @@ const api = {
     getOpenAiVoiceCloning: vi.fn<() => Promise<VoiceCloningSupport>>(),
     cloneVoice: vi.fn(async () => ({ voiceId: 'voice_9' })),
     deleteClonedVoice: vi.fn(async () => undefined),
+    listClonedVoices: vi.fn(async () => []),
+    getProviders: vi.fn(async () => []),
 };
 
 let shown: 'openai' | 'openai-compatible' = 'openai';
@@ -304,6 +308,73 @@ describe('one clone form for every provider', () => {
             ),
         ).toBeTruthy();
         const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
-        expect(within(form).getByText('Kiswahili')).toBeTruthy();
+        expect(within(form).getByText('Swahili')).toBeTruthy();
     });
+});
+
+describe('cloning a voice on ElevenLabs and Cartesia', () => {
+    function renderProvider(provider: 'elevenlabs' | 'cartesia') {
+        const onUpdate = vi.fn();
+        const settings = { providers: { [provider]: { apiKey: 'k' } } } as unknown as TtsSettings;
+        const info = { ...INFO, supportedLanguages: ['en', 'de', 'fr'] };
+        render(
+            provider === 'elevenlabs' ? (
+                <ElevenLabsConfig settings={settings} info={info} onUpdate={onUpdate} />
+            ) : (
+                <CartesiaConfig settings={settings} info={info} onUpdate={onUpdate} />
+            ),
+        );
+        fireEvent.click(screen.getByText('Paramètres avancés'));
+        return onUpdate;
+    }
+
+    function fill(name: string): void {
+        fireEvent.change(document.getElementById('tts-clone-name') as HTMLInputElement, {
+            target: { value: name },
+        });
+        pick('tts-clone-sample', wav('papa.wav'));
+    }
+
+    it.each(['elevenlabs', 'cartesia'] as const)(
+        'sends the %s sample with its type and chooses the new voice',
+        async (provider) => {
+            const onUpdate = renderProvider(provider);
+            await screen.findByText(CLONE);
+            expect((document.getElementById('tts-clone-sample') as HTMLInputElement).accept).toBe(
+                '.wav,.mp3,.m4a,audio/wav,audio/mpeg,audio/mp4',
+            );
+            fill('Voix de Papa');
+            await waitFor(() => expect(createButton().disabled).toBe(false));
+            fireEvent.click(createButton());
+
+            await waitFor(() => expect(api.cloneVoice).toHaveBeenCalledTimes(1));
+            expect(api.cloneVoice).toHaveBeenCalledWith(provider, {
+                name: 'VoixdePapa',
+                audioBase64: Buffer.from([82, 73, 70, 70, 1, 2, 3, 4]).toString('base64'),
+                ...(provider === 'cartesia' ? { language: 'fr' } : {}),
+                sample: { mimeType: 'audio/wav', fileName: 'papa.wav' },
+            });
+            await waitFor(() =>
+                expect(onUpdate.mock.calls.at(-1)![0].providers[provider]).toMatchObject({
+                    voiceId: 'voice_9',
+                }),
+            );
+        },
+    );
+
+    it.each(['elevenlabs', 'cartesia'] as const)(
+        'shows why %s refused the voice, in the form',
+        async (provider) => {
+            api.cloneVoice.mockRejectedValueOnce(new Error("La clé API n'est pas valide."));
+            const onUpdate = renderProvider(provider);
+            await screen.findByText(CLONE);
+            fill('Papa');
+            await waitFor(() => expect(createButton().disabled).toBe(false));
+            fireEvent.click(createButton());
+
+            const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
+            expect(await within(form).findByText("La clé API n'est pas valide.")).toBeTruthy();
+            expect(onUpdate).not.toHaveBeenCalled();
+        },
+    );
 });

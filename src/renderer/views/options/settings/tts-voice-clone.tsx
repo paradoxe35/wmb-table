@@ -14,7 +14,7 @@ import {
 import { UploadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TtsAudioUpload, TtsProviderType, TtsVoice } from '@shared/tts.types';
-import { LANG_LABELS_NATIVE, voiceLanguageCode } from '@shared/tts.types';
+import { languageLabel, voiceLanguageCode } from '@shared/tts.types';
 import {
     TTS_CLONE_MAX_UPLOAD_BYTES,
     type ConsentPhrase,
@@ -22,12 +22,15 @@ import {
 } from '@shared/openai-tts-server';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
+import { useResolvedUiLanguage } from '@renderer/hooks';
 import { Field, Hint } from './tts-shared';
 
 const { Text, Paragraph } = Typography;
 
-const AUDIO_ACCEPT =
+const SERVER_AUDIO_ACCEPT =
     '.wav,.mp3,.m4a,.ogg,.webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm';
+/** ElevenLabs and Cartesia: the types main names the upload with. */
+const PROVIDER_AUDIO_ACCEPT = '.wav,.mp3,.m4a,audio/wav,audio/mpeg,audio/mp4';
 const TYPES_BY_EXTENSION: Record<string, string> = {
     wav: 'audio/wav',
     mp3: 'audio/mpeg',
@@ -65,11 +68,13 @@ function AudioFilePicker({
     id,
     file,
     maxBytes,
+    accept = SERVER_AUDIO_ACCEPT,
     onPick,
 }: {
     id: string;
     file: File | null;
     maxBytes?: number;
+    accept?: string;
     onPick: (file: File | null) => void;
 }) {
     const { t } = useTranslation();
@@ -90,7 +95,7 @@ function AudioFilePicker({
                 id={id}
                 data-testid={id}
                 type="file"
-                accept={AUDIO_ACCEPT}
+                accept={accept}
                 style={{ display: 'none' }}
                 onChange={(event) => onPick(event.target.files?.[0] ?? null)}
             />
@@ -215,6 +220,14 @@ interface VoiceCloneFormProps {
     note?: string;
 }
 
+/** The reading language while the reader has not picked one, if the form offers it. */
+function followedLanguage(languages: string[] | undefined, speech: string | undefined): string {
+    const code = speech ? voiceLanguageCode(speech) : undefined;
+    if (!languages) return code ?? '';
+    if (code && languages.includes(code)) return code;
+    return languages[1] ?? languages[0] ?? '';
+}
+
 export function VoiceCloneForm({
     providerType,
     onCloned,
@@ -225,9 +238,9 @@ export function VoiceCloneForm({
 }: VoiceCloneFormProps) {
     const { t } = useTranslation();
     const [name, setName] = useState('');
-    const [language, setLanguage] = useState(
-        defaultLanguage ?? languages?.[1] ?? languages?.[0] ?? '',
-    );
+    const uiLanguage = useResolvedUiLanguage();
+    const [pickedLanguage, setPickedLanguage] = useState<string>();
+    const language = pickedLanguage ?? followedLanguage(languages, defaultLanguage);
     const [file, setFile] = useState<File | null>(null);
     const [consentClip, setConsentClip] = useState<File | null>(null);
     const [permission, setPermission] = useState(false);
@@ -317,9 +330,9 @@ export function VoiceCloneForm({
                             value={language}
                             showSearch={{ optionFilterProp: 'label' }}
                             placeholder={t('Langue de la voix')}
-                            onChange={setLanguage}
+                            onChange={setPickedLanguage}
                             options={languages.map((code) => ({
-                                label: LANG_LABELS_NATIVE[code] ?? code,
+                                label: languageLabel(code, uiLanguage),
                                 value: code,
                             }))}
                         />
@@ -329,6 +342,7 @@ export function VoiceCloneForm({
                     id="tts-clone-sample"
                     file={file}
                     maxBytes={maxBytes}
+                    accept={consent ? SERVER_AUDIO_ACCEPT : PROVIDER_AUDIO_ACCEPT}
                     onPick={setFile}
                 />
                 {consent?.consentRequired && (
