@@ -658,6 +658,12 @@ const en: Record<string, string> = {
         "I have this person's permission to clone their voice.",
     'Le fichier dépasse 10 Mo.': 'The file is larger than 10 MB.',
     Clonée: 'Cloned',
+    "L'adresse ne doit contenir ni identifiants, ni paramètres après « ? », ni « # ».":
+        'The address must not contain credentials, parameters after “?”, or “#”.',
+    'Ce serveur de voix ne permet pas de cloner des voix.':
+        'This voice server does not support voice cloning.',
+    "Le clonage de voix n'est pas activé pour ce compte OpenAI.":
+        'Voice cloning is not enabled for this OpenAI account.',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'The Edge voice service is busy right now. Try again in a moment.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     consentForm,
+    createClonedVoice,
     fetchVoiceCloningSupport,
     parseConsentPhrases,
     parseCreatedId,
@@ -9,6 +10,7 @@ import {
     voiceForm,
 } from '@main/services/tts/openai-voice-cloning';
 import { parseVoiceList } from '@main/services/tts/openai-server';
+import { TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
 
 vi.mock('electron-log', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -138,14 +140,61 @@ describe('fetchVoiceCloningSupport', () => {
         vi.unstubAllGlobals();
     });
 
-    it('clones without consent on a server that lists typed voices but has no consent phrases', async () => {
+    it('clones without consent on a server that lists a cloned voice but has no consent phrases', async () => {
         serve({
             [`${LOCAL.baseUrl}/audio/voices`]: () =>
-                Response.json({ voices: [{ id: 'a', type: 'builtin' }] }),
+                Response.json({
+                    voices: [
+                        { id: 'a', type: 'builtin' },
+                        { id: 'b', type: 'cloned' },
+                    ],
+                }),
         });
         expect(await fetchVoiceCloningSupport(LOCAL)).toEqual({
             supported: true,
             consentRequired: false,
+            consentPhrases: [],
+        });
+    });
+
+    it('hides cloning on a server that lists only its own preset voices', async () => {
+        serve({
+            [`${LOCAL.baseUrl}/audio/voices`]: () =>
+                Response.json({
+                    voices: [
+                        { id: 'a', type: 'builtin' },
+                        { id: 'b', type: 'preset' },
+                    ],
+                }),
+        });
+        expect((await fetchVoiceCloningSupport(LOCAL)).supported).toBe(false);
+    });
+
+    it.each([{}, { hello: 'world' }, 'text', { data: 'nope' }])(
+        'does not take a consent phrases answer of %j as cloning support',
+        async (body) => {
+            serve({ [`${LOCAL.baseUrl}/audio/consent_phrases`]: () => Response.json(body) });
+            expect((await fetchVoiceCloningSupport(LOCAL)).supported).toBe(false);
+        },
+    );
+
+    it('takes consent_required: false as one-step cloning', async () => {
+        serve({
+            [`${LOCAL.baseUrl}/audio/consent_phrases`]: () =>
+                Response.json({ consent_required: false }),
+        });
+        expect(await fetchVoiceCloningSupport(LOCAL)).toEqual({
+            supported: true,
+            consentRequired: false,
+            consentPhrases: [],
+        });
+    });
+
+    it('takes an empty phrases list as cloning with consent', async () => {
+        serve({ [`${LOCAL.baseUrl}/audio/consent_phrases`]: () => Response.json({ data: [] }) });
+        expect(await fetchVoiceCloningSupport(LOCAL)).toEqual({
+            supported: true,
+            consentRequired: true,
             consentPhrases: [],
         });
     });
@@ -187,5 +236,46 @@ describe('fetchVoiceCloningSupport', () => {
             }),
         );
         expect((await fetchVoiceCloningSupport(LOCAL)).supported).toBe(false);
+    });
+});
+
+describe('createClonedVoice errors', () => {
+    const LOCAL = { baseUrl: 'http://127.0.0.1:8000/v1', custom: true };
+    const OFFICIAL = { baseUrl: 'https://api.openai.com/v1', apiKey: 'sk', custom: false };
+    const REQUEST = { name: 'Papa', language: 'fr', sample: SAMPLE };
+
+    function answer(status: number) {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response('{"error":{"message":"nope"}}', { status })),
+        );
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it.each([404, 405])('says a server answering %i cannot clone voices', async (status) => {
+        answer(status);
+        await expect(createClonedVoice(LOCAL, REQUEST)).rejects.toThrow(
+            TTS_SERVER_ERRORS.cloningUnsupported,
+        );
+    });
+
+    it('says cloning is not enabled when OpenAI refuses the account', async () => {
+        answer(403);
+        await expect(createClonedVoice(OFFICIAL, REQUEST)).rejects.toThrow(
+            TTS_SERVER_ERRORS.cloningNotEnabled,
+        );
+        await expect(createClonedVoice(OFFICIAL, { ...REQUEST, consent: SAMPLE })).rejects.toThrow(
+            TTS_SERVER_ERRORS.cloningNotEnabled,
+        );
+    });
+
+    it('keeps a refused key as a key problem on a custom server', async () => {
+        answer(403);
+        await expect(createClonedVoice(LOCAL, REQUEST)).rejects.toThrow(TTS_SERVER_ERRORS.auth);
+        answer(401);
+        await expect(createClonedVoice(OFFICIAL, REQUEST)).rejects.toThrow(TTS_SERVER_ERRORS.auth);
     });
 });

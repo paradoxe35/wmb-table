@@ -645,6 +645,12 @@ const sw: Record<string, string> = {
         'Nina ruhusa ya mtu huyu kunakili sauti yake.',
     'Le fichier dépasse 10 Mo.': 'Faili ni kubwa kuliko MB 10.',
     Clonée: 'Imenakiliwa',
+    "L'adresse ne doit contenir ni identifiants, ni paramètres après « ? », ni « # ».":
+        'Anwani isiwe na vitambulisho vya kuingia, vigezo baada ya “?”, wala “#”.',
+    'Ce serveur de voix ne permet pas de cloner des voix.':
+        'Seva hii ya sauti hairuhusu kunakili sauti.',
+    "Le clonage de voix n'est pas activé pour ce compte OpenAI.":
+        'Kunakili sauti hakujawezeshwa kwa akaunti hii ya OpenAI.',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'Huduma ya sauti ya Edge ina shughuli nyingi kwa sasa. Jaribu tena baada ya muda mfupi.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

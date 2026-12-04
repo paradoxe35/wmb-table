@@ -47,6 +47,7 @@ import type {
     TtsLastPosition,
     TtsVoiceCloneRequest,
 } from '@shared/tts.types';
+import type { OpenAiServerTarget } from '@shared/openai-tts-server';
 import type {
     AiConversationHistoryPageRequest,
     AiMessageHistoryPageRequest,
@@ -333,10 +334,10 @@ const api = {
             invoke(TtsChannels.previewVoice, language, voiceId),
         resolveConfigForLanguage: (language: string) =>
             invoke(TtsChannels.resolveConfigForLanguage, language),
-        listOpenAiServerCatalog: (baseUrl: string, apiKey?: string) =>
-            invoke(TtsChannels.listOpenAiServerCatalog, baseUrl, apiKey),
-        getOpenAiVoiceCloning: (baseUrl: string, apiKey?: string) =>
-            invoke(TtsChannels.getOpenAiVoiceCloning, baseUrl, apiKey),
+        listOpenAiServerCatalog: (target: OpenAiServerTarget) =>
+            invoke(TtsChannels.listOpenAiServerCatalog, target),
+        getOpenAiVoiceCloning: (target: OpenAiServerTarget) =>
+            invoke(TtsChannels.getOpenAiVoiceCloning, target),
     },
 
     power: {

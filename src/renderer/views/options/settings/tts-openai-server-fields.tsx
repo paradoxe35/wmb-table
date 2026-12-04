@@ -204,7 +204,7 @@ export default function OpenAiServerFields({
     const speechLanguage = useSettingsSpeechLanguage();
     const serverKey = normalizeApiKey(cfg.serverApiKey);
     const catalogState = useOpenAiServerCatalog(baseUrl, serverKey);
-    const cloning = useOpenAiVoiceCloning(baseUrl, serverKey);
+    const cloning = useOpenAiVoiceCloning({ kind: 'custom', baseUrl, serverApiKey: serverKey });
     const { models, voices } = catalogState.catalog;
 
     async function deleteVoice(voiceId: string) {

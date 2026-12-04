@@ -29,12 +29,10 @@ import {
     type TtsProviderType,
     type TtsSettings,
 } from '@shared/tts.types';
-import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG } from '@shared/tts.types';
+import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG, TTS_PROVIDER_TYPES } from '@shared/tts.types';
 import {
-    LocalityTag,
-    FreeTag,
+    ProviderTitle,
     changesProviderConnection,
-    providerLocality,
     Field,
     Hint,
     formatBytes,
@@ -317,21 +315,8 @@ export default function TtsTab() {
                         style={{ width: '100%' }}
                         value={activeProvider}
                         onChange={(v) => handleUpdate({ activeProvider: v })}
-                        options={Object.entries(PROVIDER_CATALOG).map(([key, meta]) => ({
-                            label: (
-                                <span>
-                                    {t(meta.label)}{' '}
-                                    <LocalityTag
-                                        type={providerLocality(settings, key as TtsProviderType)}
-                                    />
-                                    {meta.free && meta.locality !== 'local' && (
-                                        <>
-                                            {' '}
-                                            <FreeTag />
-                                        </>
-                                    )}
-                                </span>
-                            ),
+                        options={TTS_PROVIDER_TYPES.map((key) => ({
+                            label: <ProviderTitle settings={settings} provider={key} />,
                             value: key,
                         }))}
                     />
@@ -368,18 +353,7 @@ export default function TtsTab() {
             {/* Active provider config */}
             <Card
                 size="small"
-                title={
-                    <span>
-                        {t(activeMeta.label)}{' '}
-                        <LocalityTag type={providerLocality(settings, activeProvider)} />
-                        {activeMeta.free && activeMeta.locality !== 'local' && (
-                            <>
-                                {' '}
-                                <FreeTag />
-                            </>
-                        )}
-                    </span>
-                }
+                title={<ProviderTitle settings={settings} provider={activeProvider} />}
                 extra={
                     <Button
                         size="small"

@@ -45,17 +45,46 @@ export const NO_VOICE_CLONING: VoiceCloningSupport = {
     consentPhrases: [],
 };
 
-/** Trims, drops trailing slashes and a pasted `/audio/speech`, and checks the URL is http(s). */
+/**
+ * Trims, drops trailing slashes and a pasted `/audio/speech`, and checks the URL is http(s).
+ * Credentials, a query or a fragment would be lost on `${baseUrl}/audio/speech`, so they are refused.
+ */
 export function normalizeOpenAiTtsBaseUrl(raw: string | undefined): BaseUrlCheck {
     const check = normalizeBaseUrl(raw);
     if (!check.ok) return check;
+    const parsed = new URL(check.url);
+    const hasExtras =
+        parsed.username || parsed.password || check.url.includes('?') || check.url.includes('#');
+    if (hasExtras) return { ok: false, problem: 'extra' };
     return normalizeBaseUrl(check.url.replace(SPEECH_PATH, ''));
 }
 
 function isOfficialServer(url: string): boolean {
     const parsed = new URL(url);
-    return parsed.origin === OPENAI_ORIGIN && ['/', '/v1'].includes(parsed.pathname);
+    const path = parsed.pathname.toLowerCase();
+    return parsed.origin === OPENAI_ORIGIN && ['/', '/v1'].includes(path);
 }
+
+/**
+ * Which server the settings ask about. The OpenAI key is never sent by the renderer: main reads
+ * the saved one, so no caller can pair it with a custom address.
+ */
+export type OpenAiServerTarget =
+    { kind: 'official' } | { kind: 'custom'; baseUrl: string; serverApiKey?: string };
+
+export function openAiServerConnection(
+    target: OpenAiServerTarget,
+    saved: TtsProviderSettings,
+): OpenAiTtsConnection {
+    if (target.kind === 'official') return resolveOpenAiTtsConnection({ apiKey: saved.apiKey });
+    const connection = resolveOpenAiTtsConnection(target);
+    if (!connection.custom) {
+        throw new Error("Cette URL n'est pas valide.");
+    }
+    return connection;
+}
+
+export const TTS_CLONE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 /**
  * The official key goes to api.openai.com only; a custom server gets its own key, or none.
@@ -89,6 +118,8 @@ export const TTS_SERVER_ERRORS = {
     auth: 'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.',
     notFound:
         'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.',
+    cloningUnsupported: 'Ce serveur de voix ne permet pas de cloner des voix.',
+    cloningNotEnabled: "Le clonage de voix n'est pas activé pour ce compte OpenAI.",
 } as const;
 
 /** Prefix of a server's own error text; the renderer shows it with `TTS_SERVER_REPLY_KEY`. */

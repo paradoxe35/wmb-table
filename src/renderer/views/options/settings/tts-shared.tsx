@@ -171,6 +171,30 @@ export function LocalityTag({ type }: LocalityTagProps) {
     );
 }
 
+/** A provider's name with where it reads from, and Free for a free online voice. */
+export function ProviderTitle({
+    settings,
+    provider,
+}: {
+    settings: TtsSettings;
+    provider: TtsProviderType;
+}) {
+    const { t } = useTranslation();
+    const meta = PROVIDER_CATALOG[provider];
+    const locality = providerLocality(settings, provider);
+    return (
+        <span>
+            {t(meta.label)} <LocalityTag type={locality} />
+            {meta.free && locality !== 'local' && (
+                <>
+                    {' '}
+                    <FreeTag />
+                </>
+            )}
+        </span>
+    );
+}
+
 export function FreeTag() {
     const { t } = useTranslation();
     return <Tag color="green">{t('Gratuit')}</Tag>;

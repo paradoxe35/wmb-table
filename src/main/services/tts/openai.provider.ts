@@ -18,14 +18,8 @@ import {
     resolveOpenAiTtsConnection,
     type OpenAiServerCatalog,
     type OpenAiTtsConnection,
-    type VoiceCloningSupport,
 } from '@shared/openai-tts-server';
-import {
-    createClonedVoice,
-    deleteClonedVoice,
-    fetchVoiceCloningSupport,
-    listClonedVoices,
-} from './openai-voice-cloning';
+import { createClonedVoice, deleteClonedVoice, listClonedVoices } from './openai-voice-cloning';
 import { fetchWithRetry } from '@main/lib/network-retry';
 import { trimMp3Silence, trimWavSilence } from './silence';
 import {
@@ -183,15 +177,10 @@ export class OpenAiProvider implements TtsProvider {
         return result.mimeType === 'audio/wav' ? trimWavSilence(result) : trimMp3Silence(result);
     }
 
-    /** Lists what a server offers; the settings pass the address and key being edited. */
     async listServerCatalog(connection: OpenAiTtsConnection): Promise<OpenAiServerCatalog> {
         const catalog = await fetchServerCatalog(connection);
         this.catalogCache = { key: catalogKey(connection), catalog };
         return catalog;
-    }
-
-    voiceCloning(connection: OpenAiTtsConnection): Promise<VoiceCloningSupport> {
-        return fetchVoiceCloningSupport(connection);
     }
 
     async cloneVoice(request: TtsVoiceCloneRequest): Promise<TtsVoiceCloneResult> {
@@ -228,10 +217,16 @@ export class OpenAiProvider implements TtsProvider {
         if (!connection.custom) return null;
         const voices = (await this.catalogOrNull(connection))?.voices ?? [];
         const language = voiceLanguageCode(langCode);
-        const chosen = voices.find((voice) => voice.id === cfg?.voiceId);
-        if (chosen && speaks(chosen, language)) return null;
-        const match = voices.find((voice) => speaks(voice, language));
+        if (cfg?.voiceId && !speaksOtherLanguages(voices, cfg.voiceId, language)) return null;
+        const match = voices.find((voice) => !voice.isCloned && speaks(voice, language));
         return match ? { voiceId: match.id } : null;
+    }
+
+    /** Custom servers pick their default model from their list, so it belongs in the key. */
+    async cacheModelKey(cfg?: TtsProviderSettings): Promise<string> {
+        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
+        if (!connection.custom) return cfg?.model ?? '';
+        return `${await this.modelFor(connection, cfg?.model)}@${connection.baseUrl}`;
     }
 
     async effectiveVoiceId(voiceId: string | undefined, language: string) {
@@ -322,6 +317,16 @@ export class OpenAiProvider implements TtsProvider {
 
 function catalogKey(connection: OpenAiTtsConnection): string {
     return `${connection.baseUrl}\n${connection.apiKey ?? ''}`;
+}
+
+/**
+ * Only a listed, built-in voice whose languages leave out the document's may be replaced: a
+ * typed, cloned or language-less voice is the reader's own choice.
+ */
+function speaksOtherLanguages(voices: TtsVoice[], voiceId: string, language: string): boolean {
+    const chosen = voices.find((voice) => voice.id === voiceId);
+    if (!chosen || chosen.isCloned || chosen.languageCodes.length === 0) return false;
+    return !speaks(chosen, language);
 }
 
 function speaks(voice: TtsVoice, language: string): boolean {

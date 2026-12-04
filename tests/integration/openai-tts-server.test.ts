@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TTS_SERVER_ERRORS, TTS_SERVER_REPLY_PREFIX } from '@shared/openai-tts-server';
 import { parseMp3Frames } from '@main/services/tts/mp3';
 import { decodeWav } from '@main/services/tts/wav';
+import { fetchVoiceCloningSupport } from '@main/services/tts/openai-voice-cloning';
 import { startMockTtsServer, type MockTtsServer } from '../e2e/mock-tts/server';
 
 vi.mock('electron-log', () => ({
@@ -155,8 +156,8 @@ const WAV_UPLOAD = {
 
 describe('cloned voices on an OpenAI-compatible server', () => {
     it('hides cloning on a server without the endpoints', async () => {
-        const provider = await providerFor({ cloning: 'none' });
-        expect(await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true })).toEqual({
+        await providerFor({ cloning: 'none' });
+        expect(await fetchVoiceCloningSupport({ baseUrl: server!.baseUrl, custom: true })).toEqual({
             supported: false,
             consentRequired: false,
             consentPhrases: [],
@@ -165,7 +166,7 @@ describe('cloned voices on an OpenAI-compatible server', () => {
 
     it('creates, lists, reads with and deletes a voice the OpenAI way, consent first', async () => {
         const provider = await providerFor({ cloning: 'consent' }, { model: 'pocket-tts' });
-        const support = await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true });
+        const support = await fetchVoiceCloningSupport({ baseUrl: server!.baseUrl, custom: true });
         expect(support.supported).toBe(true);
         expect(support.consentRequired).toBe(true);
         expect(support.consentPhrases.map((p) => p.language)).toEqual(['fr', 'en']);
@@ -219,7 +220,7 @@ describe('cloned voices on an OpenAI-compatible server', () => {
 
     it('creates a voice in one step on a server that needs no consent', async () => {
         const provider = await providerFor({ cloning: 'open' });
-        const support = await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true });
+        const support = await fetchVoiceCloningSupport({ baseUrl: server!.baseUrl, custom: true });
         expect(support).toEqual({ supported: true, consentRequired: false, consentPhrases: [] });
 
         const { voiceId } = await provider.cloneVoice({

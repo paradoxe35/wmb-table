@@ -1,6 +1,7 @@
 import log from 'electron-log';
 import {
     NO_VOICE_CLONING,
+    TTS_SERVER_ERRORS,
     type ConsentPhrase,
     type OpenAiTtsConnection,
     type VoiceCloningSupport,
@@ -11,6 +12,7 @@ import {
     getJson,
     httpFailureMessage,
     listItems,
+    parseJsonOrNull,
     parseVoiceList,
     stringField,
 } from './openai-server';
@@ -79,28 +81,39 @@ export function parseCreatedId(json: unknown): string | undefined {
     return stringField(json, 'id') ?? stringField(json, 'voice_id');
 }
 
-async function listsTypedVoices(connection: OpenAiTtsConnection): Promise<boolean> {
-    const json = await getJson(connection, '/audio/voices');
-    return listItems(json, 'voices', 'data').some((item) => stringField(item, 'type'));
+const PHRASE_LIST_KEYS = ['data', 'phrases', 'consent_phrases'];
+
+/** `{}` or an error page says nothing about cloning: only a phrase list or the flag counts. */
+function isConsentAnswer(json: unknown): boolean {
+    if (Array.isArray(json)) return true;
+    if (readConsentRequired(json) !== undefined) return true;
+    const record = (json ?? {}) as Record<string, unknown>;
+    return PHRASE_LIST_KEYS.some((key) => Array.isArray(record[key]));
+}
+
+async function listsClonedVoices(connection: OpenAiTtsConnection): Promise<boolean> {
+    const voices = parseVoiceList(await getJson(connection, '/audio/voices'));
+    return voices.some((voice) => voice.isCloned);
 }
 
 /**
  * OpenAI offers cloning to some accounts only, so the clone controls show only when the server
- * answers. A server that lists typed voices without consent phrases clones without consent.
+ * answers. A server without consent phrases that already lists a cloned voice clones without
+ * consent; one listing only its preset voices does not clone.
  */
 export async function fetchVoiceCloningSupport(
     connection: OpenAiTtsConnection,
 ): Promise<VoiceCloningSupport> {
     try {
         const json = await getJson(connection, '/audio/consent_phrases');
-        if (json !== null) {
+        if (isConsentAnswer(json)) {
             return {
                 supported: true,
                 consentRequired: readConsentRequired(json) ?? true,
                 consentPhrases: parseConsentPhrases(json),
             };
         }
-        if (connection.custom && (await listsTypedVoices(connection))) {
+        if (connection.custom && (await listsClonedVoices(connection))) {
             return { supported: true, consentRequired: false, consentPhrases: [] };
         }
     } catch (error) {
@@ -121,15 +134,21 @@ async function postForm(
         UPLOAD_TIMEOUT_MS,
     );
     const body = await response.text().catch(() => '');
-    if (!response.ok) throw new Error(httpFailureMessage(response.status, body));
-    let id: string | undefined;
-    try {
-        id = parseCreatedId(JSON.parse(body));
-    } catch {
-        id = undefined;
-    }
+    if (!response.ok) throw new Error(cloneFailureMessage(connection, response.status, body));
+    const id = parseCreatedId(parseJsonOrNull(body));
     if (!id) throw new Error(httpFailureMessage(response.status, body));
     return id;
+}
+
+/** OpenAI answers 403 to accounts without custom voices, which is not a wrong key. */
+function cloneFailureMessage(
+    connection: OpenAiTtsConnection,
+    status: number,
+    body: string,
+): string {
+    if (status === 404 || status === 405) return TTS_SERVER_ERRORS.cloningUnsupported;
+    if (status === 403 && !connection.custom) return TTS_SERVER_ERRORS.cloningNotEnabled;
+    return httpFailureMessage(status, body);
 }
 
 export async function createClonedVoice(

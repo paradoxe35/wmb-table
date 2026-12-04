@@ -20,7 +20,11 @@ import {
     type TtsAudioUpload,
     type TtsVoice,
 } from '@shared/tts.types';
-import type { ConsentPhrase, VoiceCloningSupport } from '@shared/openai-tts-server';
+import {
+    TTS_CLONE_MAX_UPLOAD_BYTES,
+    type ConsentPhrase,
+    type VoiceCloningSupport,
+} from '@shared/openai-tts-server';
 import { useResolvedUiLanguage } from '@renderer/hooks';
 import { DeleteBtn } from '@renderer/components/delete-btn';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
@@ -30,7 +34,7 @@ const { Text, Paragraph } = Typography;
 
 const AUDIO_ACCEPT =
     '.wav,.mp3,.m4a,.ogg,.webm,audio/wav,audio/mpeg,audio/mp4,audio/ogg,audio/webm';
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = TTS_CLONE_MAX_UPLOAD_BYTES;
 const TYPES_BY_EXTENSION: Record<string, string> = {
     wav: 'audio/wav',
     mp3: 'audio/mpeg',

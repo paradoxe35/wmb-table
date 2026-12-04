@@ -1,19 +1,48 @@
 import { Button, Select, Space, type SelectProps } from 'antd';
 import { UndoOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { TtsProviderInfo, TtsProviderSettings } from '@shared/tts.types';
-import { OPENAI_TTS_DEFAULT_BASE_URL, resolveOpenAiTtsConnection } from '@shared/openai-tts-server';
+import {
+    OPENAI_TTS_DEFAULT_BASE_URL,
+    normalizeOpenAiTtsBaseUrl,
+    resolveOpenAiTtsConnection,
+} from '@shared/openai-tts-server';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
+import { describeBaseUrlProblem } from './ai-shared';
 import { ApiKeyLink, Field, providerConfigUpdate, type ProviderConfigProps } from './tts-shared';
-import {
-    cleanOpenAiServerUrl,
-    openAiServerChange,
-    openAiServerUrlError,
-} from './tts-openai-server';
 import OpenAiServerFields from './tts-openai-server-fields';
 import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
+
+function openAiServerUrlError(t: TFunction, value: string): string | undefined {
+    const check = normalizeOpenAiTtsBaseUrl(value);
+    return check.ok ? undefined : describeBaseUrlProblem(t, check.problem);
+}
+
+function cleanOpenAiServerUrl(value: string): string {
+    const check = normalizeOpenAiTtsBaseUrl(value);
+    return check.ok ? check.url : value.trim();
+}
+
+/**
+ * The settings for another server, or null when it is the same one. Models and voices belong
+ * to a server, so they start over at its defaults. `undefined` restores api.openai.com.
+ */
+function openAiServerChange(
+    cfg: TtsProviderSettings,
+    rawUrl: string | undefined,
+): Partial<TtsProviderSettings> | null {
+    const current = resolveOpenAiTtsConnection(cfg);
+    const next = resolveOpenAiTtsConnection({ baseUrl: rawUrl });
+    if (current.baseUrl === next.baseUrl) return null;
+    return {
+        baseUrl: next.custom ? next.baseUrl : undefined,
+        model: undefined,
+        voiceId: undefined,
+    };
+}
 
 interface OpenAIConfigProps extends ProviderConfigProps {
     info?: TtsProviderInfo;
@@ -30,7 +59,7 @@ function OfficialServerFields({
 }) {
     const { t } = useTranslation();
     const apiKey = normalizeApiKey(cfg.apiKey);
-    const cloning = useOpenAiVoiceCloning(OPENAI_TTS_DEFAULT_BASE_URL, apiKey, Boolean(apiKey));
+    const cloning = useOpenAiVoiceCloning({ kind: 'official' }, Boolean(apiKey), apiKey);
     const clonedVoices = cfg.clonedVoices ?? [];
     const builtInOptions = (info?.voices ?? []).map((v) => ({ label: v.name, value: v.id }));
     const voiceOptions: SelectProps['options'] = clonedVoices.length

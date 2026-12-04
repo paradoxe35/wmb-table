@@ -100,7 +100,11 @@ describe('cloned voices on a custom server', () => {
         renderConfig({ baseUrl: LOCAL });
         await act(async () => {});
 
-        expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith(LOCAL, undefined);
+        expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith({
+            kind: 'custom',
+            baseUrl: LOCAL,
+            serverApiKey: undefined,
+        });
         expect(screen.queryByText(ADD)).toBeNull();
         expect(screen.queryByText('Voix clonées')).toBeNull();
     });
@@ -207,7 +211,8 @@ describe('cloned voices on OpenAI', () => {
     it('stays hidden for an account OpenAI does not offer cloning to', async () => {
         renderConfig({ apiKey: 'sk' });
         await act(async () => {});
-        expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith('https://api.openai.com/v1', 'sk');
+        expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith({ kind: 'official' });
+        expect(JSON.stringify(api.getOpenAiVoiceCloning.mock.calls)).not.toContain('sk');
         expect(screen.queryByText(ADD)).toBeNull();
     });
 

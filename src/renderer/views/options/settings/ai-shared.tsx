@@ -61,5 +61,10 @@ export function ApiKeyLink({ provider }: { provider: AiProviderDefinition }) {
 export function describeBaseUrlProblem(t: TFunction, problem: BaseUrlProblem): string {
     if (problem === 'empty') return t("L'URL de base est requise.");
     if (problem === 'scheme') return t("L'URL doit commencer par http:// ou https://.");
+    if (problem === 'extra') {
+        return t(
+            "L'adresse ne doit contenir ni identifiants, ni paramètres après « ? », ni « # ».",
+        );
+    }
     return t("Cette URL n'est pas valide.");
 }

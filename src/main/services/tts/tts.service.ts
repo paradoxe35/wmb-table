@@ -35,11 +35,6 @@ import {
     type TtsCompatibilityResult,
     TTS_REFERENCE_VOICES,
 } from '@shared/tts.types';
-import {
-    resolveOpenAiTtsConnection,
-    type OpenAiServerCatalog,
-    type VoiceCloningSupport,
-} from '@shared/openai-tts-server';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { retryNetworkCall } from '@main/lib/network-retry';
 
@@ -70,7 +65,6 @@ function getReferenceVoiceMimeType(fileName: string): string {
 
 export class TtsService {
     private providers = new Map<TtsProviderType, TtsProvider>();
-    private readonly openAi = new OpenAiProvider();
     private cache: TtsCache;
     private settings: TtsSettings;
     private segments: TtsSegment[] = [];
@@ -112,12 +106,13 @@ export class TtsService {
     private initProviders(): void {
         const sherpa = new SherpaProvider();
         const elevenlabs = new ElevenLabsProvider();
+        const openai = new OpenAiProvider();
         const edge = new EdgeProvider();
         const cartesia = new CartesiaProvider();
 
         this.providers.set('sherpa', sherpa);
         this.providers.set('elevenlabs', elevenlabs);
-        this.providers.set('openai', this.openAi);
+        this.providers.set('openai', openai);
         this.providers.set('edge', edge);
         this.providers.set('cartesia', cartesia);
 
@@ -411,19 +406,6 @@ export class TtsService {
         return this.cache.getSize();
     }
 
-    /** Lists a server being set up, with the address and key the settings show. */
-    async listOpenAiServerCatalog(baseUrl: string, apiKey?: string): Promise<OpenAiServerCatalog> {
-        const connection = resolveOpenAiTtsConnection({ baseUrl, serverApiKey: apiKey });
-        if (!connection.custom) throw new Error("Cette URL n'est pas valide.");
-        return this.openAi.listServerCatalog(connection);
-    }
-
-    /** Whether the server being set up can clone voices; its key is the one the settings show. */
-    async getOpenAiVoiceCloning(baseUrl: string, apiKey?: string): Promise<VoiceCloningSupport> {
-        const connection = resolveOpenAiTtsConnection({ baseUrl, apiKey, serverApiKey: apiKey });
-        return this.openAi.voiceCloning(connection);
-    }
-
     async cloneVoice(
         providerType: TtsProviderType,
         request: TtsVoiceCloneRequest,
@@ -638,9 +620,8 @@ export class TtsService {
             segment.text,
             this.currentLanguage,
             cfg?.voiceId ?? '',
-            cfg?.model ?? '',
+            (await provider.cacheModelKey?.(cfg)) ?? cfg?.model ?? '',
             1,
-            cfg?.baseUrl,
         );
 
         const hit = await this.cache.lookup(cacheKey);
@@ -677,11 +658,9 @@ export class TtsService {
         voiceId: string,
         model: string,
         rate: number,
-        server?: string,
     ): TtsCacheKey {
-        const scope = server ? `${server}:` : '';
         const hash = createHash('sha256')
-            .update(`${AUDIO_PIPELINE_VERSION}:${scope}${text}`)
+            .update(`${AUDIO_PIPELINE_VERSION}:${text}`)
             .digest('hex')
             .substring(0, 16);
         return {

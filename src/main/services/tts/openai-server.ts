@@ -90,20 +90,22 @@ export function parseVoiceList(json: unknown): TtsVoice[] {
     return voices;
 }
 
-function serverDetail(body: string): string {
+export function parseJsonOrNull(text: string): unknown {
     try {
-        const json = JSON.parse(body) as {
-            error?: { message?: unknown } | string;
-            detail?: unknown;
-        };
-        const error = json.error;
-        const detail =
-            (typeof error === 'object' ? error?.message : error) ?? json.detail ?? undefined;
-        if (typeof detail === 'string') return detail.trim();
+        return JSON.parse(text);
     } catch {
-        // Plain text body
+        return null;
     }
-    return body.trim();
+}
+
+function serverDetail(body: string): string {
+    const json = parseJsonOrNull(body) as {
+        error?: { message?: unknown } | string;
+        detail?: unknown;
+    } | null;
+    const error = json?.error;
+    const detail = (typeof error === 'object' ? error?.message : error) ?? json?.detail;
+    return typeof detail === 'string' ? detail.trim() : body.trim();
 }
 
 export function httpFailureMessage(status: number, body: string): string {
@@ -133,7 +135,6 @@ export function detectAudioMimeType(contentType: string | null, bytes: Uint8Arra
     return 'audio/mp3';
 }
 
-/** A request to the server with its key; a server that is down or too slow is said plainly. */
 export async function callServer(
     connection: OpenAiTtsConnection,
     path: string,

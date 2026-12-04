@@ -2,6 +2,22 @@ import { TtsChannels } from '@shared/ipc.types';
 import { registerHandler } from './ipc-bridge';
 import { getTtsService } from '@main/services/tts';
 import * as ttsRepo from '@main/database/repositories/tts.repository';
+import { fetchServerCatalog } from '@main/services/tts/openai-server';
+import { fetchVoiceCloningSupport } from '@main/services/tts/openai-voice-cloning';
+import { openAiServerConnection } from '@shared/openai-tts-server';
+import {
+    clonedVoiceIdSchema,
+    openAiServerTargetSchema,
+    parseTtsInput,
+    ttsProviderTypeSchema,
+    voiceCloneInputSchema,
+} from './tts.schemas';
+
+/** The OpenAI key comes from the saved settings, never from the renderer. */
+function openAiConnection(target: unknown) {
+    const checked = parseTtsInput(openAiServerTargetSchema, target, 'target');
+    return openAiServerConnection(checked, ttsRepo.ensureSettings().providers.openai ?? {});
+}
 
 export function registerTtsHandlers(): void {
     registerHandler(TtsChannels.getProviders, async () => {
@@ -67,7 +83,12 @@ export function registerTtsHandlers(): void {
     });
 
     registerHandler(TtsChannels.cloneVoice, async (_event, providerType, request) => {
-        return getTtsService().cloneVoice(providerType, request);
+        const provider = parseTtsInput(ttsProviderTypeSchema, providerType, 'provider');
+        const checked =
+            provider === 'openai'
+                ? parseTtsInput(voiceCloneInputSchema, request, 'clone')
+                : request;
+        return getTtsService().cloneVoice(provider, checked);
     });
 
     registerHandler(TtsChannels.listClonedVoices, async (_event, providerType) => {
@@ -75,7 +96,10 @@ export function registerTtsHandlers(): void {
     });
 
     registerHandler(TtsChannels.deleteClonedVoice, async (_event, providerType, voiceId) => {
-        await getTtsService().deleteClonedVoice(providerType, voiceId);
+        await getTtsService().deleteClonedVoice(
+            parseTtsInput(ttsProviderTypeSchema, providerType, 'provider'),
+            parseTtsInput(clonedVoiceIdSchema, voiceId, 'voice id'),
+        );
     });
 
     registerHandler(TtsChannels.getReferenceVoiceAudio, async (_event, referenceId) => {
@@ -98,11 +122,11 @@ export function registerTtsHandlers(): void {
         return getTtsService().resolveConfigForLanguage(language);
     });
 
-    registerHandler(TtsChannels.listOpenAiServerCatalog, async (_event, baseUrl, apiKey) => {
-        return getTtsService().listOpenAiServerCatalog(baseUrl, apiKey);
+    registerHandler(TtsChannels.listOpenAiServerCatalog, async (_event, target) => {
+        return fetchServerCatalog(openAiConnection(target));
     });
 
-    registerHandler(TtsChannels.getOpenAiVoiceCloning, async (_event, baseUrl, apiKey) => {
-        return getTtsService().getOpenAiVoiceCloning(baseUrl, apiKey);
+    registerHandler(TtsChannels.getOpenAiVoiceCloning, async (_event, target) => {
+        return fetchVoiceCloningSupport(openAiConnection(target));
     });
 }

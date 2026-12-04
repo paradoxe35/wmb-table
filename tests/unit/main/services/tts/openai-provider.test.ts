@@ -197,8 +197,28 @@ describe('OpenAiProvider voice for the document language', () => {
                     { id: 'en_a', language: 'en-US' },
                     { id: 'fr_b', language: 'fr' },
                     { id: 'fr_c', language: 'fr' },
+                    { id: 'any_d' },
+                    { id: 'papa', language: 'en', type: 'cloned' },
                 ],
             });
+    });
+
+    it.each([
+        ['a voice the server does not list', 'typed_by_hand'],
+        ['a cloned voice', 'papa'],
+        ['a voice of no stated language', 'any_d'],
+    ])('keeps %s the reader chose', async (_label, voiceId) => {
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL, voiceId };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+    });
+
+    it('picks a voice of the document language when none is chosen', async () => {
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toEqual({ voiceId: 'fr_b' });
     });
 
     it('switches to a voice of the document language', async () => {
@@ -228,6 +248,34 @@ describe('OpenAiProvider voice for the document language', () => {
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
         expect(calls).toHaveLength(0);
+    });
+});
+
+describe('OpenAiProvider cache model key', () => {
+    it('keeps the saved model as the key on OpenAI, so cached audio stays valid', async () => {
+        const provider = new OpenAiProvider();
+        expect(await provider.cacheModelKey({ apiKey: 'sk' })).toBe('');
+        expect(await provider.cacheModelKey({ apiKey: 'sk', model: 'tts-1' })).toBe('tts-1');
+        expect(calls).toHaveLength(0);
+    });
+
+    it('names the model a custom server really uses, and the server', async () => {
+        let models = ['kokoro'];
+        routes[`GET ${LOCAL}/models`] = () => Response.json({ data: models.map((id) => ({ id })) });
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL };
+        provider.setConfig(cfg);
+
+        const first = await provider.cacheModelKey(cfg);
+        expect(first).toBe(`kokoro@${LOCAL}`);
+        expect(await provider.cacheModelKey({ ...cfg, model: 'm2' })).toBe(`m2@${LOCAL}`);
+
+        models = ['pocket-tts'];
+        await provider.listServerCatalog({ baseUrl: LOCAL, custom: true });
+        expect(await provider.cacheModelKey(cfg)).toBe(`pocket-tts@${LOCAL}`);
+        expect(
+            await provider.cacheModelKey({ baseUrl: 'http://192.168.1.5:8000/v1', model: 'm2' }),
+        ).toBe('m2@http://192.168.1.5:8000/v1');
     });
 });
 

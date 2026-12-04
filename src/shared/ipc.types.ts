@@ -70,7 +70,11 @@ import type {
     TtsCompatibilityResult,
     TtsLastPosition,
 } from './tts.types';
-import type { OpenAiServerCatalog, VoiceCloningSupport } from './openai-tts-server';
+import type {
+    OpenAiServerCatalog,
+    OpenAiServerTarget,
+    VoiceCloningSupport,
+} from './openai-tts-server';
 import type {
     BookChapterContent,
     BookChapterSummary,
@@ -649,11 +653,11 @@ export interface InvokeChannelMap {
     [TtsChannels.previewVoice]: { args: [string, string?]; return: TtsSynthesizeResult };
     [TtsChannels.resolveConfigForLanguage]: { args: [string]; return: TtsSettings | null };
     [TtsChannels.listOpenAiServerCatalog]: {
-        args: [string, string?];
+        args: [OpenAiServerTarget];
         return: OpenAiServerCatalog;
     };
     [TtsChannels.getOpenAiVoiceCloning]: {
-        args: [string, string?];
+        args: [OpenAiServerTarget];
         return: VoiceCloningSupport;
     };
 

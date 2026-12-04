@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@renderer/i18n';
 import type { TtsProviderInfo, TtsProviderSettings, TtsSettings } from '@shared/tts.types';
-import type { OpenAiServerCatalog } from '@shared/openai-tts-server';
+import type { OpenAiServerCatalog, OpenAiServerTarget } from '@shared/openai-tts-server';
 import { NO_VOICE_CLONING, TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
 
 vi.mock('@renderer/stores/app.store', () => ({
@@ -26,7 +26,7 @@ const LOCAL = 'http://127.0.0.1:8000/v1';
 const URL_FIELD = 'tts-openai-base-url';
 const INPUT_DELAY_MS = 700;
 
-const listCatalog = vi.fn<(baseUrl: string, apiKey?: string) => Promise<OpenAiServerCatalog>>();
+const listCatalog = vi.fn<(target: OpenAiServerTarget) => Promise<OpenAiServerCatalog>>();
 
 function renderConfig(openai: TtsProviderSettings, onUpdate = vi.fn()) {
     const settings = { providers: { openai } } as unknown as TtsSettings;
@@ -99,6 +99,20 @@ describe('OpenAIConfig with the official server', () => {
         expect(screen.getByText("L'URL doit commencer par http:// ou https://.")).toBeTruthy();
         expect(onUpdate).not.toHaveBeenCalled();
     });
+
+    it.each(['http://localhost:8000/v1?key=1', 'http://me:pw@localhost:8000/v1'])(
+        'explains that %s cannot carry credentials or parameters, in English too',
+        async (url) => {
+            await i18n.changeLanguage('en');
+            const onUpdate = renderConfig({ apiKey: 'sk-1' });
+
+            typeUrl(url);
+            act(() => vi.advanceTimersByTime(INPUT_DELAY_MS));
+
+            expect(screen.getByText(/must not contain credentials/)).toBeTruthy();
+            expect(onUpdate).not.toHaveBeenCalled();
+        },
+    );
 });
 
 describe('OpenAIConfig with a custom server', () => {
@@ -132,7 +146,11 @@ describe('OpenAIConfig with a custom server', () => {
         expect(screen.getByText('Clé API du serveur')).toBeTruthy();
         expect(screen.queryByText('Clé API OpenAI')).toBeNull();
         expect(screen.queryByText('Obtenir une clé API')).toBeNull();
-        expect(listCatalog).toHaveBeenCalledWith(LOCAL, 'local');
+        expect(listCatalog).toHaveBeenCalledWith({
+            kind: 'custom',
+            baseUrl: LOCAL,
+            serverApiKey: 'local',
+        });
     });
 
     it('never asks the server with the OpenAI key', async () => {
@@ -140,7 +158,12 @@ describe('OpenAIConfig with a custom server', () => {
         renderConfig({ apiKey: 'sk-1', baseUrl: LOCAL });
         await act(async () => {});
 
-        expect(listCatalog).toHaveBeenCalledWith(LOCAL, undefined);
+        expect(listCatalog).toHaveBeenCalledWith({
+            kind: 'custom',
+            baseUrl: LOCAL,
+            serverApiKey: undefined,
+        });
+        expect(JSON.stringify(listCatalog.mock.calls)).not.toContain('sk-1');
     });
 
     it('shows that it is looking while the server answers', () => {

@@ -11,7 +11,6 @@ const settingsDir = resolve(__dirname, '../../../../../../src/renderer/views/opt
 const FILES = [
     'tts-provider-openai.tsx',
     'tts-openai-server-fields.tsx',
-    'tts-openai-server.ts',
     'tts-openai-voice-clone.tsx',
 ];
 const LITERAL_KEY = /\bt\(\s*(['"])((?:\\.|(?!\1).)+)\1/g;

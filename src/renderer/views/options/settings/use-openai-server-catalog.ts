@@ -23,7 +23,11 @@ export function useOpenAiServerCatalog(baseUrl: string, apiKey: string | undefin
         const request = ++latestRequestRef.current;
         setState((current) => ({ ...current, status: 'loading', error: undefined }));
         try {
-            const catalog = await window.api.tts.listOpenAiServerCatalog(baseUrl, apiKey);
+            const catalog = await window.api.tts.listOpenAiServerCatalog({
+                kind: 'custom',
+                baseUrl,
+                serverApiKey: apiKey,
+            });
             if (request === latestRequestRef.current) setState({ status: 'ready', catalog });
         } catch (error) {
             if (request === latestRequestRef.current) {

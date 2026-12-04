@@ -3,6 +3,7 @@ import { isLocalNetworkBaseUrl } from '@shared/ai-provider-input';
 import {
     OPENAI_TTS_DEFAULT_BASE_URL,
     customServerDefaultModel,
+    openAiServerConnection,
     normalizeOpenAiTtsBaseUrl,
     openAiTtsLocality,
     resolveOpenAiTtsConnection,
@@ -26,6 +27,10 @@ describe('normalizeOpenAiTtsBaseUrl', () => {
         ['localhost:8000/v1', 'scheme'],
         ['ftp://example.com/v1', 'scheme'],
         ['http://exa mple.com', 'invalid'],
+        ['http://localhost:8000/v1?token=abc', 'extra'],
+        ['http://localhost:8000/v1#voices', 'extra'],
+        ['http://user:secret@localhost:8000/v1', 'extra'],
+        ['http://user@localhost:8000/v1', 'extra'],
     ] as const)('rejects %j (%s)', (raw, problem) => {
         expect(normalizeOpenAiTtsBaseUrl(raw)).toEqual({ ok: false, problem });
     });
@@ -72,6 +77,8 @@ describe('resolveOpenAiTtsConnection', () => {
         'https://api.openai.com/v1/',
         'https://API.openai.com/v1/audio/speech',
         'https://api.openai.com',
+        'https://API.OpenAI.com/V1',
+        'HTTPS://api.openai.com/v1/',
     ])('treats %j as the official server', (baseUrl) => {
         expect(
             resolveOpenAiTtsConnection({ apiKey: 'sk-official', baseUrl, serverApiKey: 'x' }),
@@ -121,6 +128,12 @@ describe('isLocalNetworkBaseUrl', () => {
         'http://pocket.lan:8000',
         'http://box.home.arpa',
         'http://my-nas:8000/v1',
+        'http://100.64.0.1:8000',
+        'http://100.101.102.103:8000/v1',
+        'http://100.127.255.254',
+        'http://[::ffff:192.168.1.5]:8000',
+        'http://[::ffff:127.0.0.1]:8000',
+        'http://[::ffff:10.1.2.3]',
     ])('%s is on this computer or its network', (url) => {
         expect(isLocalNetworkBaseUrl(url)).toBe(true);
     });
@@ -131,6 +144,9 @@ describe('isLocalNetworkBaseUrl', () => {
         'http://172.32.0.1',
         'http://8.8.8.8',
         'http://192.169.0.1',
+        'http://100.63.255.255',
+        'http://100.128.0.1',
+        'http://[::ffff:8.8.8.8]',
         'not a url',
         '',
     ])('%s is not', (url) => {
@@ -158,5 +174,44 @@ describe('customServerDefaultModel', () => {
     it('uses the first listed model, or tts-1 when the server lists none', () => {
         expect(customServerDefaultModel(['kokoro', 'tts-1'])).toBe('kokoro');
         expect(customServerDefaultModel([])).toBe('tts-1');
+    });
+});
+
+describe('openAiServerConnection', () => {
+    it('reads from OpenAI with the OpenAI key main has saved', () => {
+        expect(
+            openAiServerConnection({ kind: 'official' }, { apiKey: 'sk', serverApiKey: 'x' }),
+        ).toEqual({
+            baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
+            apiKey: 'sk',
+            custom: false,
+        });
+    });
+
+    it('gives a custom server only its own key, never the saved OpenAI key', () => {
+        expect(
+            openAiServerConnection(
+                { kind: 'custom', baseUrl: 'http://localhost:8000/v1/', serverApiKey: 'local' },
+                { apiKey: 'sk' },
+            ),
+        ).toEqual({ baseUrl: 'http://localhost:8000/v1', apiKey: 'local', custom: true });
+        expect(
+            openAiServerConnection(
+                { kind: 'custom', baseUrl: 'http://localhost:8000/v1' },
+                { apiKey: 'sk' },
+            ).apiKey,
+        ).toBeUndefined();
+    });
+
+    it('refuses a custom target that is really OpenAI or not a usable address', () => {
+        expect(() =>
+            openAiServerConnection(
+                { kind: 'custom', baseUrl: 'https://api.openai.com/v1', serverApiKey: 'k' },
+                {},
+            ),
+        ).toThrow("Cette URL n'est pas valide.");
+        expect(() => openAiServerConnection({ kind: 'custom', baseUrl: 'nope' }, {})).toThrow(
+            "Cette URL n'est pas valide.",
+        );
     });
 });
