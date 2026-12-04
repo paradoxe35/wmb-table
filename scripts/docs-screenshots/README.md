@@ -2,7 +2,7 @@
 
 Takes the screenshots of the user guide (`docs/`) from the built app, in a throwaway profile filled with a pastor's study material: real sermons and Bible verses, the two books, highlights with comments, subjects, notes, personal documents, reading history and an Assistant conversation. The Assistant answers through the mock LLM of `tests/e2e/mock-llm` while running the app's real tools, so its tags and reference links are the app's own. No real AI provider is called.
 
-Every screenshot is 1440×900 at scale 1 (or a crop of it), in the light theme, with the interface and the library in the page's language.
+Every screenshot is 1440×900 at scale 1 (or a crop of it), in the light theme unless `--theme dark` is given, with the interface and the library in the page's language.
 
 The app starts on a computer set to the page's language (`LANG`, see `SYSTEM_LOCALES` in `docs-app.ts`), so the first-start window shows what a new reader of that language sees; nothing forces the interface language.
 
@@ -26,7 +26,18 @@ pnpm docs:screenshots -- --list                          # the names
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-aliases.mjs scripts/docs-screenshots/apply-to-docs.ts --lang fr
 ```
 
-The images go to `docs/public/screenshots/<lang>/<lang>-<name>.png`, the placeholder's file name. The app runs under its own Xvfb (`xvfb-run` is started by the driver). `apply-to-docs.ts` turns each `<ScreenshotPlaceholder>` whose image exists into a `<DocScreenshot>`; placeholders without an image are kept.
+The images go to `docs/public/screenshots/<lang>/<lang>-<name>.png`, the placeholder's file name (`--out <dir>` picks another folder). The app runs under its own Xvfb (`xvfb-run` is started by the driver). `apply-to-docs.ts` turns each `<ScreenshotPlaceholder>` whose image exists into a `<DocScreenshot>`; placeholders without an image are kept.
+
+## README and website screenshots
+
+`README.md` and the website's home page show `docs/.vitepress/theme/assets/screenshot-{light,dark}.png`: the French `books-chapter-view` in each theme.
+
+```bash
+pnpm docs:screenshots -- --lang fr --only books-chapter-view --out tmp/hero-light
+pnpm docs:screenshots -- --lang fr --only books-chapter-view --theme dark --out tmp/hero-dark
+cp tmp/hero-light/fr-books-chapter-view.png docs/.vitepress/theme/assets/screenshot-light.png
+cp tmp/hero-dark/fr-books-chapter-view.png docs/.vitepress/theme/assets/screenshot-dark.png
+```
 
 ## Another language
 

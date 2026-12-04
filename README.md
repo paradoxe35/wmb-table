@@ -4,34 +4,42 @@
     <img src="docs/public/icon.png" width="120" alt="Wmb Table icon" />
 </div>
 
-Wmb Table is a free desktop app for Windows, macOS and Linux to read and study the sermons of William Marrion Branham. It brings together about 1,200 sermons in many languages, the Bible, full-text search, notes, subjects, highlights and audio in one place, with an optional AI assistant that develops a study topic with references you can check.
+Wmb Table is a free desktop app for Windows, macOS and Linux to read and study the sermons of William Marrion Branham. It brings together about 1,200 sermons in many languages, the books An Exposition of the Seven Church Ages and Spiritual Building Stones, the Bible, full-text search, notes, subjects, highlights and audio in one place, with an optional AI assistant that develops a study topic with references you can check.
 
 <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/.vitepress/theme/assets/screenshot-dark.png" />
-    <img src="docs/.vitepress/theme/assets/screenshot-light.png" alt="Wmb Table showing a French sermon in the reader, with open tabs and the sermon list on the right" />
+    <img src="docs/.vitepress/theme/assets/screenshot-light.png" alt="Wmb Table showing a Spiritual Building Stone in French, with open tabs, the cited sermons in the text and the list of Stones on the right" />
 </picture>
 
 ## Features
 
 **Library and reading**
 
-- About 1,200 sermons, with translations in 80+ languages. Each language is a downloadable pack.
+- About 1,200 sermons, with translations in 80+ languages. Each language is a downloadable pack, and the app tells you when an update of your library is ready.
 - Read several documents at once in tabs. The app remembers where you stopped in each one.
 - Switch between the available translations of a sermon, change the text size and search inside the open document.
+- Reading mode hides everything but the text. Your place stays where it was when you change the text size, resize the window or switch reading mode.
 - Find sermons similar to the one you are reading.
+
+**Books**
+
+- An Exposition of the Seven Church Ages and the Spiritual Building Stones, in the Books tab. The text is downloaded once per language; a book without a translation in your language shows in English.
+- Cited like the official editions: the printed page for the Church Ages, the Stone number and footnote for the Stones.
+- The sermons a Stone quotes are written in the text with their date and paragraph. Click one to open the sermon at that place.
+- Highlights, subjects, search and the AI assistant work with the books too.
 
 **Search**
 
-- Fast full-text search across the whole library (powered by Tantivy).
+- Fast full-text search across the whole library and the books (powered by Tantivy).
 - Search modes: all words, any word, or exact phrase, with typo tolerance.
 
 **Bible**
 
-- King James Version and Louis Segond included. More versions can be downloaded.
+- King James Version and Louis Segond included. Other versions in your library language can be downloaded from the Bible tab.
 
 **Study tools**
 
-- Notes with a rich text editor. Insert sermon and Bible references, then export a note to PDF or Word (DOCX).
+- Notes with a rich text editor, with find and replace. Insert sermon and Bible references, then export a note to PDF or Word (DOCX).
 - Subjects to collect passages on a theme.
 - Highlights in color, with an optional comment, and a page to review them all.
 - Reading history.
@@ -39,17 +47,19 @@ Wmb Table is a free desktop app for Windows, macOS and Linux to read and study t
 **Audio**
 
 - Play the original sermon audio when it exists.
-- Have any text read aloud. Voices: system voices, Sherpa-ONNX (offline, downloaded once), Microsoft Edge (free, online), and Cartesia, ElevenLabs or OpenAI (with your own account).
+- Have any text read aloud. The sentence or paragraph being read is highlighted and the page follows it. Reading picks up where you stopped.
+- Voices: the voices of your computer (also on Linux), Sherpa-ONNX (offline, downloaded once), Microsoft Edge (free, online), Cartesia, ElevenLabs or OpenAI (with your own account), or your own OpenAI-compatible voice server, such as Pocket TTS, Kokoro or Speaches.
+- Clone a voice with Cartesia, ElevenLabs or a voice server that supports it.
 
 **AI assistant (optional)**
 
-- A study companion: ask about a topic and it develops it, brings together what the sermons and the Scriptures say, and gives clickable references so you can check for yourself.
+- A study companion: ask about a topic and it develops it, brings together what the sermons, the books and the Scriptures say, and gives clickable references so you can check for yourself.
 - It can also create notes and subjects for you.
 - Bring your own provider: OpenRouter, OpenAI, Google Gemini, Anthropic Claude, Ollama (on your computer or in the cloud), or any OpenAI-compatible service.
 
 **MCP server (optional)**
 
-- Lets your own AI app (Claude Desktop, Codex) use your Wmb Table library.
+- Lets your own AI app (Claude Desktop, Codex) use your Wmb Table library. One click adds Wmb Table to Claude Desktop.
 - Off by default. It only listens on your computer (`127.0.0.1`) and is read-only unless you allow changes.
 
 **And also**
@@ -58,7 +68,7 @@ Wmb Table is a free desktop app for Windows, macOS and Linux to read and study t
 - Google Drive sync for notes, subjects, highlights, custom documents and AI conversations.
 - Interface in French, English, Spanish, Portuguese and Swahili.
 - Light and dark themes.
-- Automatic updates.
+- Automatic updates. A dot on Settings shows when an app or library update is waiting.
 
 ## Download
 
