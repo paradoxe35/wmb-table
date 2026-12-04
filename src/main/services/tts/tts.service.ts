@@ -34,6 +34,7 @@ import {
     type TtsReferenceVoiceAudio,
     type TtsCompatibilityResult,
     TTS_REFERENCE_VOICES,
+    voiceLanguageCode,
 } from '@shared/tts.types';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { retryNetworkCall } from '@main/lib/network-retry';
@@ -150,10 +151,15 @@ export class TtsService {
         return [browserInfo, ...providerInfos];
     }
 
-    async startPlayback(segments: TtsSegment[], language: string, startIndex = 0): Promise<void> {
+    /** The library language reads with the saved choice; another language only for this reading. */
+    async startPlayback(
+        segments: TtsSegment[],
+        language: string,
+        startIndex = 0,
+        libraryLanguage = language,
+    ): Promise<void> {
         await this.reloadSettings();
-        await this.resolvePlaybackConfigForLanguage(language);
-        const playbackSettings = await this.settingsWithEffectiveVoice(language);
+        const playbackSettings = await this.settingsForReading(language, libraryLanguage);
 
         this.playbackGeneration++;
         this.segments = segments;
@@ -171,35 +177,43 @@ export class TtsService {
         this.ensureWindow(startIndex + 1, this.playbackGeneration);
     }
 
-    private async resolvePlaybackConfigForLanguage(language: string): Promise<void> {
-        if (!this.settings.autoSwitchVoice) return;
+    private async readingLanguageChanges(
+        language: string,
+        libraryLanguage: string,
+    ): Promise<Partial<TtsProviderSettings> | null> {
+        if (!this.settings.autoSwitchVoice) return null;
+        if (voiceLanguageCode(language) === voiceLanguageCode(libraryLanguage)) return null;
 
         const providerType = this.settings.activeProvider;
-        const activeProvider = this.providers.get(providerType);
-        if (!activeProvider?.resolveConfigForLanguage) return;
-
-        const cfg = this.settings.providers[providerType];
-        const resolved = await activeProvider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) return;
-        await this.saveProviderConfig(providerType, resolved);
+        const provider = this.providers.get(providerType);
+        if (!provider?.resolveConfigForLanguage) return null;
+        return provider.resolveConfigForLanguage(language, this.settings.providers[providerType]);
     }
 
     /**
-     * The voice the provider will really send, frozen for the reading so that cache keys and
-     * requests agree. A replaced chosen voice is saved, so the settings show what is heard.
+     * The settings frozen for the reading, with the voice the provider will really send, so that
+     * cache keys and requests agree. A replaced saved voice is saved, so the settings show what
+     * is heard; a choice made for another language is never saved.
      */
-    private async settingsWithEffectiveVoice(language: string): Promise<TtsSettings> {
+    private async settingsForReading(
+        language: string,
+        libraryLanguage: string,
+    ): Promise<TtsSettings> {
         const providerType = this.settings.activeProvider;
-        const cfg = this.settings.providers[providerType];
+        const savedCfg = this.settings.providers[providerType];
+        const changes = await this.readingLanguageChanges(language, libraryLanguage);
+        const cfg = changes ? { ...savedCfg, ...changes } : savedCfg;
         const provider = this.providers.get(providerType);
         const chosen = cfg?.voiceId || undefined;
         const voiceId = await provider?.effectiveVoiceId?.(chosen, language).catch(() => chosen);
-        if (!voiceId || voiceId === chosen) return { ...this.settings };
+        const readCfg = voiceId && voiceId !== chosen ? { ...cfg, voiceId } : cfg;
+        if (readCfg === savedCfg) return { ...this.settings };
 
-        if (chosen) await this.saveProviderConfig(providerType, { voiceId });
+        const replacedSavedVoice = Boolean(chosen) && !changes && readCfg !== cfg;
+        if (replacedSavedVoice) await this.saveProviderConfig(providerType, { voiceId });
         return {
             ...this.settings,
-            providers: { ...this.settings.providers, [providerType]: { ...cfg, voiceId } },
+            providers: { ...this.settings.providers, [providerType]: readCfg },
         };
     }
 

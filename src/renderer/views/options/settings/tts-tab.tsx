@@ -152,12 +152,6 @@ export default function TtsTab() {
                     volume: cfg?.volume,
                 });
             } else {
-                if (settings.autoSwitchVoice) {
-                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
-                    if (resolved) {
-                        applyCanonicalSettings(resolved);
-                    }
-                }
                 const result = await window.api.tts.previewVoice(speechLanguage);
                 ttsAudioPlayer.play(result.audioBase64, result.mimeType, settings.rate ?? 1);
             }
@@ -168,7 +162,7 @@ export default function TtsTab() {
         } finally {
             setPreviewing(false);
         }
-    }, [applyCanonicalSettings, settings, speechLanguage, previewing, t]);
+    }, [settings, speechLanguage, previewing, t]);
 
     useEffect(() => {
         window.api.tts.getSettings().then(applyCanonicalSettings);

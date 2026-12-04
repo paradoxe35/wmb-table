@@ -307,8 +307,12 @@ const api = {
         setLastPosition: (position: TtsLastPosition | null) =>
             invoke(TtsChannels.setLastPosition, position),
         updateSettings: (s: Partial<TtsSettings>) => invoke(TtsChannels.updateSettings, s),
-        startPlayback: (segs: TtsSegment[], lang: string, startIndex?: number) =>
-            invoke(TtsChannels.startPlayback, segs, lang, startIndex),
+        startPlayback: (
+            segs: TtsSegment[],
+            lang: string,
+            startIndex?: number,
+            libraryLanguage?: string,
+        ) => invoke(TtsChannels.startPlayback, segs, lang, startIndex, libraryLanguage),
         pausePlayback: () => invoke(TtsChannels.pausePlayback),
         resumePlayback: () => invoke(TtsChannels.resumePlayback),
         stopPlayback: () => invoke(TtsChannels.stopPlayback),

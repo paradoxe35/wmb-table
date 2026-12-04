@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { message } from 'antd';
 import i18next from 'i18next';
 import { selectCanResume, useTtsStore } from '@renderer/stores/tts.store';
+import { useAppStore } from '@renderer/stores/app.store';
 import { browserTts } from '@renderer/services/browser-tts';
 import {
     clearBrowserTtsTimer,
@@ -204,10 +205,13 @@ function startPlaybackAtIndex(
     if (settings.activeProvider === 'browser') {
         startBrowserReading(segments, startIndex, language, actions, getStatus);
     } else {
-        window.api.tts.startPlayback(segments, language, startIndex).catch((error) => {
-            message.error(getTtsPlaybackErrorMessage(i18next.t, error));
-            actions.reset();
-        });
+        const libraryLanguage = useAppStore.getState().contentLanguage ?? language;
+        window.api.tts
+            .startPlayback(segments, language, startIndex, libraryLanguage)
+            .catch((error) => {
+                message.error(getTtsPlaybackErrorMessage(i18next.t, error));
+                actions.reset();
+            });
     }
 }
 

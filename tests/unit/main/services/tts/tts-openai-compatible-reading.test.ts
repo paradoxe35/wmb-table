@@ -170,17 +170,33 @@ describe('the automatic voice switch on an OpenAI-compatible server', () => {
         expect(saved()).toMatchObject({ model: 'french', voiceId: 'jane' });
     });
 
-    it('keeps a voice picked by hand until the language changes', async () => {
+    it('reads a document in another language with its model, for that reading only', async () => {
         choose({ model: 'french', voiceId: 'michael' });
         const service = new TtsService();
-        await service.startPlayback(FRENCH, 'fr');
+        await service.startPlayback(FRENCH, 'fr', 0, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(1));
         expect(spoken[0]).toMatchObject({ model: 'french', voice: 'michael' });
-        expect(saved()).toMatchObject({ voiceId: 'michael' });
 
-        await service.startPlayback(ENGLISH, 'en');
+        await service.startPlayback(ENGLISH, 'en', 0, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(2));
         expect(spoken[1]).toMatchObject({ model: 'english', voice: 'michael' });
-        expect(saved()).toMatchObject({ model: 'english', voiceId: 'michael' });
+        expect(saved()).toMatchObject({ model: 'french', voiceId: 'michael' });
+        expect(settingsPushes()).toHaveLength(0);
+    });
+
+    it('keeps the English model picked by hand in a French library until the library changes', async () => {
+        choose({ model: 'english', voiceId: 'jane' });
+        const service = new TtsService();
+
+        await service.previewVoice('fr');
+        await service.startPlayback(FRENCH, 'fr', 0, 'fr');
+        await vi.waitFor(() => expect(spoken).toHaveLength(2));
+        expect(spoken.map((body) => body.model)).toEqual(['english', 'english']);
+        expect(saved()).toMatchObject({ model: 'english', voiceId: 'jane' });
+
+        await service.resolveConfigForLanguage('en');
+        expect(saved()).toMatchObject({ model: 'english' });
+        await service.resolveConfigForLanguage('fr');
+        expect(saved()).toMatchObject({ model: 'french' });
     });
 });
