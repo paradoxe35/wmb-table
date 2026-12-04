@@ -297,11 +297,9 @@ export class TtsService {
 
         const cfg = this.settings.providers[activeProvider];
         const resolved = await provider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) {
-            return null;
-        }
+        if (!resolved && cfg?.voiceLanguage === language) return null;
 
-        await this.saveProviderConfig(activeProvider, resolved);
+        await this.saveProviderConfig(activeProvider, { ...resolved, voiceLanguage: language });
         return this.settings;
     }
 

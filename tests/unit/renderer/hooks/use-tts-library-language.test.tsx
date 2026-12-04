@@ -41,7 +41,7 @@ const { useTts } = await import('@renderer/hooks/use-tts');
 
 const PARAGRAPHS = [{ paragraphIndex: 1, content: 'In the beginning was the Word.' }];
 
-function chooseEnglishModel(autoSwitchVoice = true) {
+function chooseEnglishModel(autoSwitchVoice = true, voiceLanguage?: string) {
     settings = {
         ...createDefaultTtsSettings(),
         activeProvider: 'openai-compatible',
@@ -49,7 +49,7 @@ function chooseEnglishModel(autoSwitchVoice = true) {
         readIntroduction: false,
         autoSwitchVoice,
     };
-    settings.providers['openai-compatible'] = englishModel;
+    settings.providers['openai-compatible'] = { ...englishModel, voiceLanguage };
     useTtsStore.getState().setSettings(settings);
 }
 
@@ -98,6 +98,23 @@ describe('the automatic switch in the settings hook', () => {
             model: 'en',
         });
     });
+
+    it('does not run on start when the choice was made for the library language', async () => {
+        chooseEnglishModel(true, 'fr');
+        renderHook(() => useTtsSetup());
+        await act(async () => {});
+        expect(tts.resolveConfigForLanguage).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, 'en'])(
+        'runs on start when the choice was made for another library (%s)',
+        async (voiceLanguage) => {
+            chooseEnglishModel(true, voiceLanguage);
+            renderHook(() => useTtsSetup());
+            await act(async () => {});
+            expect(tts.resolveConfigForLanguage).toHaveBeenCalledExactlyOnceWith('fr');
+        },
+    );
 
     it('never runs with the switch off', async () => {
         chooseEnglishModel(false);

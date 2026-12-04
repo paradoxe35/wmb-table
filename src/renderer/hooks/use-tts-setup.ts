@@ -146,6 +146,7 @@ export function useTtsSetup(): void {
 
     // Auto-switch voice on language change (provider switches handled in tts-tab)
     const prevLangRef = useRef<string | null>(null);
+    const voiceLanguage = activeProviderCfg?.voiceLanguage;
     useEffect(() => {
         if (!contentLanguage || !settings?.autoSwitchVoice) {
             return;
@@ -153,10 +154,11 @@ export function useTtsSetup(): void {
         if (settings.activeProvider === 'browser') {
             return;
         }
-        if (prevLangRef.current === contentLanguage) {
+        const previousLanguage = prevLangRef.current ?? voiceLanguage;
+        prevLangRef.current = contentLanguage;
+        if (previousLanguage === contentLanguage) {
             return;
         }
-        prevLangRef.current = contentLanguage;
 
         let cancelled = false;
         window.api.tts.resolveConfigForLanguage(contentLanguage).then((resolved) => {
@@ -168,7 +170,13 @@ export function useTtsSetup(): void {
         return () => {
             cancelled = true;
         };
-    }, [contentLanguage, setSettings, settings?.activeProvider, settings?.autoSwitchVoice]);
+    }, [
+        contentLanguage,
+        setSettings,
+        settings?.activeProvider,
+        settings?.autoSwitchVoice,
+        voiceLanguage,
+    ]);
 
     // Language compatibility check
     useEffect(() => {

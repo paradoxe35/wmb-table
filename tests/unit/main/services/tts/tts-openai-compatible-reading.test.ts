@@ -64,7 +64,10 @@ const SERVER = 'http://127.0.0.1:8000/v1';
 const FRENCH = [{ index: 0, text: 'Au commencement était la Parole.' } as TtsSegment];
 const spoken: Array<{ model: string; voice: string }> = [];
 
-function choose(choice: { voiceId?: string; model?: string }, autoSwitchVoice = true) {
+function choose(
+    choice: { voiceId?: string; model?: string; voiceLanguage?: string },
+    autoSwitchVoice = true,
+) {
     stored = createDefaultTtsSettings();
     stored.activeProvider = 'openai-compatible';
     stored.autoSwitchVoice = autoSwitchVoice;
@@ -100,7 +103,7 @@ describe('reading with a voice chosen on an OpenAI-compatible server', () => {
     it.each([true, false])(
         'keeps jane for the reading, the test and the settings, auto-switch %s',
         async (autoSwitchVoice) => {
-            choose({ model: 'french', voiceId: 'jane' }, autoSwitchVoice);
+            choose({ model: 'french', voiceId: 'jane', voiceLanguage: 'fr' }, autoSwitchVoice);
             const service = new TtsService();
 
             expect(await service.resolveConfigForLanguage('fr')).toBeNull();

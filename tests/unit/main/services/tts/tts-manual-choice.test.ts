@@ -162,7 +162,22 @@ describe.each(['edge', 'sherpa', 'openai-compatible', 'cartesia'] as const)(
         it('follows a change of the library language, and is saved', async () => {
             chooseByHand(type);
             await new TtsService().resolveConfigForLanguage('fr');
-            expect(saved()).toEqual({ ...MANUAL[type], ...LANGUAGE_CHOICES[type].fr });
+            expect(saved()).toEqual({
+                ...MANUAL[type],
+                ...LANGUAGE_CHOICES[type].fr,
+                voiceLanguage: 'fr',
+            });
+            expect(settingsPushes()).toHaveLength(1);
+        });
+
+        it('remembers the library language a fitting choice belongs to, once', async () => {
+            chooseByHand(type);
+            stored.providers[type] = { ...LANGUAGE_CHOICES[type].fr };
+            const service = new TtsService();
+
+            expect(await service.resolveConfigForLanguage('fr')).not.toBeNull();
+            expect(saved()).toEqual({ ...LANGUAGE_CHOICES[type].fr, voiceLanguage: 'fr' });
+            expect(await service.resolveConfigForLanguage('fr')).toBeNull();
             expect(settingsPushes()).toHaveLength(1);
         });
 
