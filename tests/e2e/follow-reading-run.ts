@@ -147,8 +147,13 @@ class FollowReadingRun {
                 const [chosen] = models
                     .filter((m) => wanted
                         ? m.modelName === wanted
-                        : !m.notRecommended && m.langCode.some((code) => code.startsWith('fr')))
+                        : !m.notRecommended && m.langCode.some((code) => code.split('-')[0] === 'fr'))
                     .sort((a, b) => (a.filesizeMb ?? 1e9) - (b.filesizeMb ?? 1e9));
+                if (!chosen) {
+                    throw new Error(wanted
+                        ? 'Unknown Sherpa voice: ' + wanted
+                        : 'No recommended French Sherpa voice in the catalog');
+                }
                 if (!chosen.installed) await window.api.tts.downloadModel('sherpa', chosen.modelName);
                 const { providers } = await window.api.tts.getSettings();
                 await window.api.tts.updateSettings({
