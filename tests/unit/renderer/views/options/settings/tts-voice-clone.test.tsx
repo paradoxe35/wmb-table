@@ -321,6 +321,19 @@ describe('one clone form for every provider', () => {
         const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
         expect(within(form).getByText('Swahili')).toBeTruthy();
     });
+
+    it('cuts a long list of models short', async () => {
+        const cloningModels = ['africa-a', 'africa-b', 'africa-c', 'africa-d', 'africa-e'];
+        api.getOpenAiVoiceCloning.mockResolvedValue({ ...OPEN, cloningModels });
+        renderConfig({ baseUrl: LOCAL });
+        await openAdvanced();
+
+        expect(
+            await screen.findByText(
+                'Les voix clonées ne fonctionnent qu’avec 5 modèles de ce serveur, par exemple : africa-a, africa-b, africa-c.',
+            ),
+        ).toBeTruthy();
+    });
 });
 
 describe('cloning a voice on ElevenLabs and Cartesia', () => {

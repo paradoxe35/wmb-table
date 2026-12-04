@@ -632,32 +632,15 @@ const en: Record<string, string> = {
         'The server answers: {{models}} model(s), {{voices}} voice(s).',
     'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
         'The server lists no models or voices. Type them as the server expects them.',
-    'Choisissez une voix du serveur, ou saisissez son identifiant.':
-        "Pick one of the server's voices, or type its ID.",
     Femme: 'Female',
     Homme: 'Male',
     Neutre: 'Neutral',
-    'Automatique : {{model}}': 'Automatic: {{model}}',
-    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
-        'Leave empty to read each document with the model of its language.',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'Cloned voices only work with these models: {{models}}.',
-    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
-        'The voice “{{voice}}” cannot read the language of this text ({{language}}). Pick another voice.',
-    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
-        'The voice “{{voice}}” does not work with the model “{{model}}”: the server will refuse to read.',
-    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
-        'The model “{{model}}” reads {{modelLanguage}}, not the language of this text ({{language}}). Pick “Automatic” or a model of this language.',
-    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
-        'No model on the server reads the language of this text ({{language}}). The model “{{model}}” will read it.',
-    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
-        'The voice “{{voice}}” is not in the server’s list.',
-    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
-        'The model “{{model}}” is not in the server’s list.',
-    'Laissez vide pour lire avec le premier modèle du serveur.':
-        'Leave empty to read with the server’s first model.',
     "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
         "This server asks for the person's consent recording: use the form below.",
+    'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.':
+        'Cloned voices only work with {{count}} models of this server, for example: {{models}}.',
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
     'Nom de la voix': 'Voice name',

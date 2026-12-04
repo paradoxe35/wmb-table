@@ -74,15 +74,6 @@ export interface TtsVoice {
     models?: string[];
 }
 
-/** A voice or model the reader chose that will not read the document as expected. */
-export type TtsChoiceWarning =
-    | { kind: 'unlistedVoice'; voice: string }
-    | { kind: 'unlistedModel'; model: string }
-    | { kind: 'voiceLanguage'; voice: string; language: string }
-    | { kind: 'voiceModel'; voice: string; model: string }
-    | { kind: 'modelLanguage'; model: string; modelLanguage: string; language: string }
-    | { kind: 'noModelForLanguage'; model: string; language: string };
-
 // ── Provider capabilities (serializable across IPC) ──
 export interface TtsProviderInfo {
     type: TtsProviderType;

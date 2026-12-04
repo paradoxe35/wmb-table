@@ -619,32 +619,15 @@ const sw: Record<string, string> = {
         'Seva inajibu: modeli {{models}}, sauti {{voices}}.',
     'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
         'Seva haiorodheshi modeli wala sauti. Ziandike jinsi seva inavyozitarajia.',
-    'Choisissez une voix du serveur, ou saisissez son identifiant.':
-        'Chagua sauti ya seva, au andika kitambulisho chake.',
     Femme: 'Kike',
     Homme: 'Kiume',
     Neutre: 'Isiyo na jinsia',
-    'Automatique : {{model}}': 'Otomatiki: {{model}}',
-    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
-        'Acha tupu ili kusoma kila hati kwa modeli ya lugha yake.',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'Sauti zilizonakiliwa hufanya kazi na modeli hizi tu: {{models}}.',
-    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
-        'Sauti “{{voice}}” haiwezi kusoma lugha ya maandishi haya ({{language}}). Chagua sauti nyingine.',
-    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
-        'Sauti “{{voice}}” haifanyi kazi na modeli “{{model}}”: seva itakataa kusoma.',
-    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
-        'Modeli “{{model}}” inasoma {{modelLanguage}}, si lugha ya maandishi haya ({{language}}). Chagua “Otomatiki” au modeli ya lugha hii.',
-    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
-        'Hakuna modeli ya seva inayosoma lugha ya maandishi haya ({{language}}). Modeli “{{model}}” itayasoma.',
-    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
-        'Sauti “{{voice}}” haipo kwenye orodha ya seva.',
-    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
-        'Modeli “{{model}}” haipo kwenye orodha ya seva.',
-    'Laissez vide pour lire avec le premier modèle du serveur.':
-        'Acha tupu ili kusoma kwa modeli ya kwanza ya seva.',
     "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
         'Seva hii inaomba rekodi ya idhini ya mtu: tumia fomu iliyo hapa chini.',
+    'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.':
+        'Sauti zilizonakiliwa hufanya kazi na modeli {{count}} za seva hii tu, kwa mfano: {{models}}.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
     'Nom de la voix': 'Jina la sauti',

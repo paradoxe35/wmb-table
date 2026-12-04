@@ -214,7 +214,7 @@ describe('OpenAiProvider voice and model for the document language', () => {
         ['jane, an English voice that also reads French', { voiceId: 'jane' }, 'french', 'jane'],
         ['michael', { voiceId: 'michael' }, 'french', 'michael'],
         ['a voice the server does not list', { voiceId: 'typed' }, 'french', 'typed'],
-        ['a cloned voice', { voiceId: 'papa' }, 'africa-swh', { id: 'papa' }],
+        ['a cloned voice', { voiceId: 'papa' }, 'french', { id: 'papa' }],
         ['a model of another language', { model: 'english' }, 'english', 'alba'],
         ['an alias model', { model: 'tts-1' }, 'tts-1', 'alba'],
     ])('reads French with %s the reader chose', async (_label, choice, model, voice) => {
@@ -224,7 +224,6 @@ describe('OpenAiProvider voice and model for the document language', () => {
         await provider.synthesize({ text: 'Bonjour', language: 'fr' });
 
         expect(spoken()[0]).toMatchObject({ model, voice });
-        expect('resolveConfigForLanguage' in provider).toBe(false);
     });
 
     it('reads French content with jane when jane is chosen', async () => {
@@ -294,24 +293,6 @@ describe('OpenAiProvider voice and model for the document language', () => {
         const info = await provider.getInfo();
 
         expect(info.availableModels).toEqual(['english', 'french', 'africa-swh']);
-    });
-
-    it('warns about a choice that cannot read the document language', async () => {
-        const provider = new OpenAiProvider('compatible');
-        provider.setConfig({ baseUrl: LOCAL, voiceId: 'swh' });
-
-        expect(await provider.choiceWarnings('fr')).toEqual([
-            { kind: 'voiceLanguage', voice: 'swh', language: 'fr' },
-        ]);
-        provider.setConfig({ baseUrl: LOCAL, voiceId: 'jane' });
-        expect(await provider.choiceWarnings('fr')).toEqual([]);
-    });
-
-    it('has no warning for the official server, and asks it nothing', async () => {
-        const provider = new OpenAiProvider();
-        provider.setConfig({ apiKey: 'sk', voiceId: 'nova' });
-        expect(await provider.choiceWarnings('fr')).toEqual([]);
-        expect(calls).toHaveLength(0);
     });
 });
 

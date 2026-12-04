@@ -65,7 +65,6 @@ import type {
     TtsVoice,
     TtsVoiceCloneRequest,
     TtsVoiceCloneResult,
-    TtsChoiceWarning,
     TtsReferenceVoiceAudio,
     TtsModelInfo,
     TtsCompatibilityResult,
@@ -310,7 +309,6 @@ export const TtsChannels = {
     getLastPosition: 'tts:getLastPosition',
     setLastPosition: 'tts:setLastPosition',
     resolveConfigForLanguage: 'tts:resolveConfigForLanguage',
-    getChoiceWarnings: 'tts:getChoiceWarnings',
     listOpenAiServerCatalog: 'tts:listOpenAiServerCatalog',
     getOpenAiVoiceCloning: 'tts:getOpenAiVoiceCloning',
 } as const;
@@ -654,7 +652,6 @@ export interface InvokeChannelMap {
     [TtsChannels.deleteProviderModel]: { args: [TtsProviderType, string]; return: void };
     [TtsChannels.previewVoice]: { args: [string, string?]; return: TtsSynthesizeResult };
     [TtsChannels.resolveConfigForLanguage]: { args: [string]; return: TtsSettings | null };
-    [TtsChannels.getChoiceWarnings]: { args: [string]; return: TtsChoiceWarning[] };
     [TtsChannels.listOpenAiServerCatalog]: {
         args: [OpenAiServerTarget];
         return: OpenAiServerCatalog;

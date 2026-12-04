@@ -619,32 +619,15 @@ const es: Record<string, string> = {
         'El servidor responde: {{models}} modelo(s), {{voices}} voz/voces.',
     'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
         'El servidor no indica modelos ni voces. Escríbalos tal como los espera el servidor.',
-    'Choisissez une voix du serveur, ou saisissez son identifiant.':
-        'Elija una voz del servidor o escriba su identificador.',
     Femme: 'Mujer',
     Homme: 'Hombre',
     Neutre: 'Neutra',
-    'Automatique : {{model}}': 'Automático: {{model}}',
-    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
-        'Déjelo vacío para leer cada documento con el modelo de su idioma.',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'Las voces clonadas solo funcionan con estos modelos: {{models}}.',
-    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
-        'La voz «{{voice}}» no puede leer el idioma de este texto ({{language}}). Elija otra voz.',
-    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
-        'La voz «{{voice}}» no funciona con el modelo «{{model}}»: el servidor se negará a leer.',
-    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
-        'El modelo «{{model}}» lee en {{modelLanguage}}, no en el idioma de este texto ({{language}}). Elija «Automático» o un modelo de este idioma.',
-    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
-        'Ningún modelo del servidor lee el idioma de este texto ({{language}}). Lo leerá el modelo «{{model}}».',
-    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
-        'La voz «{{voice}}» no está en la lista del servidor.',
-    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
-        'El modelo «{{model}}» no está en la lista del servidor.',
-    'Laissez vide pour lire avec le premier modèle du serveur.':
-        'Déjelo vacío para leer con el primer modelo del servidor.',
     "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
         'Este servidor pide la grabación del consentimiento de la persona: use el formulario de abajo.',
+    'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.':
+        'Las voces clonadas solo funcionan con {{count}} modelos de este servidor, por ejemplo: {{models}}.',
     'Voix par défaut du serveur': 'Voz predeterminada del servidor',
     'Autres voix': 'Otras voces',
     'Nom de la voix': 'Nombre de la voz',

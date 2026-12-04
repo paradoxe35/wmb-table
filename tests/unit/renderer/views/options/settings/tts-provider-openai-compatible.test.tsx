@@ -235,6 +235,13 @@ const POCKET: OpenAiServerCatalog = {
         { id: 'michael', name: 'Michael', languageCodes: ['en'], gender: 'male', models: BOTH },
         { id: 'estelle', name: 'Estelle', languageCodes: ['fr'], gender: 'female', models: BOTH },
         { id: 'swh', name: 'swh', languageCodes: ['sw'], models: ['africa-swh'] },
+        {
+            id: 'papa',
+            name: 'Papa',
+            languageCodes: ['sw'],
+            models: ['africa-swh'],
+            isCloned: true,
+        },
     ],
 };
 const KOKORO: OpenAiServerCatalog = {
@@ -244,22 +251,15 @@ const KOKORO: OpenAiServerCatalog = {
         { id: 'ff_siwis', name: 'ff_siwis', languageCodes: [] },
     ],
 };
-
-function field(id: string): HTMLInputElement {
-    return document.getElementById(id) as HTMLInputElement;
-}
-
-function openList(id: string): string {
-    fireEvent.mouseDown(field(id));
-    const lists = document.querySelectorAll('.ant-select-dropdown');
-    return (lists[lists.length - 1] as HTMLElement).textContent ?? '';
-}
+const MODEL_HINT = 'Le choix par défaut convient pour la plupart des usages.';
+const VOICE_HINT = 'Les voix marquées « cloné » sont vos voix personnalisées.';
 
 async function showServer(catalog: OpenAiServerCatalog, cfg: TtsProviderSettings = {}) {
     listCatalog.mockResolvedValue(catalog);
-    renderConfig({ baseUrl: LOCAL, ...cfg });
+    const onUpdate = renderConfig({ baseUrl: LOCAL, ...cfg });
     await act(async () => {});
     openAdvanced();
+    return onUpdate;
 }
 
 /** The model sits in "Paramètres avancés", closed at first, as on the other providers. */
@@ -267,94 +267,120 @@ function openAdvanced(): void {
     fireEvent.click(screen.getByText('Paramètres avancés'));
 }
 
-const WARNING = '.ant-alert-warning';
+function selectOf(id: string): HTMLElement {
+    return document.getElementById(id)!.closest('.ant-select') as HTMLElement;
+}
 
-describe('a server that says what each model and voice speaks (Pocket TTS)', () => {
-    it('lists its own models with their language, without the OpenAI aliases', async () => {
+/** What the select shows as chosen. */
+function shownIn(id: string): string {
+    const select = selectOf(id);
+    return (
+        select.querySelector('.ant-select-content-value, .ant-select-selection-item')
+            ?.textContent ??
+        select.textContent ??
+        ''
+    );
+}
+
+function openList(id: string): HTMLElement {
+    fireEvent.mouseDown(selectOf(id).querySelector('input') ?? selectOf(id));
+    const lists = document.querySelectorAll('.ant-select-dropdown');
+    return lists[lists.length - 1] as HTMLElement;
+}
+
+function choose(id: string, option: string): void {
+    const list = openList(id);
+    const item = [...list.querySelectorAll('.ant-select-item-option')].find(
+        (node) => node.textContent === option,
+    ) as HTMLElement;
+    fireEvent.click(item);
+}
+
+const lastSaved = (onUpdate: ReturnType<typeof vi.fn>) =>
+    onUpdate.mock.calls.at(-1)![0].providers['openai-compatible'] as TtsProviderSettings;
+
+describe('choosing a voice and a model from a server that lists them (Pocket TTS)', () => {
+    it('shows the real model and voice the reading will use, with the usual hints', async () => {
         await showServer(POCKET);
-        const models = openList('tts-openai-model');
-        expect(models).toContain('french (Français)');
-        expect(models).toContain('africa-swh (Swahili)');
-        expect(models).not.toContain('tts-1');
-        expect(models).not.toContain('pocket-tts');
+        expect(shownIn('tts-openai-voice')).toBe('Estelle (estelle) · Femme');
+        expect(shownIn('tts-openai-model')).toBe('french (Français)');
+        expect(screen.getByText(MODEL_HINT)).toBeTruthy();
+        expect(screen.getByText(VOICE_HINT)).toBeTruthy();
+        expect(screen.queryByText(/Automatique/)).toBeNull();
     });
 
-    it('shows the automatic model and voice of the document language', async () => {
+    it('shows a saved choice as it is', async () => {
+        await showServer(POCKET, { model: 'english', voiceId: 'jane' });
+        expect(shownIn('tts-openai-voice')).toBe('Jane (jane) · Femme');
+        expect(shownIn('tts-openai-model')).toBe('english (Anglais)');
+    });
+
+    it('lists the real models with their language, no aliases', async () => {
         await showServer(POCKET);
-        expect(screen.getByText('Automatique : french (Français)')).toBeTruthy();
-        expect(screen.getByText('Automatique : Estelle (estelle) · Femme')).toBeTruthy();
+        const labels = [
+            ...openList('tts-openai-model').querySelectorAll('.ant-select-item-option'),
+        ].map((node) => node.textContent);
+        expect(labels).toEqual(['english (Anglais)', 'french (Français)', 'africa-swh (Swahili)']);
     });
 
-    it('shows the gender of each voice', async () => {
+    it('lists the voices with their gender, then the cloned ones', async () => {
         await showServer(POCKET);
-        const voices = openList('tts-openai-voice');
-        expect(voices).toContain('Jane (jane) · Femme');
-        expect(voices).toContain('Michael (michael) · Homme');
+        const labels = [
+            ...openList('tts-openai-voice').querySelectorAll('.ant-select-item-option'),
+        ].map((node) => node.textContent);
+        expect(labels).toContain('Jane (jane) · Femme');
+        expect(labels).toContain('Michael (michael) · Homme');
+        expect(labels.at(-1)).toContain('Papa (papa)');
     });
 
-    it('has no warning for jane reading French', async () => {
-        await showServer(POCKET, { voiceId: 'jane' });
-        expect(document.querySelector(WARNING)).toBeNull();
+    it('saves a voice and a model picked by hand', async () => {
+        const onUpdate = await showServer(POCKET);
+        choose('tts-openai-voice', 'Jane (jane) · Femme');
+        expect(lastSaved(onUpdate)).toMatchObject({ voiceId: 'jane' });
+        choose('tts-openai-model', 'english (Anglais)');
+        expect(lastSaved(onUpdate)).toMatchObject({ model: 'english' });
     });
 
-    it('warns about a voice the French model cannot use', async () => {
-        await showServer(POCKET, { voiceId: 'swh' });
-        expect(document.querySelector(WARNING)?.textContent).toContain(
-            'La voix « swh » ne peut pas lire la langue de ce texte (Français).',
-        );
-    });
-
-    it('warns about a chosen model of another language', async () => {
-        await showServer(POCKET, { voiceId: 'jane', model: 'tts-1' });
-        expect(document.querySelector(WARNING)?.textContent).toContain(
-            'Le modèle « tts-1 » lit en Anglais, pas dans la langue de ce texte (Français).',
-        );
-    });
-
-    it('only notes a voice the server does not list', async () => {
-        await showServer(POCKET, { voiceId: 'nobody' });
-        expect(document.querySelector(WARNING)).toBeNull();
-        expect(document.querySelector('.ant-alert-info')?.textContent).toContain(
-            "La voix « nobody » n'est pas dans la liste du serveur.",
-        );
-    });
-
-    it('says the empty model follows the document language', async () => {
-        await showServer(POCKET);
-        expect(
-            screen.getByText('Laissez vide pour lire chaque document avec le modèle de sa langue.'),
-        ).toBeTruthy();
-        expect(
-            screen.getByText('Choisissez une voix du serveur, ou saisissez son identifiant.'),
-        ).toBeTruthy();
+    it.each([
+        ['a voice of another language', { voiceId: 'swh' }],
+        ['a model of another language', { model: 'english' }],
+        ['an OpenAI alias', { model: 'tts-1', voiceId: 'jane' }],
+        ['a voice the server does not list', { voiceId: 'nobody' }],
+    ])('respects %s silently', async (_label, cfg) => {
+        await showServer(POCKET, cfg);
+        expect(document.querySelector('.ant-alert-warning, .ant-alert-info')).toBeNull();
     });
 });
 
 describe('a server that lists plain names only (Kokoro)', () => {
-    it('shows every model, reads with its first one, and warns about nothing', async () => {
+    it('lists every model and shows the first, without warnings', async () => {
         await showServer(KOKORO, { voiceId: 'ff_siwis' });
-        const models = openList('tts-openai-model');
-        expect(models).toContain('kokoro');
-        expect(models).toContain('tts-1');
-        expect(screen.getByText('Automatique : kokoro')).toBeTruthy();
-        expect(document.querySelector(WARNING)).toBeNull();
+        expect(shownIn('tts-openai-model')).toBe('kokoro');
+        const labels = [
+            ...openList('tts-openai-model').querySelectorAll('.ant-select-item-option'),
+        ].map((node) => node.textContent);
+        expect(labels).toEqual(['kokoro', 'tts-1']);
+        expect(document.querySelector('.ant-alert-warning')).toBeNull();
     });
 
-    it('still works when it has no voice list', async () => {
+    it('lets the reader type a voice when it has no voice list', async () => {
         await showServer({ models: KOKORO.models, voices: [] }, { voiceId: 'af_bella' });
-        expect(field('tts-openai-voice').value).toBe('af_bella');
-        expect(
-            screen.getByText('Laissez vide pour lire avec le premier modèle du serveur.'),
-        ).toBeTruthy();
-        expect(document.querySelector(WARNING)).toBeNull();
+        expect((document.getElementById('tts-openai-voice') as HTMLInputElement).value).toBe(
+            'af_bella',
+        );
+        expect(shownIn('tts-openai-model')).toBe('kokoro');
     });
 });
 
 describe('a server that lists nothing', () => {
-    it('keeps what the reader typed and warns about nothing', async () => {
+    it('keeps what the reader typed, in plain text fields', async () => {
         await showServer({ models: [], voices: [] }, { voiceId: 'ma_voix', model: 'mon_modele' });
-        expect(field('tts-openai-voice').value).toBe('ma_voix');
-        expect(field('tts-openai-model').value).toBe('mon_modele');
-        expect(document.querySelector(WARNING)).toBeNull();
+        expect((document.getElementById('tts-openai-voice') as HTMLInputElement).value).toBe(
+            'ma_voix',
+        );
+        expect((document.getElementById('tts-openai-model') as HTMLInputElement).value).toBe(
+            'mon_modele',
+        );
+        expect(document.querySelector('.ant-alert-warning')).toBeNull();
     });
 });

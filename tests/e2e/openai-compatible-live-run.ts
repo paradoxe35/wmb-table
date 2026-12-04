@@ -176,16 +176,33 @@ async function main(): Promise<void> {
         );
         await run.useServer(proxy.url, apiKey, {});
 
-        console.log('Automatic model and voice');
+        console.log('A new setup fills in the model and voice of the library language');
         await run.openOpenAiSettings();
         await run.waitForServer('Le serveur répond');
+        await cdp
+            .waitFor(
+                `window.api.tts.getSettings().then((s) => s.providers['openai-compatible'].model === 'french')`,
+                'filled in',
+                15_000,
+            )
+            .catch(() => undefined);
+        const filled = await run.saved();
+        run.check(
+            'the French model and its voice are saved on setup',
+            filled.model === 'french' && filled.voiceId === 'estelle',
+            filled,
+        );
         const card = await run.cardText();
         run.check(
-            'fr settings name the automatic French model',
-            card.includes('Automatique : french (Français)'),
+            'the settings show real values, with no Automatique and no warning',
+            card.includes('Estelle (estelle) · Femme') &&
+                !card.includes('Automatique') &&
+                !(await cdp.evaluate<boolean>(
+                    `Boolean(${OPENAI_CARD}?.querySelector('.ant-alert-warning'))`,
+                )),
             card.slice(0, 800),
         );
-        await run.shotBothThemes('automatic-fr');
+        await run.shotBothThemes('setup-fr');
 
         console.log('jane, then michael, through the settings');
         await run.pickVoice('jane', 'Jane (jane)');
@@ -214,7 +231,7 @@ async function main(): Promise<void> {
         );
 
         console.log('Reading a French sermon with jane');
-        await run.useServer(proxy.url, apiKey, { voiceId: 'jane' });
+        await run.useServer(proxy.url, apiKey, { model: 'french', voiceId: 'jane' });
         await run.openSermon();
         const before = run.speech().length;
         await cdp.waitFor(`Boolean(${READ_ALOUD} && !${READ_ALOUD}.disabled)`, 'read aloud');
@@ -242,71 +259,25 @@ async function main(): Promise<void> {
             (await run.saved()).voiceId === 'jane',
         );
 
-        console.log('Automatic model for English');
-        await run.useServer(proxy.url, apiKey, {});
-        await cdp.evaluate(`window.api.tts.previewVoice('en')`, 120_000);
-        const english = run.speech().at(-1);
+        console.log('The automatic switch follows the library language');
+        await cdp.evaluate(`window.api.tts.resolveConfigForLanguage('en')`, 60_000);
+        const english = await run.saved();
         run.check(
-            'an English preview uses the English model and its voice',
-            english?.body?.model === 'english' && english?.body?.voice === 'alba',
+            'English: the english model, keeping jane',
+            english.model === 'english' && english.voiceId === 'jane',
             english,
         );
+        await cdp.evaluate(`window.api.tts.resolveConfigForLanguage('sw')`, 60_000);
+        const swahili = await run.saved();
+        run.check(
+            "Swahili: the africa-swh model with its own voice, since jane can't use it",
+            swahili.model === 'africa-swh' && swahili.voiceId === 'swh',
+            swahili,
+        );
 
-        console.log('A chosen model of another language');
-        await run.useServer(proxy.url, apiKey, { voiceId: 'jane', model: 'english' });
-        await run.openOpenAiSettings();
-        await run.waitForServer('Le serveur répond');
-        const modelWarning = await run.cardText();
-        run.check(
-            'settings warn about the English model for French text',
-            modelWarning.includes('Le modèle « english » lit en Anglais'),
-            modelWarning.slice(0, 900),
-        );
-        await run.shotBothThemes('warning-model-fr');
-        await run.openSermon();
-        await cdp.waitFor(`Boolean(${READ_ALOUD} && !${READ_ALOUD}.disabled)`, 'read aloud');
-        const beforeWarned = run.speech().length;
-        await cdp.evaluate(`${READ_ALOUD}.click()`);
-        await cdp
-            .waitFor(
-                `Boolean(document.querySelector('.ant-message-warning'))`,
-                'reading warning',
-                30_000,
-            )
-            .catch(() => undefined);
-        const playWarning = await run.messages('warning');
-        const warnedEarly = run.speech().length === beforeWarned;
-        for (let i = 0; i < 300 && run.speech().length === beforeWarned; i++) await sleep(200);
-        const warnedReading = run.speech().at(-1);
-        run.check(
-            'reading shows the same warning, and keeps the model',
-            playWarning.includes('Le modèle « english »') &&
-                warnedReading?.body?.model === 'english',
-            [playWarning, warnedReading?.body?.model],
-        );
-        run.check('the warning shows before the first audio comes back', warnedEarly);
-        await run.shot('reading-warning-fr');
-        await cdp.evaluate(`${READ_ALOUD}.click()`);
-
-        console.log('A voice the French model cannot use, an unknown voice, a wrong key');
-        await run.useServer(proxy.url, apiKey, { voiceId: 'swh' });
-        await run.openOpenAiSettings();
-        await run.waitForServer('Le serveur répond');
-        const swh = await run.cardText();
-        run.check(
-            'settings warn that swh cannot read French',
-            swh.includes('La voix « swh » ne peut pas lire'),
-            swh.slice(0, 900),
-        );
-        const swhTest = await run.testVoice('Tester la voix');
-        run.check(
-            'Test voice reads swh with a model swh works with',
-            swhTest?.body?.voice === 'swh' && swhTest?.body?.model === 'africa-swh',
-            swhTest,
-        );
-        await run.shotBothThemes('warning-voice-fr');
-
-        await run.useServer(proxy.url, apiKey, { voiceId: 'swh', model: 'french' });
+        console.log('Real failures stay plain errors');
+        await run.useServer(proxy.url, apiKey, { model: 'french', voiceId: 'swh' });
+        await cdp.evaluate(`window.api.tts.updateSettings({ autoSwitchVoice: false })`);
         await run.openOpenAiSettings();
         await run.waitForServer('Le serveur répond');
         await run.testVoice('Tester la voix');
@@ -317,23 +288,14 @@ async function main(): Promise<void> {
                 30_000,
             )
             .catch(() => undefined);
-        const swhError = await run.messages('error');
+        const refusal = await run.messages('error');
         run.check(
             "Test voice shows the server's refusal of swh with french",
-            swhError.includes('Le serveur de voix a répondu'),
-            swhError,
+            refusal.includes('Le serveur de voix a répondu'),
+            refusal,
         );
         await run.shotBothThemes('error-server-fr');
-
-        await run.useServer(proxy.url, apiKey, { voiceId: 'nosuchvoice' });
-        await run.openOpenAiSettings();
-        await run.waitForServer('Le serveur répond');
-        const unknown = await run.cardText();
-        run.check(
-            'settings note a voice the server does not list',
-            unknown.includes("La voix « nosuchvoice » n'est pas dans la liste du serveur."),
-            unknown.slice(0, 900),
-        );
+        await cdp.evaluate(`window.api.tts.updateSettings({ autoSwitchVoice: true })`);
 
         await run.useServer(proxy.url, 'wrong-key', {});
         await run.openOpenAiSettings();
@@ -352,24 +314,10 @@ async function main(): Promise<void> {
 
         console.log('English settings');
         await run.setLanguage('en');
-        await run.useServer(proxy.url, apiKey, { voiceId: 'jane', model: 'english' });
+        await run.useServer(proxy.url, apiKey, { model: 'french', voiceId: 'jane' });
         await run.openOpenAiSettings();
         await run.waitForServer('The server answers');
-        const en = await run.cardText();
-        run.check(
-            'en settings warn about the model in English',
-            en.includes('The model “english” reads English'),
-            en.slice(0, 900),
-        );
-        await run.shotBothThemes('warning-model-en');
-        await run.useServer(proxy.url, apiKey, {});
-        await run.openOpenAiSettings();
-        await run.waitForServer('The server answers');
-        await run.shotBothThemes('automatic-en');
-        await cdp.evaluate(
-            `document.querySelector('.tts-voice-clone-form')?.scrollIntoView({ block: 'center' })`,
-        );
-        await run.shotBothThemes('clone-form-en');
+        await run.shotBothThemes('jane-en');
         await run.setLanguage('fr');
     } finally {
         const passed = run?.results.filter((r) => r.passed).length ?? 0;

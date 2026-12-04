@@ -1,14 +1,11 @@
-import { Alert, AutoComplete, Space } from 'antd';
-import { useTranslation } from 'react-i18next';
+import type { AutoComplete } from 'antd';
 import type { TFunction } from 'i18next';
 import { LANG_LABELS_NATIVE, languageLabel, voiceLanguageCode } from '@shared/tts.types';
-import type { TtsChoiceWarning, TtsVoice } from '@shared/tts.types';
+import type { TtsVoice } from '@shared/tts.types';
 import type { OpenAiServerModel, VoiceCloningSupport } from '@shared/openai-tts-server';
-import { useResolvedUiLanguage } from '@renderer/hooks';
-import { describeTtsChoiceWarning } from '@renderer/lib/tts-choice-warning';
 import { ClonedTag } from './tts-voice-clone';
 
-/** How the OpenAI-compatible server's models, voices and choice problems read in the settings. */
+/** How the OpenAI-compatible server's models and voices read in the settings. */
 
 type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
 
@@ -46,8 +43,8 @@ function voiceOption(voice: TtsVoice, t: TFunction) {
 }
 
 /**
- * Cloned voices first, in their own group, then the server's voices by language, the reading
- * language first and voices of no stated language last.
+ * The server's voices by language, the reading language first and voices of no stated language
+ * last, then the cloned voices in their own group.
  */
 export function voiceOptions(
     voices: TtsVoice[],
@@ -63,11 +60,11 @@ export function voiceOptions(
     if (builtIn.every((voice) => voice.languageCodes.length === 0)) {
         return clonedGroup.length
             ? [
-                  ...clonedGroup,
                   {
                       label: t('Autres voix'),
                       options: builtIn.map((voice) => voiceOption(voice, t)),
                   },
+                  ...clonedGroup,
               ]
             : builtIn.map((voice) => voiceOption(voice, t));
     }
@@ -85,58 +82,30 @@ export function voiceOptions(
             label: language ? languageLabel(language, uiLanguage) : t('Autres voix'),
             options: items.map((voice) => voiceOption(voice, t)),
         }));
-    return [...clonedGroup, ...byLanguage];
+    return [...byLanguage, ...clonedGroup];
 }
 
-function isNote(warning: TtsChoiceWarning): boolean {
-    return warning.kind === 'unlistedModel' || warning.kind === 'unlistedVoice';
-}
+const NAMED_CLONING_MODELS = 3;
 
-function WarningList({ type, items }: { type: 'info' | 'warning'; items: TtsChoiceWarning[] }) {
-    const { t } = useTranslation();
-    const uiLanguage = useResolvedUiLanguage();
-    if (items.length === 0) return null;
-    return (
-        <Alert
-            type={type}
-            showIcon
-            role={type === 'warning' ? 'alert' : undefined}
-            title={
-                <Space orientation="vertical" size={2}>
-                    {items.map((item) => (
-                        <span key={JSON.stringify(item)}>
-                            {describeTtsChoiceWarning(t, item, uiLanguage)}
-                        </span>
-                    ))}
-                </Space>
-            }
-        />
-    );
-}
-
-/** Problems as warnings; a voice or model the server does not list only as a note. */
-export function ChoiceWarnings({ warnings }: { warnings: TtsChoiceWarning[] }) {
-    return (
-        <>
-            <WarningList type="warning" items={warnings.filter((item) => !isNote(item))} />
-            <WarningList type="info" items={warnings.filter(isNote)} />
-        </>
-    );
-}
-
-/** The automatic model follows the document language only when the server names languages. */
-export function modelHint(t: TFunction, models: OpenAiServerModel[]): string {
-    return models.some((model) => model.language)
-        ? t('Laissez vide pour lire chaque document avec le modèle de sa langue.')
-        : t('Laissez vide pour lire avec le premier modèle du serveur.');
-}
-
+/** Which models can use a cloned voice; a long list is cut short so it stays readable. */
 export function cloningNote(t: TFunction, support: VoiceCloningSupport): string | undefined {
-    if (!support.cloningModels?.length) return undefined;
-    return t('Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.', {
-        models: support.cloningModels.join(', '),
-        interpolation: { escapeValue: false },
-    });
+    const models = support.cloningModels ?? [];
+    if (models.length === 0) return undefined;
+    const options = { interpolation: { escapeValue: false } };
+    if (models.length <= NAMED_CLONING_MODELS) {
+        return t('Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.', {
+            models: models.join(', '),
+            ...options,
+        });
+    }
+    return t(
+        'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.',
+        {
+            count: models.length,
+            models: models.slice(0, NAMED_CLONING_MODELS).join(', '),
+            ...options,
+        },
+    );
 }
 
 export function cloningLanguages(

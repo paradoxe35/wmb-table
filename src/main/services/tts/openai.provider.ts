@@ -10,7 +10,6 @@ import type {
     TtsVoice,
     TtsVoiceCloneRequest,
     TtsVoiceCloneResult,
-    TtsChoiceWarning,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
 import {
@@ -24,8 +23,8 @@ import {
 import {
     customServerDefaultModel,
     customServerDefaultVoice,
+    languageChoicePatch,
     listedModels,
-    openAiServerReadingWarnings,
     type OpenAiServerChoice,
 } from '@shared/openai-tts-choice';
 import { createClonedVoice, deleteClonedVoice, listClonedVoices } from './openai-voice-cloning';
@@ -232,6 +231,18 @@ export class OpenAiProvider implements TtsProvider {
         this.catalogCache = null;
     }
 
+    /** The model of the document language, as the voice switch does for the other providers. */
+    async resolveConfigForLanguage(
+        langCode: string,
+        cfg?: TtsProviderSettings,
+    ): Promise<Partial<TtsProviderSettings> | null> {
+        const connection = this.connectionFor(cfg ?? this.settings);
+        if (!connection?.custom) return null;
+        const catalog = await this.catalogOrNull(connection);
+        if (!catalog) return null;
+        return languageChoicePatch(catalog, { model: cfg?.model, voiceId: cfg?.voiceId }, langCode);
+    }
+
     /** Custom servers pick their default model from their list, so it belongs in the key. */
     async cacheModelKey(cfg?: TtsProviderSettings, language?: string): Promise<string> {
         const connection = this.connectionFor(cfg ?? this.settings);
@@ -250,15 +261,6 @@ export class OpenAiProvider implements TtsProvider {
         if (voiceId || !connection?.custom) return voiceId;
         return (await this.speechChoice(connection, { model: this.settings.model }, language))
             .voice;
-    }
-
-    async choiceWarnings(language: string): Promise<TtsChoiceWarning[]> {
-        const connection = this.connectionFor(this.settings);
-        if (!connection?.custom) return [];
-        const catalog = await this.catalogOrNull(connection);
-        if (!catalog) return [];
-        const { model, voiceId } = this.settings;
-        return openAiServerReadingWarnings(catalog, { model, voiceId }, language);
     }
 
     setConfig(settings: TtsProviderSettings): void {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AutoComplete, Button, Space, Spin, Typography } from 'antd';
+import { Alert, AutoComplete, Button, Select, Space, Spin, Typography } from 'antd';
 import { ApiOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -13,7 +13,6 @@ import {
     customServerDefaultModel,
     customServerDefaultVoice,
     listedModels,
-    openAiServerChoiceWarnings,
 } from '@shared/openai-tts-choice';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
@@ -31,15 +30,7 @@ import {
 import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 import { VoiceCloningSettings } from './tts-voice-clone';
-import {
-    ChoiceWarnings,
-    cloningLanguages,
-    cloningNote,
-    modelHint,
-    modelText,
-    voiceOptions,
-    voiceText,
-} from './tts-openai-server-choice';
+import { cloningLanguages, cloningNote, modelText, voiceOptions } from './tts-openai-server-choice';
 
 const { Text } = Typography;
 const FREE_TEXT_DELAY_MS = 500;
@@ -174,6 +165,44 @@ function cleanAddress(value: string): string {
     return check.ok ? check.url : value.trim();
 }
 
+/** A plain list when the server lists something, as on the other providers; else free text. */
+function ServerChoice({
+    id,
+    value,
+    placeholder,
+    options,
+    onChange,
+}: {
+    id: string;
+    value: string;
+    placeholder: string;
+    options: AutoCompleteOptions;
+    onChange: (value: string) => void;
+}) {
+    if (options.length === 0) {
+        return (
+            <FreeTextSelect
+                id={id}
+                value={value}
+                placeholder={placeholder}
+                options={options}
+                onChange={onChange}
+            />
+        );
+    }
+    return (
+        <Select
+            id={id}
+            style={{ width: '100%' }}
+            value={value || undefined}
+            placeholder={placeholder}
+            showSearch={{ optionFilterProp: 'searchText' }}
+            options={options as NonNullable<React.ComponentProps<typeof Select>['options']>}
+            onChange={(next: string) => onChange(next)}
+        />
+    );
+}
+
 function ServerFields({
     cfg,
     connection,
@@ -193,14 +222,8 @@ function ServerFields({
     const { models, voices } = catalog;
     const ownModels = listedModels(models);
     const chosenVoice = voices.find((voice) => voice.id === cfg.voiceId);
-    const autoModel = customServerDefaultModel(models, speechLanguage, chosenVoice);
-    const autoModelInfo = models.find((model) => model.id === autoModel);
-    const autoVoice = customServerDefaultVoice(catalog, cfg.model || autoModel, speechLanguage);
-    const autoVoiceInfo = voices.find((voice) => voice.id === autoVoice);
-    const warnings =
-        catalogState.status === 'ready'
-            ? openAiServerChoiceWarnings(catalog, cfg, speechLanguage)
-            : [];
+    const model = cfg.model || customServerDefaultModel(models, speechLanguage, chosenVoice);
+    const voice = cfg.voiceId || customServerDefaultVoice(catalog, model, speechLanguage) || '';
     const cloneLanguages = cloningLanguages(models, cloning);
 
     async function deleteVoice(voiceId: string) {
@@ -214,29 +237,21 @@ function ServerFields({
             <CatalogStatus state={catalogState} onRefresh={() => void catalogState.refresh()} />
             <Field
                 label={t('Voix')}
-                hint={t('Choisissez une voix du serveur, ou saisissez son identifiant.')}
+                hint={t('Les voix marquées « cloné » sont vos voix personnalisées.')}
             >
-                <FreeTextSelect
+                <ServerChoice
                     id="tts-openai-voice"
-                    value={cfg.voiceId ?? ''}
-                    placeholder={
-                        autoVoice
-                            ? t('Automatique : {{voice}}', {
-                                  voice: autoVoiceInfo ? voiceText(autoVoiceInfo, t) : autoVoice,
-                                  interpolation: { escapeValue: false },
-                              })
-                            : t('Voix par défaut du serveur')
-                    }
+                    value={voice}
+                    placeholder={t('Voix par défaut du serveur')}
                     options={voiceOptions(voices, t, uiLanguage, speechLanguage)}
                     onChange={(voiceId) => onChange({ voiceId: voiceId || undefined })}
                 />
             </Field>
-            <ChoiceWarnings warnings={warnings} />
             <AdvancedSettings>
                 {cloning.supported && (
                     <VoiceCloningSettings
                         providerType="openai-compatible"
-                        clonedVoices={voices.filter((voice) => voice.isCloned)}
+                        clonedVoices={voices.filter((item) => item.isCloned)}
                         consent={cloning}
                         referenceLanguage="fr"
                         languages={cloneLanguages}
@@ -249,19 +264,20 @@ function ServerFields({
                         onDelete={deleteVoice}
                     />
                 )}
-                <Field label={t('Modèle')} hint={modelHint(t, ownModels)}>
-                    <FreeTextSelect
+                <Field
+                    label={t('Modèle')}
+                    hint={t('Le choix par défaut convient pour la plupart des usages.')}
+                >
+                    <ServerChoice
                         id="tts-openai-model"
-                        value={cfg.model ?? ''}
-                        placeholder={t('Automatique : {{model}}', {
-                            model: autoModelInfo ? modelText(autoModelInfo, uiLanguage) : autoModel,
-                            interpolation: { escapeValue: false },
-                        })}
-                        options={ownModels.map((model) => ({
-                            label: modelText(model, uiLanguage),
-                            value: model.id,
+                        value={cfg.model || (ownModels.length > 0 ? model : '')}
+                        placeholder={model}
+                        options={ownModels.map((item) => ({
+                            label: modelText(item, uiLanguage),
+                            searchText: modelText(item, uiLanguage),
+                            value: item.id,
                         }))}
-                        onChange={(model) => onChange({ model: model || undefined })}
+                        onChange={(next) => onChange({ model: next || undefined })}
                     />
                 </Field>
             </AdvancedSettings>
