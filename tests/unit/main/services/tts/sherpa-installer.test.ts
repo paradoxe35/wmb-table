@@ -16,6 +16,8 @@ import { create as tarCreate } from 'tar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResumableDownloadOptions } from '@main/lib/resumable-download';
 import {
+    INCOMPLETE_FILE_ERROR,
+    INCOMPLETE_MODEL_ERROR,
     installArchiveModel,
     installMmsModel,
     type ArchiveModelRequest,
@@ -25,6 +27,8 @@ import {
 /** What each URL serves; a missing URL fails like a dropped connection. */
 let served = new Map<string, Buffer>();
 let requested: string[] = [];
+/** The size a server claims, when it differs from what it actually sends (a cut download). */
+let claimed = new Map<string, number>();
 
 vi.mock('@main/lib/resumable-download', () => ({
     downloadResumableFile: async (options: ResumableDownloadOptions) => {
@@ -32,15 +36,18 @@ vi.mock('@main/lib/resumable-download', () => ({
         const body = served.get(options.url);
         if (!body) throw new Error('socket hang up');
         writeFileSync(options.destinationPath, body);
-        options.onProgress?.({
-            downloadedBytes: body.length,
-            totalBytes: body.length,
-            percentage: 100,
-            speedBytesPerSecond: 0,
-            resumable: true,
-            resumed: false,
-        });
-        return { filePath: options.destinationPath, totalBytes: body.length };
+        const totalBytes = claimed.get(options.url) ?? body.length;
+        for (const percentage of [0, 50, 100]) {
+            options.onProgress?.({
+                downloadedBytes: (body.length * percentage) / 100,
+                totalBytes,
+                percentage,
+                speedBytesPerSecond: 0,
+                resumable: true,
+                resumed: false,
+            });
+        }
+        return { filePath: options.destinationPath, totalBytes };
     },
 }));
 
@@ -104,6 +111,7 @@ beforeEach(() => {
         [VOCODER_URL, VOCODER_BYTES],
     ]);
     requested = [];
+    claimed = new Map();
 });
 
 afterEach(() => {
@@ -144,9 +152,14 @@ describe('installArchiveModel', () => {
         const acoustic = join(modelsDir, MODEL, 'model-steps-3.onnx');
         const before = statSync(acoustic).mtimeMs;
         requested = [];
+        const { seen, onProgress } = recordProgress();
 
-        await installArchiveModel(request(), () => {});
+        await installArchiveModel(request(), onProgress);
 
+        const percentages = seen.map((p) => p.percentage);
+        expect(percentages).toEqual([...percentages].sort((a, b) => a - b));
+        expect(seen.at(-2)?.phase).toBe('finalizing');
+        expect(seen.at(-1)).toEqual({ percentage: 100, phase: 'finalizing' });
         expect(requested).toEqual([VOCODER_URL]);
         expect(statSync(acoustic).mtimeMs).toBe(before);
         expect(existsSync(join(sharedDir, 'vocos-22khz-univ.onnx'))).toBe(true);
@@ -161,18 +174,36 @@ describe('installArchiveModel', () => {
         expect(requested).toEqual([ARCHIVE_URL]);
     });
 
-    it('refuses a vocoder whose checksum does not match, leaving nothing half-written', async () => {
-        const wrong = vocoder({ sha256: '0'.repeat(64) });
+    it('reports no warning for a vocoder matching its pinned checksum', async () => {
+        expect(await installArchiveModel(request(), () => {})).toEqual({ warnings: [] });
+    });
 
-        await expect(installArchiveModel(request([wrong]), () => {})).rejects.toThrow(/corrupted/);
+    it('accepts a vocoder upstream replaced, on its size, with a warning', async () => {
+        const replaced = Buffer.from('vocos weights, retrained');
+        served.set(VOCODER_URL, replaced);
 
+        const report = await installArchiveModel(request(), () => {});
+
+        expect(readFileSync(vocoder().path)).toEqual(replaced);
+        expect(report.warnings).toEqual([expect.stringContaining('checksum')]);
+    });
+
+    it('refuses a vocoder cut short of the size the server announced', async () => {
+        claimed.set(VOCODER_URL, VOCODER_BYTES.length + 100);
+
+        await expect(installArchiveModel(request(), () => {})).rejects.toThrow(
+            INCOMPLETE_FILE_ERROR,
+        );
         expect(readdirSync(sharedDir)).toEqual([]);
     });
 
-    it('refuses a vocoder of the wrong size', async () => {
+    it('falls back to the pinned size when the server announces none', async () => {
+        claimed.set(VOCODER_URL, 0);
         const wrong = vocoder({ sizeBytes: VOCODER_BYTES.length + 1 });
 
-        await expect(installArchiveModel(request([wrong]), () => {})).rejects.toThrow(/corrupted/);
+        await expect(installArchiveModel(request([wrong]), () => {})).rejects.toThrow(
+            INCOMPLETE_FILE_ERROR,
+        );
         expect(existsSync(wrong.path)).toBe(false);
     });
 
@@ -191,7 +222,9 @@ describe('installArchiveModel', () => {
     it('rejects an archive with no loadable model and cleans up after itself', async () => {
         served.set(ARCHIVE_URL, tarball({ [`${MODEL}/README.md`]: 'nothing here' }));
 
-        await expect(installArchiveModel(request([]), () => {})).rejects.toThrow(/incomplete/);
+        await expect(installArchiveModel(request([]), () => {})).rejects.toThrow(
+            INCOMPLETE_MODEL_ERROR,
+        );
 
         expect(readdirSync(modelsDir)).toEqual([]);
     });

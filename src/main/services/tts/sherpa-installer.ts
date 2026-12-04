@@ -12,8 +12,9 @@ import { isLoadableModel } from './sherpa-model-files';
 
 /**
  * Puts a model's files on disk: the release archive unpacked into `<modelsDir>/<modelName>`,
- * and the shared files the catalog declares for it checked against their checksum. Runs in
- * the Sherpa worker, so bunzip2 never blocks the main process.
+ * and the shared files the catalog declares for it checked against their size and checksum.
+ * Runs in the Sherpa worker, so bunzip2 never blocks the main process. Error messages are
+ * French i18n keys, which the settings screen translates.
  */
 
 export type InstallPhase = NonNullable<TtsModelDownloadProgress['phase']>;
@@ -26,6 +27,11 @@ export interface DependencyFile {
     sha256: string;
 }
 
+export interface InstallReport {
+    /** Things worth logging that did not stop the install. */
+    warnings: string[];
+}
+
 export interface ArchiveModelRequest {
     url: string;
     modelName: string;
@@ -34,8 +40,20 @@ export interface ArchiveModelRequest {
     dependencies: DependencyFile[];
 }
 
+export const INCOMPLETE_MODEL_ERROR = 'Le modèle téléchargé est incomplet. Réessayez.';
+export const INCOMPLETE_FILE_ERROR = 'Le fichier téléchargé est incomplet. Réessayez.';
+
 const MMS_BASE_URL =
     'https://huggingface.co/willwade/mms-tts-multilingual-models-onnx/resolve/main';
+
+/** A bar that never moves back, whichever step reports. */
+function monotonic(onProgress: InstallProgress): InstallProgress {
+    let highest = 0;
+    return (percentage, phase) => {
+        highest = Math.max(highest, percentage);
+        onProgress(highest, phase);
+    };
+}
 
 /** Maps a step's own 0–100 onto its slice of the whole install. */
 function within(onProgress: InstallProgress, start: number, end: number): InstallProgress {
@@ -43,8 +61,12 @@ function within(onProgress: InstallProgress, start: number, end: number): Instal
         onProgress(Math.round(start + (percentage / 100) * (end - start)), phase);
 }
 
-async function downloadFile(url: string, destinationPath: string, onProgress: InstallProgress) {
-    await downloadResumableFile({
+async function downloadFile(
+    url: string,
+    destinationPath: string,
+    onProgress: InstallProgress,
+): Promise<number | null> {
+    const result = await downloadResumableFile({
         url,
         destinationPath,
         reuseExistingFile: true,
@@ -52,6 +74,7 @@ async function downloadFile(url: string, destinationPath: string, onProgress: In
             if (progress.totalBytes) onProgress(progress.percentage, 'downloading');
         },
     });
+    return result.totalBytes;
 }
 
 function countingTransform(totalBytes: number, onProgress: InstallProgress): Transform {
@@ -108,7 +131,7 @@ async function installArchive(
         const extractedDir = findExtractedModelDir(partialDir, modelName);
         if (!extractedDir) {
             await unlink(archivePath).catch(() => {});
-            throw new Error(`Extracted Sherpa model is incomplete: ${modelName}`);
+            throw new Error(INCOMPLETE_MODEL_ERROR);
         }
 
         onProgress(96, 'finalizing');
@@ -126,17 +149,31 @@ async function sha256Of(path: string): Promise<string> {
     return hash.digest('hex');
 }
 
-/** Downloads beside the target and only moves into place once size and checksum match. */
-async function installDependency(file: DependencyFile, onProgress: InstallProgress) {
+/**
+ * Downloads beside the target and only moves into place once complete. The size the server
+ * reports (or, failing that, the pinned one) must match: anything shorter is a broken
+ * download. A different checksum is only a warning, because upstream may replace the file
+ * and a pinned hash must never lock every reader out of the model.
+ */
+async function installDependency(
+    file: DependencyFile,
+    onProgress: InstallProgress,
+    warnings: string[],
+): Promise<void> {
     const partialPath = `${file.path}.download`;
     mkdirSync(dirname(file.path), { recursive: true });
 
-    await downloadFile(file.url, partialPath, onProgress);
+    const reportedBytes = await downloadFile(file.url, partialPath, within(onProgress, 0, 90));
+    onProgress(95, 'finalizing');
 
     const { size } = await stat(partialPath);
-    if (size !== file.sizeBytes || (await sha256Of(partialPath)) !== file.sha256) {
+    if (size !== (reportedBytes || file.sizeBytes)) {
         await unlink(partialPath).catch(() => {});
-        throw new Error(`Downloaded Sherpa file is corrupted: ${file.url}`);
+        throw new Error(INCOMPLETE_FILE_ERROR);
+    }
+
+    if ((await sha256Of(partialPath)) !== file.sha256) {
+        warnings.push(`${file.url} no longer matches its pinned checksum; kept on its size alone`);
     }
 
     await rename(partialPath, file.path);
@@ -148,8 +185,10 @@ async function installDependency(file: DependencyFile, onProgress: InstallProgre
  */
 export async function installArchiveModel(
     request: ArchiveModelRequest,
-    onProgress: InstallProgress,
-): Promise<void> {
+    reportProgress: InstallProgress,
+): Promise<InstallReport> {
+    const onProgress = monotonic(reportProgress);
+    const warnings: string[] = [];
     mkdirSync(request.modelsDir, { recursive: true });
     onProgress(2, 'downloading');
 
@@ -167,19 +206,20 @@ export async function installArchiveModel(
             : []),
         ...missing.map((file) => ({
             bytes: file.sizeBytes,
-            run: (progress: InstallProgress) => installDependency(file, progress),
+            run: (progress: InstallProgress) => installDependency(file, progress, warnings),
         })),
     ];
     const totalBytes = steps.reduce((sum, step) => sum + Math.max(step.bytes, 1), 0);
 
-    let start = 0;
+    let start = 2;
     for (const step of steps) {
-        const end = start + (Math.max(step.bytes, 1) / totalBytes) * 100;
+        const end = start + (Math.max(step.bytes, 1) / totalBytes) * 94;
         await step.run(within(onProgress, start, end));
         start = end;
     }
 
     onProgress(100, 'finalizing');
+    return { warnings };
 }
 
 /**
@@ -189,8 +229,9 @@ export async function installArchiveModel(
 export async function installMmsModel(
     langCode: string,
     modelsDir: string,
-    onProgress: InstallProgress,
+    reportProgress: InstallProgress,
 ): Promise<void> {
+    const onProgress = monotonic(reportProgress);
     const modelName = `mms-${langCode}`;
     const partialDir = join(modelsDir, `${modelName}.partial`);
     mkdirSync(partialDir, { recursive: true });
@@ -209,7 +250,7 @@ export async function installMmsModel(
 
     if (!isLoadableModel(partialDir)) {
         await rm(partialDir, { recursive: true, force: true }).catch(() => {});
-        throw new Error(`Downloaded Sherpa model is incomplete: ${modelName}`);
+        throw new Error(INCOMPLETE_MODEL_ERROR);
     }
 
     onProgress(96, 'finalizing');

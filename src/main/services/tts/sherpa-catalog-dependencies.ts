@@ -5,11 +5,13 @@ import { toMegabytes } from './sherpa-catalog-parser';
  * folder and used by every model that declares them.
  *
  * To add one: describe the file in a constant below (its release URL, byte size and
- * SHA-256, which the installer checks before using it), then add a `[model name prefix,
- * files]` rule to `MODEL_DEPENDENCIES`. Rules are read top to bottom and the first prefix
- * that matches wins, so put a specific model above the family rule it is an exception to.
- * The role names the slot the engine loads the file into; a new role also needs a place in
- * `sherpa-model-files.ts`.
+ * SHA-256), then list each model that needs it in `MODEL_DEPENDENCIES`, by its exact model
+ * name. The role names the slot the engine loads the file into; a new role also needs a place
+ * in `sherpa-model-files.ts`.
+ *
+ * A family listed in `FAMILIES_NEEDING_DEPENDENCIES` is never offered for a model name missing
+ * from `MODEL_DEPENDENCIES`: a new upstream Matcha model stays hidden until someone checks
+ * which vocoder matches its sample rate and adds it here (with `[]` if it ships its own).
  */
 
 export type SherpaDependencyRole = 'vocoder';
@@ -42,28 +44,47 @@ const VOCOS_16KHZ: SherpaModelDependency = {
     sha256: 'b599142a1fb8ff03de3e84ac35ff537c619e56f4267a6fe894851a42844acf9e',
 };
 
-/** Matcha archives hold only the acoustic model; the vocoder that turns it into audio is separate. */
-const MODEL_DEPENDENCIES: [string, SherpaModelDependency[]][] = [
-    ['matcha-icefall-zh-en', [VOCOS_16KHZ]],
-    ['matcha-', [VOCOS_22KHZ]],
-];
+/** Matcha archives hold only the acoustic model, and a vocoder of the wrong rate garbles it. */
+const FAMILIES_NEEDING_DEPENDENCIES = ['matcha-'];
+
+const MODEL_DEPENDENCIES: Record<string, SherpaModelDependency[]> = {
+    'matcha-icefall-en_US-ljspeech': [VOCOS_22KHZ],
+    'matcha-icefall-zh-baker': [VOCOS_22KHZ],
+    'matcha-icefall-zh-en': [VOCOS_16KHZ],
+    'matcha-tts-fa_en-khadijah': [VOCOS_22KHZ],
+    'matcha-tts-fa_en-musa': [VOCOS_22KHZ],
+};
 
 export function findModelDependencies(modelName: string): SherpaModelDependency[] {
-    return MODEL_DEPENDENCIES.find(([prefix]) => modelName.startsWith(prefix))?.[1] ?? [];
+    return Object.hasOwn(MODEL_DEPENDENCIES, modelName) ? MODEL_DEPENDENCIES[modelName] : [];
 }
 
-export function dependencyDownloadMb(modelName: string): number {
-    const bytes = findModelDependencies(modelName).reduce((sum, dep) => sum + dep.sizeBytes, 0);
+/** A model of a family that needs shared files, whose files nobody has declared yet. */
+export function lacksDeclaredDependencies(modelName: string): boolean {
+    return (
+        FAMILIES_NEEDING_DEPENDENCIES.some((family) => modelName.startsWith(family)) &&
+        !Object.hasOwn(MODEL_DEPENDENCIES, modelName)
+    );
+}
+
+/** What is left to download for the shared files, counting only those not yet on disk. */
+export function missingDependencyMb(modelName: string, presentFiles: Set<string>): number {
+    const bytes = findModelDependencies(modelName)
+        .filter((dep) => !presentFiles.has(dep.fileName))
+        .reduce((sum, dep) => sum + dep.sizeBytes, 0);
     return toMegabytes(bytes);
 }
 
-/** Shared files that no model in `remainingModels` needs any more once `removedModel` is gone. */
+/**
+ * Shared files no other model folder needs once `removedModel` is gone. Every folder counts,
+ * installed or not: one still waiting for its repair needs the files it already has.
+ */
 export function orphanedDependencies(
     removedModel: string,
-    remainingModels: string[],
+    otherModelFolders: string[],
 ): SherpaModelDependency[] {
     const stillUsed = new Set(
-        remainingModels.flatMap(findModelDependencies).map((dep) => dep.fileName),
+        otherModelFolders.flatMap(findModelDependencies).map((dep) => dep.fileName),
     );
     return findModelDependencies(removedModel).filter((dep) => !stillUsed.has(dep.fileName));
 }

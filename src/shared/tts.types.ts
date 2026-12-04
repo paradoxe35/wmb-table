@@ -276,6 +276,8 @@ export interface TtsModelInfo {
     engine?: string;
     quality?: TtsVoiceQuality;
     filesizeMb?: number;
+    /** Installed, but no longer offered: kept usable, never suggested. */
+    notRecommended?: boolean;
 }
 
 // ── Language compatibility ──

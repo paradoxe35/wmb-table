@@ -211,6 +211,10 @@ const es: Record<string, string> = {
         'El idioma es obligatorio para clonar una voz de Cartesia.',
     'Le nom du modèle est requis pour le téléchargement Sherpa.':
         'Se requiere un nombre de modelo para la descarga de Sherpa.',
+    'Le modèle téléchargé est incomplet. Réessayez.':
+        'El modelo descargado está incompleto. Inténtelo de nuevo.',
+    'Le fichier téléchargé est incomplet. Réessayez.':
+        'El archivo descargado está incompleto. Inténtelo de nuevo.',
     'Modèle Sherpa inconnu.': 'Modelo Sherpa desconocido.',
     'Cette voix ne peut pas être lue sur cet ordinateur.':
         'Esta voz no se puede reproducir en este ordenador.',
@@ -524,6 +528,7 @@ const es: Record<string, string> = {
     // quality tags
     'Haute qualité': 'Alta calidad',
     'Qualité moyenne': 'Calidad media',
+    'Non recommandée': 'No recomendada',
     'Qualité légère': 'Calidad ligera',
     'Qualité minimale': 'Calidad mínima',
     Multilingue: 'Multilingüe',

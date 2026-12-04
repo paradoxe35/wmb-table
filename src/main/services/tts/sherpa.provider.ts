@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, mkdirSync, type Dirent } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import log from 'electron-log';
@@ -21,13 +21,10 @@ import {
     resolveSpeakerCount,
     resolveEngineLanguage,
 } from './sherpa-catalog';
-import {
-    dependencyDownloadMb,
-    findModelDependencies,
-    orphanedDependencies,
-} from './sherpa-catalog-dependencies';
+import { findModelDependencies, orphanedDependencies } from './sherpa-catalog-dependencies';
 import { isLoadableModel, type SherpaModelOptions } from './sherpa-model-files';
-import type { ArchiveModelRequest, DependencyFile } from './sherpa-installer';
+import { listSherpaModels } from './sherpa-model-list';
+import type { ArchiveModelRequest, DependencyFile, InstallReport } from './sherpa-installer';
 import { SimpleCache } from '@main/lib/simple-cache';
 import { getAllCatalogModels, findCatalogModelByModelName } from './sherpa-catalog-data';
 import { refreshSherpaCatalog } from './sherpa-catalog-remote';
@@ -110,16 +107,22 @@ function readModelMeta(modelName: string): ModelMeta {
     }
 }
 
-function getInstalledModelNames(): string[] {
-    const modelsDir = getSherpaModelsDir();
-    if (!existsSync(modelsDir)) return [];
+function listFolder(dir: string, keep: (entry: Dirent) => boolean): string[] {
     try {
-        return readdirSync(modelsDir, { withFileTypes: true })
-            .filter((e) => e.isDirectory() && isModelInstalled(e.name))
-            .map((e) => e.name);
+        return readdirSync(dir, { withFileTypes: true })
+            .filter(keep)
+            .map((entry) => entry.name);
     } catch {
         return [];
     }
+}
+
+function getModelFolderNames(): string[] {
+    return listFolder(getSherpaModelsDir(), (entry) => entry.isDirectory());
+}
+
+function getInstalledModelNames(): string[] {
+    return getModelFolderNames().filter(isModelInstalled);
 }
 
 function getLangCodesForModel(modelName: string): string[] {
@@ -284,7 +287,8 @@ export class SherpaProvider implements TtsProvider {
                     archiveSizeBytes: entry.filesizeMb * 1024 * 1024,
                     dependencies: dependencyFiles(entry.modelName),
                 };
-                await this.rpc.call<void>('downloadModel', request);
+                const report = await this.rpc.call<InstallReport>('downloadModel', request);
+                for (const warning of report.warnings) log.warn(warning);
             }
 
             // Worker already sends 100% progress via RPC — no need to call again
@@ -315,18 +319,13 @@ export class SherpaProvider implements TtsProvider {
         // Only this screen needs the upstream list, so this is where it is worth fetching.
         void refreshSherpaCatalog();
 
-        const installedSet = new Set(getInstalledModelNames());
-
-        return getAllCatalogModels().map((entry) => {
-            return {
-                langCode: entry.langCode,
-                modelName: entry.modelName,
-                voiceName: entry.name,
-                installed: installedSet.has(entry.modelName),
-                engine: entry.engine,
-                quality: entry.quality,
-                filesizeMb: entry.filesizeMb + dependencyDownloadMb(entry.modelName),
-            };
+        const folders = getModelFolderNames();
+        return listSherpaModels(getAllCatalogModels(), findCatalogModelByModelName, {
+            installed: new Set(folders.filter(isModelInstalled)),
+            unpacked: new Set(
+                folders.filter((name) => isLoadableModel(join(getSherpaModelsDir(), name))),
+            ),
+            sharedFiles: new Set(listFolder(getSherpaSharedDir(), (entry) => entry.isFile())),
         });
     }
 
@@ -343,7 +342,7 @@ export class SherpaProvider implements TtsProvider {
             await rm(dir, { recursive: true, force: true });
         }
 
-        for (const dep of orphanedDependencies(modelName, getInstalledModelNames())) {
+        for (const dep of orphanedDependencies(modelName, getModelFolderNames())) {
             await rm(join(getSherpaSharedDir(), dep.fileName), { force: true });
         }
     }

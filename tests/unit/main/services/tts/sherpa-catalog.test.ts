@@ -91,6 +91,30 @@ describe('isPlayableEntry', () => {
         }
     });
 
+    it('hides the Mimic3 Nepali voice, which drops the nasal tilde, but keeps the Vietnamese one', () => {
+        expect(
+            isPlayableEntry(
+                entry({ engine: 'mimic3', modelName: 'vits-mimic3-ne_NP-ne-google_low' }),
+            ),
+        ).toBe(false);
+        expect(
+            isPlayableEntry(
+                entry({ engine: 'mimic3', modelName: 'vits-mimic3-vi_VN-vais1000_low' }),
+            ),
+        ).toBe(true);
+    });
+
+    it('hides a Matcha model until its vocoder is declared', () => {
+        expect(
+            isPlayableEntry(entry({ engine: 'icefall', modelName: 'matcha-icefall-de_DE-new' })),
+        ).toBe(false);
+        expect(
+            isPlayableEntry(
+                entry({ engine: 'icefall', modelName: 'matcha-icefall-en_US-ljspeech' }),
+            ),
+        ).toBe(true);
+    });
+
     it('matches whole names, not any voice that starts the same way', () => {
         expect(isPlayableEntry(piper('vits-piper-fr_FR-siwis-lowland'))).toBe(true);
     });

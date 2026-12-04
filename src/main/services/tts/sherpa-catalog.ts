@@ -1,5 +1,6 @@
 import { normalizeLanguageCode, voiceLanguageCode } from '@shared/tts.types';
 import type { TtsVoiceQuality } from '@shared/tts.types';
+import { lacksDeclaredDependencies } from './sherpa-catalog-dependencies';
 
 // ── Types ──
 
@@ -22,13 +23,15 @@ export interface SherpaCatalogEntry {
 const UNSUPPORTED_ENGINES = new Set(['pocket', 'zipvoice']);
 
 /**
- * Piper voices trained on piper 0.2.0's fixed 130-symbol table, in languages where that table
- * misses a sound espeak-ng writes: the nasal tilde (U+0303) in French, Portuguese and Nepali,
- * the tone digits in Vietnamese. Training dropped those symbols too, so the model never
- * learned them and no phoneme rewriting can bring them back: "cinq enfants" loses its
- * nasals. Each name covers its int8 and fp16 builds. Newer voices of each language read them.
+ * Voices whose phoneme table misses a sound espeak-ng writes for their language: the nasal
+ * tilde (U+0303) in French, Portuguese and Nepali, the tone digits in Vietnamese. Most are
+ * Piper 0.2.0 voices with its fixed 130-symbol table; the Mimic3 Nepali voice has its own
+ * 53-symbol one. Training dropped those symbols too, so the model never learned them and no
+ * phoneme rewriting can bring them back: "cinq enfants" loses its nasals. Each name covers
+ * its int8 and fp16 builds. Newer voices of each language read them.
  */
 const VOICES_MISSING_PHONEMES = [
+    'vits-mimic3-ne_NP-ne-google_low',
     'vits-piper-fr_FR-gilles-low',
     'vits-piper-fr_FR-siwis-low',
     'vits-piper-ne_NP-google-x_low',
@@ -44,7 +47,11 @@ function isMissingPhonemes(modelName: string): boolean {
 }
 
 export function isPlayableEntry(entry: SherpaCatalogEntry): boolean {
-    return !UNSUPPORTED_ENGINES.has(entry.engine) && !isMissingPhonemes(entry.modelName);
+    return (
+        !UNSUPPORTED_ENGINES.has(entry.engine) &&
+        !isMissingPhonemes(entry.modelName) &&
+        !lacksDeclaredDependencies(entry.modelName)
+    );
 }
 
 const HALF_PRECISION_SUFFIX = '-fp16';

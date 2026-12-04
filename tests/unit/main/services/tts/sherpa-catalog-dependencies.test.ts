@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-    dependencyDownloadMb,
     findModelDependencies,
+    lacksDeclaredDependencies,
+    missingDependencyMb,
     orphanedDependencies,
 } from '@main/services/tts/sherpa-catalog-dependencies';
 import type { SherpaCatalogEntry } from '@main/services/tts/sherpa-catalog';
@@ -42,6 +43,8 @@ describe('findModelDependencies', () => {
 
     it('declares nothing for models whose archive is complete', () => {
         for (const name of [
+            'matcha-icefall-unknown',
+            'matcha-icefall-en_US-ljspeech.partial',
             'vits-piper-fr_FR-siwis-medium',
             'vits-icefall-en_US-ljspeech-low',
             'kokoro-multi-lang-v1_0',
@@ -62,13 +65,41 @@ describe('findModelDependencies', () => {
     });
 });
 
-describe('dependencyDownloadMb', () => {
-    it('adds the vocoder to what a Matcha download weighs', () => {
-        expect(dependencyDownloadMb('matcha-icefall-en_US-ljspeech')).toBeCloseTo(51.39, 1);
+describe('lacksDeclaredDependencies', () => {
+    it('flags a Matcha model nobody has paired with a vocoder yet', () => {
+        expect(lacksDeclaredDependencies('matcha-icefall-de_DE-thorsten')).toBe(true);
+        expect(lacksDeclaredDependencies('matcha-tts-en-new')).toBe(true);
     });
 
-    it('adds nothing for a self-contained model', () => {
-        expect(dependencyDownloadMb('vits-piper-fr_FR-siwis-medium')).toBe(0);
+    it('accepts every Matcha model with a declared vocoder', () => {
+        for (const entry of BUNDLED.filter((e) => e.modelName.startsWith('matcha-'))) {
+            expect(lacksDeclaredDependencies(entry.modelName), entry.modelName).toBe(false);
+        }
+    });
+
+    it('leaves other families alone', () => {
+        expect(lacksDeclaredDependencies('vits-piper-fr_FR-siwis-medium')).toBe(false);
+        expect(lacksDeclaredDependencies('kokoro-multi-lang-v1_0')).toBe(false);
+    });
+});
+
+describe('missingDependencyMb', () => {
+    it('counts the vocoder while it is missing', () => {
+        expect(missingDependencyMb('matcha-icefall-en_US-ljspeech', new Set())).toBeCloseTo(
+            51.39,
+            1,
+        );
+    });
+
+    it('counts nothing once the vocoder is on disk', () => {
+        const present = new Set(['vocos-22khz-univ.onnx']);
+
+        expect(missingDependencyMb('matcha-icefall-en_US-ljspeech', present)).toBe(0);
+        expect(missingDependencyMb('matcha-icefall-zh-en', present)).toBeCloseTo(51.39, 1);
+    });
+
+    it('counts nothing for a self-contained model', () => {
+        expect(missingDependencyMb('vits-piper-fr_FR-siwis-medium', new Set())).toBe(0);
     });
 });
 
@@ -89,6 +120,15 @@ describe('orphanedDependencies', () => {
         expect(
             orphanedDependencies('matcha-icefall-zh-en', ['matcha-icefall-en_US-ljspeech']),
         ).toEqual(findModelDependencies('matcha-icefall-zh-en'));
+    });
+
+    it('keeps the vocoder for another Matcha folder, even one still waiting for its repair', () => {
+        expect(
+            orphanedDependencies('matcha-icefall-en_US-ljspeech', [
+                'matcha-icefall-zh-baker',
+                'matcha-icefall-zh-baker.partial',
+            ]),
+        ).toEqual([]);
     });
 
     it('frees nothing for a model without dependencies', () => {
