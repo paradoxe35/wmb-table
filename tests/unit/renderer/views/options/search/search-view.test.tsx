@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@renderer/i18n';
 import { useAppStore, useSearchStore } from '@renderer/stores';
 import Search from '@renderer/views/options/search/search-view';
@@ -61,6 +61,13 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+});
+
+// React's scheduler can still hold work after the last test; let it run while the jsdom window exists.
+afterAll(async () => {
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    });
 });
 
 describe('Search corpus select', () => {
