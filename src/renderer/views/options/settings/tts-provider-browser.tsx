@@ -1,6 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Select, Slider, Space } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Select, Slider, Space, type SelectProps } from 'antd';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { useAppStore } from '@renderer/stores/app.store';
+import { useResolvedUiLanguage } from '@renderer/hooks';
+import {
+    effectiveSystemVoice,
+    systemVoiceChoices,
+    type SystemVoiceChoices,
+} from '@renderer/services/system-voices';
 import { Field, providerUpdate, type ProviderConfigProps } from './tts-shared';
 
 function useBrowserVoices() {
@@ -14,10 +22,33 @@ function useBrowserVoices() {
     return voices;
 }
 
+function voiceOptions(voices: SpeechSynthesisVoice[]) {
+    return voices.map((v) => ({ label: `${v.name} (${v.lang})`, value: v.voiceURI }));
+}
+
+function voiceSelectOptions(
+    choices: SystemVoiceChoices<SpeechSynthesisVoice>,
+    t: TFunction,
+): SelectProps['options'] {
+    if (choices.variants.length === 0) return voiceOptions(choices.plain);
+    return [
+        { label: t('Voix principales'), options: voiceOptions(choices.plain) },
+        { label: t('Variantes'), options: voiceOptions(choices.variants) },
+    ];
+}
+
 export default function BrowserConfig({ settings, onUpdate }: ProviderConfigProps) {
     const { t } = useTranslation();
     const voices = useBrowserVoices();
     const cfg = settings.providers.browser;
+    const contentLanguage = useAppStore((s) => s.contentLanguage);
+    const uiLanguage = useResolvedUiLanguage();
+    const language = contentLanguage ?? uiLanguage;
+    const shownVoice = effectiveSystemVoice(voices, cfg.voiceId, language);
+    const options = useMemo(
+        () => voiceSelectOptions(systemVoiceChoices(voices, language, shownVoice), t),
+        [voices, language, shownVoice, t],
+    );
 
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
@@ -29,7 +60,7 @@ export default function BrowserConfig({ settings, onUpdate }: ProviderConfigProp
             >
                 <Select
                     style={{ width: '100%' }}
-                    value={cfg.voiceId ?? ''}
+                    value={shownVoice?.voiceURI}
                     placeholder={t('Voix par défaut du système')}
                     allowClear
                     showSearch
@@ -37,10 +68,7 @@ export default function BrowserConfig({ settings, onUpdate }: ProviderConfigProp
                     onChange={(v) =>
                         onUpdate(providerUpdate(settings, 'browser', 'voiceId', v || undefined))
                     }
-                    options={voices.map((v) => ({
-                        label: `${v.name} (${v.lang})`,
-                        value: v.voiceURI,
-                    }))}
+                    options={options}
                 />
             </Field>
             <Field

@@ -178,6 +178,7 @@ export async function startTtsPlayback(
 // ── Browser TTS ──
 
 let browserTtsGapTimer: ReturnType<typeof setTimeout> | null = null;
+let browserReadingLanguage = '';
 let browserPendingGap: {
     segments: TtsSegment[];
     index: number;
@@ -349,7 +350,12 @@ function playBrowserSegment(
     browserTts.speak(
         segments[index].text,
         cfg?.voiceId,
-        { rate: settings.rate, pitch: cfg?.pitch, volume: cfg?.volume },
+        {
+            language: browserReadingLanguage,
+            rate: settings.rate,
+            pitch: cfg?.pitch,
+            volume: cfg?.volume,
+        },
         () => {
             if (getStatus() === 'idle') return;
             scheduleBrowserNextSegment(segments, index + 1, actions, getStatus);
@@ -398,6 +404,7 @@ function startPlaybackAtIndex(
     });
 
     if (settings.activeProvider === 'browser') {
+        browserReadingLanguage = language;
         playBrowserSegment(segments, startIndex, actions, getStatus);
     } else {
         window.api.tts.startPlayback(segments, language, startIndex).catch((error) => {

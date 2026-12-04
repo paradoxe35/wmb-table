@@ -138,6 +138,7 @@ export default function TtsTab() {
                 const cfg = settings.providers.browser;
                 pauseBrowserReading();
                 browserTts.speak(getTtsDemoText(language), cfg?.voiceId, {
+                    language,
                     rate: settings.rate ?? 1,
                     pitch: cfg?.pitch,
                     volume: cfg?.volume,

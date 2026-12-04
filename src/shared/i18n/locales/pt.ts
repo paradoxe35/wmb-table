@@ -481,6 +481,8 @@ const pt: Record<string, string> = {
     'Les voix disponibles dépendent de celles installées sur votre ordinateur.':
         'As vozes disponíveis dependem das que estão instaladas no seu computador.',
     'Voix par défaut du système': 'Voz padrão do sistema',
+    'Voix principales': 'Vozes principais',
+    Variantes: 'Variantes',
     'Hauteur: {{value}}': 'Tom: {{value}}',
     'Ajuste la tonalité de la voix.': 'Ajusta o tom da voz.',
     'Volume: {{value}}%': 'Volume: {{value}}%',
