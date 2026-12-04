@@ -64,8 +64,9 @@ export function voiceFitsModel(voice: TtsVoice, modelId: string, models: Models)
 }
 
 /**
- * The model of the reading language, one the chosen voice works with when there are several;
- * else the server's first own model. What is read when no model is chosen.
+ * The model of the reading language that the voice works with; else, for a voice the server
+ * names models for, one it works with, so the voice is kept; else the language's model or the
+ * server's first. What is read when no model is chosen.
  */
 export function customServerDefaultModel(
     models: Models,
@@ -74,8 +75,10 @@ export function customServerDefaultModel(
 ): string {
     const own = listedModels(models);
     const spoken = language ? own.filter((model) => modelSpeaks(model, language)) : [];
-    const fitting = spoken.find((model) => !voice || voiceFitsModel(voice, model.id, models));
-    return (fitting ?? spoken[0] ?? own[0] ?? models[0])?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
+    const fits = (model: OpenAiServerModel) => !voice || voiceFitsModel(voice, model.id, models);
+    const voiceOwn = voice && voiceModels(voice, models) ? own.find(fits) : undefined;
+    const model = spoken.find(fits) ?? voiceOwn ?? spoken[0] ?? own[0] ?? models[0];
+    return model?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
 }
 
 /** The voice the model names as its default, else a built-in voice of the language it can use. */
@@ -96,11 +99,26 @@ export function customServerDefaultVoice(
     return (native ?? usable[0] ?? voices[0])?.id;
 }
 
+/** Whether the switch must leave the saved model alone, as Edge leaves a voice of the language. */
+function keepsSavedModel(
+    models: Models,
+    choice: OpenAiServerChoice,
+    language: string,
+    voice: TtsVoice | undefined,
+): boolean {
+    if (!choice.model) return false;
+    const modelLanguage = modelLanguageOf(models, choice.model);
+    if (!modelLanguage) return true;
+    if (voice && !voiceFitsModel(voice, choice.model, models)) return false;
+    return sameLanguage(modelLanguage, language);
+}
+
 /**
  * What the "change the voice automatically" switch changes for a document language, as the
- * other providers do: the model, when the server names model languages and the chosen one reads
- * another language; the voice, only when the new model cannot use it or none is chosen yet.
- * Null when nothing changes, or when the server says nothing about languages.
+ * other providers do. A saved voice is never replaced: the model moves to one of the language
+ * the voice works with, else to any the voice works with. A saved model that names no language,
+ * or that the server does not list, stays. Only a missing voice is filled in. Null when nothing
+ * changes, or when no model of the server reads the language.
  */
 export function languageChoicePatch(
     catalog: OpenAiServerCatalog,
@@ -111,11 +129,10 @@ export function languageChoicePatch(
     if (!listedModels(models).some((model) => modelSpeaks(model, language))) return null;
 
     const voice = voices.find((item) => item.id === choice.voiceId);
-    const chosenLanguage = choice.model ? modelLanguageOf(models, choice.model) : undefined;
-    const keepsModel = Boolean(chosenLanguage && sameLanguage(chosenLanguage, language));
-    const model = keepsModel ? choice.model! : customServerDefaultModel(models, language, voice);
-    const keepsVoice = choice.voiceId && (!voice || voiceFitsModel(voice, model, models));
-    const voiceId = keepsVoice ? undefined : customServerDefaultVoice(catalog, model, language);
+    const model = keepsSavedModel(models, choice, language, voice)
+        ? choice.model!
+        : customServerDefaultModel(models, language, voice);
+    const voiceId = choice.voiceId ? undefined : customServerDefaultVoice(catalog, model, language);
     const patch: OpenAiServerChoice = {
         ...(model !== choice.model ? { model } : {}),
         ...(voiceId ? { voiceId } : {}),

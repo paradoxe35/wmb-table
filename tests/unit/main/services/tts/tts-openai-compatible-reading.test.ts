@@ -137,10 +137,20 @@ describe('the automatic voice switch on an OpenAI-compatible server', () => {
         expect(saved()).toMatchObject({ model: 'english', voiceId: 'jane' });
     });
 
-    it("moves to Swahili with the model's own voice, since jane cannot use it", async () => {
+    it('keeps jane for Swahili, with a model she works with', async () => {
         choose({ model: 'french', voiceId: 'jane' });
         await new TtsService().resolveConfigForLanguage('sw');
-        expect(saved()).toMatchObject({ model: 'africa-swh', voiceId: 'swh' });
+        expect(saved()).toMatchObject({ model: 'english', voiceId: 'jane' });
+    });
+
+    it('keeps a cloned voice and reads French with a model that can use it', async () => {
+        choose({ model: 'french', voiceId: 'papa' });
+        const service = new TtsService();
+        await service.resolveConfigForLanguage('fr');
+        await service.previewVoice('fr');
+
+        expect(saved()).toMatchObject({ model: 'africa-swh', voiceId: 'papa' });
+        expect(spoken[0]).toMatchObject({ model: 'africa-swh', voice: { id: 'papa' } });
     });
 
     it('changes nothing when the switch is off, even when reading another language', async () => {

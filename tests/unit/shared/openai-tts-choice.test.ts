@@ -85,8 +85,13 @@ describe('the automatic model for a chosen voice', () => {
         expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', voice('jane'))).toBe('french');
     });
 
-    it('is the language model even when the voice cannot use it, so the server says why', () => {
-        expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', voice('swh'))).toBe('french');
+    it('is a model the voice works with when no model of the language does', () => {
+        expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', voice('swh'))).toBe(
+            'africa-swh',
+        );
+        expect(customServerDefaultModel(POCKET_CATALOG.models, 'sw', voice('jane'))).toBe(
+            'english',
+        );
     });
 
     it('is the first model for a voice that names none', () => {
@@ -133,7 +138,7 @@ describe('a cloned voice the server lists no models for', () => {
         const cloned = { id: 'maman', name: 'Maman', languageCodes: ['fr'], isCloned: true };
         expect(voiceFitsModel(cloned, 'french', POCKET_CATALOG.models)).toBe(false);
         expect(voiceFitsModel(cloned, 'africa-swh', POCKET_CATALOG.models)).toBe(true);
-        expect(customServerDefaultModel(POCKET_CATALOG.models, 'sw', cloned)).toBe('africa-swh');
+        expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', cloned)).toBe('africa-swh');
     });
 });
 
@@ -149,11 +154,29 @@ describe('languageChoicePatch, for the automatic voice switch', () => {
         expect(patch({ model: 'french', voiceId: 'jane' }, 'en')).toEqual({ model: 'english' });
     });
 
-    it('moves to Swahili with the model default voice, since jane cannot use it', () => {
-        expect(patch({ model: 'french', voiceId: 'jane' }, 'sw')).toEqual({
+    it('never replaces jane for Swahili: keeps her with a model she works with', () => {
+        expect(patch({ model: 'french', voiceId: 'jane' }, 'sw')).toEqual({ model: 'english' });
+    });
+
+    it('fills in the Swahili model and its voice when no voice is saved', () => {
+        expect(patch({ model: 'french' }, 'sw')).toEqual({ model: 'africa-swh', voiceId: 'swh' });
+    });
+
+    it('keeps a cloned voice and moves to a model that can use it', () => {
+        expect(patch({ model: 'french', voiceId: 'papa' }, 'fr')).toEqual({
             model: 'africa-swh',
-            voiceId: 'swh',
         });
+        expect(patch({ voiceId: 'papa' }, 'fr')).toEqual({ model: 'africa-swh' });
+        expect(patch({ model: 'africa-swh', voiceId: 'papa' }, 'fr')).toBeNull();
+    });
+
+    it('keeps a model that states no language, or that the server does not list', () => {
+        const mixed = {
+            ...POCKET_CATALOG,
+            models: [...POCKET_CATALOG.models, { id: 'kokoro' }],
+        };
+        expect(languageChoicePatch(mixed, { model: 'kokoro', voiceId: 'jane' }, 'en')).toBeNull();
+        expect(patch({ model: 'typed-model', voiceId: 'jane' }, 'en')).toBeNull();
     });
 
     it('leaves a choice that already reads the language alone', () => {
