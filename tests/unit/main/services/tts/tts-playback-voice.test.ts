@@ -77,7 +77,12 @@ class EdgeStub extends ProviderStub {
     }
 }
 vi.doMock('@main/services/tts/sherpa.provider', () => ({ SherpaProvider: ProviderStub }));
-vi.doMock('@main/services/tts/openai.provider', () => ({ OpenAiProvider: ProviderStub }));
+class OpenAiStub extends ProviderStub {
+    async cacheModelKey(cfg?: { model?: string; baseUrl?: string }) {
+        return cfg?.baseUrl ? `server-default@${cfg.baseUrl}` : (cfg?.model ?? '');
+    }
+}
+vi.doMock('@main/services/tts/openai.provider', () => ({ OpenAiProvider: OpenAiStub }));
 vi.doMock('@main/services/tts/elevenlabs.provider', () => ({ ElevenLabsProvider: ProviderStub }));
 vi.doMock('@main/services/tts/cartesia.provider', () => ({ CartesiaProvider: ProviderStub }));
 vi.doMock('@main/services/tts/edge.provider', () => ({ EdgeProvider: EdgeStub }));
@@ -194,5 +199,30 @@ describe('TtsService voice of a reading', () => {
         await read();
         expect(synthesized.map((s) => s.voiceId)).toEqual(Array(3).fill('vits-fr'));
         expect(settingsPushes()).toHaveLength(0);
+    });
+
+    it('caches under the model key the provider gives, so servers and their defaults never mix', async () => {
+        const modelFor = async (baseUrl?: string) => {
+            lookedUp.length = 0;
+            stored = settings({}, baseUrl ? 'openai-compatible' : 'openai');
+            stored.providers[baseUrl ? 'openai-compatible' : 'openai'] = {
+                voiceId: 'alloy',
+                model: 'tts-1',
+                baseUrl,
+            };
+            await new TtsService().startPlayback(SEGMENTS.slice(0, 1), 'fr');
+            return lookedUp[0].model;
+        };
+        expect(await modelFor(undefined)).toBe('tts-1');
+        expect(await modelFor('http://127.0.0.1:8000/v1')).toBe(
+            'server-default@http://127.0.0.1:8000/v1',
+        );
+    });
+
+    it('keeps the saved model as the key for providers without one', async () => {
+        stored = settings({ voiceId: 'fr-BE-CharlineNeural' });
+        stored.providers.edge = { voiceId: 'fr-BE-CharlineNeural', model: 'm' };
+        await read();
+        expect(lookedUp.every((key) => key.model === 'm')).toBe(true);
     });
 });

@@ -29,10 +29,10 @@ import {
     type TtsProviderType,
     type TtsSettings,
 } from '@shared/tts.types';
-import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG } from '@shared/tts.types';
+import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG, TTS_PROVIDER_TYPES } from '@shared/tts.types';
 import {
-    LocalityTag,
-    FreeTag,
+    ProviderTitle,
+    changesProviderConnection,
     Field,
     Hint,
     formatBytes,
@@ -40,10 +40,12 @@ import {
     useSettingsSpeechLanguage,
 } from './tts-shared';
 import { debounce, getErrorMessage } from '@renderer/utils/functions';
+import { getTtsErrorText } from '@renderer/lib/tts-error';
 import BrowserConfig from './tts-provider-browser';
 import SherpaConfig from './tts-provider-sherpa';
 import ElevenLabsConfig from './tts-provider-elevenlabs';
 import OpenAIConfig from './tts-provider-openai';
+import OpenAiCompatibleConfig from './tts-provider-openai-compatible';
 import EdgeConfig from './tts-provider-edge';
 import CartesiaConfig from './tts-provider-cartesia';
 import { buildDocsGuideLink } from '@renderer/utils/constants';
@@ -91,6 +93,8 @@ function ActiveProviderConfig({
             return (
                 <OpenAIConfig settings={settings} info={getInfo('openai')} onUpdate={onUpdate} />
             );
+        case 'openai-compatible':
+            return <OpenAiCompatibleConfig settings={settings} onUpdate={onUpdate} />;
         case 'edge':
             return <EdgeConfig settings={settings} info={getInfo('edge')} onUpdate={onUpdate} />;
         case 'cartesia':
@@ -160,7 +164,7 @@ export default function TtsTab() {
 
             markFeatureReminderUsed('tts');
         } catch (err) {
-            message.error(t(getErrorMessage(err, 'Erreur lors de la prévisualisation de la voix')));
+            message.error(getTtsErrorText(t, err, 'Erreur lors de la prévisualisation de la voix'));
         } finally {
             setPreviewing(false);
         }
@@ -247,9 +251,7 @@ export default function TtsTab() {
             const updated = mergeTtsSettings(settings, partial);
             setSettings(updated);
 
-            // Check if provider config contains an API key change
-            const providerEntries = partial.providers ? Object.values(partial.providers) : [];
-            const hasApiKeyChange = providerEntries.some((p) => p && 'apiKey' in p);
+            const hasApiKeyChange = changesProviderConnection(partial);
 
             // Provider switch or API key change: save immediately to avoid race conditions
             // (compatibility check in use-tts-setup fires on store update, needs fresh main-process state)
@@ -316,18 +318,8 @@ export default function TtsTab() {
                         style={{ width: '100%' }}
                         value={activeProvider}
                         onChange={(v) => handleUpdate({ activeProvider: v })}
-                        options={Object.entries(PROVIDER_CATALOG).map(([key, meta]) => ({
-                            label: (
-                                <span>
-                                    {t(meta.label)} <LocalityTag type={meta.locality} />
-                                    {meta.free && meta.locality !== 'local' && (
-                                        <>
-                                            {' '}
-                                            <FreeTag />
-                                        </>
-                                    )}
-                                </span>
-                            ),
+                        options={TTS_PROVIDER_TYPES.map((key) => ({
+                            label: <ProviderTitle settings={settings} provider={key} />,
                             value: key,
                         }))}
                     />
@@ -364,17 +356,7 @@ export default function TtsTab() {
             {/* Active provider config */}
             <Card
                 size="small"
-                title={
-                    <span>
-                        {t(activeMeta.label)} <LocalityTag type={activeMeta.locality} />
-                        {activeMeta.free && activeMeta.locality !== 'local' && (
-                            <>
-                                {' '}
-                                <FreeTag />
-                            </>
-                        )}
-                    </span>
-                }
+                title={<ProviderTitle settings={settings} provider={activeProvider} />}
                 extra={
                     <Button
                         size="small"

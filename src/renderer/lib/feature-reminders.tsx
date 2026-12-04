@@ -9,6 +9,7 @@ import {
 } from '@renderer/stores/feature-reminders.store';
 import type { BackupStatus } from '@shared/types';
 import type { TtsProviderInfo, TtsSettings } from '@shared/tts.types';
+import { compatibleServerConnection } from '@shared/openai-tts-server';
 import {
     BUILTIN_PROVIDER_REQUIRES_API_KEY,
     isBuiltinProviderId,
@@ -209,6 +210,8 @@ export function isTtsConfigured(
             return (
                 providers.find((provider) => provider.type === 'sherpa')?.modelDownloaded === true
             );
+        case 'openai-compatible':
+            return Boolean(compatibleServerConnection(providerConfig ?? {}));
         case 'openai':
         case 'elevenlabs':
         case 'cartesia':

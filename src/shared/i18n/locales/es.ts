@@ -605,6 +605,57 @@ const es: Record<string, string> = {
         'El navegador no tiene voz para este idioma.',
     'Impossible de vérifier la compatibilité du fournisseur.':
         'No se puede verificar la compatibilidad del proveedor.',
+    "Le serveur de voix est injoignable. Vérifiez son adresse et qu'il est démarré.":
+        'No se puede contactar con el servidor de voz. Compruebe su dirección y que esté en marcha.',
+    "Le serveur de voix n'a pas répondu à temps. Réessayez dans un instant.":
+        'El servidor de voz no respondió a tiempo. Inténtelo de nuevo en un instante.',
+    'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.':
+        'El servidor de voz rechazó la clave API. Revísela en los ajustes de Lectura en voz alta.',
+    'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
+        'El servidor de voz no encuentra este modelo o esta voz. Revíselos en los ajustes de Lectura en voz alta.',
+    'Le serveur de voix a répondu : {{detail}}': 'El servidor de voz respondió: {{detail}}',
+    'Connexion au serveur…': 'Conectando con el servidor…',
+    'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
+        'El servidor responde: {{models}} modelo(s), {{voices}} voz/voces.',
+    'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
+        'El servidor no indica modelos ni voces. Escríbalos tal como los espera el servidor.',
+    'Choisissez une voix du serveur, ou saisissez son identifiant.':
+        'Elija una voz del servidor o escriba su identificador.',
+    'Voix par défaut du serveur': 'Voz predeterminada del servidor',
+    'Autres voix': 'Otras voces',
+    'Ajouter une voix clonée': 'Añadir una voz clonada',
+    'Créer la voix': 'Crear la voz',
+    'Nom de la voix': 'Nombre de la voz',
+    'Par exemple : Voix de Papa': 'Por ejemplo: Voz de papá',
+    'Extrait de la voix': 'Muestra de la voz',
+    'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
+        'Una grabación clara de 10 a 20 segundos de una sola persona hablando (WAV, MP3, M4A, OGG o WebM).',
+    'Enregistrement du consentement': 'Grabación del consentimiento',
+    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
+        'El servidor pide que la persona lea esta frase en voz alta para dar su consentimiento.',
+    'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
+        'El servidor no da ninguna frase: grabe a la persona diciendo que autoriza la creación de su voz.',
+    "J'ai l'autorisation de cette personne pour cloner sa voix.":
+        'Tengo el permiso de esta persona para clonar su voz.',
+    'Le fichier dépasse 10 Mo.': 'El archivo supera los 10 MB.',
+    Clonée: 'Clonada',
+    "L'adresse ne doit contenir ni identifiants, ni paramètres après « ? », ni « # ».":
+        'La dirección no debe contener credenciales, parámetros después de «?» ni «#».',
+    'Ce serveur de voix ne permet pas de cloner des voix.':
+        'Este servidor de voz no permite clonar voces.',
+    "Le clonage de voix n'est pas activé pour ce compte OpenAI.":
+        'La clonación de voz no está activada para esta cuenta de OpenAI.',
+    'Serveur compatible OpenAI': 'Servidor compatible con OpenAI',
+    'Lit avec votre propre serveur de voix compatible OpenAI, par exemple auto-hébergé (Pocket TTS, Kokoro, Speaches…). Indiquez son adresse ci-dessous.':
+        'Lee con su propio servidor de voz compatible con OpenAI, por ejemplo autoalojado (Pocket TTS, Kokoro, Speaches…). Indique su dirección abajo.',
+    "L'adresse de votre serveur de voix compatible OpenAI, qui se termine en général par /v1.":
+        'La dirección de su servidor de voz compatible con OpenAI, que suele terminar en /v1.',
+    "Facultative : laissez vide si votre serveur n'en demande pas.":
+        'Opcional: déjela vacía si su servidor no la pide.',
+    "Indiquez l'adresse de votre serveur de voix pour commencer, par exemple {{example}}.":
+        'Indique la dirección de su servidor de voz para empezar, por ejemplo {{example}}.',
+    "Le serveur compatible OpenAI n'est pas configuré. Indiquez son adresse dans les paramètres de Lecture audio.":
+        'El servidor compatible con OpenAI no está configurado. Indique su dirección en los ajustes de Lectura en voz alta.',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'El servicio de voz de Edge está saturado en este momento. Inténtelo de nuevo en un instante.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

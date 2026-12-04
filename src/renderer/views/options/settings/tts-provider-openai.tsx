@@ -1,8 +1,11 @@
-import { Select, Space } from 'antd';
+import { Select, Space, type SelectProps } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { TtsProviderInfo } from '@shared/tts.types';
+import type { TtsProviderInfo, TtsProviderSettings } from '@shared/tts.types';
+import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
-import { ApiKeyLink, Field, providerUpdate, type ProviderConfigProps } from './tts-shared';
+import { ApiKeyLink, Field, providerConfigUpdate, type ProviderConfigProps } from './tts-shared';
+import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
+import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 
 interface OpenAIConfigProps extends ProviderConfigProps {
     info?: TtsProviderInfo;
@@ -11,6 +14,37 @@ interface OpenAIConfigProps extends ProviderConfigProps {
 export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigProps) {
     const { t } = useTranslation();
     const cfg = settings.providers.openai;
+    const onChange = (patch: Partial<TtsProviderSettings>) =>
+        onUpdate(providerConfigUpdate(settings, 'openai', patch));
+    const apiKey = normalizeApiKey(cfg.apiKey);
+    const cloning = useOpenAiVoiceCloning({ kind: 'official' }, Boolean(apiKey), apiKey);
+    const clonedVoices = cfg.clonedVoices ?? [];
+    const builtInOptions = (info?.voices ?? []).map((v) => ({ label: v.name, value: v.id }));
+    const voiceOptions: SelectProps['options'] = clonedVoices.length
+        ? [
+              {
+                  label: t('Voix clonées'),
+                  options: clonedVoices.map((voice) => ({
+                      label: (
+                          <span>
+                              {voice.name}
+                              <ClonedTag />
+                          </span>
+                      ),
+                      value: voice.id,
+                  })),
+              },
+              { label: 'OpenAI', options: builtInOptions },
+          ]
+        : builtInOptions;
+
+    async function deleteVoice(voiceId: string) {
+        await window.api.tts.deleteClonedVoice('openai', voiceId);
+        onChange({
+            clonedVoices: clonedVoices.filter((voice) => voice.id !== voiceId),
+            ...(cfg.voiceId === voiceId ? { voiceId: undefined } : {}),
+        });
+    }
 
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
@@ -21,10 +55,11 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                 )}
             >
                 <DebouncedInput
+                    id="tts-openai-key"
                     password
                     value={cfg.apiKey ?? ''}
                     placeholder="sk-..."
-                    onChange={(val) => onUpdate(providerUpdate(settings, 'openai', 'apiKey', val))}
+                    onChange={(apiKey) => onChange({ apiKey })}
                 />
                 <ApiKeyLink provider="openai" />
             </Field>
@@ -32,7 +67,7 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                 <Select
                     style={{ width: '100%' }}
                     value={cfg.model ?? info?.defaultModel ?? ''}
-                    onChange={(v) => onUpdate(providerUpdate(settings, 'openai', 'model', v))}
+                    onChange={(model) => onChange({ model })}
                     options={(info?.availableModels ?? []).map((m) => ({ label: m, value: m }))}
                 />
             </Field>
@@ -43,13 +78,19 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                 <Select
                     style={{ width: '100%' }}
                     value={cfg.voiceId ?? 'nova'}
-                    onChange={(v) => onUpdate(providerUpdate(settings, 'openai', 'voiceId', v))}
-                    options={(info?.voices ?? []).map((v) => ({
-                        label: v.name,
-                        value: v.id,
-                    }))}
+                    onChange={(voiceId) => onChange({ voiceId })}
+                    options={voiceOptions}
                 />
             </Field>
+            <ClonedVoicesSection
+                provider="openai"
+                support={cloning}
+                voices={clonedVoices}
+                onCreated={(voice) =>
+                    onChange({ clonedVoices: [...clonedVoices, voice], voiceId: voice.id })
+                }
+                onDelete={deleteVoice}
+            />
         </Space>
     );
 }

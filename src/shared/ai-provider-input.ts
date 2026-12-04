@@ -1,6 +1,6 @@
 import type { AiCustomProviderConfig } from './ai.types';
 
-export type BaseUrlProblem = 'empty' | 'invalid' | 'scheme';
+export type BaseUrlProblem = 'empty' | 'invalid' | 'scheme' | 'extra';
 
 export type BaseUrlCheck = { ok: true; url: string } | { ok: false; problem: BaseUrlProblem };
 
@@ -45,6 +45,44 @@ export function isLocalBaseUrl(url: string | undefined): boolean {
     const check = normalizeBaseUrl(url);
     if (!check.ok) return false;
     return LOCAL_HOSTNAMES.has(new URL(check.url).hostname);
+}
+
+const PRIVATE_IPV4 = [
+    /^127\./,
+    /^10\./,
+    /^192\.168\./,
+    /^172\.(1[6-9]|2\d|3[01])\./,
+    /^169\.254\./,
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+    /^0\.0\.0\.0$/,
+];
+const IPV4_MAPPED = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/;
+
+function mappedIpv4(host: string): string | undefined {
+    const match = IPV4_MAPPED.exec(host);
+    if (!match) return undefined;
+    const [high, low] = [parseInt(match[1], 16), parseInt(match[2], 16)];
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.');
+}
+const PRIVATE_IPV6 = [/^::1$/, /^f[cd][0-9a-f]{2}:/, /^fe[89ab][0-9a-f]:/];
+const LOCAL_NAME_SUFFIXES = ['.localhost', '.local', '.lan', '.home.arpa', '.internal'];
+
+function isLocalNetworkHost(hostname: string): boolean {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || LOCAL_NAME_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+        return true;
+    }
+    const address = mappedIpv4(host) ?? host;
+    if (address.includes(':')) return PRIVATE_IPV6.some((range) => range.test(address));
+    if (/^[\d.]+$/.test(address)) return PRIVATE_IPV4.some((range) => range.test(address));
+    return !host.includes('.');
+}
+
+/** On this computer or the local network: loopback, private ranges and LAN host names. */
+export function isLocalNetworkBaseUrl(url: string | undefined): boolean {
+    const check = normalizeBaseUrl(url);
+    if (!check.ok) return false;
+    return isLocalNetworkHost(new URL(check.url).hostname);
 }
 
 /** Trims every field and normalizes the base URL; throws when the base URL is not usable. */

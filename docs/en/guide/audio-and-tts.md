@@ -73,6 +73,16 @@ High-quality online voices. Account required.
 
 To get an API key: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 
+### OpenAI-compatible server
+
+Reads with your own voice server, for example a self-hosted one (Pocket TTS, Kokoro, Speaches…). It only needs to understand OpenAI's speech API.
+
+1. enter the server address, for example `http://localhost:8000/v1`
+2. add an API key only if your server asks for one
+3. pick a model and a voice from the server's list, or type them
+
+A server on your computer or your local network is tagged `Local`. Your OpenAI key is never sent to this server. If the server can clone voices, you can add them from the settings.
+
 <DocScreenshot src="/screenshots/en/en-settings-tts-provider-list.png" alt="List of audio providers" width="748" height="423" />
 
 ## Choosing a voice

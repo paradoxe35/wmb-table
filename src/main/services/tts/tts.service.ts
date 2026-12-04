@@ -104,17 +104,15 @@ export class TtsService {
     }
 
     private initProviders(): void {
-        const sherpa = new SherpaProvider();
-        const elevenlabs = new ElevenLabsProvider();
-        const openai = new OpenAiProvider();
-        const edge = new EdgeProvider();
-        const cartesia = new CartesiaProvider();
-
-        this.providers.set('sherpa', sherpa);
-        this.providers.set('elevenlabs', elevenlabs);
-        this.providers.set('openai', openai);
-        this.providers.set('edge', edge);
-        this.providers.set('cartesia', cartesia);
+        const providers: [TtsProviderType, TtsProvider][] = [
+            ['sherpa', new SherpaProvider()],
+            ['elevenlabs', new ElevenLabsProvider()],
+            ['openai', new OpenAiProvider('official')],
+            ['openai-compatible', new OpenAiProvider('compatible')],
+            ['edge', new EdgeProvider()],
+            ['cartesia', new CartesiaProvider()],
+        ];
+        for (const [type, provider] of providers) this.providers.set(type, provider);
 
         for (const [type, provider] of this.providers) {
             const cfg = this.settings.providers[type];
@@ -620,7 +618,7 @@ export class TtsService {
             segment.text,
             this.currentLanguage,
             cfg?.voiceId ?? '',
-            cfg?.model ?? '',
+            (await provider.cacheModelKey?.(cfg, this.currentLanguage)) ?? cfg?.model ?? '',
             1,
         );
 

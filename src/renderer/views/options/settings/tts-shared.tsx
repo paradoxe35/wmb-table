@@ -8,10 +8,12 @@ import { languageLabel, PROVIDER_CATALOG, voiceLanguageCode } from '@shared/tts.
 import type {
     TtsProviderLocality,
     TtsProviderMeta,
+    TtsProviderSettings,
     TtsProviderType,
     TtsSettings,
     TtsVoice,
 } from '@shared/tts.types';
+import { compatibleServerLocality } from '@shared/openai-tts-server';
 
 const { Text } = Typography;
 
@@ -63,12 +65,39 @@ export function providerUpdate(
     field: string,
     value: unknown,
 ): Partial<TtsSettings> {
+    return providerConfigUpdate(settings, provider, { [field]: value });
+}
+
+export function providerConfigUpdate(
+    settings: TtsSettings,
+    provider: TtsProviderType,
+    patch: Partial<TtsProviderSettings>,
+): Partial<TtsSettings> {
     return {
         providers: {
             ...settings.providers,
-            [provider]: { ...settings.providers[provider], [field]: value },
+            [provider]: { ...settings.providers[provider], ...patch },
         },
     };
+}
+
+const CONNECTION_FIELDS: (keyof TtsProviderSettings)[] = ['apiKey', 'baseUrl'];
+
+/** A change of key or server: saved at once, then the providers and language support are rechecked. */
+export function changesProviderConnection(partial: Partial<TtsSettings>): boolean {
+    const configs = partial.providers ? Object.values(partial.providers) : [];
+    return configs.some((cfg) => cfg && CONNECTION_FIELDS.some((field) => field in cfg));
+}
+
+/** Where a provider reads from; an OpenAI-compatible server nearby is Local. */
+export function providerLocality(
+    settings: TtsSettings,
+    provider: TtsProviderType,
+): TtsProviderLocality {
+    if (provider === 'openai-compatible') {
+        return compatibleServerLocality(settings.providers['openai-compatible'] ?? {});
+    }
+    return PROVIDER_CATALOG[provider].locality;
 }
 
 export function groupVoicesByLanguage(
@@ -141,6 +170,30 @@ export function LocalityTag({ type }: LocalityTagProps) {
         <Tag color="blue" icon={<GlobalOutlined />}>
             {t('Internet')}
         </Tag>
+    );
+}
+
+/** A provider's name with where it reads from, and Free for a free online voice. */
+export function ProviderTitle({
+    settings,
+    provider,
+}: {
+    settings: TtsSettings;
+    provider: TtsProviderType;
+}) {
+    const { t } = useTranslation();
+    const meta = PROVIDER_CATALOG[provider];
+    const locality = providerLocality(settings, provider);
+    return (
+        <span>
+            {t(meta.label)} <LocalityTag type={locality} />
+            {meta.free && locality !== 'local' && (
+                <>
+                    {' '}
+                    <FreeTag />
+                </>
+            )}
+        </span>
     );
 }
 

@@ -71,6 +71,11 @@ import type {
     TtsLastPosition,
 } from './tts.types';
 import type {
+    OpenAiServerCatalog,
+    OpenAiServerTarget,
+    VoiceCloningSupport,
+} from './openai-tts-server';
+import type {
     BookChapterContent,
     BookChapterSummary,
     BookPackDownloadProgress,
@@ -304,6 +309,8 @@ export const TtsChannels = {
     getLastPosition: 'tts:getLastPosition',
     setLastPosition: 'tts:setLastPosition',
     resolveConfigForLanguage: 'tts:resolveConfigForLanguage',
+    listOpenAiServerCatalog: 'tts:listOpenAiServerCatalog',
+    getOpenAiVoiceCloning: 'tts:getOpenAiVoiceCloning',
 } as const;
 
 export const AiChannels = {
@@ -645,6 +652,14 @@ export interface InvokeChannelMap {
     [TtsChannels.deleteProviderModel]: { args: [TtsProviderType, string]; return: void };
     [TtsChannels.previewVoice]: { args: [string, string?]; return: TtsSynthesizeResult };
     [TtsChannels.resolveConfigForLanguage]: { args: [string]; return: TtsSettings | null };
+    [TtsChannels.listOpenAiServerCatalog]: {
+        args: [OpenAiServerTarget];
+        return: OpenAiServerCatalog;
+    };
+    [TtsChannels.getOpenAiVoiceCloning]: {
+        args: [OpenAiServerTarget];
+        return: VoiceCloningSupport;
+    };
 
     // AI assistant
     [AiChannels.getSettings]: { args: []; return: AiSettings };
