@@ -274,10 +274,14 @@ async function main(): Promise<void> {
             await sleep(300);
             preview = proxy.log.filter((r) => r.path.startsWith('/audio/speech'))[spokenBefore];
         }
+        const frenchClones = cloningModels.includes('french');
+        const expectedVoice = frenchClones ? (created?.id ?? '?') : 'estelle';
         run.check(
-            'the real Preview on a French library reads with the cloned voice and a model it works with',
-            JSON.stringify(preview?.body?.voice).includes(created?.id ?? '?') &&
-                cloningModels.includes(preview?.body?.model ?? '') &&
+            frenchClones
+                ? 'the real Preview on a French library reads with the cloned voice and the french model'
+                : "the real Preview on a French library reads with french and estelle, since french can't use the cloned voice",
+            JSON.stringify(preview?.body?.voice).includes(expectedVoice) &&
+                preview?.body?.model === 'french' &&
                 preview?.status === 200,
             preview,
         );
@@ -290,8 +294,8 @@ async function main(): Promise<void> {
             `window.api.tts.getSettings().then((s) => s.providers['openai-compatible'])`,
         );
         run.check(
-            'the cloned voice is still the chosen one after the Preview',
-            after.voiceId === created?.id && cloningModels.includes(after.model ?? ''),
+            'the saved choice is what the Preview read',
+            after.voiceId === expectedVoice && after.model === 'french',
             after,
         );
         if (created) {

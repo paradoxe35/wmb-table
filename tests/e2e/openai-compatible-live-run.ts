@@ -71,6 +71,25 @@ class LiveRun extends OpenAiServerRun {
         );
     }
 
+    /** The group a voice shows under when its id is typed in the voice list. */
+    async groupOf(id: string): Promise<string> {
+        const settings = new SettingsPage(this.page);
+        await settings.clear('#tts-openai-voice');
+        await settings.type('#tts-openai-voice', id, 40);
+        await sleep(400);
+        const group = await this.page.evaluate<string>(
+            `document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-group')?.textContent ?? ''`,
+        );
+        await this.page.send('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            key: 'Escape',
+            code: 'Escape',
+            windowsVirtualKeyCode: 27,
+        });
+        await sleep(300);
+        return group;
+    }
+
     async testVoice(label: string): Promise<LoggedRequest | undefined> {
         const before = this.speech().length;
         await new SettingsPage(this.page).clickText('button', label);
@@ -144,7 +163,7 @@ async function main(): Promise<void> {
         const card = await run.cardText();
         run.check(
             'the settings show real values, with no Automatique and no warning',
-            card.includes('Estelle (estelle) · Femme') &&
+            card.includes('Estelle · Femme · français') &&
                 !card.includes('Automatique') &&
                 !(await cdp.evaluate<boolean>(
                     `Boolean(${OPENAI_CARD}?.querySelector('.ant-alert-warning'))`,
@@ -152,9 +171,23 @@ async function main(): Promise<void> {
             card.slice(0, 800),
         );
         await run.shotBothThemes('setup-fr');
+        const groups = {
+            jane: await run.groupOf('jane'),
+            michael: await run.groupOf('michael'),
+            estelle: await run.groupOf('estelle'),
+            swh: await run.groupOf('swh'),
+        };
+        run.check(
+            'on a French library, jane, michael and estelle are in the first group, swh in Autres voix',
+            groups.jane === 'Voix pour cette langue' &&
+                groups.michael === 'Voix pour cette langue' &&
+                groups.estelle === 'Voix pour cette langue' &&
+                groups.swh === 'Autres voix',
+            groups,
+        );
 
         console.log('jane, then michael, through the settings');
-        await run.pickVoice('jane', 'Jane (jane)');
+        await run.pickVoice('jane', 'Jane · Femme · anglais');
         const jane = await run.testVoice('Tester la voix');
         run.check(
             'Test voice sends voice "jane" with the French model',
@@ -166,7 +199,7 @@ async function main(): Promise<void> {
             (await run.saved()).voiceId === 'jane',
         );
         await run.shotBothThemes('jane-fr');
-        await run.pickVoice('michael', 'Michael (michael)');
+        await run.pickVoice('michael', 'Michael · Homme · anglais');
         const michael = await run.testVoice('Tester la voix');
         run.check(
             'Test voice then sends voice "michael"',
@@ -219,9 +252,16 @@ async function main(): Promise<void> {
         await cdp.evaluate(`window.api.tts.resolveConfigForLanguage('sw')`, 60_000);
         const swahili = await run.saved();
         run.check(
-            'Swahili: jane is kept, with a model she works with',
-            swahili.model === 'english' && swahili.voiceId === 'jane',
+            "Swahili: the africa-swh model and its voice, since jane can't use it",
+            swahili.model === 'africa-swh' && swahili.voiceId === 'swh',
             swahili,
+        );
+        await cdp.evaluate(`window.api.tts.resolveConfigForLanguage('fr')`, 60_000);
+        const backToFrench = await run.saved();
+        run.check(
+            "back to French: the french model with estelle, since swh can't use french",
+            backToFrench.model === 'french' && backToFrench.voiceId === 'estelle',
+            backToFrench,
         );
 
         console.log('Real failures stay plain errors');
