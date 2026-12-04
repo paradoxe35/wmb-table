@@ -7,17 +7,20 @@
  */
 
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { copyFile, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { x as extractTar } from 'tar';
 
 const REPO = 'paradoxe35/pocket-tts-server';
-const TARGET_DIR = fileURLToPath(new URL('../resources/tts-normalize/', import.meta.url));
+const TARGET_DIR = fileURLToPath(new URL('../resources/tts-normalize', import.meta.url));
 export const VENDORED_FILES = ['tts_normalize.wasm', 'tts_normalize.js', 'tts_normalize.d.ts'];
+const EXTRACTED_FILES = [...VENDORED_FILES, 'VERSION'];
+const REGULAR_ENTRY_TYPES = new Set(['File', 'OldFile', 'Directory']);
 const REQUEST_TIMEOUT_MS = 60_000;
 
 export function normalizeVersion(value) {
@@ -51,10 +54,15 @@ export function verifyChecksum(bytes, expected) {
 }
 
 async function download(url) {
-    const response = await fetch(url, {
-        headers: { 'User-Agent': 'wmb-table' },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    let response;
+    try {
+        response = await fetch(url, {
+            headers: { 'User-Agent': 'wmb-table' },
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+    } catch (error) {
+        throw new Error(`cannot reach ${url} (${error.cause?.code ?? error.message})`);
+    }
     if (!response.ok) throw new Error(`${url} responded ${response.status}`);
     return Buffer.from(await response.arrayBuffer());
 }
@@ -64,24 +72,82 @@ async function latestVersion() {
     return normalizeVersion(JSON.parse(body.toString('utf-8')).tag_name);
 }
 
-async function unpack(archive, version) {
-    const workDir = await mkdtemp(join(tmpdir(), 'tts-normalize-'));
-    await pipeline(Readable.from(archive), extractTar({ cwd: workDir }));
-    const packageDir = join(workDir, releaseAsset(version).folder);
+/**
+ * Extracts only the package folder and the files it is expected to hold. A link, device or any
+ * other non-regular entry fails the whole archive: a release never needs one.
+ */
+async function extractPackage(archive, folder, workDir) {
+    const refused = [];
+    const wanted = new Set([`${folder}/`, ...EXTRACTED_FILES.map((file) => `${folder}/${file}`)]);
+    const filter = (path, entry) => {
+        if (!REGULAR_ENTRY_TYPES.has(entry.type)) {
+            refused.push(`${entry.type} ${path}`);
+            return false;
+        }
+        return wanted.has(path);
+    };
 
-    const packagedVersion = (await readFile(join(packageDir, 'VERSION'), 'utf-8')).trim();
-    if (packagedVersion !== version) {
-        throw new Error(`The archive says it is ${packagedVersion}, not ${version}`);
-    }
-    return { workDir, packageDir };
+    await pipeline(Readable.from(archive), extractTar({ cwd: workDir, filter }));
+    if (refused.length > 0)
+        throw new Error(`the archive holds non-regular entries: ${refused.join(', ')}`);
 }
 
-async function install(packageDir, manifest) {
-    await mkdir(TARGET_DIR, { recursive: true });
-    for (const file of VENDORED_FILES) {
-        await copyFile(join(packageDir, file), join(TARGET_DIR, file));
+/** Unpacks the release archive into a temporary folder, removed once `use` is done with it. */
+export async function withUnpackedRelease(archive, version, use) {
+    let workDir;
+    try {
+        workDir = await mkdtemp(join(tmpdir(), 'tts-normalize-'));
+        const { folder } = releaseAsset(version);
+        await extractPackage(archive, folder, workDir);
+
+        const packageDir = join(workDir, folder);
+        const missing = EXTRACTED_FILES.filter((file) => !existsSync(join(packageDir, file)));
+        if (missing.length > 0) throw new Error(`the archive lacks ${missing.join(', ')}`);
+
+        const packagedVersion = (await readFile(join(packageDir, 'VERSION'), 'utf-8')).trim();
+        if (packagedVersion !== version) {
+            throw new Error(`the archive says it is ${packagedVersion}, not ${version}`);
+        }
+        return await use(packageDir);
+    } finally {
+        if (workDir) await rm(workDir, { recursive: true, force: true });
     }
-    await writeFile(join(TARGET_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 4)}\n`);
+}
+
+async function stage(packageDir, stagingDir, manifest) {
+    for (const file of VENDORED_FILES) {
+        await copyFile(join(packageDir, file), join(stagingDir, file));
+    }
+    await writeFile(join(stagingDir, 'manifest.json'), `${JSON.stringify(manifest, null, 4)}\n`);
+
+    if (sha256(await readFile(join(stagingDir, 'tts_normalize.wasm'))) !== manifest.wasmSha256) {
+        throw new Error('the copied tts_normalize.wasm does not match its checksum');
+    }
+}
+
+/**
+ * Replaces `targetDir` with the package and its manifest in one rename, so a failure at any step
+ * leaves the previous normalizer in place.
+ */
+export async function installAtomically(packageDir, targetDir, manifest) {
+    const parent = dirname(targetDir);
+    const stagingDir = await mkdtemp(join(parent, `.${basename(targetDir)}-staging-`));
+    const previousDir = `${stagingDir}-previous`;
+    try {
+        await stage(packageDir, stagingDir, manifest);
+
+        const hadPrevious = existsSync(targetDir);
+        if (hadPrevious) await rename(targetDir, previousDir);
+        try {
+            await rename(stagingDir, targetDir);
+        } catch (error) {
+            if (hadPrevious) await rename(previousDir, targetDir);
+            throw error;
+        }
+    } finally {
+        await rm(stagingDir, { recursive: true, force: true });
+        await rm(previousDir, { recursive: true, force: true });
+    }
 }
 
 async function main() {
@@ -92,23 +158,25 @@ async function main() {
     const archive = await download(asset.url);
     verifyChecksum(archive, expected);
 
-    const { workDir, packageDir } = await unpack(archive, version);
-    try {
+    await withUnpackedRelease(archive, version, async (packageDir) => {
         const wasm = await readFile(join(packageDir, 'tts_normalize.wasm'));
-        await install(packageDir, {
+        await installAtomically(packageDir, TARGET_DIR, {
             version,
             source: asset.url,
             sha256: expected,
             wasmSha256: sha256(wasm),
         });
-    } finally {
-        await rm(workDir, { recursive: true, force: true });
-    }
+    });
 
     const { size } = await stat(join(TARGET_DIR, 'tts_normalize.wasm'));
     console.log(`tts-normalize ${version} installed in resources/tts-normalize (${size} bytes)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    await main();
+    try {
+        await main();
+    } catch (error) {
+        console.error(`update:normalizer: ${error.message}`);
+        process.exitCode = 1;
+    }
 }

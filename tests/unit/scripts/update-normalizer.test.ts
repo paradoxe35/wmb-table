@@ -1,13 +1,26 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
 import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { c as createTar } from 'tar';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+    installAtomically,
     normalizeVersion,
     parseChecksum,
     releaseAsset,
     sha256,
     verifyChecksum,
     VENDORED_FILES,
+    withUnpackedRelease,
     // @ts-expect-error -- plain ESM script, no type declarations
 } from '../../../scripts/update-normalizer.mjs';
 
@@ -79,5 +92,119 @@ describe('the vendored normalizer', () => {
 
         expect(sha256(wasm)).toBe(manifest.wasmSha256);
         expect(manifest.source).toBe(releaseAsset(manifest.version).url);
+    });
+});
+
+describe('unpacking and installing a release', () => {
+    const VERSION = '9.9.9';
+    const FOLDER = `tts-normalize-wasm-${VERSION}`;
+    let root: string;
+
+    beforeEach(() => {
+        root = mkdtempSync(join(tmpdir(), 'update-normalizer-'));
+    });
+    afterEach(() => {
+        rmSync(root, { recursive: true, force: true });
+    });
+
+    function packageFolder(extra: (dir: string) => void = () => {}) {
+        const dir = join(root, 'src', FOLDER);
+        mkdirSync(dir, { recursive: true });
+        for (const file of VENDORED_FILES) writeFileSync(join(dir, file), `${file} ${VERSION}`);
+        writeFileSync(join(dir, 'VERSION'), `${VERSION}\n`);
+        extra(dir);
+        return dir;
+    }
+
+    async function archiveOf(dir: string): Promise<Buffer> {
+        const chunks: Buffer[] = [];
+        const stream = createTar({ gzip: true, cwd: join(dir, '..') }, [FOLDER]);
+        for await (const chunk of stream) chunks.push(chunk as Buffer);
+        return Buffer.concat(chunks);
+    }
+
+    const listing = (dir: string) => readdirSync(dir).sort();
+
+    it('hands over only the expected files and removes its folder afterwards', async () => {
+        const archive = await archiveOf(
+            packageFolder((dir) => writeFileSync(join(dir, 'x.sh'), '')),
+        );
+        let seen: string[] = [];
+        let unpackedAt = '';
+
+        await withUnpackedRelease(archive, VERSION, async (packageDir: string) => {
+            seen = listing(packageDir);
+            unpackedAt = packageDir;
+        });
+
+        expect(seen).toEqual([...VENDORED_FILES, 'VERSION'].sort());
+        expect(existsSync(unpackedAt)).toBe(false);
+    });
+
+    it('refuses an archive holding a symbolic link, and still cleans up', async () => {
+        const archive = await archiveOf(
+            packageFolder((dir) => symlinkSync('/etc/passwd', join(dir, 'link'))),
+        );
+        const before = readdirSync(tmpdir()).filter((name) => name.startsWith('tts-normalize-'));
+
+        await expect(withUnpackedRelease(archive, VERSION, async () => {})).rejects.toThrow(
+            'non-regular entries: SymbolicLink',
+        );
+        expect(readdirSync(tmpdir()).filter((name) => name.startsWith('tts-normalize-'))).toEqual(
+            before,
+        );
+    });
+
+    it('refuses an archive of another version or missing a file', async () => {
+        const wrongVersion = await archiveOf(
+            packageFolder((dir) => writeFileSync(join(dir, 'VERSION'), '1.0.0')),
+        );
+        await expect(withUnpackedRelease(wrongVersion, VERSION, async () => {})).rejects.toThrow(
+            'says it is 1.0.0',
+        );
+
+        rmSync(join(root, 'src'), { recursive: true });
+        const incomplete = await archiveOf(
+            packageFolder((dir) => rmSync(join(dir, 'tts_normalize.wasm'))),
+        );
+        await expect(withUnpackedRelease(incomplete, VERSION, async () => {})).rejects.toThrow(
+            'lacks tts_normalize.wasm',
+        );
+    });
+
+    function previousInstall() {
+        const target = join(root, 'resources', 'tts-normalize');
+        mkdirSync(target, { recursive: true });
+        writeFileSync(join(target, 'tts_normalize.wasm'), 'old');
+        writeFileSync(join(target, 'manifest.json'), '{"version":"0.0.1"}');
+        return target;
+    }
+
+    it('replaces the installed files and manifest together', async () => {
+        const target = previousInstall();
+        const source = packageFolder();
+        const wasmSha256 = sha256(readFileSync(join(source, 'tts_normalize.wasm')));
+
+        await installAtomically(source, target, { version: VERSION, wasmSha256 });
+
+        expect(listing(target)).toEqual([...VENDORED_FILES, 'manifest.json'].sort());
+        expect(JSON.parse(readFileSync(join(target, 'manifest.json'), 'utf-8')).version).toBe(
+            VERSION,
+        );
+        expect(listing(join(root, 'resources'))).toEqual(['tts-normalize']);
+    });
+
+    it('keeps the previous install untouched when the copy fails its check', async () => {
+        const target = previousInstall();
+
+        await expect(
+            installAtomically(packageFolder(), target, {
+                version: VERSION,
+                wasmSha256: 'f'.repeat(64),
+            }),
+        ).rejects.toThrow('does not match its checksum');
+
+        expect(readFileSync(join(target, 'tts_normalize.wasm'), 'utf-8')).toBe('old');
+        expect(listing(join(root, 'resources'))).toEqual(['tts-normalize']);
     });
 });
