@@ -245,7 +245,7 @@ export default function TtsTab() {
             const updated = mergeTtsSettings(settings, partial);
             setSettings(updated);
 
-            const hasApiKeyChange = changesProviderConnection(partial);
+            const hasApiKeyChange = changesProviderConnection(settings, partial);
 
             // Provider switch or API key change: save immediately to avoid race conditions
             // (compatibility check in use-tts-setup fires on store update, needs fresh main-process state)

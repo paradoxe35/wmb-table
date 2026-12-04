@@ -10,6 +10,8 @@ import {
 } from '@shared/tts.types';
 
 const selects: SelectProps[] = [];
+type ProviderCardProps = { onUpdate: (partial: Partial<TtsSettings>) => void };
+let providerCard: ProviderCardProps | null = null;
 vi.mock('antd', async (importOriginal) => ({
     ...(await importOriginal<typeof import('antd')>()),
     Select: (props: SelectProps) => {
@@ -32,7 +34,10 @@ for (const provider of [
     'cartesia',
 ]) {
     vi.doMock(`@renderer/views/options/settings/tts-provider-${provider}`, () => ({
-        default: () => null,
+        default: (props: ProviderCardProps) => {
+            providerCard = props;
+            return null;
+        },
     }));
 }
 vi.mock('@renderer/services/tts-audio-player', () => ({ ttsAudioPlayer: { play: vi.fn() } }));
@@ -47,6 +52,7 @@ vi.mock('@renderer/views/options/components/option-help-content', () => ({
 
 const { useTtsStore } = await import('@renderer/stores/tts.store');
 const { default: TtsTab } = await import('@renderer/views/options/settings/tts-tab');
+const { providerConfigUpdate } = await import('@renderer/views/options/settings/tts-shared');
 
 const MANUAL: Record<string, TtsProviderSettings> = {
     edge: { voiceId: 'en-GB-RyanNeural' },
@@ -120,3 +126,37 @@ describe('switching the provider in the settings', () => {
         await waitFor(() => expect(tts.resolveConfigForLanguage).toHaveBeenCalledWith('fr'));
     });
 });
+
+describe.each(['edge', 'sherpa', 'openai-compatible', 'cartesia'] as const)(
+    'a choice made in the %s card while another provider has a key',
+    (type) => {
+        async function changeInCard(patch: TtsProviderSettings) {
+            chooseByHand(type);
+            stored.providers.openai = { apiKey: 'sk-saved' };
+            useTtsStore.getState().setSettings(structuredClone(stored));
+            render(<TtsTab />);
+            await act(async () => {});
+            const current = useTtsStore.getState().settings!;
+            await act(async () =>
+                providerCard!.onUpdate(providerConfigUpdate(current, type, patch)),
+            );
+            await act(() => new Promise((done) => setTimeout(done, 600)));
+        }
+
+        it('is saved as it is, without the automatic switch', async () => {
+            await changeInCard({ voiceId: 'picked-by-hand', model: 'picked-model' });
+
+            expect(tts.updateSettings).toHaveBeenCalled();
+            expect(tts.resolveConfigForLanguage).not.toHaveBeenCalled();
+            expect(stored.providers[type]).toMatchObject({
+                voiceId: 'picked-by-hand',
+                model: 'picked-model',
+            });
+        });
+
+        it('a new key or server still runs the automatic switch', async () => {
+            await changeInCard({ apiKey: 'new-key', baseUrl: 'http://127.0.0.1:9000/v1' });
+            await waitFor(() => expect(tts.resolveConfigForLanguage).toHaveBeenCalledWith('fr'));
+        });
+    },
+);
