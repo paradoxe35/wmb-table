@@ -15,14 +15,9 @@ import {
     TTS_PROVIDER_TYPES,
 } from '@shared/tts.types';
 
-// Fixed ID so that all devices share the same row via Google Drive sync.
-// Using a deterministic ID ensures INSERT OR REPLACE merges correctly.
+// The settings are one row with a fixed ID. The table is not in `syncedTables`, so the settings,
+// API keys included (plain text, not encrypted with safeStorage), stay on this device.
 const TTS_SETTINGS_ID = 'tts_settings';
-
-// API keys are stored as plain text (not encrypted with safeStorage) because:
-// - safeStorage encryption is machine-specific and cannot be decrypted on another device
-// - This table is synced across devices via Google Drive (appDataFolder, not publicly accessible)
-// - Encrypting would break cross-device sync and force users to re-enter keys on each device
 
 /** Settings outlive the build that wrote them: a renamed provider must not reach the interface. */
 function knownProvider(stored: string | null): TtsProviderType {
