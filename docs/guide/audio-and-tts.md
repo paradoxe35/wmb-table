@@ -50,6 +50,8 @@ Avantages :
 
 Voix locales avec téléchargement initial.
 
+Avant la lecture, l'application écrit en toutes lettres les nombres, dates, heures, pourcentages et abréviations courantes : ces voix disent « vingt-cinq juillet » pour « 25 juillet ». Cela fonctionne en français, anglais, allemand, espagnol, italien, portugais et néerlandais, et en partie en swahili, amharique, haoussa, yoruba et tigrigna.
+
 ### Edge TTS (Microsoft)
 
 Ce fournisseur est maintenant disponible dans l’application.

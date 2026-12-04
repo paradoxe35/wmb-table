@@ -44,7 +44,10 @@ const pLimit = resolveDefaultExport(pLimitModule);
 /** A prepared playback segment is always a disk cache reference. */
 type PreparedSegment = CacheHit;
 
-/** Bump when audio processing changes, to supersede cached segments. */
+/**
+ * Bump when audio processing changes, to supersede cached segments. A provider that versions its
+ * own audio (`audioPipelineVersion`) uses that instead.
+ */
 const AUDIO_PIPELINE_VERSION = 'sherpa-language-v2';
 
 function getReferenceVoiceMimeType(fileName: string): string {
@@ -609,6 +612,7 @@ export class TtsService {
         // so the user gets instant live feedback when adjusting the slider.
         const cacheKey = this.buildCacheKey(
             providerType,
+            provider.audioPipelineVersion?.() ?? AUDIO_PIPELINE_VERSION,
             segment.text,
             this.currentLanguage,
             cfg?.voiceId ?? '',
@@ -645,6 +649,7 @@ export class TtsService {
 
     private buildCacheKey(
         provider: TtsProviderType,
+        pipelineVersion: string,
         text: string,
         language: string,
         voiceId: string,
@@ -652,7 +657,7 @@ export class TtsService {
         rate: number,
     ): TtsCacheKey {
         const hash = createHash('sha256')
-            .update(`${AUDIO_PIPELINE_VERSION}:${text}`)
+            .update(`${pipelineVersion}:${text}`)
             .digest('hex')
             .substring(0, 16);
         return {

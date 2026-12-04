@@ -42,6 +42,8 @@ These are the voices already installed on your computer.
 
 Local voices with an initial download.
 
+Before reading, the app writes numbers, dates, times, percentages and common abbreviations out in words, so these voices say "July twenty-fifth" for "July 25". This works in English, French, German, Spanish, Italian, Portuguese and Dutch, and partly in Swahili, Amharic, Hausa, Yoruba and Tigrinya.
+
 ### Edge TTS (Microsoft)
 
 This provider is now available in the app.

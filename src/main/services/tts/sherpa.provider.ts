@@ -33,6 +33,7 @@ import { WorkerRpc } from './worker-rpc';
 import type { TtsProviderDownloadProgress } from './provider';
 import workerPath from './sherpa.worker?modulePath';
 import { trimWavSilence } from './silence';
+import { normalizeForSpeech, speechTextVersion } from './text-normalizer';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -155,6 +156,10 @@ export class SherpaProvider implements TtsProvider {
     private initPromise: Promise<void> | null = null;
     private readonly rpc = new WorkerRpc(workerPath, 'sherpa');
 
+    audioPipelineVersion(): string {
+        return `sherpa-${speechTextVersion()}`;
+    }
+
     async getInfo(): Promise<TtsProviderInfo> {
         const installed = getInstalledModelNames();
         const installedSet = new Set(installed);
@@ -243,13 +248,9 @@ export class SherpaProvider implements TtsProvider {
             findCatalogModelByModelName(this.activeModel),
             request.language,
         );
-        const audioBase64 = await this.rpc.call<string>(
-            'synthesize',
-            request.text,
-            sid,
-            speed,
-            lang,
-        );
+        const text = normalizeForSpeech(request.text, request.language);
+        log.debug(`Sherpa reads (${request.language}): ${text}`);
+        const audioBase64 = await this.rpc.call<string>('synthesize', text, sid, speed, lang);
         return { audioBase64, mimeType: 'audio/wav' };
     }
 

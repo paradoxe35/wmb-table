@@ -106,3 +106,14 @@ Then upload them with `mirror-to-github-release.sh`. See [`specs/bible.md`](../s
 ## TTS voice catalogue
 
 `pnpm catalog:sherpa` rebuilds `resources/tts/sherpa-catalog.json` from the sherpa-onnx release and the MMS voices.
+
+## Speech text normalizer
+
+The offline (Sherpa-ONNX) voices read text through `tts-normalize-wasm` from [pocket-tts-server](https://github.com/paradoxe35/pocket-tts-server), which writes numbers, dates, times, amounts and abbreviations out in words. It is vendored in `resources/tts-normalize/`: the `.wasm`, its ES-module loader and types, and `manifest.json` with the version and the SHA-256 of the release archive and of the `.wasm`. Only the `.wasm` and the manifest ship with the app (`extraResources`); the loader is bundled into the main process. `src/main/services/tts/text-normalizer.ts` loads it on first use, and Sherpa's cached audio is keyed by its version, so an update regenerates it.
+
+```bash
+pnpm update:normalizer          # the latest release
+pnpm update:normalizer 0.1.3    # a given version
+```
+
+The script downloads the release asset and its `.sha256` (no token needed), checks the digest, then replaces the files and the manifest. Commit the result after `pnpm test`.
