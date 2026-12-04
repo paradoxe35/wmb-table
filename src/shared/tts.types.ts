@@ -76,8 +76,8 @@ export interface TtsVoice {
 
 /** A voice or model the reader chose that will not read the document as expected. */
 export type TtsChoiceWarning =
-    | { kind: 'unknownVoice'; voice: string }
-    | { kind: 'unknownModel'; model: string }
+    | { kind: 'unlistedVoice'; voice: string }
+    | { kind: 'unlistedModel'; model: string }
     | { kind: 'voiceLanguage'; voice: string; language: string }
     | { kind: 'voiceModel'; voice: string; model: string }
     | { kind: 'modelLanguage'; model: string; modelLanguage: string; language: string }

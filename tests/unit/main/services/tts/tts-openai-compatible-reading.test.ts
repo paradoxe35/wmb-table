@@ -122,7 +122,8 @@ describe('reading French with a voice chosen on an OpenAI-compatible server', ()
         const service = new TtsService();
 
         expect(await service.resolveConfigForLanguage('fr')).toBeNull();
-        const warnings = await service.startPlayback(FRENCH, 'fr');
+        const warnings = await service.choiceWarnings('fr');
+        await service.startPlayback(FRENCH, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(1));
 
         expect(spoken[0]).toMatchObject({ voice: 'jane', model: 'english' });
@@ -133,7 +134,9 @@ describe('reading French with a voice chosen on an OpenAI-compatible server', ()
 
     it('reads with the French model and its voice when nothing is chosen, without saving them', async () => {
         choose({});
-        const warnings = await new TtsService().startPlayback(FRENCH, 'fr');
+        const service = new TtsService();
+        const warnings = await service.choiceWarnings('fr');
+        await service.startPlayback(FRENCH, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(1));
 
         expect(spoken[0]).toMatchObject({ voice: 'estelle', model: 'french' });
@@ -141,9 +144,16 @@ describe('reading French with a voice chosen on an OpenAI-compatible server', ()
         expect(stored.providers['openai-compatible']).toEqual({ baseUrl: SERVER });
     });
 
+    it('notes a voice the server does not list only in the settings', async () => {
+        choose({ voiceId: 'af_bella+af_sky' });
+        expect(await new TtsService().choiceWarnings('fr')).toEqual([]);
+    });
+
     it('warns, without swapping it, about a voice that cannot read French', async () => {
         choose({ voiceId: 'swh' });
-        const warnings = await new TtsService().startPlayback(FRENCH, 'fr');
+        const service = new TtsService();
+        const warnings = await service.choiceWarnings('fr');
+        await service.startPlayback(FRENCH, 'fr');
 
         expect(warnings).toEqual([{ kind: 'voiceLanguage', voice: 'swh', language: 'fr' }]);
         expect(stored.providers['openai-compatible'].voiceId).toBe('swh');

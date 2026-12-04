@@ -94,7 +94,7 @@ function isConsentAnswer(json: unknown): boolean {
 
 /** The models a server says can use cloned voices; undefined when its models do not say. */
 async function modelsThatClone(connection: OpenAiTtsConnection): Promise<string[] | undefined> {
-    const models = parseModelList(await getJson(connection, '/models'));
+    const models = parseModelList(await getJson(connection, '/models').catch(() => null));
     if (!models.some((model) => model.voiceCloning !== undefined)) return undefined;
     return models.filter((model) => model.voiceCloning).map((model) => model.id);
 }

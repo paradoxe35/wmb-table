@@ -5,6 +5,7 @@ import {
     listedModels,
     modelLanguageOf,
     openAiServerChoiceWarnings,
+    openAiServerReadingWarnings,
     voiceFitsModel,
 } from '@shared/openai-tts-choice';
 import type { OpenAiServerCatalog } from '@shared/openai-tts-server';
@@ -72,6 +73,29 @@ describe('server models and their aliases', () => {
         const aliasFirst = [{ id: 'tts-1', aliasOf: 'kokoro' }, { id: 'kokoro' }];
         expect(customServerDefaultModel(aliasFirst)).toBe('kokoro');
         expect(customServerDefaultModel(POCKET_CATALOG.models, 'de')).toBe('english');
+    });
+
+    it('keeps an alias whose model the server does not list', () => {
+        const orphan = [{ id: 'tts-1', aliasOf: 'hidden' }, { id: 'kokoro' }];
+        expect(listedModels(orphan).map((m) => m.id)).toEqual(['tts-1', 'kokoro']);
+    });
+});
+
+describe('the automatic model for a chosen voice', () => {
+    it('is the language model the voice works with', () => {
+        expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', voice('jane'))).toBe('french');
+    });
+
+    it('is a model the voice works with when no model of the language does', () => {
+        expect(customServerDefaultModel(POCKET_CATALOG.models, 'fr', voice('swh'))).toBe(
+            'africa-swh',
+        );
+    });
+
+    it('is the first model for a voice that names none', () => {
+        const kokoro = [{ id: 'kokoro' }, { id: 'other' }];
+        const bella = { id: 'af_bella', name: 'Bella', languageCodes: ['en'] };
+        expect(customServerDefaultModel(kokoro, 'fr', bella)).toBe('kokoro');
     });
 });
 
@@ -150,11 +174,47 @@ describe('openAiServerChoiceWarnings', () => {
         ]);
     });
 
-    it('warns about a voice or model the server does not list', () => {
+    it('only notes a voice or model the server does not list, and never when reading', () => {
         expect(warn({ voiceId: 'nobody', model: 'nothing' })).toEqual([
-            { kind: 'unknownModel', model: 'nothing' },
-            { kind: 'unknownVoice', voice: 'nobody' },
+            { kind: 'unlistedModel', model: 'nothing' },
+            { kind: 'unlistedVoice', voice: 'nobody' },
         ]);
+        expect(
+            openAiServerReadingWarnings(
+                POCKET_CATALOG,
+                { voiceId: 'nobody', model: 'nothing' },
+                'fr',
+            ),
+        ).toEqual([]);
+    });
+
+    it('reads a Kokoro blend without a reading warning', () => {
+        const kokoro = {
+            models: [{ id: 'kokoro' }],
+            voices: [
+                { id: 'af_bella', name: 'af_bella', languageCodes: [] },
+                { id: 'af_sky', name: 'af_sky', languageCodes: [] },
+            ],
+        };
+        const blend = { voiceId: 'af_bella+af_sky' };
+        expect(openAiServerReadingWarnings(kokoro, blend, 'en')).toEqual([]);
+        expect(openAiServerChoiceWarnings(kokoro, blend, 'en')).toEqual([
+            { kind: 'unlistedVoice', voice: 'af_bella+af_sky' },
+        ]);
+    });
+
+    it('gives a cloned voice with no model list the models that say they clone', () => {
+        const cloned = { id: 'maman', name: 'Maman', languageCodes: ['fr'], isCloned: true };
+        const catalog = { ...POCKET_CATALOG, voices: [...POCKET_CATALOG.voices, cloned] };
+        expect(voiceFitsModel(cloned, 'french', catalog.models)).toBe(false);
+        expect(voiceFitsModel(cloned, 'africa-swh', catalog.models)).toBe(true);
+        expect(customServerDefaultModel(catalog.models, 'fr', cloned)).toBe('africa-swh');
+        expect(openAiServerChoiceWarnings(catalog, { voiceId: 'maman' }, 'fr')).toEqual([
+            { kind: 'voiceLanguage', voice: 'maman', language: 'fr' },
+        ]);
+        expect(
+            openAiServerChoiceWarnings(catalog, { voiceId: 'maman', model: 'french' }, 'fr'),
+        ).toEqual([{ kind: 'voiceModel', voice: 'maman', model: 'french' }]);
     });
 
     it('says when no model reads the document language', () => {

@@ -151,18 +151,10 @@ export class TtsService {
         return [browserInfo, ...providerInfos];
     }
 
-    /** Resolves with what the reader should know about the chosen voice, once reading starts. */
-    async startPlayback(
-        segments: TtsSegment[],
-        language: string,
-        startIndex = 0,
-    ): Promise<TtsChoiceWarning[]> {
+    async startPlayback(segments: TtsSegment[], language: string, startIndex = 0): Promise<void> {
         await this.reloadSettings();
         await this.resolvePlaybackConfigForLanguage(language);
         const playbackSettings = await this.settingsWithEffectiveVoice(language);
-        const warnings =
-            (await this.providers.get(this.settings.activeProvider)?.choiceWarnings?.(language)) ??
-            [];
 
         this.playbackGeneration++;
         this.segments = segments;
@@ -178,27 +170,25 @@ export class TtsService {
         // clearPreloaded() on non-queued arrival), so await before prefetching.
         await this.playSegment(startIndex, this.playbackGeneration);
         this.ensureWindow(startIndex + 1, this.playbackGeneration);
-        return warnings;
     }
 
     private async resolvePlaybackConfigForLanguage(language: string): Promise<void> {
-        if (!this.settings.autoSwitchVoice) {
-            return;
-        }
+        if (!this.settings.autoSwitchVoice) return;
 
         const providerType = this.settings.activeProvider;
         const activeProvider = this.providers.get(providerType);
-        if (!activeProvider?.resolveConfigForLanguage) {
-            return;
-        }
+        if (!activeProvider?.resolveConfigForLanguage) return;
 
         const cfg = this.settings.providers[providerType];
         const resolved = await activeProvider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) {
-            return;
-        }
-
+        if (!resolved) return;
         await this.saveProviderConfig(providerType, resolved);
+    }
+
+    async choiceWarnings(language: string): Promise<TtsChoiceWarning[]> {
+        await this.reloadSettings();
+        const provider = this.providers.get(this.settings.activeProvider);
+        return (await provider?.choiceWarnings?.(language)) ?? [];
     }
 
     /**

@@ -640,14 +640,8 @@ const en: Record<string, string> = {
     'Automatique : {{model}}': 'Automatic: {{model}}',
     'Laissez vide pour lire chaque document avec le modèle de sa langue.':
         'Leave empty to read each document with the model of its language.',
-    'Toute voix peut lire toutes les langues des modèles avec lesquels elle fonctionne.':
-        'Any voice can read every language of the models it works with.',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'Cloned voices only work with these models: {{models}}.',
-    'Le serveur ne propose pas la voix « {{voice}} ». La lecture échouera : choisissez une voix de la liste.':
-        'The server does not offer the voice “{{voice}}”. Reading will fail: pick a voice from the list.',
-    'Le serveur ne propose pas le modèle « {{model}} ». La lecture échouera : choisissez un modèle de la liste.':
-        'The server does not offer the model “{{model}}”. Reading will fail: pick a model from the list.',
     'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
         'The voice “{{voice}}” cannot read the language of this text ({{language}}). Pick another voice.',
     'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
@@ -656,13 +650,15 @@ const en: Record<string, string> = {
         'The model “{{model}}” reads {{modelLanguage}}, not the language of this text ({{language}}). Pick “Automatic” or a model of this language.',
     'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
         'No model on the server reads the language of this text ({{language}}). The model “{{model}}” will read it.',
+    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
+        'The voice “{{voice}}” is not in the server’s list.',
+    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
+        'The model “{{model}}” is not in the server’s list.',
+    'Laissez vide pour lire avec le premier modèle du serveur.':
+        'Leave empty to read with the server’s first model.',
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
-    'Ajouter une voix clonée': 'Add a cloned voice',
-    'Créer la voix': 'Create the voice',
     'Nom de la voix': 'Voice name',
-    'Par exemple : Voix de Papa': "For example: Dad's voice",
-    'Extrait de la voix': 'Voice sample',
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'A clear 10 to 20 second recording of one person speaking (WAV, MP3, M4A, OGG or WebM).',
     'Enregistrement du consentement': 'Consent recording',

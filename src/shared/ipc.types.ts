@@ -310,6 +310,7 @@ export const TtsChannels = {
     getLastPosition: 'tts:getLastPosition',
     setLastPosition: 'tts:setLastPosition',
     resolveConfigForLanguage: 'tts:resolveConfigForLanguage',
+    getChoiceWarnings: 'tts:getChoiceWarnings',
     listOpenAiServerCatalog: 'tts:listOpenAiServerCatalog',
     getOpenAiVoiceCloning: 'tts:getOpenAiVoiceCloning',
 } as const;
@@ -628,7 +629,7 @@ export interface InvokeChannelMap {
     [TtsChannels.updateSettings]: { args: [Partial<TtsSettings>]; return: TtsSettings };
     [TtsChannels.startPlayback]: {
         args: [TtsSegment[], string, number?];
-        return: TtsChoiceWarning[];
+        return: void;
     };
     [TtsChannels.pausePlayback]: { args: []; return: void };
     [TtsChannels.resumePlayback]: { args: []; return: void };
@@ -653,6 +654,7 @@ export interface InvokeChannelMap {
     [TtsChannels.deleteProviderModel]: { args: [TtsProviderType, string]; return: void };
     [TtsChannels.previewVoice]: { args: [string, string?]; return: TtsSynthesizeResult };
     [TtsChannels.resolveConfigForLanguage]: { args: [string]; return: TtsSettings | null };
+    [TtsChannels.getChoiceWarnings]: { args: [string]; return: TtsChoiceWarning[] };
     [TtsChannels.listOpenAiServerCatalog]: {
         args: [OpenAiServerTarget];
         return: OpenAiServerCatalog;

@@ -303,11 +303,22 @@ describe('a server that says what each model and voice speaks (Pocket TTS)', () 
         );
     });
 
-    it('warns about a voice the server does not offer', async () => {
+    it('only notes a voice the server does not list', async () => {
         await showServer(POCKET, { voiceId: 'nobody' });
-        expect(document.querySelector(WARNING)?.textContent).toContain(
-            'Le serveur ne propose pas la voix « nobody ».',
+        expect(document.querySelector(WARNING)).toBeNull();
+        expect(document.querySelector('.ant-alert-info')?.textContent).toContain(
+            "La voix « nobody » n'est pas dans la liste du serveur.",
         );
+    });
+
+    it('says the empty model follows the document language', async () => {
+        await showServer(POCKET);
+        expect(
+            screen.getByText('Laissez vide pour lire chaque document avec le modèle de sa langue.'),
+        ).toBeTruthy();
+        expect(
+            screen.getByText('Choisissez une voix du serveur, ou saisissez son identifiant.'),
+        ).toBeTruthy();
     });
 });
 
@@ -324,6 +335,9 @@ describe('a server that lists plain names only (Kokoro)', () => {
     it('still works when it has no voice list', async () => {
         await showServer({ models: KOKORO.models, voices: [] }, { voiceId: 'af_bella' });
         expect(field('tts-openai-voice').value).toBe('af_bella');
+        expect(
+            screen.getByText('Laissez vide pour lire avec le premier modèle du serveur.'),
+        ).toBeTruthy();
         expect(document.querySelector(WARNING)).toBeNull();
     });
 });

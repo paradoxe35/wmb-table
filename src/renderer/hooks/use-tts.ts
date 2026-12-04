@@ -13,7 +13,6 @@ import {
 } from './browser-reading';
 import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio-player';
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
-import { describeTtsChoiceWarning } from '@renderer/lib/tts-choice-warning';
 import { segmentParagraphsBySentence } from '@renderer/lib/tts-segmentation';
 import {
     type TtsHighlightMode,
@@ -205,17 +204,10 @@ function startPlaybackAtIndex(
     if (settings.activeProvider === 'browser') {
         startBrowserReading(segments, startIndex, language, actions, getStatus);
     } else {
-        window.api.tts
-            .startPlayback(segments, language, startIndex)
-            .then((warnings) => {
-                for (const warning of warnings ?? []) {
-                    message.warning(describeTtsChoiceWarning(i18next.t, warning, i18next.language));
-                }
-            })
-            .catch((error) => {
-                message.error(getTtsPlaybackErrorMessage(i18next.t, error));
-                actions.reset();
-            });
+        window.api.tts.startPlayback(segments, language, startIndex).catch((error) => {
+            message.error(getTtsPlaybackErrorMessage(i18next.t, error));
+            actions.reset();
+        });
     }
 }
 

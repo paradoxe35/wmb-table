@@ -25,7 +25,7 @@ import {
     customServerDefaultModel,
     customServerDefaultVoice,
     listedModels,
-    openAiServerChoiceWarnings,
+    openAiServerReadingWarnings,
     type OpenAiServerChoice,
 } from '@shared/openai-tts-choice';
 import { createClonedVoice, deleteClonedVoice, listClonedVoices } from './openai-voice-cloning';
@@ -258,7 +258,7 @@ export class OpenAiProvider implements TtsProvider {
         const catalog = await this.catalogOrNull(connection);
         if (!catalog) return [];
         const { model, voiceId } = this.settings;
-        return openAiServerChoiceWarnings(catalog, { model, voiceId }, language);
+        return openAiServerReadingWarnings(catalog, { model, voiceId }, language);
     }
 
     setConfig(settings: TtsProviderSettings): void {

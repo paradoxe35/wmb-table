@@ -253,6 +253,19 @@ describe('fetchVoiceCloningSupport', () => {
         });
     });
 
+    it('still asks about consent when the model list fails', async () => {
+        serve({
+            [`${LOCAL.baseUrl}/models`]: () => new Response('boom', { status: 500 }),
+            [`${LOCAL.baseUrl}/audio/consent_phrases`]: () =>
+                Response.json({ consent_required: false }),
+        });
+        expect(await fetchVoiceCloningSupport(LOCAL)).toEqual({
+            supported: true,
+            consentRequired: false,
+            consentPhrases: [],
+        });
+    });
+
     it('offers no cloning when every model says it cannot use a cloned voice', async () => {
         const noCloning = POCKET_MODELS_JSON.data.map((model) =>
             'voice_cloning' in model ? { ...model, voice_cloning: false } : model,

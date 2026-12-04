@@ -8,6 +8,7 @@ import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
 import { debounce } from '@renderer/utils/functions';
 import { resyncBrowserGapTimer } from './browser-reading';
+import { useTtsChoiceWarnings } from './use-tts-choice-warnings';
 import { resetFinishedDocument } from '@renderer/views/document-view/hooks/finished-reading';
 import {
     DEFAULT_TTS_PROVIDER,
@@ -67,6 +68,7 @@ export function useTtsSetup(): void {
     const markCompletedNaturally = useTtsStore((s) => s.markCompletedNaturally);
     const settingsLoaded = useRef(false);
     const recheckTrigger = useTtsStore((s) => s.recheckTrigger);
+    useTtsChoiceWarnings();
 
     // Load settings once
     useEffect(() => {
