@@ -639,8 +639,8 @@ const sw: Record<string, string> = {
         'Rekodi safi ya sekunde 10 hadi 20 ya mtu mmoja anayeongea (WAV, MP3, M4A, OGG au WebM).',
     'Enregistrement du consentement': 'Rekodi ya idhini',
     'Ajouter un enregistrement du consentement': 'Ongeza rekodi ya idhini',
-    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
-        'Seva inaomba mtu huyo asome sentensi hii kwa sauti ili kutoa idhini yake.',
+    'La personne lit cette phrase à voix haute pour donner son accord.':
+        'Mtu huyo anasoma sentensi hii kwa sauti ili kutoa idhini yake.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
         'Seva haitoi sentensi: rekodi mtu huyo akisema anaruhusu sauti yake iundwe.',
     "J'ai l'autorisation de cette personne pour cloner sa voix.":

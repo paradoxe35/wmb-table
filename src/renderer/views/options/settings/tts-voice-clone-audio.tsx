@@ -104,9 +104,7 @@ export function ConsentRecording({
     return (
         <Field
             label={t('Enregistrement du consentement')}
-            hint={t(
-                'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.',
-            )}
+            hint={t('La personne lit cette phrase à voix haute pour donner son accord.')}
         >
             {phrase ? (
                 <Paragraph

@@ -652,8 +652,8 @@ const en: Record<string, string> = {
         'A clear 10 to 20 second recording of one person speaking (WAV, MP3, M4A, OGG or WebM).',
     'Enregistrement du consentement': 'Consent recording',
     'Ajouter un enregistrement du consentement': 'Add a consent recording',
-    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
-        'The server asks the person to read this sentence aloud to give their consent.',
+    'La personne lit cette phrase à voix haute pour donner son accord.':
+        'The person reads this sentence aloud to give their consent.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
         'The server gives no sentence: record the person saying they allow their voice to be created.',
     "J'ai l'autorisation de cette personne pour cloner sa voix.":
