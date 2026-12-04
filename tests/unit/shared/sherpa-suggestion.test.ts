@@ -114,6 +114,39 @@ describe('pickSuggestedModel', () => {
         expect(suggestion).toBeUndefined();
     });
 
+    it('still offers a voice when the only one installed is no longer recommended', () => {
+        const suggestion = pickSuggestedModel(
+            [
+                model({ modelName: 'old-fr', installed: true, notRecommended: true }),
+                model({ modelName: 'piper-fr', engine: 'piper', filesizeMb: 64 }),
+            ],
+            'fr',
+        );
+
+        expect(suggestion?.modelName).toBe('piper-fr');
+    });
+
+    it('never offers a voice that is no longer recommended', () => {
+        const suggestion = pickSuggestedModel(
+            [model({ modelName: 'old-fr', notRecommended: true, filesizeMb: 40 })],
+            'fr',
+        );
+
+        expect(suggestion).toBeUndefined();
+    });
+
+    it('ranks by what is left to download', () => {
+        const suggestion = pickSuggestedModel(
+            [
+                model({ modelName: 'heavy', filesizeMb: 70 }),
+                model({ modelName: 'half-installed', filesizeMb: 51 }),
+            ],
+            'fr',
+        );
+
+        expect(suggestion?.modelName).toBe('half-installed');
+    });
+
     it('offers nothing when the language has no voice at all', () => {
         expect(
             pickSuggestedModel([model({ modelName: 'fr', langCode: ['fr'] })], 'xx'),

@@ -36,14 +36,20 @@ function compareSuggestions(a: TtsModelInfo, b: TtsModelInfo): number {
     return enginePriority(a) - enginePriority(b) || compareByWeight(a, b);
 }
 
-/** The voice to offer for `langCode`, or undefined when one is already installed for it. */
+/**
+ * The voice to offer for `langCode`, or undefined when a recommended one is already installed
+ * for it. Voices the catalog no longer recommends are neither offered nor count as installed.
+ * Sizes are what is left to download, so a half-installed voice ranks by its remainder.
+ */
 export function pickSuggestedModel(
     models: TtsModelInfo[],
     langCode: string,
 ): TtsModelInfo | undefined {
     if (!langCode) return undefined;
 
-    const forLanguage = models.filter((model) => modelSupportsLanguage(model, langCode));
+    const forLanguage = models.filter(
+        (model) => !model.notRecommended && modelSupportsLanguage(model, langCode),
+    );
     if (forLanguage.some((model) => model.installed)) return undefined;
 
     return forLanguage.sort(compareSuggestions)[0];

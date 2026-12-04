@@ -211,6 +211,10 @@ const sw: Record<string, string> = {
         'Lugha inahitajika ili kunakili sauti ya Cartesia.',
     'Le nom du modèle est requis pour le téléchargement Sherpa.':
         'Jina la mfano linahitajika kwa upakuaji wa Sherpa.',
+    'Le modèle téléchargé est incomplet. Réessayez.':
+        'Mfano uliopakuliwa haujakamilika. Jaribu tena.',
+    'Le fichier téléchargé est incomplet. Réessayez.':
+        'Faili iliyopakuliwa haijakamilika. Jaribu tena.',
     'Modèle Sherpa inconnu.': 'Mfano wa Sherpa haujulikani.',
     'Cette voix ne peut pas être lue sur cet ordinateur.':
         'Sauti hii haiwezi kuchezwa kwenye kompyuta hii.',
@@ -520,6 +524,7 @@ const sw: Record<string, string> = {
     // quality tags
     'Haute qualité': 'Ubora wa juu',
     'Qualité moyenne': 'Ubora wa kati',
+    'Non recommandée': 'Haipendekezwi',
     'Qualité légère': 'Ubora mwepesi',
     'Qualité minimale': 'Ubora wa chini kabisa',
     Multilingue: 'Lugha nyingi',

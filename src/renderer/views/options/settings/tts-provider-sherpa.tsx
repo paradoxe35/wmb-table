@@ -113,6 +113,18 @@ function QualityTag({ model }: { model: TtsModelInfo }) {
     );
 }
 
+/** An installed voice the catalog has since withdrawn: still usable, no longer advised. */
+function NotRecommendedTag({ model }: { model: TtsModelInfo }) {
+    const { t } = useTranslation();
+    if (!model.notRecommended) return null;
+
+    return (
+        <Tag color="orange" style={TAG_STYLE}>
+            {t('Non recommandée')}
+        </Tag>
+    );
+}
+
 const BROWSE_PAGE_SIZE = 10;
 const INSTALLED_LIST_MAX_HEIGHT = 200;
 
@@ -469,6 +481,7 @@ export default function SherpaConfig({ settings, info, onUpdate }: SherpaConfigP
                                             · {modelDetails(m, t)}
                                         </Text>{' '}
                                         <QualityTag model={m} />
+                                        <NotRecommendedTag model={m} />
                                     </Text>
                                     {m.langCode.length > 1 && (
                                         <div>
@@ -537,6 +550,7 @@ export default function SherpaConfig({ settings, info, onUpdate }: SherpaConfigP
                                             {m.voiceName} · {modelDetails(m, t)}
                                         </Text>{' '}
                                         <QualityTag model={m} />
+                                        <NotRecommendedTag model={m} />
                                         {m.langCode.length > 1 && (
                                             <div style={{ marginTop: 2 }}>
                                                 <Text
