@@ -51,7 +51,7 @@ function LanguageActions({
                 cancelText={t('Annuler')}
                 okButtonProps={{ danger: true }}
             >
-                <Button block type="text" size="small" icon={<DeleteOutlined />}>
+                <Button block type="text" danger size="small" icon={<DeleteOutlined />}>
                     {t('Supprimer')}
                 </Button>
             </Popconfirm>

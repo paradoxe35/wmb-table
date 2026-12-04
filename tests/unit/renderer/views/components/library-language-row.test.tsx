@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@renderer/i18n';
 import LanguageRow, {
@@ -88,6 +88,28 @@ describe('library language row', () => {
     it('does not select the active language again', () => {
         const { onSelect } = renderRow({}, { isActive: true });
         fireEvent.click(row());
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('deletes an installed language only after the red Delete is confirmed', async () => {
+        const { onDelete, onSelect, getByRole } = renderRow();
+        const deleteButton = getByRole('button', { name: /Delete/ });
+        expect(deleteButton.classList.contains('ant-btn-dangerous')).toBe(true);
+        expect(deleteButton.classList.contains('ant-btn-variant-text')).toBe(true);
+
+        fireEvent.click(deleteButton);
+        expect(onDelete).not.toHaveBeenCalled();
+        const confirm = await waitFor(() => {
+            const button = document.querySelector<HTMLButtonElement>(
+                '.ant-popconfirm .ant-btn-dangerous',
+            );
+            expect(button).not.toBeNull();
+            return button as HTMLButtonElement;
+        });
+        expect(screen.getByText('Delete this language?')).toBeTruthy();
+        fireEvent.click(confirm);
+
+        expect(onDelete).toHaveBeenCalledOnce();
         expect(onSelect).not.toHaveBeenCalled();
     });
 

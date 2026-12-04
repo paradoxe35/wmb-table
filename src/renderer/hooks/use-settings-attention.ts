@@ -3,8 +3,8 @@ import {
     selectHasLanguageUpdates,
     useInstalledLanguagesStore,
 } from '@renderer/stores/installed-languages.store';
+import { SETTINGS_TAB_KEYS, type SettingsTabValue } from '@renderer/stores/app.store';
 
-/** Each thing in Settings that waits for the user; a new source is one more field. */
 export interface SettingsAttention {
     libraryUpdate: boolean;
     appUpdate: boolean;
@@ -19,4 +19,14 @@ export function useSettingsAttention(): SettingsAttention {
         libraryUpdate: useInstalledLanguagesStore(selectHasLanguageUpdates),
         appUpdate: useAppUpdateStore(selectHasAppUpdate),
     };
+}
+
+const TAB_ATTENTION: Partial<Record<SettingsTabValue, keyof SettingsAttention>> = {
+    [SETTINGS_TAB_KEYS.languages]: 'libraryUpdate',
+    [SETTINGS_TAB_KEYS.update]: 'appUpdate',
+};
+
+export function tabNeedsAttention(tab: string, attention: SettingsAttention): boolean {
+    const source = TAB_ATTENTION[tab as SettingsTabValue];
+    return !!source && attention[source];
 }

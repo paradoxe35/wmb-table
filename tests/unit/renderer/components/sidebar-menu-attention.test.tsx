@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstalledLanguage } from '@shared/types';
 import { useInstalledLanguagesStore } from '@renderer/stores/installed-languages.store';
@@ -16,6 +16,9 @@ vi.mock('@renderer/components/audio-document-player-indicator', () => ({
 }));
 
 const { default: SidebarMenu } = await import('@renderer/components/layout/sidebar-menu');
+const { default: InstalledLanguagesListener } =
+    await import('@renderer/components/installed-languages-listener');
+const { LANGUAGE_EVENT } = await import('@renderer/utils/events');
 
 const french = (updateAvailable: boolean): InstalledLanguage => ({
     code: 'fr',
@@ -65,5 +68,26 @@ describe('sidebar Settings dot', () => {
 
         act(() => useAppUpdateStore.setState({ info: { type: 'none' } }));
         expect(settingsDot()).toBeNull();
+    });
+
+    it('drops the dot when a catalog refresh brings the languages back without updates', async () => {
+        const getInstalled = vi
+            .fn()
+            .mockResolvedValueOnce([french(true)])
+            .mockResolvedValue([french(false)]);
+        Object.assign(window.api, { languages: { getInstalled } });
+        render(
+            <>
+                <InstalledLanguagesListener />
+                <SidebarMenu collapsed />
+            </>,
+        );
+        await waitFor(() => expect(settingsDot()).not.toBeNull());
+
+        act(() => {
+            window.dispatchEvent(new Event(LANGUAGE_EVENT.catalogChanged));
+        });
+        await waitFor(() => expect(settingsDot()).toBeNull());
+        expect(getInstalled).toHaveBeenCalledTimes(2);
     });
 });

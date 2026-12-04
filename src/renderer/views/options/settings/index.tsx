@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Divider, Tabs, Typography } from 'antd';
 import {
@@ -14,8 +14,9 @@ import {
 } from '@ant-design/icons';
 import { useAppStore } from '@renderer/stores';
 import AttentionBadge from '@renderer/components/attention-badge';
-import { useSettingsAttention } from '@renderer/hooks/use-settings-attention';
+import { tabNeedsAttention, useSettingsAttention } from '@renderer/hooks/use-settings-attention';
 import { SETTINGS_TAB_KEYS, type SettingsTabValue } from '@renderer/stores/app.store';
+import { useFoldedTabKeys } from './use-folded-tabs';
 import GeneralTab from './general-tab';
 import LibraryTab from './library-tab';
 import BackupTab from './backup-tab';
@@ -26,36 +27,38 @@ import AiTab from './ai-tab';
 
 const { Title, Text } = Typography;
 
-function LibraryTabLabel() {
+function AttentionTabLabel({
+    tab,
+    icon,
+    label,
+}: {
+    tab: SettingsTabValue;
+    icon: React.ReactNode;
+    label: string;
+}) {
     const { t } = useTranslation();
-    const { libraryUpdate } = useSettingsAttention();
+    const attention = useSettingsAttention();
     return (
-        <AttentionBadge show={libraryUpdate} title={t('Mise à jour disponible')} offset={[6, 2]}>
+        <AttentionBadge
+            show={tabNeedsAttention(tab, attention)}
+            title={t('Mise à jour disponible')}
+            offset={[6, 2]}
+        >
             <span>
-                <GlobalOutlined /> {t('Bibliothèque')}
+                {icon} {label}
             </span>
         </AttentionBadge>
     );
 }
 
-function UpdateTabLabel() {
+function MoreTabsIcon({ foldedTabs }: { foldedTabs: string[] }) {
     const { t } = useTranslation();
-    const { appUpdate } = useSettingsAttention();
+    const attention = useSettingsAttention();
     return (
-        <AttentionBadge show={appUpdate} title={t('Mise à jour disponible')} offset={[6, 2]}>
-            <span>
-                <ReloadOutlined /> {t('Mise à jour')}
-            </span>
-        </AttentionBadge>
-    );
-}
-
-/** The Update tab is the last one, so it is the first the narrow tab bar folds into « … ». */
-function MoreTabsIcon() {
-    const { t } = useTranslation();
-    const { appUpdate } = useSettingsAttention();
-    return (
-        <AttentionBadge show={appUpdate} title={t('Mise à jour disponible')}>
+        <AttentionBadge
+            show={foldedTabs.some((tab) => tabNeedsAttention(tab, attention))}
+            title={t('Mise à jour disponible')}
+        >
             <EllipsisOutlined />
         </AttentionBadge>
     );
@@ -67,6 +70,8 @@ export default function Settings() {
     const openSettingsTab = useAppStore((s) => s.openSettingsTab);
     const activeTab = useAppStore((s) => s.settingsTab);
     const setSettingsTab = useAppStore((s) => s.setSettingsTab);
+    const pageRef = useRef<HTMLDivElement>(null);
+    const foldedTabs = useFoldedTabKeys(pageRef, activeTab);
 
     useEffect(() => {
         return window.api.on.openSettings(() => {
@@ -105,7 +110,13 @@ export default function Settings() {
             },
             {
                 key: SETTINGS_TAB_KEYS.languages,
-                label: <LibraryTabLabel />,
+                label: (
+                    <AttentionTabLabel
+                        tab={SETTINGS_TAB_KEYS.languages}
+                        icon={<GlobalOutlined />}
+                        label={t('Bibliothèque')}
+                    />
+                ),
                 children: <LibraryTab />,
             },
             {
@@ -137,7 +148,13 @@ export default function Settings() {
             },
             {
                 key: SETTINGS_TAB_KEYS.update,
-                label: <UpdateTabLabel />,
+                label: (
+                    <AttentionTabLabel
+                        tab={SETTINGS_TAB_KEYS.update}
+                        icon={<ReloadOutlined />}
+                        label={t('Mise à jour')}
+                    />
+                ),
                 children: <UpdateTab />,
             },
         ],
@@ -146,6 +163,7 @@ export default function Settings() {
 
     return (
         <div
+            ref={pageRef}
             className="settings-page"
             style={{
                 boxSizing: 'border-box',
@@ -171,7 +189,7 @@ export default function Settings() {
                 items={tabItems}
                 activeKey={activeTab}
                 onChange={onTabChange}
-                more={{ icon: <MoreTabsIcon /> }}
+                more={{ icon: <MoreTabsIcon foldedTabs={foldedTabs} /> }}
             />
         </div>
     );
