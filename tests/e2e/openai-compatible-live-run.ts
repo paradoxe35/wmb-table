@@ -78,6 +78,16 @@ class LiveRun extends OpenAiServerRun {
         this.log = log;
     }
 
+    /** Only the given choice is kept: an absent voice or model is cleared, not left as it was. */
+    async useServer(
+        baseUrl: string,
+        apiKey: string,
+        choice: { voiceId?: string; model?: string },
+    ): Promise<void> {
+        const fields = JSON.stringify({ baseUrl, apiKey, ...choice });
+        await this.setOpenAi(`{ voiceId: undefined, model: undefined, ...${fields} }`);
+    }
+
     speech(): Logged[] {
         return this.log.filter((entry) => entry.path.startsWith('/audio/speech'));
     }
@@ -140,7 +150,7 @@ async function main(): Promise<void> {
     const cacheDir = resolve(values['cache-dir'] ?? join(repoRoot, 'tmp/e2e-cache'));
     mkdirSync(outDir, { recursive: true });
     const proxy = await startLoggingProxy(values.server!);
-    const key = JSON.stringify(values.key ?? '');
+    const apiKey = values.key ?? '';
 
     const llm = await startMockLlmServer({ logFile: join(outDir, 'llm-requests.jsonl') });
     const app = new AppProcess({ repoRoot, profileParent: join(repoRoot, 'tmp/e2e-profiles') });
@@ -164,9 +174,7 @@ async function main(): Promise<void> {
         await cdp.evaluate(
             `window.api.tts.updateSettings({ readIntroduction: false, autoSwitchVoice: true, highlightMode: 'paragraph' })`,
         );
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key} }`,
-        );
+        await run.useServer(proxy.url, apiKey, {});
 
         console.log('Automatic model and voice');
         await run.openOpenAiSettings();
@@ -206,9 +214,7 @@ async function main(): Promise<void> {
         );
 
         console.log('Reading a French sermon with jane');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key}, voiceId: 'jane' }`,
-        );
+        await run.useServer(proxy.url, apiKey, { voiceId: 'jane' });
         await run.openSermon();
         const before = run.speech().length;
         await cdp.waitFor(`Boolean(${READ_ALOUD} && !${READ_ALOUD}.disabled)`, 'read aloud');
@@ -237,9 +243,7 @@ async function main(): Promise<void> {
         );
 
         console.log('Automatic model for English');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key} }`,
-        );
+        await run.useServer(proxy.url, apiKey, {});
         await cdp.evaluate(`window.api.tts.previewVoice('en')`, 120_000);
         const english = run.speech().at(-1);
         run.check(
@@ -249,9 +253,7 @@ async function main(): Promise<void> {
         );
 
         console.log('A chosen model of another language');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key}, voiceId: 'jane', model: 'english' }`,
-        );
+        await run.useServer(proxy.url, apiKey, { voiceId: 'jane', model: 'english' });
         await run.openOpenAiSettings();
         await run.waitForServer('Le serveur répond');
         const modelWarning = await run.cardText();
@@ -263,6 +265,7 @@ async function main(): Promise<void> {
         await run.shotBothThemes('warning-model-fr');
         await run.openSermon();
         await cdp.waitFor(`Boolean(${READ_ALOUD} && !${READ_ALOUD}.disabled)`, 'read aloud');
+        const beforeWarned = run.speech().length;
         await cdp.evaluate(`${READ_ALOUD}.click()`);
         await cdp
             .waitFor(
@@ -272,19 +275,21 @@ async function main(): Promise<void> {
             )
             .catch(() => undefined);
         const playWarning = await run.messages('warning');
+        const warnedEarly = run.speech().length === beforeWarned;
+        for (let i = 0; i < 300 && run.speech().length === beforeWarned; i++) await sleep(200);
+        const warnedReading = run.speech().at(-1);
         run.check(
             'reading shows the same warning, and keeps the model',
             playWarning.includes('Le modèle « english »') &&
-                run.speech().at(-1)?.body?.model === 'english',
-            [playWarning, run.speech().at(-1)?.body],
+                warnedReading?.body?.model === 'english',
+            [playWarning, warnedReading?.body?.model],
         );
+        run.check('the warning shows before the first audio comes back', warnedEarly);
         await run.shot('reading-warning-fr');
         await cdp.evaluate(`${READ_ALOUD}.click()`);
 
         console.log('A voice the French model cannot use, an unknown voice, a wrong key');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key}, voiceId: 'swh' }`,
-        );
+        await run.useServer(proxy.url, apiKey, { voiceId: 'swh' });
         await run.openOpenAiSettings();
         await run.waitForServer('Le serveur répond');
         const swh = await run.cardText();
@@ -293,6 +298,17 @@ async function main(): Promise<void> {
             swh.includes('La voix « swh » ne peut pas lire'),
             swh.slice(0, 900),
         );
+        const swhTest = await run.testVoice('Tester la voix');
+        run.check(
+            'Test voice reads swh with a model swh works with',
+            swhTest?.body?.voice === 'swh' && swhTest?.body?.model === 'africa-swh',
+            swhTest,
+        );
+        await run.shotBothThemes('warning-voice-fr');
+
+        await run.useServer(proxy.url, apiKey, { voiceId: 'swh', model: 'french' });
+        await run.openOpenAiSettings();
+        await run.waitForServer('Le serveur répond');
         await run.testVoice('Tester la voix');
         await cdp
             .waitFor(
@@ -303,27 +319,23 @@ async function main(): Promise<void> {
             .catch(() => undefined);
         const swhError = await run.messages('error');
         run.check(
-            "Test voice shows the server's refusal",
+            "Test voice shows the server's refusal of swh with french",
             swhError.includes('Le serveur de voix a répondu'),
             swhError,
         );
-        await run.shotBothThemes('warning-voice-fr');
+        await run.shotBothThemes('error-server-fr');
 
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key}, voiceId: 'nosuchvoice' }`,
-        );
+        await run.useServer(proxy.url, apiKey, { voiceId: 'nosuchvoice' });
         await run.openOpenAiSettings();
         await run.waitForServer('Le serveur répond');
         const unknown = await run.cardText();
         run.check(
-            'settings warn about an unknown voice',
-            unknown.includes('ne propose pas la voix « nosuchvoice »'),
+            'settings note a voice the server does not list',
+            unknown.includes("La voix « nosuchvoice » n'est pas dans la liste du serveur."),
             unknown.slice(0, 900),
         );
 
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: 'wrong-key' }`,
-        );
+        await run.useServer(proxy.url, 'wrong-key', {});
         await run.openOpenAiSettings();
         await cdp.waitFor(
             `Boolean(${OPENAI_CARD}?.querySelector('.ant-alert-error'))`,
@@ -340,9 +352,7 @@ async function main(): Promise<void> {
 
         console.log('English settings');
         await run.setLanguage('en');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key}, voiceId: 'jane', model: 'english' }`,
-        );
+        await run.useServer(proxy.url, apiKey, { voiceId: 'jane', model: 'english' });
         await run.openOpenAiSettings();
         await run.waitForServer('The server answers');
         const en = await run.cardText();
@@ -352,9 +362,7 @@ async function main(): Promise<void> {
             en.slice(0, 900),
         );
         await run.shotBothThemes('warning-model-en');
-        await run.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(proxy.url)}, model: undefined, voiceId: undefined, apiKey: ${key} }`,
-        );
+        await run.useServer(proxy.url, apiKey, {});
         await run.openOpenAiSettings();
         await run.waitForServer('The server answers');
         await run.shotBothThemes('automatic-en');
