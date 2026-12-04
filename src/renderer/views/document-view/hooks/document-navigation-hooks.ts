@@ -3,7 +3,7 @@ import { useSearchStore, useDocumentTabsStore, selectActiveTabKey } from '@rende
 import type { DocumentIdentity } from '@shared/types';
 import { pendingNavigationMatchesDocument } from '@renderer/utils/pending-navigation';
 import { paragraphContainsAllWords } from '@renderer/utils/searchable';
-import { scrollToParagraph } from '@renderer/utils/scroll-to-paragraph';
+import { scrollToDocumentStart, scrollToParagraph } from '@renderer/utils/scroll-to-paragraph';
 import type { DocumentSearchParagraphMatch, HighlightRange, SearchMode } from '@shared/types';
 import { isParagraphReference } from '@shared/types';
 import { scrollToBookPage } from '../book-page-jump';
@@ -86,11 +86,13 @@ export function useReferenceNavigation(
             return;
         }
 
-        const bookPage = pendingNavigation.bookPage;
-        const land = () =>
-            bookPage
+        const { bookPage, atStart } = pendingNavigation;
+        const land = () => {
+            if (atStart) return scrollToDocumentStart(containerRef.current);
+            return bookPage
                 ? scrollToBookPage(containerRef.current, bookPage)
                 : scrollToParagraph(containerRef.current, paragraphIndex);
+        };
 
         // Try immediate scroll (before paint)
         land();

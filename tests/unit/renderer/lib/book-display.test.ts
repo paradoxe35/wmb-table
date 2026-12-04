@@ -301,7 +301,7 @@ describe('edition citations in the chapter view', () => {
             'en',
             STONE_62.references?.notes,
         );
-        expect(stone[0].book.notes.get(4)?.paragraph).toBe(23);
+        expect(stone[0].book.notes.get(4)?.location).toBe('par. 23');
         expect(describeBookSelection(STONE_62.book, STONE_62.chapter, stone, [whole(1, 20)])).toBe(
             'Spiritual Building Stone No. 62, [4]',
         );

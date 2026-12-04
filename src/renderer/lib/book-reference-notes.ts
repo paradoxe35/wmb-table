@@ -1,6 +1,15 @@
 import type { BookReferenceNote } from '@shared/books.types';
 import { getNoteSermonId } from '@shared/book-citation';
 import type { BookDocumentParagraph } from './book-display';
+import type { SermonListItem } from '@shared/types';
+import {
+    findParagraphPlace,
+    getLibraryNumbering,
+    namesChurchAgesBook,
+    PARAGRAPH_TOKEN,
+    type LibraryNumbering,
+    type ParagraphPlace,
+} from './book-paragraph-places';
 
 type NoteCitation = { title: string; sermonId: string };
 
@@ -47,13 +56,52 @@ export function selectCitedReferenceNotes(
         const sermonId = getNoteSermonId(note);
         const bySermonCitation = sermonId ? bySermon.get(sermonId) : undefined;
         if (!keepsAll && !byFootnote.has(note.n) && !bySermonCitation) return [];
-        const citation = byFootnote.get(note.n) ?? bySermonCitation;
+        const citation =
+            byFootnote.get(note.n) ??
+            bySermonCitation ??
+            (sermonId ? undefined : findCitationCompleting(note, bySermon.values()));
         return [
             citation
                 ? { ...note, citation: { title: citation.title, sermonId: citation.sermonId } }
                 : note,
         ];
     });
+}
+
+function normalizeTitle(title: string): string {
+    return title
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()
+        .toLowerCase();
+}
+
+/** "11-11-" fits 62-1111 printed day first ("11-11-62") or as its code. */
+function fitsPrintedDate(sermonId: string, raw: string): boolean {
+    const open = raw.search(/[(（]/);
+    const digits = open < 0 ? '' : /^[^,)）]*/.exec(raw.slice(open + 1))![0].replace(/\D/g, '');
+    const date = /^(\d{2})-(\d{2})(\d{2})/.exec(sermonId);
+    if (!date) return false;
+    const [, year, month, day] = date;
+    return [`${day}${month}${year}`, `${year}${month}${day}`].some((form) =>
+        form.startsWith(digits),
+    );
+}
+
+/** For an entry cut short before its date: the one sermon the chapter cites by its title and that date. */
+function findCitationCompleting(
+    note: BookReferenceNote,
+    citations: Iterable<NoteCitation>,
+): NoteCitation | undefined {
+    if (!isTruncatedReference(note.raw)) return undefined;
+    const title = normalizeTitle(getNoteTitle(note));
+    const matching = [...citations].filter(
+        (citation) =>
+            normalizeTitle(citation.title) === title &&
+            fitsPrintedDate(citation.sermonId, note.raw),
+    );
+    return matching.length === 1 ? matching[0] : undefined;
 }
 
 /** The one Reference entry naming `sermonId`; none when several do, as their places differ. */
@@ -223,14 +271,66 @@ export function repairReference(raw: string, sermon: NoteCitation): string {
     return completeParentheses(text, sermon);
 }
 
-const PRINTED_PLACE = /,\s*([^,()（）]*\d[^()（）]*)$/;
+const UNKNOWN_SERMON: NoteCitation = { title: '', sermonId: '' };
 
+/** An entry cut short that nothing completes: its broken date goes and its title is closed. */
+export function closeReference(raw: string): string {
+    let text = raw.trim().replace(/\s*-$/, '').replace(DANGLING_PLACE, '');
+    const { open } = unmatchedParentheses(text);
+    if (open >= 0) {
+        text = PARTIAL_DATE.test(text.slice(open + 1).trim())
+            ? text.slice(0, open).trimEnd()
+            : `${text})`;
+    }
+    return completeTitle(text, UNKNOWN_SERMON);
+}
+
+const PRINTED_PLACE = /,\s*([^,()（）]*\d[^()（）]*)$/;
+/** ", S. 172 (engl.)", ", Livre des Sceaux pg. 453-470 (Anglais)". */
+const PLACE_BEFORE_NOTE = /,\s*([^,()（）]*\d.*)$/;
+/** What is left of the date some locations start with: "E), par. 64-70", "m, par. 53", ". Par. 64". */
+const DATE_TAIL = /^(?:[^()（）]*[)）])?(?:\p{L}?,|[.;])?\s*/u;
+
+/** pg., p., pp., pág., página, page, Seite, (engl.) S., стр., pahina, tsamba before a number. */
+const PAGE_TOKEN =
+    /(?<![\p{L}\p{N}])(?:engl\.\s*)?(?:pgs?\.?|pp?\.|p[áa]g\.|páginas?|pages?|seiten?|S\.|стр\.|pahina|tsamba)\s*(?=\d)/iu;
+
+/**
+ * The place an entry prints after its title: after its date, else from its first paragraph or
+ * page word or the comma before it, whichever comes first.
+ */
+function findPrintedPlace(raw: string): string | undefined {
+    const rest = raw.slice(titleEnd(raw));
+    const afterDate = rest.replace(/^[^)）]*[)）]+/, '');
+    if (afterDate !== rest && /\d/.test(afterDate)) return afterDate.replace(DATE_TAIL, '');
+    const starts = [rest.search(PARAGRAPH_TOKEN), rest.search(PAGE_TOKEN)];
+    for (const afterComma of [PRINTED_PLACE.exec(rest), PLACE_BEFORE_NOTE.exec(rest)]) {
+        if (afterComma) starts.push(afterComma.index + afterComma[0].indexOf(afterComma[1]));
+    }
+    const start = Math.min(...starts.filter((index) => index >= 0));
+    return Number.isFinite(start) ? rest.slice(start).trim() : undefined;
+}
+
+/** Another quoted title after the place: a second source, or the edition's footer glued on. */
+const ANOTHER_SOURCE = /[“„«"]/;
+
+/** The place before any other quoted title in it. */
+function ownPlace(printed: string): string {
+    return printed.split(ANOTHER_SOURCE)[0];
+}
+
+/**
+ * The place an entry prints, or null when it has none of its own: `“Third Exodus”, pg. 33 /
+ * “God’s Power To Transform”, par. 177` names its paragraphs for the second source only.
+ */
 function getPrintedLocator(note: Pick<BookReferenceNote, 'location' | 'raw'>): string | null {
-    const printed =
-        note.location?.trim() ||
-        PRINTED_PLACE.exec(note.raw.slice(titleEnd(note.raw)))?.[1].trim() ||
-        null;
-    return printed && /\d/.test(printed) ? printed : null;
+    const printed = (
+        note.location?.trim().replace(DATE_TAIL, '') || findPrintedPlace(note.raw)
+    )?.replace(/[\s-]+$/, '');
+    if (!printed || !/\d/.test(printed)) return null;
+    const own = ownPlace(printed);
+    const namesAnotherSource = !PARAGRAPH_TOKEN.test(own) && PARAGRAPH_TOKEN.test(printed);
+    return namesAnotherSource ? null : printed;
 }
 
 /** The sermon title an entry names: the data's, else the one in its quotes, else the entry before its date. */
@@ -245,54 +345,101 @@ export function getNoteTitle(note: Pick<BookReferenceNote, 'title' | 'raw'>): st
     return beforeDate.replace(/^["“„«‚‘’]\s*|["”»’]$/g, '').trim() || note.raw;
 }
 
-const NOT_IN_WORD = String.raw`(?<![\p{L}\p{N}])`;
-const NUMBER_AHEAD = String.raw`(?=(?:\p{L} ?-? ?)?\d)`;
-/** par. (fr, en, es, pt, it, ro…), pár./párr./párrafos (es), parágrafo(s) (pt), пар./п./п.п. (ru), Absch./Abschn. (de), ndime (nya). */
-/** The word ends there: a dot, a colon, a space or the number itself follows, never more letters. */
-const WORD_END = String.raw`(?:[.:][:\s]*|\s+|(?=\d))`;
-const PARAGRAPH_TOKEN = new RegExp(
-    `${NOT_IN_WORD}(?:pars?|párr?|párrafos?|parágrafos?|пар|absch|abschn|ndime|п\\.\\s?п|п)${WORD_END}${NUMBER_AHEAD}`,
-    'giu',
-);
-const PAGE_TOKENS = String.raw`pgs?\.?|p\.|pág\.|pag\.|páginas?|стр\.|pahina|tsamba`;
-const PAGE_WORDS: Record<string, [string, string]> = {
-    fr: ['page', 'pages'],
-    en: ['page', 'pages'],
-    es: ['página', 'páginas'],
-    pt: ['página', 'páginas'],
-    de: ['Seite', 'Seiten'],
-};
-
-function pageToken(languageCode: string): RegExp {
-    const tokens = languageCode === 'de' ? `${PAGE_TOKENS}|S\\.` : PAGE_TOKENS;
-    return new RegExp(`${NOT_IN_WORD}(${tokens})\\s*(?=\\d)`, 'giu');
+/** Where an entry points in the library's sermon, when it names a paragraph there. */
+export function getNoteParagraphPlace(
+    note: Pick<BookReferenceNote, 'location' | 'raw'>,
+    numbering: LibraryNumbering | null,
+): ParagraphPlace | null {
+    const printed = getPrintedLocator(note);
+    if (!printed) return null;
+    const rest = note.raw.slice(titleEnd(note.raw));
+    const paragraphWord = rest.search(PARAGRAPH_TOKEN);
+    if (paragraphWord >= 0 && namesChurchAgesBook(rest.slice(0, paragraphWord))) return null;
+    return findParagraphPlace(ownPlace(printed), numbering);
 }
 
+/** "65-0725" names 65-0725M as well; "65-0725E" does not. */
+const sameSermon = (a: string, b: string) =>
+    a === b || ((a.length === 7 || b.length === 7) && a.slice(0, 7) === b.slice(0, 7));
+
 /**
- * Paragraph places read `§ E-23` in every language; page places use the book language's word
- * ("page 44", "página 44", "Seite 44") and stay as printed where the app knows none.
+ * The place an entry names in the sermon a citation opens, numbered like the translation it
+ * opens in: what the label shows and where the click lands. None when the entry dates another
+ * sermon. A sermon not in the library opens nothing, so its place is only shown.
  */
-export function formatLocators(text: string, languageCode: string): string {
-    const pageWords = PAGE_WORDS[languageCode];
-    const withParagraphs = text.replace(PARAGRAPH_TOKEN, '§ ');
-    if (!pageWords) return withParagraphs;
-    return withParagraphs.replace(pageToken(languageCode), (token: string) => {
-        const plural = /^(pgs|páginas)/i.test(token);
-        return `${pageWords[plural ? 1 : 0]} `;
+export function findPlaceInSermon(
+    note: Pick<BookReferenceNote, 'location' | 'raw' | 'sermonId' | 'date'> | undefined,
+    sermon: Pick<SermonListItem, 'sermonId' | 'languageCode' | 'translationId'> | undefined,
+): ParagraphPlace | null {
+    if (!note) return null;
+    const noteSermonId = getNoteSermonId(note);
+    if (sermon && noteSermonId && !sameSermon(noteSermonId, sermon.sermonId)) return null;
+    return getNoteParagraphPlace(note, getLibraryNumbering(sermon));
+}
+
+function withoutPlace(entry: string, place: string | null): string {
+    const at = place ? entry.lastIndexOf(place) : -1;
+    if (at < titleEnd(entry) || at < 0) return entry;
+    const after = entry.slice(at + place!.length);
+    if (!/^[\s.)）]*$/.test(after)) return entry;
+    const before = entry.slice(0, at).replace(/[\s,.;:，-]+$/u, '');
+    const closing = after.replace(/[^)）]/g, '');
+    return /[(（]$/.test(before)
+        ? before.slice(0, -1).replace(/[\s,]+$/, '') + closing.slice(1)
+        : before + closing;
+}
+
+const MAGAZINE_NUMBER = /\s*[(（]\s*Vol\.?\s*\d[^()（）]*[)）]/giu;
+
+/** A magazine number printed where the date goes, "(Vol.2 No.17)", is no place in the sermon either. */
+function withoutMagazineNumber(entry: string): string {
+    const cut = titleEnd(entry);
+    const rest = entry
+        .slice(cut)
+        .replace(MAGAZINE_NUMBER, (group) => (/\d{2}-\d{4}/.test(group) ? group : ''));
+    return entry.slice(0, cut) + rest;
+}
+
+const DAY_FIRST_DATE = /([(（]\s*)(\d{2})([-.])(\d{2})\3(\d{2})(?:\s?(\p{L}))?(?=\s*[)）,])/u;
+/** The Russian lists mark the part of day in Cyrillic: утро, день, вечер. */
+const PART_OF_DAY: Record<string, string> = { у: 'M', д: 'A', в: 'E' };
+
+function partOfDay(letter: string | undefined): string {
+    if (!letter) return '';
+    return /[A-Z]/i.test(letter) ? letter.toUpperCase() : (PART_OF_DAY[letter.toLowerCase()] ?? '');
+}
+
+const CODE_WITH_PART_OF_DAY = /([(（]\s*\d{2}-\d{4})(\p{L})(?=\s*[)）,])/u;
+
+/** "(63-0412в)" reads "(63-0412E)"; a letter that names no part of day goes. */
+function withLatinPartOfDay(entry: string): string {
+    return entry.replace(CODE_WITH_PART_OF_DAY, (_, code, letter) => code + partOfDay(letter));
+}
+
+/** "(25-09-57)" reads "(57-0925)" like the other entries, when it is the date of the entry's sermon. */
+function withSermonCode(entry: string, sermonId: string | null): string {
+    if (!sermonId) return entry;
+    return entry.replace(DAY_FIRST_DATE, (printed, open, day, _, month, year, letter) => {
+        const code = `${year}-${month}${day}`;
+        const date = new Date(Date.UTC(1900 + +year, +month - 1, +day));
+        const isDate = date.getUTCMonth() === +month - 1 && date.getUTCDate() === +day;
+        return isDate && sermonId.startsWith(code) ? `${open}${code}${partOfDay(letter)}` : printed;
     });
 }
 
-/** Where an entry points in its sermon, written like `formatLocators`. */
-export function formatNoteLocator(
+/**
+ * A printed entry as the Reference list shows it: its quoted title as printed, its date as a
+ * sermon code, and of its place only the paragraphs the library's sermon numbers the same way.
+ */
+export function formatPrintedReference(
+    entry: string,
     note: Pick<BookReferenceNote, 'location' | 'raw'>,
-    languageCode: string,
-): string | null {
+    place: ParagraphPlace | null,
+    sermonId: string | null,
+): string {
     const printed = getPrintedLocator(note);
-    return printed && formatLocators(printed, languageCode);
-}
-
-/** A printed entry with its places written like the inline citations; its quoted title stays as printed. */
-export function formatPrintedReference(entry: string, languageCode: string): string {
-    const cut = titleEnd(entry);
-    return entry.slice(0, cut) + formatLocators(entry.slice(cut), languageCode);
+    const text = withLatinPartOfDay(
+        withSermonCode(withoutMagazineNumber(withoutPlace(entry, printed)), sermonId),
+    );
+    return place ? `${text}, ${place.label}` : text;
 }

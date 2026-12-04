@@ -130,7 +130,6 @@ describe('the PDF layer', () => {
                 location: 'par. 9-25',
                 raw: '“Desperation” (63-0901E), par. 9-25',
                 sermonId: '63-0901E',
-                paragraph: 9,
             },
             {
                 n: 2,

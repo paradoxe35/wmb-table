@@ -54,9 +54,6 @@ export function getChapterPdfMap(bookId: number, langCode: string): Map<number, 
     );
 }
 
-/** "par. 23", "pár. 125", "Absch. 9-25": a plain paragraph number, not "E-23" or a page. */
-const PARAGRAPH_LOCATION = /^(?:par|pár|Absch)\.?\s*(\d+)\b/i;
-
 function findLibrarySermon(sermonId: string | null): string | undefined {
     if (!sermonId) return undefined;
     try {
@@ -76,8 +73,6 @@ export function toReferenceNote(row: booksRepo.BookPdfReferenceRow): BookReferen
     };
     const sermonId = findLibrarySermon(toSermonId(row.date));
     if (sermonId) note.sermonId = sermonId;
-    const paragraph = row.location?.trim().match(PARAGRAPH_LOCATION);
-    if (sermonId && paragraph) note.paragraph = Number(paragraph[1]);
     return note;
 }
 
