@@ -111,7 +111,8 @@ Object.assign(window, {
 });
 
 const { useTtsStore } = await import('@renderer/stores/tts.store');
-const { useTts } = await import('@renderer/hooks/use-tts');
+const { useTts, pauseBrowserReading } = await import('@renderer/hooks/use-tts');
+const { browserTts } = await import('@renderer/services/browser-tts');
 
 const PARAGRAPHS = [
     { paragraphIndex: 1, content: 'Premier paragraphe.' },
@@ -329,5 +330,33 @@ describe('browser voice: pause then resume', () => {
         await resume(hook);
         expect(synth.speakingText).toBe(TEXTS[0]);
         expect(synth.speakingUtterance?.rate).toBe(1.5);
+    });
+
+    it('a voice preview while paused leaves the paused segment alone', async () => {
+        const hook = await startReading();
+        await pause(hook);
+        act(() => browserTts.speak('Démonstration.', undefined, {}));
+        await finishSegment();
+        expect(useTtsStore.getState().status).toBe('paused');
+        expect(currentIndex()).toBe(0);
+
+        await resume(hook);
+        expect(synth.speakingText).toBe(TEXTS[0]);
+    });
+
+    it('a voice preview while reading pauses the reading', async () => {
+        const hook = await startReading();
+        await finishSegment();
+        act(() => {
+            pauseBrowserReading();
+            browserTts.speak('Démonstration.', undefined, {});
+        });
+        await finishSegment();
+        expect(useTtsStore.getState().status).toBe('paused');
+        expect(currentIndex()).toBe(1);
+        expect(synth.speakingText).toBeNull();
+
+        await resume(hook);
+        expect(synth.speakingText).toBe(TEXTS[1]);
     });
 });

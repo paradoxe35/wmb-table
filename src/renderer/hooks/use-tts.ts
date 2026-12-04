@@ -346,16 +346,33 @@ function playBrowserSegment(
 
     const cfg = settings.providers.browser;
 
-    browserTts.setOnSegmentEnd(() => {
-        // Check if we were stopped while speaking
-        if (getStatus() === 'idle') return;
+    browserTts.speak(
+        segments[index].text,
+        cfg?.voiceId,
+        { rate: settings.rate, pitch: cfg?.pitch, volume: cfg?.volume },
+        () => {
+            if (getStatus() === 'idle') return;
+            scheduleBrowserNextSegment(segments, index + 1, actions, getStatus);
+        },
+    );
+}
 
-        scheduleBrowserNextSegment(segments, index + 1, actions, getStatus);
-    });
-    browserTts.speak(segments[index].text, cfg?.voiceId, {
-        rate: settings.rate,
-        pitch: cfg?.pitch,
-        volume: cfg?.volume,
+/**
+ * Chromium's speechSynthesis.resume() often stays silent and fires no event with OS voices,
+ * so a pause cancels and resume speaks the segment again.
+ */
+export function pauseBrowserReading(): void {
+    const state = useTtsStore.getState();
+    if (state.activeProvider !== 'browser') return;
+    if (state.status !== 'playing' && state.status !== 'loading') return;
+    if (!pauseBrowserGapTimer()) {
+        browserTts.cancel();
+    }
+    state.setPlaybackState({
+        status: 'paused',
+        currentSegmentIndex: state.currentSegmentIndex,
+        totalSegments: state.totalSegments,
+        provider: 'browser',
     });
 }
 
@@ -432,15 +449,11 @@ export function useTts(
 
     const pause = useCallback(() => {
         if (activeProvider === 'browser') {
-            // Chromium's speechSynthesis.resume() often stays silent and fires no event with OS
-            // voices, so a pause cancels and resume speaks the segment again.
-            if (!pauseBrowserGapTimer()) {
-                browserTts.cancel();
-            }
-        } else {
-            window.api.tts.pausePlayback();
-            ttsAudioPlayer.pause();
+            pauseBrowserReading();
+            return;
         }
+        window.api.tts.pausePlayback();
+        ttsAudioPlayer.pause();
         setPlaybackState({
             status: 'paused',
             currentSegmentIndex,

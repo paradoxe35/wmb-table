@@ -1,11 +1,10 @@
 const INTERRUPTION_ERRORS = new Set(['interrupted', 'canceled']);
 
 export class BrowserTtsService {
-    private onSegmentEnd: (() => void) | null = null;
     private utterance: SpeechSynthesisUtterance | null = null;
 
     getVoices(): SpeechSynthesisVoice[] {
-        return window.speechSynthesis.getVoices();
+        return window.speechSynthesis?.getVoices() ?? [];
     }
 
     supportsLanguage(lang: string): boolean {
@@ -17,6 +16,7 @@ export class BrowserTtsService {
         text: string,
         voiceId: string | undefined,
         options: { rate?: number; pitch?: number; volume?: number },
+        onEnd?: () => void,
     ): void {
         this.cancel();
         const u = new SpeechSynthesisUtterance(text);
@@ -31,23 +31,19 @@ export class BrowserTtsService {
         u.onend = () => {
             if (this.utterance !== u) return;
             this.utterance = null;
-            this.onSegmentEnd?.();
+            onEnd?.();
         };
         u.onerror = (e) => {
             if (this.utterance !== u || INTERRUPTION_ERRORS.has(e.error)) return;
             console.error('Browser TTS error:', e.error);
         };
         this.utterance = u;
-        window.speechSynthesis.speak(u);
+        window.speechSynthesis?.speak(u);
     }
 
     cancel(): void {
         this.utterance = null;
         window.speechSynthesis?.cancel();
-    }
-
-    setOnSegmentEnd(cb: () => void): void {
-        this.onSegmentEnd = cb;
     }
 }
 
