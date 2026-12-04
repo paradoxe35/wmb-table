@@ -1,7 +1,4 @@
-import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { AppProcess } from './driver/app-process';
@@ -10,6 +7,7 @@ import type { CdpSession } from './driver/cdp';
 import { SettingsPage } from './driver/settings-page';
 import { MOCK_MODEL_ID } from './mock-llm/scenario';
 import { startMockLlmServer } from './mock-llm/server';
+import { startLoggingProxy, type LoggedRequest } from './mock-tts/logging-proxy';
 import { OPENAI_CARD, OpenAiServerRun, READ_ALOUD, repoRoot, sleep } from './openai-tts-page';
 
 /**
@@ -19,60 +17,11 @@ import { OPENAI_CARD, OpenAiServerRun, READ_ALOUD, repoRoot, sleep } from './ope
  *   --server https://tts.example.org/v1 --key KEY [--out dir] [--cache-dir dir]
  */
 
-interface Logged {
-    method: string;
-    path: string;
-    status: number;
-    body?: { model?: string; voice?: unknown; input?: string };
-    audioHash?: string;
-}
-
-async function startLoggingProxy(
-    target: string,
-): Promise<{ server: Server; url: string; log: Logged[] }> {
-    const log: Logged[] = [];
-    const targetUrl = new URL(target);
-    const server = createServer(async (req, res) => {
-        const chunks: Buffer[] = [];
-        for await (const chunk of req) chunks.push(chunk as Buffer);
-        const body = Buffer.concat(chunks);
-        const path = (req.url ?? '/').replace(/^\/v1/, '');
-        const headers = Object.fromEntries(
-            Object.entries(req.headers).filter(
-                ([name]) => !['host', 'connection', 'content-length'].includes(name),
-            ),
-        ) as Record<string, string>;
-        const response = await fetch(`${targetUrl.href.replace(/\/$/, '')}${path}`, {
-            method: req.method,
-            headers,
-            body: body.length > 0 ? body : undefined,
-        });
-        const answer = Buffer.from(await response.arrayBuffer());
-        const isSpeech = path.startsWith('/audio/speech');
-        log.push({
-            method: req.method ?? 'GET',
-            path,
-            status: response.status,
-            ...(isSpeech ? { body: JSON.parse(body.toString()) } : {}),
-            ...(isSpeech && response.ok
-                ? { audioHash: createHash('sha1').update(answer).digest('hex').slice(0, 12) }
-                : {}),
-        });
-        res.writeHead(response.status, {
-            'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
-        });
-        res.end(answer);
-    });
-    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
-    const { port } = server.address() as AddressInfo;
-    return { server, url: `http://127.0.0.1:${port}/v1`, log };
-}
-
 class LiveRun extends OpenAiServerRun {
     private readonly page: CdpSession;
-    private readonly log: Logged[];
+    private readonly log: LoggedRequest[];
 
-    constructor(cdp: CdpSession, outDir: string, log: Logged[]) {
+    constructor(cdp: CdpSession, outDir: string, log: LoggedRequest[]) {
         super(cdp, outDir);
         this.page = cdp;
         this.log = log;
@@ -88,7 +37,7 @@ class LiveRun extends OpenAiServerRun {
         await this.setOpenAi(`{ voiceId: undefined, model: undefined, ...${fields} }`);
     }
 
-    speech(): Logged[] {
+    speech(): LoggedRequest[] {
         return this.log.filter((entry) => entry.path.startsWith('/audio/speech'));
     }
 
@@ -122,7 +71,7 @@ class LiveRun extends OpenAiServerRun {
         );
     }
 
-    async testVoice(label: string): Promise<Logged | undefined> {
+    async testVoice(label: string): Promise<LoggedRequest | undefined> {
         const before = this.speech().length;
         await new SettingsPage(this.page).clickText('button', label);
         for (let i = 0; i < 300 && this.speech().length === before; i++) await sleep(200);
@@ -270,8 +219,8 @@ async function main(): Promise<void> {
         await cdp.evaluate(`window.api.tts.resolveConfigForLanguage('sw')`, 60_000);
         const swahili = await run.saved();
         run.check(
-            "Swahili: the africa-swh model with its own voice, since jane can't use it",
-            swahili.model === 'africa-swh' && swahili.voiceId === 'swh',
+            'Swahili: jane is kept, with a model she works with',
+            swahili.model === 'english' && swahili.voiceId === 'jane',
             swahili,
         );
 

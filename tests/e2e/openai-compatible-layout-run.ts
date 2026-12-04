@@ -7,6 +7,7 @@ import type { CdpSession } from './driver/cdp';
 import { SettingsPage } from './driver/settings-page';
 import { MOCK_MODEL_ID } from './mock-llm/scenario';
 import { startMockLlmServer } from './mock-llm/server';
+import { startLoggingProxy, type LoggedRequest } from './mock-tts/logging-proxy';
 import { OpenAiServerRun, repoRoot, sleep, type Theme } from './openai-tts-page';
 
 /**
@@ -142,7 +143,7 @@ class LayoutRun extends OpenAiServerRun {
     /** The titles inside "Paramètres avancés", in order. */
     sections(card: string): Promise<string[]> {
         return this.page.evaluate<string[]>(
-            `[...(${card}.querySelector('.ant-collapse-body')?.querySelectorAll('.tts-field-label') ?? [])].map((l) => l.innerText.trim())`,
+            `[...(${card}.querySelector('.ant-collapse-body')?.querySelectorAll('.ant-typography > strong') ?? [])].map((l) => l.innerText.trim())`,
         );
     }
 
@@ -156,6 +157,12 @@ async function serverVoices(baseUrl: string, key?: string) {
         headers: key ? { Authorization: `Bearer ${key}` } : {},
     });
     return ((await response.json()) as { data: { id: string; name: string; type: string }[] }).data;
+}
+
+async function modelsThatClone(baseUrl: string): Promise<string[]> {
+    const response = await fetch(`${baseUrl}/models`);
+    const { data } = (await response.json()) as { data: { id: string; voice_cloning?: boolean }[] };
+    return data.filter((model) => model.voice_cloning).map((model) => model.id);
 }
 
 async function main(): Promise<void> {
@@ -172,7 +179,8 @@ async function main(): Promise<void> {
     const cacheDir = resolve(values['cache-dir'] ?? join(repoRoot, 'tmp/e2e-cache'));
     mkdirSync(outDir, { recursive: true });
     const openServer = values.open!;
-    const openSettings = `{ baseUrl: ${JSON.stringify(openServer)}, voiceId: undefined, model: undefined }`;
+    const proxy = await startLoggingProxy(openServer);
+    const openSettings = `{ baseUrl: ${JSON.stringify(proxy.url)}, voiceId: undefined, model: undefined }`;
     const consentSettings = `{ baseUrl: ${JSON.stringify(values.consent ?? '')}, apiKey: ${JSON.stringify(values.key ?? '')}, voiceId: undefined, model: undefined }`;
 
     const llm = await startMockLlmServer({ logFile: join(outDir, 'llm-requests.jsonl') });
@@ -258,14 +266,33 @@ async function main(): Promise<void> {
         run.check('the new voice is chosen', chosen);
         await sleep(1000);
         await run.shotBothThemes('reference-cloned-fr');
-        const preview = await cdp.evaluate<{ bytes?: number; error?: string }>(
-            `window.api.tts.previewVoice('fr').then((r) => ({ bytes: r.audioBase64.length }), (e) => ({ error: e.message }))`,
-            180_000,
+        const cloningModels = await modelsThatClone(openServer);
+        const spokenBefore = proxy.log.filter((r) => r.path.startsWith('/audio/speech')).length;
+        await new SettingsPage(cdp).clickText('button', 'Tester la voix');
+        let preview: LoggedRequest | undefined;
+        for (let i = 0; i < 600 && !preview; i++) {
+            await sleep(300);
+            preview = proxy.log.filter((r) => r.path.startsWith('/audio/speech'))[spokenBefore];
+        }
+        run.check(
+            'the real Preview on a French library reads with the cloned voice and a model it works with',
+            JSON.stringify(preview?.body?.voice).includes(created?.id ?? '?') &&
+                cloningModels.includes(preview?.body?.model ?? '') &&
+                preview?.status === 200,
+            preview,
+        );
+        await sleep(1500);
+        const errors = await cdp.evaluate<string>(
+            `[...document.querySelectorAll('.ant-message-error')].map((m) => m.innerText).join(' | ')`,
+        );
+        run.check('the Preview shows no error', errors === '', errors);
+        const after = await cdp.evaluate<{ voiceId?: string; model?: string }>(
+            `window.api.tts.getSettings().then((s) => s.providers['openai-compatible'])`,
         );
         run.check(
-            "the cloned reference voice speaks, or the server says in its own words why it can't",
-            Boolean(preview.bytes) || /Le serveur de voix a répondu/.test(preview.error ?? ''),
-            preview,
+            'the cloned voice is still the chosen one after the Preview',
+            after.voiceId === created?.id && cloningModels.includes(after.model ?? ''),
+            after,
         );
         if (created) {
             await fetch(`${openServer}/audio/voices/${encodeURIComponent(created.id)}`, {
@@ -289,7 +316,7 @@ async function main(): Promise<void> {
             const text = await run.cardText(COMPATIBLE_CARD);
             run.check(
                 'with consent required, the reference voice is disabled and says why',
-                disabled && text.includes("Ce serveur demande l'enregistrement du consentement"),
+                disabled && text.includes("Le clonage demande l'enregistrement du consentement"),
                 text.slice(0, 900),
             );
             await run.shotBothThemes('reference-consent-fr');
@@ -301,6 +328,8 @@ async function main(): Promise<void> {
         console.log(`\n${passed}/${total} checks passed. Output: ${outDir}`);
         await app.stop();
         await llm.close();
+        proxy.server.close();
+        writeFileSync(join(outDir, 'requests.json'), JSON.stringify(proxy.log, null, 2));
         if (!run || passed !== total || total === 0) process.exitCode = 1;
     }
 }
