@@ -634,6 +634,28 @@ const en: Record<string, string> = {
         'The server lists no models or voices. Type them as the server expects them.',
     'Choisissez une voix du serveur, ou saisissez son identifiant.':
         "Pick one of the server's voices, or type its ID.",
+    Femme: 'Female',
+    Homme: 'Male',
+    Neutre: 'Neutral',
+    'Automatique : {{model}}': 'Automatic: {{model}}',
+    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
+        'Leave empty to read each document with the model of its language.',
+    'Toute voix peut lire toutes les langues des modèles avec lesquels elle fonctionne.':
+        'Any voice can read every language of the models it works with.',
+    'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
+        'Cloned voices only work with these models: {{models}}.',
+    'Le serveur ne propose pas la voix « {{voice}} ». La lecture échouera : choisissez une voix de la liste.':
+        'The server does not offer the voice “{{voice}}”. Reading will fail: pick a voice from the list.',
+    'Le serveur ne propose pas le modèle « {{model}} ». La lecture échouera : choisissez un modèle de la liste.':
+        'The server does not offer the model “{{model}}”. Reading will fail: pick a model from the list.',
+    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
+        'The voice “{{voice}}” cannot read the language of this text ({{language}}). Pick another voice.',
+    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
+        'The voice “{{voice}}” does not work with the model “{{model}}”: the server will refuse to read.',
+    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
+        'The model “{{model}}” reads {{modelLanguage}}, not the language of this text ({{language}}). Pick “Automatic” or a model of this language.',
+    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
+        'No model on the server reads the language of this text ({{language}}). The model “{{model}}” will read it.',
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
     'Ajouter une voix clonée': 'Add a cloned voice',

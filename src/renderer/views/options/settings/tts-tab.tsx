@@ -152,13 +152,18 @@ export default function TtsTab() {
                     volume: cfg?.volume,
                 });
             } else {
+                let shown = settings;
                 if (settings.autoSwitchVoice) {
                     const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
                     if (resolved) {
                         applyCanonicalSettings(resolved);
+                        shown = resolved;
                     }
                 }
-                const result = await window.api.tts.previewVoice(speechLanguage);
+                const result = await window.api.tts.previewVoice(
+                    speechLanguage,
+                    shown.providers[shown.activeProvider]?.voiceId,
+                );
                 ttsAudioPlayer.play(result.audioBase64, result.mimeType, settings.rate ?? 1);
             }
 

@@ -10,7 +10,8 @@ import {
     voiceForm,
 } from '@main/services/tts/openai-voice-cloning';
 import { parseVoiceList } from '@main/services/tts/openai-server';
-import { TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
+import { NO_VOICE_CLONING, TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
+import { POCKET_MODELS_JSON } from '../../../../helpers/pocket-tts-fixture';
 
 vi.mock('electron-log', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -236,6 +237,32 @@ describe('fetchVoiceCloningSupport', () => {
             }),
         );
         expect((await fetchVoiceCloningSupport(LOCAL)).supported).toBe(false);
+    });
+
+    it('names the models that can use a cloned voice, when the server says', async () => {
+        serve({
+            [`${LOCAL.baseUrl}/models`]: () => Response.json(POCKET_MODELS_JSON),
+            [`${LOCAL.baseUrl}/audio/consent_phrases`]: () =>
+                Response.json({ consent_required: true, data: [] }),
+        });
+        expect(await fetchVoiceCloningSupport(LOCAL)).toEqual({
+            supported: true,
+            consentRequired: true,
+            consentPhrases: [],
+            cloningModels: ['africa-swh'],
+        });
+    });
+
+    it('offers no cloning when every model says it cannot use a cloned voice', async () => {
+        const noCloning = POCKET_MODELS_JSON.data.map((model) =>
+            'voice_cloning' in model ? { ...model, voice_cloning: false } : model,
+        );
+        serve({
+            [`${LOCAL.baseUrl}/models`]: () => Response.json({ data: noCloning }),
+            [`${LOCAL.baseUrl}/audio/consent_phrases`]: () =>
+                Response.json({ consent_required: true, data: [] }),
+        });
+        expect(await fetchVoiceCloningSupport(LOCAL)).toEqual(NO_VOICE_CLONING);
     });
 });
 

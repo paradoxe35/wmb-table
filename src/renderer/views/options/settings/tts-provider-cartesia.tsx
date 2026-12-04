@@ -14,7 +14,7 @@ import {
     providerUpdate,
     type ProviderConfigProps,
 } from './tts-shared';
-import { ClonedVoicesList, VoiceCloneForm } from './tts-elevenlabs-voice-clone';
+import { ClonedVoicesList, VoiceCloneForm } from './tts-voice-clone';
 import TtsReferenceVoices from './tts-reference-voices';
 
 const { Text } = Typography;

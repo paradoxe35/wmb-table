@@ -36,23 +36,10 @@ function modelSpeaks(model: OpenAiServerModel, language: string): boolean {
 }
 
 /**
- * A Pocket TTS voice reads the language of every model it works with, not only its own:
- * `jane` is English but reads French through the `french` model. Undefined when nobody says.
+ * The model carries the language, so any voice reads any language its model reads: `jane` is
+ * English but reads French through `french`. A server that lists no models for a voice lets it
+ * speak with any.
  */
-export function voiceSpeaksLanguage(
-    voice: TtsVoice,
-    language: string,
-    models: readonly OpenAiServerModel[],
-): boolean | undefined {
-    const throughModels = (voice.models ?? [])
-        .map((id) => modelLanguageOf(models, id))
-        .filter((code): code is string => Boolean(code));
-    const languages = throughModels.length > 0 ? throughModels : voice.languageCodes;
-    if (languages.length === 0) return undefined;
-    return languages.some((code) => sameLanguage(code, language));
-}
-
-/** A server that lists no models for a voice lets it speak with any. */
 export function voiceFitsModel(
     voice: TtsVoice,
     modelId: string,
@@ -103,20 +90,16 @@ function voiceWarning(
     language: string,
     models: readonly OpenAiServerModel[],
 ): TtsChoiceWarning | undefined {
-    if (!voiceFitsModel(voice, model, models)) {
-        return modelChosen
-            ? { kind: 'voiceModel', voice: voice.id, model }
-            : { kind: 'voiceLanguage', voice: voice.id, language };
-    }
-    if (voiceSpeaksLanguage(voice, language, models) === false) {
-        return { kind: 'voiceLanguage', voice: voice.id, language };
-    }
-    return undefined;
+    if (voiceFitsModel(voice, model, models)) return undefined;
+    return modelChosen
+        ? { kind: 'voiceModel', voice: voice.id, model }
+        : { kind: 'voiceLanguage', voice: voice.id, language };
 }
 
 /**
- * What will go wrong with the reader's choice for a document language. The choice is never
- * changed: the reader sees why instead. A server that lists nothing gets no warning.
+ * What will go wrong with the reader's choice for a document language: a model of another
+ * language, or a voice the needed model cannot use. The choice is never changed: the reader sees
+ * why instead. A server that lists nothing gets no warning.
  */
 export function openAiServerChoiceWarnings(
     catalog: OpenAiServerCatalog,

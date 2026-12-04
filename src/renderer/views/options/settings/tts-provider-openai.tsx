@@ -1,11 +1,20 @@
 import { Select, Space, type SelectProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TtsProviderInfo, TtsProviderSettings } from '@shared/tts.types';
+import { LANG_LABELS_NATIVE, voiceLanguageCode } from '@shared/tts.types';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
-import { ApiKeyLink, Field, providerConfigUpdate, type ProviderConfigProps } from './tts-shared';
-import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
+import {
+    ApiKeyLink,
+    Field,
+    providerConfigUpdate,
+    useSettingsSpeechLanguage,
+    type ProviderConfigProps,
+} from './tts-shared';
+import { ClonedTag, ServerVoiceCloning } from './tts-voice-clone';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
+
+const CLONE_LANGUAGES = Object.keys(LANG_LABELS_NATIVE);
 
 interface OpenAIConfigProps extends ProviderConfigProps {
     info?: TtsProviderInfo;
@@ -13,6 +22,7 @@ interface OpenAIConfigProps extends ProviderConfigProps {
 
 export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigProps) {
     const { t } = useTranslation();
+    const speechLanguage = useSettingsSpeechLanguage();
     const cfg = settings.providers.openai;
     const onChange = (patch: Partial<TtsProviderSettings>) =>
         onUpdate(providerConfigUpdate(settings, 'openai', patch));
@@ -82,11 +92,13 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                     options={voiceOptions}
                 />
             </Field>
-            <ClonedVoicesSection
-                provider="openai"
+            <ServerVoiceCloning
+                providerType="openai"
                 support={cloning}
                 voices={clonedVoices}
-                onCreated={(voice) =>
+                languages={CLONE_LANGUAGES}
+                defaultLanguage={voiceLanguageCode(speechLanguage)}
+                onCloned={(_id, voice) =>
                     onChange({ clonedVoices: [...clonedVoices, voice], voiceId: voice.id })
                 }
                 onDelete={deleteVoice}

@@ -22,6 +22,8 @@ const { default: OpenAIConfig } =
     await import('@renderer/views/options/settings/tts-provider-openai');
 const { default: OpenAiCompatibleConfig } =
     await import('@renderer/views/options/settings/tts-provider-openai-compatible');
+const { default: ElevenLabsConfig } =
+    await import('@renderer/views/options/settings/tts-provider-elevenlabs');
 
 const LOCAL = 'http://127.0.0.1:8000/v1';
 const INFO = {
@@ -39,7 +41,7 @@ const CONSENT: VoiceCloningSupport = {
     ],
 };
 const OPEN: VoiceCloningSupport = { supported: true, consentRequired: false, consentPhrases: [] };
-const ADD = 'Ajouter une voix clonée';
+const CLONE = 'Cloner une voix';
 
 let catalog: OpenAiServerCatalog;
 const api = {
@@ -80,12 +82,11 @@ function pick(id: string, file: File): void {
 }
 
 function createButton(): HTMLButtonElement {
-    return screen.getByRole('button', { name: 'Créer la voix' }) as HTMLButtonElement;
+    return screen.getByRole('button', { name: 'Cloner' }) as HTMLButtonElement;
 }
 
-async function openDialog(): Promise<void> {
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(ADD) }));
-    await screen.findByRole('dialog');
+async function openForm(): Promise<void> {
+    await screen.findByText(CLONE);
 }
 
 function fillNameAndSample(): void {
@@ -117,14 +118,14 @@ describe('cloned voices on a custom server', () => {
             baseUrl: LOCAL,
             apiKey: undefined,
         });
-        expect(screen.queryByText(ADD)).toBeNull();
+        expect(screen.queryByText(CLONE)).toBeNull();
         expect(screen.queryByText('Voix clonées')).toBeNull();
     });
 
     it('adds a voice in one step, with the permission box, when no consent is needed', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(OPEN);
         const onUpdate = renderConfig({ baseUrl: LOCAL, apiKey: 'k' });
-        await openDialog();
+        await openForm();
 
         expect(screen.queryByText('Enregistrement du consentement')).toBeNull();
         fillNameAndSample();
@@ -156,7 +157,7 @@ describe('cloned voices on a custom server', () => {
     it('asks for the consent recording and shows the phrase in the voice language', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(CONSENT);
         renderConfig({ baseUrl: LOCAL });
-        await openDialog();
+        await openForm();
 
         expect(screen.getByText('Enregistrement du consentement')).toBeTruthy();
         expect(screen.getByText(PHRASE)).toBeTruthy();
@@ -174,18 +175,18 @@ describe('cloned voices on a custom server', () => {
         });
     });
 
-    it('shows why the server refused the voice, and keeps the dialog open', async () => {
+    it('shows why the server refused the voice, in the form', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(OPEN);
         api.cloneVoice.mockRejectedValueOnce(new Error(TTS_SERVER_ERRORS.auth));
         renderConfig({ baseUrl: LOCAL });
-        await openDialog();
+        await openForm();
         fillNameAndSample();
         fireEvent.click(document.getElementById('tts-clone-permission') as HTMLInputElement);
         await waitFor(() => expect(createButton().disabled).toBe(false));
         fireEvent.click(createButton());
 
-        const dialog = screen.getByRole('dialog');
-        expect(await within(dialog).findByText(TTS_SERVER_ERRORS.auth)).toBeTruthy();
+        const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
+        expect(await within(form).findByText(TTS_SERVER_ERRORS.auth)).toBeTruthy();
     });
 
     it('deletes a cloned voice after confirmation and forgets it as the chosen voice', async () => {
@@ -217,7 +218,7 @@ describe('cloned voices on OpenAI', () => {
         renderConfig({});
         await act(async () => {});
         expect(api.getOpenAiVoiceCloning).not.toHaveBeenCalled();
-        expect(screen.queryByText(ADD)).toBeNull();
+        expect(screen.queryByText(CLONE)).toBeNull();
     });
 
     it('stays hidden for an account OpenAI does not offer cloning to', async () => {
@@ -225,13 +226,13 @@ describe('cloned voices on OpenAI', () => {
         await act(async () => {});
         expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith({ kind: 'official' });
         expect(JSON.stringify(api.getOpenAiVoiceCloning.mock.calls)).not.toContain('sk');
-        expect(screen.queryByText(ADD)).toBeNull();
+        expect(screen.queryByText(CLONE)).toBeNull();
     });
 
     it('keeps the voices it cloned, since OpenAI cannot list them', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(CONSENT);
         const onUpdate = renderConfig({ apiKey: 'sk' });
-        await openDialog();
+        await openForm();
         fillNameAndSample();
         pick('tts-clone-consent', wav('accord.wav'));
         fireEvent.click(document.getElementById('tts-clone-permission') as HTMLInputElement);
@@ -260,5 +261,49 @@ describe('cloned voices on OpenAI', () => {
 
         await waitFor(() => expect(savedOpenAi(onUpdate)).toMatchObject({ clonedVoices: [] }));
         expect(api.deleteClonedVoice).toHaveBeenCalledWith('openai', 'voice_1');
+    });
+});
+
+describe('one clone form for every provider', () => {
+    it('is the form ElevenLabs uses, on an OpenAI-compatible server too', async () => {
+        const settings = { providers: { elevenlabs: {} } } as unknown as TtsSettings;
+        const { unmount } = render(
+            <ElevenLabsConfig settings={settings} info={INFO} onUpdate={vi.fn()} />,
+        );
+        fireEvent.click(screen.getByText('Paramètres avancés'));
+        const elevenLabsForm = await waitFor(() => {
+            const form = document.querySelector('.tts-voice-clone-form');
+            expect(form).toBeTruthy();
+            return form as HTMLElement;
+        });
+        expect(within(elevenLabsForm).queryByText('Enregistrement du consentement')).toBeNull();
+        unmount();
+
+        api.getOpenAiVoiceCloning.mockResolvedValue(CONSENT);
+        renderConfig({ baseUrl: LOCAL });
+        await openForm();
+        const serverForm = document.querySelector('.tts-voice-clone-form') as HTMLElement;
+        expect(within(serverForm).getByRole('button', { name: 'Cloner' })).toBeTruthy();
+        expect(within(serverForm).getByText('Enregistrement du consentement')).toBeTruthy();
+    });
+
+    it('says which models can use a cloned voice, and starts in their language', async () => {
+        api.getOpenAiVoiceCloning.mockResolvedValue({ ...OPEN, cloningModels: ['africa-swh'] });
+        catalog = {
+            models: [
+                { id: 'french', language: 'fr', voiceCloning: false },
+                { id: 'africa-swh', language: 'sw', voiceCloning: true },
+            ],
+            voices: [],
+        };
+        renderConfig({ baseUrl: LOCAL });
+
+        expect(
+            await screen.findByText(
+                'Les voix clonées ne fonctionnent qu’avec ces modèles : africa-swh.',
+            ),
+        ).toBeTruthy();
+        const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
+        expect(within(form).getByText('Kiswahili')).toBeTruthy();
     });
 });

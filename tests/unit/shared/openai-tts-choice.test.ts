@@ -6,7 +6,6 @@ import {
     modelLanguageOf,
     openAiServerChoiceWarnings,
     voiceFitsModel,
-    voiceSpeaksLanguage,
 } from '@shared/openai-tts-choice';
 import type { OpenAiServerCatalog } from '@shared/openai-tts-server';
 
@@ -77,21 +76,6 @@ describe('server models and their aliases', () => {
 });
 
 describe('what a voice can read', () => {
-    it('reads every language of the models it works with, not only its own', () => {
-        expect(voiceSpeaksLanguage(voice('jane'), 'fr', POCKET_CATALOG.models)).toBe(true);
-        expect(voiceSpeaksLanguage(voice('estelle'), 'en', POCKET_CATALOG.models)).toBe(true);
-        expect(voiceSpeaksLanguage(voice('swh'), 'fr', POCKET_CATALOG.models)).toBe(false);
-        expect(voiceSpeaksLanguage(voice('swh'), 'sw', POCKET_CATALOG.models)).toBe(true);
-    });
-
-    it('falls back to the voice language when the server names no model for it', () => {
-        const kokoro = { id: 'ff_siwis', name: 'Siwis', languageCodes: ['fr'] };
-        expect(voiceSpeaksLanguage(kokoro, 'fr', [])).toBe(true);
-        expect(voiceSpeaksLanguage(kokoro, 'en', [])).toBe(false);
-        const silent = { id: 'x', name: 'x', languageCodes: [] };
-        expect(voiceSpeaksLanguage(silent, 'en', [])).toBeUndefined();
-    });
-
     it('works with a model, or an alias of it, the voice lists', () => {
         expect(voiceFitsModel(voice('jane'), 'french', POCKET_CATALOG.models)).toBe(true);
         expect(voiceFitsModel(voice('jane'), 'tts-1', POCKET_CATALOG.models)).toBe(true);
@@ -131,6 +115,14 @@ describe('openAiServerChoiceWarnings', () => {
         expect(warn({ voiceId: 'jane' })).toEqual([]);
         expect(warn({ voiceId: 'jane', model: 'french' })).toEqual([]);
         expect(warn({})).toEqual([]);
+    });
+
+    it('lets a voice that names no models read any language', () => {
+        const kokoro = {
+            models: [{ id: 'kokoro' }],
+            voices: [{ id: 'ff_siwis', name: 'Siwis', languageCodes: ['fr'] }],
+        };
+        expect(openAiServerChoiceWarnings(kokoro, { voiceId: 'ff_siwis' }, 'en')).toEqual([]);
     });
 
     it('warns about a voice that cannot read the document language', () => {

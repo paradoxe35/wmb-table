@@ -621,6 +621,28 @@ const sw: Record<string, string> = {
         'Seva haiorodheshi modeli wala sauti. Ziandike jinsi seva inavyozitarajia.',
     'Choisissez une voix du serveur, ou saisissez son identifiant.':
         'Chagua sauti ya seva, au andika kitambulisho chake.',
+    Femme: 'Kike',
+    Homme: 'Kiume',
+    Neutre: 'Isiyo na jinsia',
+    'Automatique : {{model}}': 'Otomatiki: {{model}}',
+    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
+        'Acha tupu ili kusoma kila hati kwa modeli ya lugha yake.',
+    'Toute voix peut lire toutes les langues des modèles avec lesquels elle fonctionne.':
+        'Sauti yoyote inaweza kusoma lugha zote za modeli inazofanya nazo kazi.',
+    'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
+        'Sauti zilizonakiliwa hufanya kazi na modeli hizi tu: {{models}}.',
+    'Le serveur ne propose pas la voix « {{voice}} ». La lecture échouera : choisissez une voix de la liste.':
+        'Seva haitoi sauti “{{voice}}”. Usomaji utashindwa: chagua sauti kutoka kwenye orodha.',
+    'Le serveur ne propose pas le modèle « {{model}} ». La lecture échouera : choisissez un modèle de la liste.':
+        'Seva haitoi modeli “{{model}}”. Usomaji utashindwa: chagua modeli kutoka kwenye orodha.',
+    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
+        'Sauti “{{voice}}” haiwezi kusoma lugha ya maandishi haya ({{language}}). Chagua sauti nyingine.',
+    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
+        'Sauti “{{voice}}” haifanyi kazi na modeli “{{model}}”: seva itakataa kusoma.',
+    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
+        'Modeli “{{model}}” inasoma {{modelLanguage}}, si lugha ya maandishi haya ({{language}}). Chagua “Otomatiki” au modeli ya lugha hii.',
+    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
+        'Hakuna modeli ya seva inayosoma lugha ya maandishi haya ({{language}}). Modeli “{{model}}” itayasoma.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
     'Ajouter une voix clonée': 'Ongeza sauti iliyonakiliwa',

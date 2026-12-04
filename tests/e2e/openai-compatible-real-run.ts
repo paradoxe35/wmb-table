@@ -209,7 +209,7 @@ class RealServerRun extends OpenAiServerRun {
         );
         await this.openOpenAiSettings();
         await this.page.waitFor(
-            `[...document.querySelectorAll('button')].some((b) => b.innerText.includes('Ajouter une voix clonée'))`,
+            `Boolean(document.getElementById('tts-clone-name'))`,
             `${label} add button`,
             20_000,
         );
@@ -235,9 +235,9 @@ class RealServerRun extends OpenAiServerRun {
         await sleep(300);
         await this.shotBothThemes(`clone-dialog-${label}-fr`);
         const before = (await serverVoices(baseUrl)).filter((v) => v.type === 'audio_sample');
-        await settings.clickText('.ant-modal button', 'Créer la voix');
+        await settings.clickText('.tts-voice-clone-form button', 'Cloner');
         await this.page.waitFor(
-            `!document.querySelector('.ant-modal-wrap:not([style*="display: none"]) #tts-clone-name')`,
+            `document.getElementById('tts-clone-name')?.value === ''`,
             `${label} the dialog closed`,
             120_000,
         );
@@ -291,10 +291,10 @@ class RealServerRun extends OpenAiServerRun {
 
         await this.openOpenAiSettings();
         await this.page.waitFor(
-            `Boolean(document.querySelector('.tts-openai-cloned-voices button[aria-label]'))`,
+            `Boolean(document.querySelector('.tts-cloned-voices button[aria-label]'))`,
             'cloned list',
         );
-        await settings.click('.tts-openai-cloned-voices button[aria-label]');
+        await settings.click('.tts-cloned-voices button[aria-label]');
         await settings.clickText('.ant-popconfirm button', 'Oui');
         let gone = false;
         for (let i = 0; i < 50 && !gone; i++) {
