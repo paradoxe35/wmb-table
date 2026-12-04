@@ -178,7 +178,7 @@ describe.skipIf(!hasPacks)('the PDF layer on the real packs', () => {
             title: 'Desperation',
             date: '63-0901E',
             sermonId: '63-0901E',
-            paragraph: 9,
+            location: 'par. 9-25',
         });
         expect(notes.every((note) => note.n > 0 && note.raw.length > 0)).toBe(true);
     });

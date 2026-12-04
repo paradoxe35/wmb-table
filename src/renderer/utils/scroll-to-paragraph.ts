@@ -31,6 +31,14 @@ export function scrollToParagraph(container: HTMLElement | null, paragraphIndex:
     return true;
 }
 
+/** Scrolls a document to its start, drawing the eye nowhere. Returns false until it has paragraphs. */
+export function scrollToDocumentStart(container: HTMLElement | null): boolean {
+    if (!container?.querySelector('[data-paragraph-index]')) return false;
+    container.scrollTop = 0;
+    noteUserJump(container);
+    return true;
+}
+
 /** Briefly draws the eye to an element; only one element flashes at a time. */
 export function flashElement(el: HTMLElement, className = BLINK_CLASS): void {
     activeBlinkCleanup?.();

@@ -323,9 +323,7 @@ export default function BookDocumentView() {
                     highlightsByParagraph={highlightsByParagraph}
                 />
             </div>
-            {content && citedNotes.length > 0 && (
-                <BookReferenceList notes={citedNotes} languageCode={content.book.languageCode} />
-            )}
+            {content && citedNotes.length > 0 && <BookReferenceList notes={citedNotes} />}
         </DocumentBody>
     );
 }

@@ -1,26 +1,31 @@
 import { useTranslation } from 'react-i18next';
+import { getNoteSermonId } from '@shared/book-citation';
 import {
+    closeReference,
     formatPrintedReference,
+    findPlaceInSermon,
     isTruncatedReference,
     repairReference,
     type CitedReferenceNote,
 } from '@renderer/lib/book-reference-notes';
 import { useOpenLibrarySermon } from './use-open-library-sermon';
 
-function ReferenceEntry({
-    note,
-    languageCode,
-}: {
-    note: CitedReferenceNote;
-    languageCode: string;
-}) {
+function ReferenceEntry({ note }: { note: CitedReferenceNote }) {
     const { t } = useTranslation();
     const { getSermonById, open } = useOpenLibrarySermon();
     const sermon = getSermonById(note.sermonId ?? note.citation?.sermonId ?? '');
     const source = sermon ?? note.citation;
+    const place = findPlaceInSermon(note, sermon);
+    const printed = !isTruncatedReference(note.raw)
+        ? note.raw
+        : source
+          ? repairReference(note.raw, source)
+          : closeReference(note.raw);
     const text = formatPrintedReference(
-        source && isTruncatedReference(note.raw) ? repairReference(note.raw, source) : note.raw,
-        languageCode,
+        printed,
+        note,
+        place,
+        source?.sermonId ?? getNoteSermonId(note),
     );
     const label = <span className="book-references__number">[{note.n}]</span>;
 
@@ -31,7 +36,7 @@ function ReferenceEntry({
             </li>
         );
     }
-    const openSermon = () => open(sermon, note.paragraph);
+    const openSermon = () => open(sermon, place?.paragraph);
     return (
         <li className="book-references__entry" value={note.n}>
             {label}{' '}
@@ -55,20 +60,14 @@ function ReferenceEntry({
 }
 
 /** A Building Stone's Reference list, as the edition prints it after the excerpts. */
-export function BookReferenceList({
-    notes,
-    languageCode,
-}: {
-    notes: CitedReferenceNote[];
-    languageCode: string;
-}) {
+export function BookReferenceList({ notes }: { notes: CitedReferenceNote[] }) {
     const { t } = useTranslation();
     return (
         <section className="book-references" aria-label={t('Références')} dir="auto">
             <h3 className="book-references__title">{t('Références')}</h3>
             <ol className="book-references__list">
                 {notes.map((note) => (
-                    <ReferenceEntry key={note.n} note={note} languageCode={languageCode} />
+                    <ReferenceEntry key={note.n} note={note} />
                 ))}
             </ol>
         </section>

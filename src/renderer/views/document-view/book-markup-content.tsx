@@ -6,7 +6,7 @@ import { getNoteSermonId } from '@shared/book-citation';
 import { formatBookCitationLabel, type BookParagraphMarks } from '@renderer/lib/book-display';
 import {
     findSoleNoteFor,
-    formatNoteLocator,
+    findPlaceInSermon,
     getNoteTitle,
 } from '@renderer/lib/book-reference-notes';
 import { BookPageBreakMark } from './book-page-marks';
@@ -72,7 +72,7 @@ function BookCitationLink({
     const { t, i18n } = useTranslation();
     const { getSermonById, open } = useOpenLibrarySermon();
     const sermon = getSermonById(note?.sermonId ?? segment?.sermonId ?? '');
-    const paragraph = note?.sermonId ? note.paragraph : undefined;
+    const place = findPlaceInSermon(note, sermon);
     const label =
         languageCode === undefined
             ? undefined
@@ -88,7 +88,7 @@ function BookCitationLink({
                   },
                   languageCode,
                   i18n.language,
-                  note && formatNoteLocator(note, languageCode),
+                  place?.label,
               );
     const className = ['book-citation', label && 'book-citation--readable']
         .filter(Boolean)
@@ -117,7 +117,7 @@ function BookCitationLink({
         );
     }
 
-    const openSermon = () => open(sermon, paragraph);
+    const openSermon = () => open(sermon, place?.paragraph);
     return (
         <a
             className={className}

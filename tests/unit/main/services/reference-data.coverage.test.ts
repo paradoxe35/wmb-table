@@ -5,6 +5,7 @@ import { _setRefDbForTesting } from '@main/database/reference-db';
 import * as refRepo from '@main/database/repositories/reference.repository';
 import * as refDataService from '@main/services/reference-data.service';
 import { forgetIndexedSermons, setIndexedSermons } from '@main/services/sermon-coverage';
+import { getLibraryNumbering } from '@renderer/lib/book-paragraph-places';
 
 const DATA_SQLITE_PATH = resolve(__dirname, '../../../../resources/database/data.sqlite');
 const COMMUNION = '65-1212';
@@ -174,5 +175,19 @@ describe('translator labels', () => {
         expect(russian).toContain('Москва');
         expect(russian).toContain('Неизвестен');
         expect(russian).not.toContain('-');
+    });
+
+    it('numbers the paragraphs of every French translation the library opens, T4 included', () => {
+        installFrenchPackWithout();
+        const opened = new Map(
+            refDataService
+                .getSermonListDeduplicated('fr')
+                .flatMap((sermon) => sermon.availableTranslations)
+                .map((translation) => [translation.translationName, translation]),
+        );
+        expect([...opened.keys()].sort()).toEqual(['SHP', 'T4', 'VGR']);
+        expect(getLibraryNumbering(opened.get('T4'))).toEqual({ plain: true, transcript: false });
+        expect(getLibraryNumbering(opened.get('SHP'))).toEqual({ plain: true, transcript: true });
+        expect(getLibraryNumbering(opened.get('VGR'))).toEqual({ plain: true, transcript: false });
     });
 });

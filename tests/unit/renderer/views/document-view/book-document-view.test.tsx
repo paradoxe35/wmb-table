@@ -64,7 +64,7 @@ const chapterTab = (overrides: Partial<BookTab> = {}): BookTab => ({
 const sermon = {
     sermonId: '63-0321',
     title: 'Le Quatrième Sceau',
-    translationId: 9,
+    translationId: 3,
     languageCode: 'fr',
     dateMs: 0,
     availableTranslations: [],
@@ -200,7 +200,7 @@ describe('BookDocumentView content', () => {
             expect(useDocumentTabsStore.getState().tabs.at(-1)).toMatchObject({
                 type: 'sermon',
                 documentId: '63-0321',
-                translationId: 9,
+                translationId: 3,
                 languageCode: 'fr',
             }),
         );
@@ -611,7 +611,7 @@ describe('BookDocumentView edition marks', () => {
         expect(labels).toEqual([
             ['4', '[Le Quatrième Sceau - March 21, 1963, § 23]', '[Le Quatrième Sceau - 63-0321]'],
             [null, '[Inconnu - January 1, 1999]', '[Inconnu - 99-0101]'],
-            ['5', '[Unknown - page 44]', ''],
+            ['5', '[Unknown]', ''],
         ]);
         expect(
             screen.getByRole('link', { name: '[Le Quatrième Sceau - March 21, 1963, § 23]' }),
@@ -623,10 +623,7 @@ describe('BookDocumentView edition marks', () => {
         const entries = [...document.querySelectorAll('.book-references__entry')].map(
             (entry) => entry.textContent,
         );
-        expect(entries).toEqual([
-            '[4] “Le Quatrième Sceau” (63-0321), § 23',
-            '[5] “Unknown”, page 44',
-        ]);
+        expect(entries).toEqual(['[4] “Le Quatrième Sceau” (63-0321), § 23', '[5] “Unknown”']);
     });
 
     it('opens the source sermon at the paragraph the Reference list names', async () => {
@@ -667,7 +664,7 @@ describe('BookDocumentView edition marks', () => {
 
         expect(referenceEntries()).toEqual([
             '[4] “Le Quatrième Sceau” (63-0321), § 23',
-            '[5] “Unknown”, page 44',
+            '[5] “Unknown”',
         ]);
     });
 
@@ -684,7 +681,7 @@ describe('BookDocumentView edition marks', () => {
 
         expect(referenceEntries()).toEqual([
             '[4] “Le Quatrième Sceau” (63-0321), § 23',
-            '[5] “Unknown”, page 44',
+            '[5] “Unknown”',
         ]);
         expect(paragraph(1).querySelector('.book-citation')?.getAttribute('data-label')).toBe(
             '[Le Quatrième Sceau - March 21, 1963, § 23]',
@@ -779,7 +776,7 @@ describe('BookDocumentView edition marks', () => {
         expect(referenceEntries()).toEqual([
             '[4] "Le Quatrième Sceau" (63-0321), § 23',
             '[5] "Inconnu" (99-0101)',
-            '[6] "Perdu" (12-',
+            '[6] "Perdu"',
         ]);
         expect(document.querySelector('.book-references__entry a')?.textContent).toBe(
             '"Le Quatrième Sceau" (63-0321), § 23',
@@ -787,6 +784,151 @@ describe('BookDocumentView edition marks', () => {
         expect(paragraph(1).querySelector('[data-footnote="6"]')?.getAttribute('data-label')).toBe(
             '[Perdu]',
         );
+    });
+
+    const withPlace = (location: string, translationId = 3) => {
+        useSermonStore.setState({ sermons: [{ ...sermon, translationId }] });
+        const [quatrieme, unknown] = STONE_62.references!.notes;
+        content = {
+            ...STONE_62,
+            references: {
+                ...STONE_62.references!,
+                notes: [
+                    { ...quatrieme, location, raw: `“Le Quatrième Sceau” (63-0321), ${location}` },
+                    unknown,
+                ],
+            },
+        };
+    };
+
+    const openedParagraph = async (name: string) => {
+        fireEvent.click(screen.getByRole('link', { name }));
+        await waitFor(() =>
+            expect(useDocumentTabsStore.getState().tabs.at(-1)).toMatchObject({
+                type: 'sermon',
+                documentId: '63-0321',
+            }),
+        );
+        return useDocumentTabsStore.getState().pendingNavigation?.documentReference;
+    };
+
+    it.each([
+        ['pg. 44', 3],
+        ['Q-No. 379', 3],
+        ['Church Age Book pg. 43-45 / par. 23', 3],
+        ['par. E-23', 3],
+        ['par. 23', 1],
+        ['par. 23', 9],
+    ])(
+        'shows no place for %j in a French translation %i sermon and opens it at its start',
+        async (location, translationId) => {
+            withPlace(location, translationId);
+            api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+            await renderChapter(stoneTab());
+
+            expect(referenceEntries()[0]).toBe('[4] “Le Quatrième Sceau” (63-0321)');
+            expect(paragraph(1).querySelector('.book-citation')?.getAttribute('data-label')).toBe(
+                '[Le Quatrième Sceau - March 21, 1963]',
+            );
+            await openedParagraph('[Le Quatrième Sceau - March 21, 1963]');
+            expect(useDocumentTabsStore.getState().pendingNavigation).toMatchObject({
+                atStart: true,
+            });
+        },
+    );
+
+    it('shows and opens the same place for an entry with no date, from its footnoted citation', async () => {
+        const [quatrieme, unknown] = STONE_62.references!.notes;
+        content = {
+            ...STONE_62,
+            references: {
+                ...STONE_62.references!,
+                notes: [
+                    {
+                        ...quatrieme,
+                        date: null,
+                        sermonId: undefined,
+                        raw: '“Le Quatrième Sceau”, par. 23',
+                    },
+                    unknown,
+                ],
+            },
+        };
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        expect(referenceEntries()[0]).toBe('[4] “Le Quatrième Sceau”, § 23');
+        expect(await openedParagraph('[Le Quatrième Sceau - March 21, 1963, § 23]')).toMatchObject({
+            kind: 'paragraph',
+            paragraphIndex: 23,
+        });
+        expect(useDocumentTabsStore.getState().pendingNavigation?.atStart).toBeUndefined();
+    });
+
+    it('opens a French SHP sermon at the "E" paragraph the Reference list names', async () => {
+        withPlace('par. E-23', 2);
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        expect(referenceEntries()[0]).toBe('[4] “Le Quatrième Sceau” (63-0321), § 23');
+        expect(await openedParagraph('“Le Quatrième Sceau” (63-0321), § 23')).toMatchObject({
+            kind: 'paragraph',
+            paragraphIndex: 23,
+        });
+    });
+
+    const stone101A = (text: string): BookChapterContent => {
+        const plain = 'Il a dit. [Dédicace - 62-1111]';
+        return {
+            ...STONE_62,
+            references: {
+                ...STONE_62.references!,
+                notes: [
+                    {
+                        n: 1,
+                        title: 'Hébreux, Questions & réponses Part I',
+                        date: '57-0925',
+                        location: 'par. 163-177',
+                        raw: '"Hébreux, Questions & réponses Part I" (25-09-57), par. 163-177',
+                    },
+                    { n: 2, title: null, date: null, location: null, raw: '"Dédicace" (11-11-' },
+                ],
+            },
+            paragraphs: [
+                {
+                    lineIndex: 1,
+                    kind: 'text',
+                    content: text,
+                    reference: {
+                        pageStart: false,
+                        pageBreaks: [],
+                        footnotes: [
+                            { n: 1, start: 2, end: 2 },
+                            { n: 2, start: plain.length, end: plain.length },
+                        ],
+                    },
+                },
+            ],
+        };
+    };
+
+    it('lists fr Stone 101A with its date as a sermon code and its cut-short entry completed', async () => {
+        content = stone101A('Il a dit. ~[Dédicace - 62-1111]~');
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        expect(referenceEntries()).toEqual([
+            '[1] "Hébreux, Questions & réponses Part I" (57-0925), § 163-177',
+            '[2] "Dédicace" (62-1111)',
+        ]);
+    });
+
+    it('shows a cut-short entry nothing completes as its closed title alone', async () => {
+        content = stone101A('Il a dit. ~[Pourquoi - 62-1111]~');
+        api.books.getChapters.mockResolvedValue(STONE_CHAPTERS);
+        await renderChapter(stoneTab());
+
+        expect(referenceEntries()[1]).toBe('[2] "Dédicace"');
     });
 
     it('opens the sermon of a footnoted citation at the paragraph its Reference entry names', async () => {

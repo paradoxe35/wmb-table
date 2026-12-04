@@ -26,6 +26,8 @@ export type PendingNavigation = {
     documentReference: DocumentReference;
     /** A book page to land on, at the line the reference names. */
     bookPage?: BookPageStop;
+    /** Lands at the top of the document instead, with nothing flashed. */
+    atStart?: boolean;
 } | null;
 
 interface DocumentTabsState {

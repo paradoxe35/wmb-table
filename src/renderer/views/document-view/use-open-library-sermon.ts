@@ -13,8 +13,8 @@ function hasTextSelection(): boolean {
 }
 
 /**
- * Opens a sermon a book cites, in the library language, at the paragraph a Reference list names.
- * A click that ends a text selection opens nothing.
+ * Opens a sermon a book cites, in the library language, at the paragraph a Reference list names,
+ * else at its start, with nothing flashed. A click that ends a text selection opens nothing.
  */
 export function useOpenLibrarySermon() {
     const { getSermonById } = useSermonLookup();
@@ -31,16 +31,18 @@ export function useOpenLibrarySermon() {
                 translationId: sermon.translationId,
                 languageCode: sermon.languageCode,
             } as const;
-            if (paragraph) {
-                const identity = buildSermonDocumentIdentity(
-                    sermon.sermonId,
-                    sermon.translationId,
-                    sermon.languageCode,
-                );
-                setPendingNavigation(
-                    buildPendingNavigation(request, buildParagraphReference(identity, paragraph)),
-                );
-            }
+            const identity = buildSermonDocumentIdentity(
+                sermon.sermonId,
+                sermon.translationId,
+                sermon.languageCode,
+            );
+            setPendingNavigation({
+                ...buildPendingNavigation(
+                    request,
+                    buildParagraphReference(identity, paragraph ?? 1),
+                ),
+                ...(paragraph ? {} : { atStart: true }),
+            });
             void openDocumentRequest(request);
         },
         [openDocumentRequest, setPendingNavigation],

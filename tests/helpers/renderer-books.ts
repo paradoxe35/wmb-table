@@ -127,7 +127,6 @@ export const STONE_62: BookChapterContent = {
                 location: 'par. 23',
                 raw: '“Le Quatrième Sceau” (63-0321), par. 23',
                 sermonId: '63-0321',
-                paragraph: 23,
             },
             { n: 5, title: 'Unknown', date: null, location: null, raw: '“Unknown”, pg. 44' },
         ],

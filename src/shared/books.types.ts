@@ -110,8 +110,6 @@ export interface BookReferenceNote {
     raw: string;
     /** The sermon in the library, when the date names one. */
     sermonId?: string;
-    /** The sermon paragraph the location starts at, when it is a plain number. */
-    paragraph?: number;
 }
 
 export interface BookChapterReferences extends BookChapterPdf {
