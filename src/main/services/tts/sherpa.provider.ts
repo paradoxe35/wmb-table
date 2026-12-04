@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import log from 'electron-log';
 import type { TtsProvider } from './provider';
 import type {
@@ -21,6 +21,13 @@ import {
     resolveSpeakerCount,
     resolveEngineLanguage,
 } from './sherpa-catalog';
+import {
+    dependencyDownloadMb,
+    findModelDependencies,
+    orphanedDependencies,
+} from './sherpa-catalog-dependencies';
+import { isLoadableModel, type SherpaModelOptions } from './sherpa-model-files';
+import type { ArchiveModelRequest, DependencyFile } from './sherpa-installer';
 import { SimpleCache } from '@main/lib/simple-cache';
 import { getAllCatalogModels, findCatalogModelByModelName } from './sherpa-catalog-data';
 import { refreshSherpaCatalog } from './sherpa-catalog-remote';
@@ -34,74 +41,40 @@ import { trimWavSilence } from './silence';
 // Helpers
 // ---------------------------------------------------------------------------
 
-function findOnnxFiles(dir: string): string[] {
-    if (!existsSync(dir)) return [];
-    try {
-        return readdirSync(dir)
-            .filter((fileName) => extname(fileName) === '.onnx' && !fileName.endsWith('.json'))
-            .map((fileName) => join(dir, fileName));
-    } catch {
-        return [];
-    }
-}
-
-function findVocoderFile(dir: string): string | null {
-    if (!existsSync(dir)) return null;
-    try {
-        const fileName = readdirSync(dir).find(
-            (fileName) => extname(fileName) === '.onnx' && /vocos|vocoder|hifigan/i.test(fileName),
-        );
-        return fileName ? join(dir, fileName) : null;
-    } catch {
-        return null;
-    }
-}
-
-function findAcousticModelFile(dir: string): string | null {
-    if (!existsSync(dir)) return null;
-    try {
-        const fileName = readdirSync(dir).find(
-            (fileName) =>
-                extname(fileName) === '.onnx' &&
-                !/vocos|vocoder|hifigan/i.test(fileName) &&
-                !fileName.endsWith('.json'),
-        );
-        return fileName ? join(dir, fileName) : null;
-    } catch {
-        return null;
-    }
-}
-
-function isModelInstalled(modelDir: string): boolean {
-    // Supertonic splits the voice across four models and ships no `tokens.txt`.
-    if (existsSync(join(modelDir, 'tts.json')) && existsSync(join(modelDir, 'voice.bin'))) {
-        return findOnnxFiles(modelDir).length >= 4;
-    }
-
-    if (!existsSync(join(modelDir, 'tokens.txt'))) {
-        return false;
-    }
-
-    const onnxFiles = findOnnxFiles(modelDir);
-    if (onnxFiles.length === 0) {
-        return false;
-    }
-
-    if (existsSync(join(modelDir, 'voices.bin'))) {
-        return findAcousticModelFile(modelDir) !== null;
-    }
-
-    if (findVocoderFile(modelDir)) {
-        return findAcousticModelFile(modelDir) !== null;
-    }
-
-    return true;
-}
-
 function getSherpaModelsDir(): string {
     const dir = join(getTtsModelsDir(), 'sherpa');
     mkdirSync(dir, { recursive: true });
     return dir;
+}
+
+/** Files several models share, kept apart so deleting one model never takes them away. */
+function getSherpaSharedDir(): string {
+    return join(getTtsModelsDir(), 'sherpa-shared');
+}
+
+function dependencyFiles(modelName: string): DependencyFile[] {
+    return findModelDependencies(modelName).map((dep) => ({
+        url: dep.url,
+        path: join(getSherpaSharedDir(), dep.fileName),
+        sizeBytes: dep.sizeBytes,
+        sha256: dep.sha256,
+    }));
+}
+
+function modelOptions(modelName: string, language?: string): SherpaModelOptions {
+    const entry = findCatalogModelByModelName(modelName);
+    const companions = Object.fromEntries(
+        findModelDependencies(modelName).map((dep) => [
+            dep.role,
+            join(getSherpaSharedDir(), dep.fileName),
+        ]),
+    );
+    return { engine: entry?.engine, language: resolveEngineLanguage(entry, language), companions };
+}
+
+/** Installed means it loads: a model still missing a shared file is offered for download again. */
+function isModelInstalled(modelName: string): boolean {
+    return isLoadableModel(join(getSherpaModelsDir(), modelName), modelOptions(modelName));
 }
 
 interface ModelMeta {
@@ -142,7 +115,7 @@ function getInstalledModelNames(): string[] {
     if (!existsSync(modelsDir)) return [];
     try {
         return readdirSync(modelsDir, { withFileTypes: true })
-            .filter((e) => e.isDirectory() && isModelInstalled(join(modelsDir, e.name)))
+            .filter((e) => e.isDirectory() && isModelInstalled(e.name))
             .map((e) => e.name);
     } catch {
         return [];
@@ -304,12 +277,14 @@ export class SherpaProvider implements TtsProvider {
                     throw new Error('Modèle Sherpa inconnu.');
                 }
 
-                await this.rpc.call<void>(
-                    'downloadModel',
-                    entry.url,
-                    entry.modelName,
-                    getSherpaModelsDir(),
-                );
+                const request: ArchiveModelRequest = {
+                    url: entry.url,
+                    modelName: entry.modelName,
+                    modelsDir: getSherpaModelsDir(),
+                    archiveSizeBytes: entry.filesizeMb * 1024 * 1024,
+                    dependencies: dependencyFiles(entry.modelName),
+                };
+                await this.rpc.call<void>('downloadModel', request);
             }
 
             // Worker already sends 100% progress via RPC — no need to call again
@@ -350,7 +325,7 @@ export class SherpaProvider implements TtsProvider {
                 installed: installedSet.has(entry.modelName),
                 engine: entry.engine,
                 quality: entry.quality,
-                filesizeMb: entry.filesizeMb,
+                filesizeMb: entry.filesizeMb + dependencyDownloadMb(entry.modelName),
             };
         });
     }
@@ -366,6 +341,10 @@ export class SherpaProvider implements TtsProvider {
         const dir = join(getSherpaModelsDir(), modelName);
         if (existsSync(dir)) {
             await rm(dir, { recursive: true, force: true });
+        }
+
+        for (const dep of orphanedDependencies(modelName, getInstalledModelNames())) {
+            await rm(join(getSherpaSharedDir(), dep.fileName), { force: true });
         }
     }
 
@@ -453,16 +432,13 @@ export class SherpaProvider implements TtsProvider {
     }
 
     private async initializeModel(modelName: string, language?: string): Promise<void> {
-        const modelDir = join(getSherpaModelsDir(), modelName);
-        if (!isModelInstalled(modelDir)) {
+        if (!isModelInstalled(modelName)) {
             throw new Error(`Modèle Sherpa-ONNX non trouvé: ${modelName}`);
         }
-        const entry = findCatalogModelByModelName(modelName);
         const ok = await this.rpc.call<boolean>(
             'initialize',
-            modelDir,
-            resolveEngineLanguage(entry, language),
-            entry?.engine,
+            join(getSherpaModelsDir(), modelName),
+            modelOptions(modelName, language),
         );
         if (!ok) throw new Error(`Échec d'initialisation du modèle: ${modelName}`);
         this.activeModel = modelName;
