@@ -118,7 +118,7 @@ Once your API key is entered, click on the `Model` field. A list of available mo
 
 If the test succeeds, the app will show that the connection is working.
 
-<DocScreenshot src="/screenshots/en/en-settings-assistant-cloud-provider.png" alt="Cloud provider configuration" width="724" height="568" />
+<DocScreenshot src="/screenshots/en/en-settings-assistant-cloud-provider.png" alt="Online provider configuration" width="724" height="568" />
 
 ## Step 4: if you choose Ollama
 

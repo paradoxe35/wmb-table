@@ -305,6 +305,7 @@ export function useTtsSetup(): void {
         // which produces a deadlock where we wait forever for audio that already played.
         let lastPlayedSegmentIndex = -1;
         let retriedAudioErrorForSegment = -1;
+        let retryOnResumeSegment = -1;
 
         const clearGap = () => {
             if (gapTimeout) {
@@ -348,6 +349,18 @@ export function useTtsSetup(): void {
             }
         };
 
+        const retrySegment = (segmentIndex: number) => {
+            clearGap();
+            waitingForSegmentIndex = -1;
+            pausedDuringGap = false;
+            ttsAudioPlayer.clearPreloaded();
+            window.api.tts.seekToSegment(segmentIndex).catch((seekError) => {
+                message.error(getTtsPlaybackErrorMessage(t, seekError));
+                stopAllTtsPlayback();
+                reset();
+            });
+        };
+
         // Manage gap timer and waiting state on stop / pause / resume
         const unsubStore = useTtsStore.subscribe((state) => {
             const nextGapMs = state.settings?.segmentGapMs ?? SEGMENT_GAP_MS;
@@ -361,6 +374,11 @@ export function useTtsSetup(): void {
                 pausedDuringGap = false;
                 lastPlayedSegmentIndex = -1;
                 retriedAudioErrorForSegment = -1;
+                retryOnResumeSegment = -1;
+            } else if (state.status === 'playing' && retryOnResumeSegment >= 0) {
+                const segmentIndex = retryOnResumeSegment;
+                retryOnResumeSegment = -1;
+                retrySegment(segmentIndex);
             } else if (state.status === 'paused') {
                 if (gapTimeout) {
                     clearGap();
@@ -420,7 +438,13 @@ export function useTtsSetup(): void {
                 lastPlayedSegmentIndex = data.segmentIndex;
                 ttsAudioPlayer.clearPreloaded();
                 const rate = state.settings?.rate ?? 1;
-                ttsAudioPlayer.play(data.audioBase64, data.mimeType, rate, data.audioUrl);
+                ttsAudioPlayer.play(
+                    data.audioBase64,
+                    data.mimeType,
+                    rate,
+                    data.audioUrl,
+                    state.status === 'paused',
+                );
             }
         });
 
@@ -436,15 +460,8 @@ export function useTtsSetup(): void {
                 retriedAudioErrorForSegment !== segmentIndex
             ) {
                 retriedAudioErrorForSegment = segmentIndex;
-                clearGap();
-                waitingForSegmentIndex = -1;
-                pausedDuringGap = false;
-                ttsAudioPlayer.clearPreloaded();
-                window.api.tts.seekToSegment(segmentIndex).catch((seekError) => {
-                    message.error(getTtsPlaybackErrorMessage(t, seekError));
-                    stopAllTtsPlayback();
-                    reset();
-                });
+                if (state.status === 'paused') retryOnResumeSegment = segmentIndex;
+                else retrySegment(segmentIndex);
                 return;
             }
 

@@ -315,14 +315,14 @@ class SettingsRun {
             'openai card',
         );
         const openaiTags = await s.text('.ant-card-head .ant-tag');
-        this.check('OpenAI is tagged Cloud', openaiTags.includes('Cloud'), openaiTags);
+        this.check('OpenAI is tagged Internet', openaiTags.includes('Internet'), openaiTags);
         const keyWarning = await s.text('.ant-alert-warning');
         this.check(
             'a missing-key warning is shown',
             keyWarning.some((w) => w.includes('clé API')),
             keyWarning,
         );
-        await this.shot('builtin-cloud');
+        await this.shot('builtin-internet');
 
         await s.paste('#ai-openai-apiKey', 'sk-switch-provider');
         await s.selectOption('ai-active-provider', 'Ollama');

@@ -12,8 +12,9 @@ import { startMockLlmServer } from './mock-llm/server';
  * Live check of follow reading with a real voice: while the document is read aloud, the highlighted
  * sentence must stay inside the visible area. Uses the offline Sherpa voice (downloaded once into
  * the cache folder); `--voice edge` uses Edge TTS, which rate-limits repeated runs.
- * Not part of `pnpm test:e2e`. Run after `pnpm build`:
- * node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts [--sentences 12]
+ * `--voice browser` uses the system voices, when the machine has any. `--only pause` runs just the
+ * pause and resume checks. Not part of `pnpm test:e2e`. Run after `pnpm build`:
+ * node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts [--voice sherpa] [--only pause] [--gap 0]
  */
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -21,6 +22,13 @@ const DOCUMENT_TITLE = 'Lecture suivie';
 const CUSTOM_DOCUMENT_OPEN_MODAL = 'custom-document-open-modal';
 const SCROLLER = `document.getElementById('page-container')`;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const READ_ALOUD_BUTTON = `[...document.querySelectorAll('button[aria-label]')].find((b) => b.getAttribute('aria-label') === 'Lire à voix haute')`;
+const IS_READING = `Boolean(${READ_ALOUD_BUTTON}?.querySelector('.anticon-pause'))`;
+const SPOKEN = `(() => {
+    const marks = [...document.querySelectorAll('.tts-active-sentence')];
+    const paragraph = marks[0]?.closest('[data-paragraph-index]');
+    return marks.length ? (paragraph?.dataset.paragraphIndex ?? '') + ':' + marks.map((m) => m.textContent).join('') : null;
+})()`;
 
 const SENTENCES = [
     'Au commencement était la Parole, et la Parole était avec Dieu.',
@@ -143,7 +151,7 @@ class FollowReadingRun {
         console.log(`Sherpa voice: ${modelName}`);
     }
 
-    async prepare(voice: string): Promise<void> {
+    async prepare(voice: string, gapMs: number): Promise<void> {
         await this.cdp.evaluate(`(async () => {
             const bytes = new TextEncoder().encode(${JSON.stringify(documentText())});
             await window.api.app.createCustomDocument(${JSON.stringify(DOCUMENT_TITLE)}, { fileName: 'lecture.txt', mimeType: 'text/plain', bytes }, 'fr');
@@ -154,6 +162,7 @@ class FollowReadingRun {
                 readIntroduction: false,
                 announceSegmentNumbers: false,
                 rate: 1.6,
+                segmentGapMs: ${gapMs},
             });
         })()`);
         await this.cdp.reload();
@@ -272,6 +281,104 @@ class FollowReadingRun {
             await this.cdp.evaluate<boolean>(isShown),
         );
         await this.shot(`top-button-up-${label}`);
+    }
+
+    /** The highlighted sentence, or null when nothing is highlighted. */
+    async spoken(): Promise<string | null> {
+        return this.cdp.evaluate<string | null>(SPOKEN);
+    }
+
+    async highlightMovesFrom(from: string | null, timeoutMs: number): Promise<boolean> {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+            const now = await this.spoken();
+            if (now && now !== from) return true;
+            await sleep(200);
+        }
+        return false;
+    }
+
+    async clickReadAloud(): Promise<void> {
+        await this.cdp.evaluate(`${READ_ALOUD_BUTTON}.click()`);
+    }
+
+    /** Returns the sentence that was highlighted when the reading paused. */
+    async pauseReading(): Promise<string | null> {
+        const spoken = await this.spoken();
+        await this.clickReadAloud();
+        await this.cdp.waitFor(`!${IS_READING}`, 'the paused button', 5_000);
+        return spoken;
+    }
+
+    /**
+     * Pause, then resume after `pauseMs`. The highlight hides while paused, comes back on the
+     * paused sentence, then moves on.
+     */
+    async pauseThenResume(label: string, pauseMs: number): Promise<void> {
+        const paused = await this.pauseReading();
+        await sleep(pauseMs);
+        this.check(`${label}: no highlight while paused`, (await this.spoken()) === null, {
+            paused,
+            now: await this.spoken(),
+        });
+        await this.shot(`pause-${label}-paused`);
+        await this.clickReadAloud();
+        await this.cdp.waitFor(IS_READING, 'the playing button', 5_000);
+        const back = await this.spoken();
+        this.check(`${label}: resumes on the paused sentence`, back === paused, { paused, back });
+        const moved = await this.highlightMovesFrom(paused, 45_000);
+        this.check(`${label}: the highlight moves again after resume`, moved, {
+            paused,
+            now: await this.spoken(),
+        });
+        await this.shot(`pause-${label}-resumed`);
+    }
+
+    async pauseAndResume(voice: string): Promise<void> {
+        if (voice === 'browser') {
+            const voices = await this.cdp.evaluate<number>(
+                `new Promise((resolve) => setTimeout(() => resolve(speechSynthesis.getVoices().length), 1500))`,
+            );
+            console.log(`System voices: ${voices}`);
+            if (voices === 0) {
+                this.check('the machine has system voices for the browser provider', false, voices);
+                return;
+            }
+        }
+        await this.play();
+        const first = await this.spoken();
+        this.check(
+            'reading moves before the first pause',
+            await this.highlightMovesFrom(first, 60_000),
+        );
+
+        await this.pauseThenResume('short', 2_000);
+        await this.pauseThenResume('long', 20_000);
+
+        const beforeDouble = await this.spoken();
+        await this.clickReadAloud();
+        await sleep(60);
+        await this.clickReadAloud();
+        await sleep(500);
+        this.check('double click: still reading', await this.cdp.evaluate<boolean>(IS_READING));
+        this.check(
+            'double click: the highlight keeps moving',
+            await this.highlightMovesFrom(beforeDouble, 45_000),
+        );
+
+        await this.pauseReading();
+        await this.cdp.evaluate(
+            `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true }))`,
+        );
+        await sleep(3_000);
+        await this.openFromMyDocuments(DOCUMENT_TITLE);
+        await this.cdp.waitFor(`Boolean(${READ_ALOUD_BUTTON})`, 'the reopened document');
+        await sleep(2_000);
+        this.check(
+            'paused, then the tab closed: nothing reads afterwards',
+            !(await this.cdp.evaluate<boolean>(IS_READING)) && (await this.spoken()) === null,
+            { reading: await this.cdp.evaluate<boolean>(IS_READING), spoken: await this.spoken() },
+        );
     }
 
     /** Opens a document from the right panel tab `panel` by the title of its list item. */
@@ -454,6 +561,7 @@ async function main(): Promise<void> {
             'cache-dir': { type: 'string' },
             voice: { type: 'string', default: 'sherpa' },
             only: { type: 'string' },
+            gap: { type: 'string', default: '300' },
         },
     });
     const outDir = resolve(values.out ?? join(repoRoot, 'tmp/e2e-output/follow-reading'));
@@ -474,7 +582,13 @@ async function main(): Promise<void> {
         run = new FollowReadingRun(cdp, outDir);
         if (values.voice === 'sherpa') await run.installSherpaVoice(app.appDataDir, cacheDir);
         await run.setViewport(1024, 560);
-        await run.prepare(values.voice ?? 'sherpa');
+        await run.prepare(values.voice ?? 'sherpa', Number(values.gap));
+
+        if (values.only === 'pause') {
+            console.log('Pause and resume');
+            await run.pauseAndResume(values.voice ?? 'sherpa');
+            return;
+        }
 
         if (values.only === 'finished') {
             console.log('Documents read to their end open at the start');
@@ -616,6 +730,9 @@ async function main(): Promise<void> {
             { pulledAway, heldWhileHidden: heldWhileHidden.length, last: samples.at(-1) },
         );
         await run.stop();
+
+        console.log('Pause and resume');
+        await run.pauseAndResume(values.voice ?? 'sherpa');
 
         console.log('Back-to-start button');
         await run.topButton('1440');

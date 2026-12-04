@@ -1,3 +1,5 @@
+import { browserTts } from './browser-tts';
+
 interface PreloadedEntry {
     audio: HTMLAudioElement;
     sourceUrl: string;
@@ -52,13 +54,14 @@ export class TtsAudioPlayer {
         mimeType: string,
         rate: number = 1,
         audioUrl?: string,
+        startPaused = false,
     ): Promise<void> {
         this.stopSource();
 
         const source = TtsAudioPlayer.resolveAudioSource(audioBase64, mimeType, audioUrl);
         this.currentRate = rate;
         this.isPaused = false;
-        this.playUrl(source.url, rate, source.revokeOnStop);
+        this.playUrl(source.url, rate, source.revokeOnStop, startPaused);
     }
 
     /**
@@ -128,24 +131,20 @@ export class TtsAudioPlayer {
         this.preloadedQueue = [];
     }
 
-    private playUrl(url: string, rate: number, revokeOnStop: boolean): void {
+    private playUrl(url: string, rate: number, revokeOnStop: boolean, startPaused: boolean): void {
         this.revokeSourceUrl();
         this.sourceUrl = url;
         this.revokeSourceOnStop = revokeOnStop;
         const audio = new Audio(url);
-        this.attachAndPlay(audio, rate);
+        this.attachAndPlay(audio, rate, startPaused);
     }
 
-    private attachAndPlay(audio: HTMLAudioElement, rate: number): void {
+    private attachAndPlay(audio: HTMLAudioElement, rate: number, startPaused = false): void {
         audio.preservesPitch = true;
         audio.playbackRate = rate;
 
         audio.onended = () => {
-            if (this.isPlaying && !this.isPaused) {
-                this.isPlaying = false;
-                this.revokeSourceUrl();
-                this.onEndedCb?.();
-            }
+            if (this.isPlaying && !this.isPaused) this.finishSegment();
         };
 
         audio.onerror = () => {
@@ -158,6 +157,10 @@ export class TtsAudioPlayer {
 
         this.audio = audio;
         this.isPlaying = true;
+        if (startPaused) {
+            this.isPaused = true;
+            return;
+        }
         audio.play().catch((err) => {
             // Guard: when a new play() replaces this element, stopSource() pauses
             // the old one, causing its pending play() promise to reject. Ignore
@@ -175,9 +178,19 @@ export class TtsAudioPlayer {
         this.audio?.pause();
     }
 
+    private finishSegment(): void {
+        this.isPlaying = false;
+        this.revokeSourceUrl();
+        this.onEndedCb?.();
+    }
+
     resume(): void {
         if (!this.isPaused || !this.audio) return;
         this.isPaused = false;
+        if (this.audio.ended) {
+            this.finishSegment();
+            return;
+        }
         this.audio.playbackRate = this.currentRate;
         this.audio.play().catch((err) => {
             console.error('TTS audio resume failed:', err);
@@ -238,6 +251,6 @@ export const ttsAudioPlayer = new TtsAudioPlayer();
  */
 export function stopAllTtsPlayback(): void {
     ttsAudioPlayer.stop();
-    window.speechSynthesis?.cancel();
+    browserTts.cancel();
     window.api.tts.stopPlayback();
 }

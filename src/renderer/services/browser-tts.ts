@@ -1,8 +1,10 @@
+const INTERRUPTION_ERRORS = new Set(['interrupted', 'canceled']);
+
 export class BrowserTtsService {
-    private onSegmentEnd: (() => void) | null = null;
+    private utterance: SpeechSynthesisUtterance | null = null;
 
     getVoices(): SpeechSynthesisVoice[] {
-        return window.speechSynthesis.getVoices();
+        return window.speechSynthesis?.getVoices() ?? [];
     }
 
     supportsLanguage(lang: string): boolean {
@@ -14,6 +16,7 @@ export class BrowserTtsService {
         text: string,
         voiceId: string | undefined,
         options: { rate?: number; pitch?: number; volume?: number },
+        onEnd?: () => void,
     ): void {
         this.cancel();
         const u = new SpeechSynthesisUtterance(text);
@@ -24,25 +27,23 @@ export class BrowserTtsService {
         u.rate = options.rate ?? 1;
         u.pitch = options.pitch ?? 1;
         u.volume = options.volume ?? 1;
-        u.onend = () => this.onSegmentEnd?.();
-        u.onerror = (e) => console.error('Browser TTS error:', e);
-        window.speechSynthesis.speak(u);
-    }
-
-    pause(): void {
-        window.speechSynthesis.pause();
-    }
-
-    resume(): void {
-        window.speechSynthesis.resume();
+        // Some platforms still report `end` for a cancelled utterance
+        u.onend = () => {
+            if (this.utterance !== u) return;
+            this.utterance = null;
+            onEnd?.();
+        };
+        u.onerror = (e) => {
+            if (this.utterance !== u || INTERRUPTION_ERRORS.has(e.error)) return;
+            console.error('Browser TTS error:', e.error);
+        };
+        this.utterance = u;
+        window.speechSynthesis?.speak(u);
     }
 
     cancel(): void {
-        window.speechSynthesis.cancel();
-    }
-
-    setOnSegmentEnd(cb: () => void): void {
-        this.onSegmentEnd = cb;
+        this.utterance = null;
+        window.speechSynthesis?.cancel();
     }
 }
 

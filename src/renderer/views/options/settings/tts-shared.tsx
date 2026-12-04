@@ -1,5 +1,5 @@
 import { Tag, Typography } from 'antd';
-import { CloudOutlined, LaptopOutlined } from '@ant-design/icons';
+import { GlobalOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { languageLabel, PROVIDER_CATALOG, voiceLanguageCode } from '@shared/tts.types';
@@ -129,8 +129,8 @@ export function LocalityTag({ type }: LocalityTagProps) {
             {t('Local')}
         </Tag>
     ) : (
-        <Tag color="blue" icon={<CloudOutlined />}>
-            {t('Cloud')}
+        <Tag color="blue" icon={<GlobalOutlined />}>
+            {t('Internet')}
         </Tag>
     );
 }

@@ -21,6 +21,7 @@ import { useTtsStore } from '@renderer/stores/tts.store';
 import { useAppStore } from '@renderer/stores/app.store';
 import { useThemeStore } from '@renderer/stores/theme.store';
 import { browserTts } from '@renderer/services/browser-tts';
+import { pauseBrowserReading } from '@renderer/hooks/use-tts';
 import { ttsAudioPlayer } from '@renderer/services/tts-audio-player';
 import { markFeatureReminderUsed } from '@renderer/lib/feature-reminders';
 import { getTtsDemoText } from '@shared/tts-demo-texts';
@@ -135,6 +136,7 @@ export default function TtsTab() {
 
             if (settings.activeProvider === 'browser') {
                 const cfg = settings.providers.browser;
+                pauseBrowserReading();
                 browserTts.speak(getTtsDemoText(language), cfg?.voiceId, {
                     rate: settings.rate ?? 1,
                     pitch: cfg?.pitch,
