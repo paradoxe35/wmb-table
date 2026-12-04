@@ -1,5 +1,6 @@
 import { cpSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ResolvedTheme } from '@shared/theme';
 import { MOCK_MODEL_ID } from '../../tests/e2e/mock-llm/scenario';
 import type { StudyContent } from './content/types';
 import type { DocsApp } from './docs-app';
@@ -89,6 +90,7 @@ export async function prepareProfile(
     app: DocsApp,
     content: StudyContent,
     mockBaseUrl: string,
+    theme: ResolvedTheme,
 ): Promise<SeedResult> {
     const { lang } = content;
     console.log(`\ninstalling the ${lang} sermon library...`);
@@ -101,12 +103,12 @@ export async function prepareProfile(
     await app.evaluate(`(async () => {
         await window.api.app.setUiLanguage('auto');
         await window.api.app.setContentLanguage(${JSON.stringify(lang)});
-        await window.api.app.setThemeMode('light');
+        await window.api.app.setThemeMode(${JSON.stringify(theme)});
         await window.api.app.setSidebarStatus(false);
         await window.api.app.initialize();
         const stored = JSON.parse(localStorage.getItem('wmb-theme') ?? '{"state":{}}');
         stored.state.uiLanguagePreference = 'auto';
-        stored.state.themeMode = 'light';
+        stored.state.themeMode = ${JSON.stringify(theme)};
         localStorage.setItem('wmb-theme', JSON.stringify(stored));
         const used = { ai: true, tts: true, backup: true };
         localStorage.setItem('wmb-feature-reminders', JSON.stringify({
