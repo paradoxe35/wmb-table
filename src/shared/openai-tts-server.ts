@@ -24,6 +24,27 @@ export interface OpenAiServerCatalog {
     voices: TtsVoice[];
 }
 
+export interface ConsentPhrase {
+    text: string;
+    language?: string;
+}
+
+/**
+ * Whether a server can clone a voice. OpenAI asks for a consent recording first (read from a
+ * consent phrase); a self-hosted server may say it needs none.
+ */
+export interface VoiceCloningSupport {
+    supported: boolean;
+    consentRequired: boolean;
+    consentPhrases: ConsentPhrase[];
+}
+
+export const NO_VOICE_CLONING: VoiceCloningSupport = {
+    supported: false,
+    consentRequired: false,
+    consentPhrases: [],
+};
+
 /** Trims, drops trailing slashes and a pasted `/audio/speech`, and checks the URL is http(s). */
 export function normalizeOpenAiTtsBaseUrl(raw: string | undefined): BaseUrlCheck {
     const check = normalizeBaseUrl(raw);

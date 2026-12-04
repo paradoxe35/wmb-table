@@ -35,7 +35,11 @@ import {
     type TtsCompatibilityResult,
     TTS_REFERENCE_VOICES,
 } from '@shared/tts.types';
-import { resolveOpenAiTtsConnection, type OpenAiServerCatalog } from '@shared/openai-tts-server';
+import {
+    resolveOpenAiTtsConnection,
+    type OpenAiServerCatalog,
+    type VoiceCloningSupport,
+} from '@shared/openai-tts-server';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { retryNetworkCall } from '@main/lib/network-retry';
 
@@ -412,6 +416,12 @@ export class TtsService {
         const connection = resolveOpenAiTtsConnection({ baseUrl, serverApiKey: apiKey });
         if (!connection.custom) throw new Error("Cette URL n'est pas valide.");
         return this.openAi.listServerCatalog(connection);
+    }
+
+    /** Whether the server being set up can clone voices; its key is the one the settings show. */
+    async getOpenAiVoiceCloning(baseUrl: string, apiKey?: string): Promise<VoiceCloningSupport> {
+        const connection = resolveOpenAiTtsConnection({ baseUrl, apiKey, serverApiKey: apiKey });
+        return this.openAi.voiceCloning(connection);
     }
 
     async cloneVoice(

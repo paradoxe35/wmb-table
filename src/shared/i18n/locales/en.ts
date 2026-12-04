@@ -642,6 +642,22 @@ const en: Record<string, string> = {
         "Pick one of the server's voices, or type its ID.",
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
+    'Ajouter une voix clonée': 'Add a cloned voice',
+    'Créer la voix': 'Create the voice',
+    'Nom de la voix': 'Voice name',
+    'Par exemple : Voix de Papa': "For example: Dad's voice",
+    'Extrait de la voix': 'Voice sample',
+    'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
+        'A clear 10 to 20 second recording of one person speaking (WAV, MP3, M4A, OGG or WebM).',
+    'Enregistrement du consentement': 'Consent recording',
+    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
+        'The server asks the person to read this sentence aloud to give their consent.',
+    'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
+        'The server gives no sentence: record the person saying they allow their voice to be created.',
+    "J'ai l'autorisation de cette personne pour cloner sa voix.":
+        "I have this person's permission to clone their voice.",
+    'Le fichier dépasse 10 Mo.': 'The file is larger than 10 MB.',
+    Clonée: 'Cloned',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'The Edge voice service is busy right now. Try again in a moment.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

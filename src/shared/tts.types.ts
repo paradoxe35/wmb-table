@@ -90,6 +90,8 @@ export interface TtsProviderSettings {
     baseUrl?: string;
     /** OpenAI only: the key for `baseUrl`, kept apart so the OpenAI key never leaves OpenAI. */
     serverApiKey?: string;
+    /** OpenAI only: voices cloned on api.openai.com, which cannot list them. */
+    clonedVoices?: TtsVoice[];
     model?: string;
     voiceId?: string;
     pitch?: number; // 0.5–2.0 (browser only)
@@ -190,10 +192,20 @@ export interface TtsSegmentAudio {
 }
 
 // ── Voice cloning ──
+export interface TtsAudioUpload {
+    audioBase64: string;
+    mimeType: string;
+    fileName: string;
+}
+
 export interface TtsVoiceCloneRequest {
     name: string; // up to 16 chars, [a-zA-Z0-9_]
     audioBase64: string; // base64-encoded audio (WAV/MP3/M4A, 10-60s, ≥24kHz mono)
     language?: string; // BCP-47 code, required by some providers (e.g. Cartesia)
+    /** Type and name of the sample, for providers that upload it as a file (OpenAI). */
+    sample?: Omit<TtsAudioUpload, 'audioBase64'>;
+    /** The person reading the consent phrase, for servers that ask for it (OpenAI). */
+    consent?: TtsAudioUpload;
 }
 
 export interface TtsVoiceCloneResult {

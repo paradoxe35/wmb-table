@@ -14,13 +14,19 @@ export interface MockTtsVoice {
     id: string;
     name?: string;
     language?: string;
+    type?: 'builtin' | 'cloned';
+    created_at?: number;
 }
+
+/** A form field as received: text, or a file with its name, type and size. */
+export type MockFormField = string | { fileName: string; type: string; size: number };
 
 export interface MockTtsRequest {
     method: string;
     path: string;
     authorization: string | null;
     body?: Record<string, unknown>;
+    form?: Record<string, MockFormField>;
 }
 
 export interface MockTtsServerOptions {
@@ -31,6 +37,11 @@ export interface MockTtsServerOptions {
     voices?: MockTtsVoice[];
     /** The list shape of `/audio/voices`: OpenAI's `data`, or `voices`. */
     voiceListShape?: 'data' | 'voices';
+    /**
+     * Voice cloning as OpenAI does it (`consent`: consent recording first), as a self-hosted
+     * server may run it (`open`: no consent needed), or not at all (`none`, the default).
+     */
+    cloning?: 'none' | 'consent' | 'open';
     /** Endpoints that answer 404, as on a server that lacks them. */
     missing?: string[];
     port?: number;
@@ -39,6 +50,8 @@ export interface MockTtsServerOptions {
 export interface MockTtsServer {
     baseUrl: string;
     requests: MockTtsRequest[];
+    /** Voices cloned so far, as the server lists them. */
+    clonedVoices: MockTtsVoice[];
     close(): Promise<void>;
 }
 
@@ -82,6 +95,30 @@ export function speechMp3(ms: number): Buffer {
     return Buffer.concat(picked.map((f) => buffer.subarray(f.offset, f.offset + f.byteLength)));
 }
 
+export const MOCK_CONSENT_PHRASES = [
+    { language: 'fr', text: "Je, soussigné, autorise la création d'une voix à partir de ma voix." },
+    { language: 'en', text: 'I, the speaker, consent to a voice being created from my voice.' },
+];
+
+async function readForm(
+    req: IncomingMessage,
+    raw: Buffer,
+): Promise<{ fields: Record<string, MockFormField>; form: FormData }> {
+    const form = await new Request('http://x', {
+        method: 'POST',
+        headers: { 'content-type': req.headers['content-type'] ?? '' },
+        body: new Uint8Array(raw),
+    }).formData();
+    const fields: Record<string, MockFormField> = {};
+    for (const [key, value] of form.entries()) {
+        fields[key] =
+            typeof value === 'string'
+                ? value
+                : { fileName: value.name, type: value.type, size: value.size };
+    }
+    return { fields, form };
+}
+
 async function readBody(req: IncomingMessage): Promise<Buffer> {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -104,16 +141,100 @@ export async function startMockTtsServer(
     const voices = options.voices ?? MOCK_TTS_VOICES;
     const models = options.models ?? MOCK_TTS_MODELS;
     const format = options.format ?? 'wav';
+    const cloning = options.cloning ?? 'none';
+    const builtins = voices.map((voice) => ({ ...voice, type: 'builtin' as const }));
+    const clonedVoices: MockTtsVoice[] = [];
+    const consents = new Set<string>();
+    let nextId = 1;
+
+    function handleCloning(
+        method: string,
+        path: string,
+        form: Record<string, MockFormField> | undefined,
+        res: ServerResponse,
+    ): boolean {
+        if (method === 'GET' && path === '/v1/audio/consent_phrases') {
+            if (cloning === 'open') {
+                sendJson(res, 200, { object: 'list', consent_required: false, data: [] });
+            } else {
+                sendJson(res, 200, { object: 'list', data: MOCK_CONSENT_PHRASES });
+            }
+            return true;
+        }
+        if (method === 'POST' && path === '/v1/audio/voice_consents') {
+            if (typeof form?.name !== 'string' || typeof form.language !== 'string') {
+                openAiError(res, 400, 'name and language are required');
+            } else if (typeof form.recording !== 'object') {
+                openAiError(res, 400, 'recording is required');
+            } else {
+                const id = `cons_${nextId++}`;
+                consents.add(id);
+                sendJson(res, 200, {
+                    id,
+                    object: 'audio.voice_consent',
+                    name: form.name,
+                    language: form.language,
+                    created_at: 1_700_000_000,
+                });
+            }
+            return true;
+        }
+        if (method === 'POST' && path === '/v1/audio/voices') {
+            const consent = form?.consent;
+            if (typeof form?.name !== 'string' || typeof form.audio_sample !== 'object') {
+                openAiError(res, 400, 'name and audio_sample are required');
+            } else if (
+                cloning === 'consent' &&
+                !(typeof consent === 'string' && consents.has(consent))
+            ) {
+                openAiError(res, 400, 'A valid consent is required');
+            } else {
+                const voice: MockTtsVoice = {
+                    id: `voice_${nextId++}`,
+                    name: form.name,
+                    language: typeof form.language === 'string' ? form.language : undefined,
+                    type: 'cloned',
+                    created_at: 1_700_000_000,
+                };
+                clonedVoices.push(voice);
+                sendJson(res, 200, { ...voice, object: 'audio.voice', type: 'audio_sample' });
+            }
+            return true;
+        }
+        const deleted = method === 'DELETE' && path.match(/^\/v1\/audio\/voices\/(.+)$/);
+        if (deleted) {
+            const id = decodeURIComponent(deleted[1]);
+            const index = clonedVoices.findIndex((voice) => voice.id === id);
+            if (index < 0) {
+                openAiError(res, 404, `Voice ${id} not found`);
+            } else {
+                clonedVoices.splice(index, 1);
+                sendJson(res, 200, { id, object: 'audio.voice.deleted', deleted: true });
+            }
+            return true;
+        }
+        return false;
+    }
 
     const server = createServer(async (req, res) => {
         const path = new URL(req.url ?? '/', 'http://x').pathname;
         const method = req.method ?? 'GET';
         const raw = await readBody(req);
         let body: Record<string, unknown> | undefined;
+        let form: Record<string, MockFormField> | undefined;
         if (req.headers['content-type']?.startsWith('application/json')) {
             body = JSON.parse(raw.toString('utf8') || '{}');
         }
-        requests.push({ method, path, authorization: req.headers.authorization ?? null, body });
+        if (req.headers['content-type']?.startsWith('multipart/form-data')) {
+            form = (await readForm(req, raw)).fields;
+        }
+        requests.push({
+            method,
+            path,
+            authorization: req.headers.authorization ?? null,
+            body,
+            form,
+        });
 
         if (options.missing?.includes(path)) return openAiError(res, 404, 'Not Found');
         if (options.apiKey && req.headers.authorization !== `Bearer ${options.apiKey}`) {
@@ -127,7 +248,12 @@ export async function startMockTtsServer(
             });
         }
         if (method === 'GET' && path === '/v1/audio/voices') {
-            return sendJson(res, 200, { [options.voiceListShape ?? 'voices']: voices });
+            const listed = cloning === 'none' ? voices : [...builtins, ...clonedVoices];
+            return sendJson(res, 200, { [options.voiceListShape ?? 'voices']: listed });
+        }
+        if (cloning !== 'none') {
+            const handled = handleCloning(method, path, form, res);
+            if (handled) return;
         }
         if (method === 'POST' && path === '/v1/audio/speech') {
             const text = typeof body?.input === 'string' ? body.input : '';
@@ -135,6 +261,10 @@ export async function startMockTtsServer(
             if (!text.trim()) return openAiError(res, 400, 'Input is empty');
             if (typeof voice === 'string' && voice.startsWith('missing')) {
                 return openAiError(res, 404, `Voice ${voice} not found`);
+            }
+            const customId = typeof voice === 'object' ? (voice as { id?: string }).id : undefined;
+            if (customId !== undefined && !clonedVoices.some((v) => v.id === customId)) {
+                return openAiError(res, 404, `Voice ${customId} not found`);
             }
             const audio = format === 'mp3' ? speechMp3(speechMs(text)) : toneWav(speechMs(text));
             res.writeHead(200, { 'Content-Type': format === 'mp3' ? 'audio/mpeg' : 'audio/wav' });
@@ -148,6 +278,7 @@ export async function startMockTtsServer(
     return {
         baseUrl: `http://127.0.0.1:${port}/v1`,
         requests,
+        clonedVoices,
         close: () =>
             new Promise<void>((done) => {
                 server.closeAllConnections();

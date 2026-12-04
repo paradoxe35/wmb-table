@@ -84,9 +84,9 @@ describe('OpenAiProvider server address', () => {
 
         await provider.synthesize({ text: 'Bonjour', language: 'fr' });
 
-        expect(calls).toHaveLength(1);
-        expect(calls[0].url).toBe(`${LOCAL}/audio/speech`);
-        expect(calls[0].headers.Authorization).toBeUndefined();
+        expect(calls.every((call) => call.url.startsWith(LOCAL))).toBe(true);
+        expect(calls.some((call) => call.url === `${LOCAL}/audio/speech`)).toBe(true);
+        expect(calls.every((call) => call.headers.Authorization === undefined)).toBe(true);
         expect(JSON.stringify(calls)).not.toContain('sk-official');
     });
 
@@ -97,7 +97,9 @@ describe('OpenAiProvider server address', () => {
 
         await provider.synthesize({ text: 'a', language: 'fr', voiceId: 'v', model: 'm' });
 
-        expect(calls[0].headers.Authorization).toBe('Bearer local');
+        const speech = calls.find((call) => call.url === `${LOCAL}/audio/speech`);
+        expect(speech?.headers.Authorization).toBe('Bearer local');
+        expect(calls.every((call) => call.headers.Authorization === 'Bearer local')).toBe(true);
     });
 
     it('does not need a key for a custom server', async () => {
@@ -226,5 +228,55 @@ describe('OpenAiProvider voice for the document language', () => {
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
         expect(calls).toHaveLength(0);
+    });
+});
+
+describe('OpenAiProvider cloned voices', () => {
+    const OFFICIAL_SPEECH = 'POST https://api.openai.com/v1/audio/speech';
+
+    it('sends a voice cloned on OpenAI as { id }', async () => {
+        routes[OFFICIAL_SPEECH] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({
+            apiKey: 'sk',
+            voiceId: 'voice_abc',
+            clonedVoices: [{ id: 'voice_abc', name: 'Papa', languageCodes: ['fr'] }],
+        });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+
+        expect(calls[0].body?.voice).toEqual({ id: 'voice_abc' });
+        expect(await provider.listClonedVoices()).toEqual([
+            { id: 'voice_abc', name: 'Papa', languageCodes: ['fr'] },
+        ]);
+    });
+
+    it('keeps a built-in OpenAI voice as a string', async () => {
+        routes[OFFICIAL_SPEECH] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ apiKey: 'sk', voiceId: 'marin' });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+
+        expect(calls[0].body?.voice).toBe('marin');
+    });
+
+    it('sends a voice a custom server marks as cloned as { id }, and its own voices as strings', async () => {
+        routes[`GET ${LOCAL}/audio/voices`] = () =>
+            Response.json({
+                voices: [
+                    { id: 'fr_anne', type: 'builtin' },
+                    { id: 'papa', type: 'cloned' },
+                ],
+            });
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL, model: 'm', voiceId: 'papa' });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+        await provider.synthesize({ text: 'a', language: 'fr', voiceId: 'fr_anne' });
+
+        const voices = calls.filter((c) => c.method === 'POST').map((c) => c.body?.voice);
+        expect(voices).toEqual([{ id: 'papa' }, 'fr_anne']);
     });
 });

@@ -7,7 +7,7 @@ import type { CdpSession } from './driver/cdp';
 import { SettingsPage } from './driver/settings-page';
 import { MOCK_MODEL_ID } from './mock-llm/scenario';
 import { startMockLlmServer } from './mock-llm/server';
-import { startMockTtsServer, type MockTtsServer } from './mock-tts/server';
+import { startMockTtsServer, toneWav, type MockTtsServer } from './mock-tts/server';
 
 /**
  * Live check of the OpenAI voice pointed at an OpenAI-compatible server: a sermon is read aloud
@@ -183,11 +183,142 @@ class OpenAiServerRun {
         for (const [label, passed] of expectations(text)) {
             this.check(`${language} ${name}: ${label}`, passed, text.slice(0, 600));
         }
+        await this.shotBothThemes(`${name}-${language}`);
+    }
+
+    async shotBothThemes(name: string): Promise<void> {
         for (const theme of ['light', 'dark'] as const) {
             await this.setTheme(theme);
-            await this.shot(`${name}-${language}-${theme}`);
+            await this.shot(`${name}-${theme}`);
         }
+        await this.setTheme('light');
     }
+
+    modalText(): Promise<string> {
+        return this.cdp.evaluate<string>(`document.querySelector('.ant-modal')?.innerText ?? ''`);
+    }
+
+    async openCloneDialog(): Promise<void> {
+        const settings = new SettingsPage(this.cdp);
+        await settings.clickText('button', 'Ajouter une voix clonée');
+        await this.cdp.waitFor(`Boolean(document.getElementById('tts-clone-name'))`, 'the dialog');
+        await settings.paste('#tts-clone-name', 'Voix de Maman');
+        await sleep(300);
+    }
+
+    async cloneWithConsent(server: MockTtsServer, sample: string): Promise<void> {
+        await this.setOpenAi(
+            `{ baseUrl: ${JSON.stringify(server.baseUrl)}, serverApiKey: '${SERVER_KEY}', voiceId: 'voice_papa' }`,
+        );
+        await this.openOpenAiSettings();
+        await this.cdp.waitFor(
+            `(${OPENAI_CARD}?.innerText ?? '').includes('voice_papa')`,
+            'the cloned voices',
+        );
+        await this.shotBothThemes('cloned-voices-fr');
+        await this.openCloneDialog();
+        const text = await this.modalText();
+        this.check(
+            'the consent dialog shows the French consent phrase',
+            text.includes("Je, soussigné, autorise la création d'une voix"),
+            text.slice(0, 400),
+        );
+        await setFile(this.cdp, '#tts-clone-sample', sample);
+        await setFile(this.cdp, '#tts-clone-consent', sample);
+        await sleep(300);
+        await this.shotBothThemes('clone-dialog-consent-fr');
+        await new SettingsPage(this.cdp).clickText('.ant-modal button', 'Annuler');
+        await sleep(500);
+    }
+
+    /** One step on a server that needs no consent: created, chosen, heard, then deleted. */
+    async cloneWithoutConsent(server: MockTtsServer, sample: string): Promise<void> {
+        const settings = new SettingsPage(this.cdp);
+        await this.setOpenAi(`{ baseUrl: ${JSON.stringify(server.baseUrl)} }`);
+        await this.openOpenAiSettings();
+        await this.openCloneDialog();
+        const text = await this.modalText();
+        this.check(
+            'a server without consent asks only for the sample and the permission box',
+            !text.includes('Enregistrement du consentement') &&
+                text.includes("J'ai l'autorisation"),
+            text.slice(0, 400),
+        );
+        await setFile(this.cdp, '#tts-clone-sample', sample);
+        await settings.click('#tts-clone-permission');
+        await sleep(300);
+        await this.shotBothThemes('clone-dialog-open-fr');
+        await settings.clickText('.ant-modal button', 'Créer la voix');
+
+        const createdOnServer = await until(() => server.clonedVoices.length === 1, 20_000);
+        const created = server.clonedVoices[0];
+        this.check(
+            'the server created the voice',
+            createdOnServer && created?.name === 'Voix de Maman',
+            server.clonedVoices,
+        );
+        const upload = server.requests.find(
+            (r) => r.method === 'POST' && r.path === '/v1/audio/voices',
+        );
+        this.check(
+            'the sample went up as a file, without a consent id',
+            typeof upload?.form?.audio_sample === 'object' && upload?.form?.consent === undefined,
+            upload?.form,
+        );
+        await this.cdp.waitFor(
+            `document.getElementById('tts-openai-voice')?.value === ${JSON.stringify(created?.id ?? '')}`,
+            'the new voice chosen',
+            10_000,
+        );
+        await sleep(800);
+        await this.shotBothThemes('cloned-voice-created-fr');
+
+        await settings.clickText('button', 'Tester la voix');
+        const usedAsId = () =>
+            server.requests.some(
+                (r) =>
+                    r.path === '/v1/audio/speech' &&
+                    JSON.stringify(r.body?.voice) === JSON.stringify({ id: created?.id }),
+            );
+        this.check(
+            'the preview speaks with the cloned voice as { id }',
+            await until(usedAsId, 15_000),
+        );
+
+        await settings.click('.tts-openai-cloned-voices button[aria-label]');
+        await settings.clickText('.ant-popconfirm button', 'Oui');
+        this.check(
+            'deleting after confirmation removes the voice from the server',
+            await until(() => server.clonedVoices.length === 0, 10_000),
+        );
+        const cleared = await this.cdp
+            .waitFor(`document.getElementById('tts-openai-voice')?.value === ''`, 'cleared', 10_000)
+            .then(() => true)
+            .catch(() => false);
+        this.check('the deleted voice is no longer chosen', cleared);
+    }
+
+    async cloneFlow(lockedServer: MockTtsServer, openServer: MockTtsServer): Promise<void> {
+        const sample = join(this.outDir, 'sample.wav');
+        writeFileSync(sample, toneWav(12_000));
+        await this.cloneWithConsent(lockedServer, sample);
+        await this.cloneWithoutConsent(openServer, sample);
+    }
+}
+
+async function setFile(cdp: CdpSession, selector: string, path: string): Promise<void> {
+    const { root } = (await cdp.send('DOM.getDocument')) as { root: { nodeId: number } };
+    const { nodeId } = (await cdp.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector,
+    })) as { nodeId: number };
+    await cdp.send('DOM.setFileInputFiles', { nodeId, files: [path] });
+}
+
+async function until(condition: () => boolean, timeoutMs: number): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (!condition() && Date.now() < deadline) await sleep(200);
+    return condition();
 }
 
 const TEXT = {
@@ -216,8 +347,19 @@ async function main(): Promise<void> {
     const outDir = resolve(values.out ?? join(repoRoot, 'tmp/e2e-output/openai-tts-server'));
     mkdirSync(outDir, { recursive: true });
     const llm = await startMockLlmServer({ logFile: join(outDir, 'llm-requests.jsonl') });
-    const openServer = await startMockTtsServer({ format: 'wav' });
-    const lockedServer = await startMockTtsServer({ format: 'mp3', apiKey: SERVER_KEY });
+    const openServer = await startMockTtsServer({ format: 'wav', cloning: 'open' });
+    const lockedServer = await startMockTtsServer({
+        format: 'mp3',
+        apiKey: SERVER_KEY,
+        cloning: 'consent',
+    });
+    lockedServer.clonedVoices.push({
+        id: 'voice_papa',
+        name: 'Papa',
+        language: 'fr',
+        type: 'cloned',
+        created_at: 1_700_000_000,
+    });
     const app = new AppProcess({ repoRoot, profileParent: join(repoRoot, 'tmp/e2e-profiles') });
     let run: OpenAiServerRun | null = null;
     try {
@@ -320,6 +462,7 @@ async function main(): Promise<void> {
             );
         }
         await run.setLanguage('fr');
+        await run.cloneFlow(lockedServer, openServer);
 
         const locked = lockedServer.requests.filter((r) => r.path !== '/v1/audio/speech');
         run.check(

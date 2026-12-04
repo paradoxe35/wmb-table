@@ -146,3 +146,116 @@ describe('OpenAI voice against an OpenAI-compatible server', () => {
         );
     }, 20_000);
 });
+
+const WAV_UPLOAD = {
+    audioBase64: Buffer.from('RIFF\0\0\0\0WAVEfmt ').toString('base64'),
+    mimeType: 'audio/wav',
+    fileName: 'sample.wav',
+};
+
+describe('cloned voices on an OpenAI-compatible server', () => {
+    it('hides cloning on a server without the endpoints', async () => {
+        const provider = await providerFor({ cloning: 'none' });
+        expect(await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true })).toEqual({
+            supported: false,
+            consentRequired: false,
+            consentPhrases: [],
+        });
+    });
+
+    it('creates, lists, reads with and deletes a voice the OpenAI way, consent first', async () => {
+        const provider = await providerFor({ cloning: 'consent' }, { model: 'pocket-tts' });
+        const support = await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true });
+        expect(support.supported).toBe(true);
+        expect(support.consentRequired).toBe(true);
+        expect(support.consentPhrases.map((p) => p.language)).toEqual(['fr', 'en']);
+
+        const { voiceId } = await provider.cloneVoice({
+            name: 'Papa',
+            language: 'fr',
+            audioBase64: WAV_UPLOAD.audioBase64,
+            sample: { mimeType: 'audio/webm;codecs=opus', fileName: 'papa.webm' },
+            consent: WAV_UPLOAD,
+        });
+        expect(voiceId).toMatch(/^voice_/);
+
+        const [consent, created] = server!.requests.filter((r) => r.method === 'POST');
+        expect(consent.path).toBe('/v1/audio/voice_consents');
+        expect(consent.form).toMatchObject({
+            name: 'Papa',
+            language: 'fr',
+            recording: { fileName: 'sample.wav', type: 'audio/wav' },
+        });
+        expect(created.path).toBe('/v1/audio/voices');
+        expect(created.form).toMatchObject({
+            name: 'Papa',
+            consent: 'cons_1',
+            audio_sample: { fileName: 'papa.webm', type: 'audio/webm' },
+        });
+
+        const listed = await provider.listClonedVoices();
+        expect(listed.map((v) => [v.id, v.name, v.isCloned])).toEqual([[voiceId, 'Papa', true]]);
+
+        provider.setConfig({ baseUrl: server!.baseUrl, voiceId, model: 'pocket-tts' });
+        await provider.synthesize({ text: 'Bonjour.', language: 'fr' });
+        const speech = server!.requests.filter((r) => r.path === '/v1/audio/speech').at(-1)!;
+        expect(speech.body?.voice).toEqual({ id: voiceId });
+
+        await provider.deleteClonedVoice(voiceId);
+        expect(await provider.listClonedVoices()).toEqual([]);
+        await expect(provider.deleteClonedVoice(voiceId)).resolves.toBeUndefined();
+    });
+
+    it('refuses a voice without consent when the server asks for one', async () => {
+        const provider = await providerFor({ cloning: 'consent' });
+        await expect(
+            provider.cloneVoice({
+                name: 'Papa',
+                language: 'fr',
+                audioBase64: WAV_UPLOAD.audioBase64,
+            }),
+        ).rejects.toThrow(`${TTS_SERVER_REPLY_PREFIX}A valid consent is required`);
+    });
+
+    it('creates a voice in one step on a server that needs no consent', async () => {
+        const provider = await providerFor({ cloning: 'open' });
+        const support = await provider.voiceCloning({ baseUrl: server!.baseUrl, custom: true });
+        expect(support).toEqual({ supported: true, consentRequired: false, consentPhrases: [] });
+
+        const { voiceId } = await provider.cloneVoice({
+            name: 'Maman',
+            language: 'fr',
+            audioBase64: WAV_UPLOAD.audioBase64,
+            sample: { mimeType: 'audio/wav', fileName: 'maman.wav' },
+        });
+
+        const posts = server!.requests.filter((r) => r.method === 'POST');
+        expect(posts.map((r) => r.path)).toEqual(['/v1/audio/voices']);
+        expect(posts[0].form).toMatchObject({ name: 'Maman', language: 'fr' });
+        expect(posts[0].form?.consent).toBeUndefined();
+        expect(server!.clonedVoices.map((v) => v.id)).toEqual([voiceId]);
+
+        const catalog = await provider.listServerCatalog({
+            baseUrl: server!.baseUrl,
+            custom: true,
+        });
+        expect(catalog.voices.filter((v) => v.isCloned).map((v) => v.id)).toEqual([voiceId]);
+        expect(catalog.voices.filter((v) => !v.isCloned)).toHaveLength(3);
+    });
+
+    it('sends the server key, never the OpenAI key, when cloning', async () => {
+        const provider = await providerFor(
+            { cloning: 'open', apiKey: 'server-secret' },
+            { serverApiKey: 'server-secret' },
+        );
+        await provider.cloneVoice({
+            name: 'A',
+            language: 'fr',
+            audioBase64: WAV_UPLOAD.audioBase64,
+        });
+        expect(server!.requests.every((r) => r.authorization === 'Bearer server-secret')).toBe(
+            true,
+        );
+        expect(JSON.stringify(server!.requests)).not.toContain('sk-official-never-sent');
+    });
+});

@@ -15,11 +15,12 @@ const MAX_SPEED = 4;
 export interface SpeechBody {
     model: string;
     input: string;
-    voice: string;
+    /** A cloned voice goes as `{ id }`, as OpenAI asks for custom voices. */
+    voice: string | { id: string };
     speed: number;
 }
 
-function authHeaders(connection: OpenAiTtsConnection): Record<string, string> {
+export function authHeaders(connection: OpenAiTtsConnection): Record<string, string> {
     return connection.apiKey ? { Authorization: `Bearer ${connection.apiKey}` } : {};
 }
 
@@ -41,7 +42,7 @@ export function speechRequest(
     };
 }
 
-function listItems(json: unknown, ...keys: string[]): unknown[] {
+export function listItems(json: unknown, ...keys: string[]): unknown[] {
     if (Array.isArray(json)) return json;
     if (!json || typeof json !== 'object') return [];
     for (const key of keys) {
@@ -51,13 +52,13 @@ function listItems(json: unknown, ...keys: string[]): unknown[] {
     return [];
 }
 
-function stringField(item: unknown, key: string): string | undefined {
+export function stringField(item: unknown, key: string): string | undefined {
     if (!item || typeof item !== 'object') return undefined;
     const value = (item as Record<string, unknown>)[key];
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
-function itemId(item: unknown): string | undefined {
+export function itemId(item: unknown): string | undefined {
     if (typeof item === 'string') return item.trim() || undefined;
     return stringField(item, 'id');
 }
@@ -65,6 +66,12 @@ function itemId(item: unknown): string | undefined {
 export function parseModelList(json: unknown): string[] {
     const ids = listItems(json, 'data', 'models').map(itemId);
     return [...new Set(ids.filter((id): id is string => Boolean(id)))];
+}
+
+const CLONED_VOICE_TYPES = new Set(['cloned', 'audio_sample', 'custom']);
+
+function isClonedType(type: string | undefined): boolean {
+    return CLONED_VOICE_TYPES.has(type?.toLowerCase() ?? '');
 }
 
 export function parseVoiceList(json: unknown): TtsVoice[] {
@@ -77,6 +84,7 @@ export function parseVoiceList(json: unknown): TtsVoice[] {
             id,
             name: stringField(item, 'name') ?? id,
             languageCodes: language ? [normalizeLanguageCode(language)] : [],
+            ...(isClonedType(stringField(item, 'type')) ? { isCloned: true } : {}),
         });
     }
     return voices;
@@ -125,17 +133,26 @@ export function detectAudioMimeType(contentType: string | null, bytes: Uint8Arra
     return 'audio/mp3';
 }
 
-async function getJson(connection: OpenAiTtsConnection, path: string): Promise<unknown | null> {
-    let response: Response;
+/** A request to the server with its key; a server that is down or too slow is said plainly. */
+export async function callServer(
+    connection: OpenAiTtsConnection,
+    path: string,
+    init: RequestInit = {},
+    timeoutMs = CATALOG_TIMEOUT_MS,
+): Promise<Response> {
     try {
-        response = await fetchWithRetry(
+        return await fetchWithRetry(
             `${connection.baseUrl}${path}`,
-            { headers: authHeaders(connection) },
-            { label: `OpenAI-compatible ${path}`, retries: 0, timeoutMs: CATALOG_TIMEOUT_MS },
+            { ...init, headers: { ...authHeaders(connection), ...init.headers } },
+            { label: `OpenAI-compatible ${init.method ?? 'GET'} ${path}`, retries: 0, timeoutMs },
         );
     } catch (error) {
         throw transportFailure(error);
     }
+}
+
+export async function getJson(connection: OpenAiTtsConnection, path: string): Promise<unknown> {
+    const response = await callServer(connection, path);
     if ([404, 405, 501].includes(response.status)) return null;
     if (!response.ok) {
         throw new Error(httpFailureMessage(response.status, await response.text().catch(() => '')));

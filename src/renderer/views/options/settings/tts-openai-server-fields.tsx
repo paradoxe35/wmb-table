@@ -13,38 +13,65 @@ import { useDebouncedCommit } from '@renderer/hooks/use-debounced-commit';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
 import { Field, useSettingsSpeechLanguage } from './tts-shared';
 import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
+import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
+import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
 
 const { Text } = Typography;
 const FREE_TEXT_DELAY_MS = 500;
 
 type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
 
-/** Every voice the server lists, the reading language first and voices of no stated language last. */
+function voiceOption(voice: TtsVoice) {
+    const text = voice.name === voice.id ? voice.id : `${voice.name} (${voice.id})`;
+    return {
+        label: voice.isCloned ? (
+            <span>
+                {text}
+                <ClonedTag />
+            </span>
+        ) : (
+            text
+        ),
+        searchText: text,
+        value: voice.id,
+    };
+}
+
+/**
+ * Cloned voices first, in their own group, then the server's voices by language, the reading
+ * language first and voices of no stated language last.
+ */
 function voiceOptions(
     voices: TtsVoice[],
     t: TFunction,
     uiLanguage: string,
     speechLanguage: string,
 ): AutoCompleteOptions {
-    const option = (voice: TtsVoice) => ({
-        label: voice.name === voice.id ? voice.id : `${voice.name} (${voice.id})`,
-        value: voice.id,
-    });
-    if (voices.every((voice) => voice.languageCodes.length === 0)) return voices.map(option);
+    const cloned = voices.filter((voice) => voice.isCloned);
+    const builtIn = voices.filter((voice) => !voice.isCloned);
+    const clonedGroup = cloned.length
+        ? [{ label: t('Voix clonées'), options: cloned.map(voiceOption) }]
+        : [];
+    if (builtIn.every((voice) => voice.languageCodes.length === 0)) {
+        return clonedGroup.length
+            ? [...clonedGroup, { label: t('Autres voix'), options: builtIn.map(voiceOption) }]
+            : builtIn.map(voiceOption);
+    }
 
     const groups = new Map<string, TtsVoice[]>();
-    for (const voice of voices) {
+    for (const voice of builtIn) {
         const language = voice.languageCodes[0] ?? '';
         groups.set(language, [...(groups.get(language) ?? []), voice]);
     }
     const reading = voiceLanguageCode(speechLanguage);
     const rank = (language: string) => (language === reading ? 0 : language ? 1 : 2);
-    return [...groups.entries()]
+    const byLanguage = [...groups.entries()]
         .sort(([a], [b]) => rank(a) - rank(b))
         .map(([language, items]) => ({
             label: language ? languageLabel(language, uiLanguage) : t('Autres voix'),
-            options: items.map(option),
+            options: items.map(voiceOption),
         }));
+    return [...clonedGroup, ...byLanguage];
 }
 
 /** A list to pick from that also takes any typed value, for servers that list nothing. */
@@ -74,7 +101,8 @@ function FreeTextSelect({
     function matches(input: string, option?: AutoCompleteOptions[number]): boolean {
         if (!typing) return true;
         const query = input.toLowerCase();
-        return [option?.value, option?.label].some((text) =>
+        const searchText = (option as { searchText?: string } | undefined)?.searchText;
+        return [option?.value, searchText ?? option?.label].some((text) =>
             String(text ?? '')
                 .toLowerCase()
                 .includes(query),
@@ -174,8 +202,16 @@ export default function OpenAiServerFields({
     const { t } = useTranslation();
     const uiLanguage = useResolvedUiLanguage();
     const speechLanguage = useSettingsSpeechLanguage();
-    const catalogState = useOpenAiServerCatalog(baseUrl, normalizeApiKey(cfg.serverApiKey));
+    const serverKey = normalizeApiKey(cfg.serverApiKey);
+    const catalogState = useOpenAiServerCatalog(baseUrl, serverKey);
+    const cloning = useOpenAiVoiceCloning(baseUrl, serverKey);
     const { models, voices } = catalogState.catalog;
+
+    async function deleteVoice(voiceId: string) {
+        await window.api.tts.deleteClonedVoice('openai', voiceId);
+        if (cfg.voiceId === voiceId) onChange({ voiceId: undefined });
+        await catalogState.refresh();
+    }
 
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
@@ -216,6 +252,15 @@ export default function OpenAiServerFields({
                     onChange={(voiceId) => onChange({ voiceId: voiceId || undefined })}
                 />
             </Field>
+            <ClonedVoicesSection
+                support={cloning}
+                voices={voices.filter((voice) => voice.isCloned)}
+                onCreated={(voice) => {
+                    onChange({ voiceId: voice.id });
+                    void catalogState.refresh();
+                }}
+                onDelete={deleteVoice}
+            />
         </Space>
     );
 }

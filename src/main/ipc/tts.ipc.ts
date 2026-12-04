@@ -101,4 +101,8 @@ export function registerTtsHandlers(): void {
     registerHandler(TtsChannels.listOpenAiServerCatalog, async (_event, baseUrl, apiKey) => {
         return getTtsService().listOpenAiServerCatalog(baseUrl, apiKey);
     });
+
+    registerHandler(TtsChannels.getOpenAiVoiceCloning, async (_event, baseUrl, apiKey) => {
+        return getTtsService().getOpenAiVoiceCloning(baseUrl, apiKey);
+    });
 }

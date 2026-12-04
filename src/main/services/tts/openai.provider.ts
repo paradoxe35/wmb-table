@@ -8,6 +8,8 @@ import type {
     TtsSynthesizeResult,
     TtsCompatibilityResult,
     TtsVoice,
+    TtsVoiceCloneRequest,
+    TtsVoiceCloneResult,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
 import {
@@ -16,7 +18,14 @@ import {
     resolveOpenAiTtsConnection,
     type OpenAiServerCatalog,
     type OpenAiTtsConnection,
+    type VoiceCloningSupport,
 } from '@shared/openai-tts-server';
+import {
+    createClonedVoice,
+    deleteClonedVoice,
+    fetchVoiceCloningSupport,
+    listClonedVoices,
+} from './openai-voice-cloning';
 import { fetchWithRetry } from '@main/lib/network-retry';
 import { trimMp3Silence, trimWavSilence } from './silence';
 import {
@@ -151,7 +160,10 @@ export class OpenAiProvider implements TtsProvider {
         const { url, init } = speechRequest(connection, {
             model: await this.modelFor(connection, request.model),
             input: request.text,
-            voice: await this.voiceFor(connection, request.voiceId, request.language),
+            voice: await this.speechVoice(
+                connection,
+                await this.voiceFor(connection, request.voiceId, request.language),
+            ),
             speed: request.rate ?? 1,
         });
         const response = await this.send(connection, url, init);
@@ -176,6 +188,36 @@ export class OpenAiProvider implements TtsProvider {
         const catalog = await fetchServerCatalog(connection);
         this.catalogCache = { key: catalogKey(connection), catalog };
         return catalog;
+    }
+
+    voiceCloning(connection: OpenAiTtsConnection): Promise<VoiceCloningSupport> {
+        return fetchVoiceCloningSupport(connection);
+    }
+
+    async cloneVoice(request: TtsVoiceCloneRequest): Promise<TtsVoiceCloneResult> {
+        const voiceId = await createClonedVoice(this.connection(), {
+            name: request.name,
+            language: request.language ?? 'en',
+            sample: {
+                audioBase64: request.audioBase64,
+                mimeType: request.sample?.mimeType ?? 'audio/wav',
+                fileName: request.sample?.fileName ?? 'sample.wav',
+            },
+            consent: request.consent,
+        });
+        this.catalogCache = null;
+        return { voiceId };
+    }
+
+    async listClonedVoices(): Promise<TtsVoice[]> {
+        const connection = this.connection();
+        if (!connection.custom) return this.settings.clonedVoices ?? [];
+        return listClonedVoices(connection);
+    }
+
+    async deleteClonedVoice(voiceId: string): Promise<void> {
+        await deleteClonedVoice(this.connection(), voiceId);
+        this.catalogCache = null;
     }
 
     async resolveConfigForLanguage(
@@ -231,6 +273,18 @@ export class OpenAiProvider implements TtsProvider {
         if (chosen) return chosen;
         if (!connection.custom) return OFFICIAL_DEFAULT_MODEL;
         return customServerDefaultModel((await this.catalogOrNull(connection))?.models ?? []);
+    }
+
+    /** OpenAI's custom voices start with `voice_`; a server may also mark them in its list. */
+    private async speechVoice(connection: OpenAiTtsConnection, voiceId: string) {
+        const known = connection.custom
+            ? (await this.catalogOrNull(connection))?.voices
+            : this.settings.clonedVoices;
+        const listed = known?.find((voice) => voice.id === voiceId);
+        const cloned = listed
+            ? Boolean(listed.isCloned) || !connection.custom
+            : voiceId.startsWith('voice_');
+        return cloned ? { id: voiceId } : voiceId;
     }
 
     private async voiceFor(

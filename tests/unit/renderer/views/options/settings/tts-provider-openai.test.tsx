@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@renderer/i18n';
 import type { TtsProviderInfo, TtsProviderSettings, TtsSettings } from '@shared/tts.types';
 import type { OpenAiServerCatalog } from '@shared/openai-tts-server';
-import { TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
+import { NO_VOICE_CLONING, TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
 
 vi.mock('@renderer/stores/app.store', () => ({
     useAppStore: (select: (state: unknown) => unknown) => select({ contentLanguage: 'fr' }),
@@ -51,7 +51,10 @@ beforeEach(async () => {
     await i18n.changeLanguage('fr');
     listCatalog.mockReset();
     vi.stubGlobal('api', {
-        tts: { listOpenAiServerCatalog: listCatalog },
+        tts: {
+            listOpenAiServerCatalog: listCatalog,
+            getOpenAiVoiceCloning: vi.fn(async () => NO_VOICE_CLONING),
+        },
         app: { openExternal: vi.fn() },
     });
 });

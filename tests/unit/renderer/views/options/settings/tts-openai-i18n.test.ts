@@ -8,7 +8,12 @@ import sw from '@shared/i18n/locales/sw';
 import { TTS_SERVER_ERRORS, TTS_SERVER_REPLY_KEY } from '@shared/openai-tts-server';
 
 const settingsDir = resolve(__dirname, '../../../../../../src/renderer/views/options/settings');
-const FILES = ['tts-provider-openai.tsx', 'tts-openai-server-fields.tsx', 'tts-openai-server.ts'];
+const FILES = [
+    'tts-provider-openai.tsx',
+    'tts-openai-server-fields.tsx',
+    'tts-openai-server.ts',
+    'tts-openai-voice-clone.tsx',
+];
 const LITERAL_KEY = /\bt\(\s*(['"])((?:\\.|(?!\1).)+)\1/g;
 
 function keysIn(source: string): string[] {

@@ -335,6 +335,8 @@ const api = {
             invoke(TtsChannels.resolveConfigForLanguage, language),
         listOpenAiServerCatalog: (baseUrl: string, apiKey?: string) =>
             invoke(TtsChannels.listOpenAiServerCatalog, baseUrl, apiKey),
+        getOpenAiVoiceCloning: (baseUrl: string, apiKey?: string) =>
+            invoke(TtsChannels.getOpenAiVoiceCloning, baseUrl, apiKey),
     },
 
     power: {

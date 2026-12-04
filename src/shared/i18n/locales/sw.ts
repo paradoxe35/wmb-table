@@ -629,6 +629,22 @@ const sw: Record<string, string> = {
         'Chagua sauti ya seva, au andika kitambulisho chake.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
+    'Ajouter une voix clonée': 'Ongeza sauti iliyonakiliwa',
+    'Créer la voix': 'Unda sauti',
+    'Nom de la voix': 'Jina la sauti',
+    'Par exemple : Voix de Papa': 'Kwa mfano: Sauti ya Baba',
+    'Extrait de la voix': 'Sampuli ya sauti',
+    'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
+        'Rekodi safi ya sekunde 10 hadi 20 ya mtu mmoja anayeongea (WAV, MP3, M4A, OGG au WebM).',
+    'Enregistrement du consentement': 'Rekodi ya idhini',
+    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
+        'Seva inaomba mtu huyo asome sentensi hii kwa sauti ili kutoa idhini yake.',
+    'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
+        'Seva haitoi sentensi: rekodi mtu huyo akisema anaruhusu sauti yake iundwe.',
+    "J'ai l'autorisation de cette personne pour cloner sa voix.":
+        'Nina ruhusa ya mtu huyu kunakili sauti yake.',
+    'Le fichier dépasse 10 Mo.': 'Faili ni kubwa kuliko MB 10.',
+    Clonée: 'Imenakiliwa',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'Huduma ya sauti ya Edge ina shughuli nyingi kwa sasa. Jaribu tena baada ya muda mfupi.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

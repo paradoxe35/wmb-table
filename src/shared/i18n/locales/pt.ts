@@ -631,6 +631,22 @@ const pt: Record<string, string> = {
         'Escolha uma voz do servidor ou escreva o seu identificador.',
     'Voix par défaut du serveur': 'Voz padrão do servidor',
     'Autres voix': 'Outras vozes',
+    'Ajouter une voix clonée': 'Adicionar uma voz clonada',
+    'Créer la voix': 'Criar a voz',
+    'Nom de la voix': 'Nome da voz',
+    'Par exemple : Voix de Papa': 'Por exemplo: Voz do pai',
+    'Extrait de la voix': 'Amostra da voz',
+    'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
+        'Uma gravação nítida de 10 a 20 segundos de uma só pessoa a falar (WAV, MP3, M4A, OGG ou WebM).',
+    'Enregistrement du consentement': 'Gravação do consentimento',
+    'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
+        'O servidor pede que a pessoa leia esta frase em voz alta para dar o seu consentimento.',
+    'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
+        'O servidor não indica nenhuma frase: grave a pessoa a dizer que autoriza a criação da sua voz.',
+    "J'ai l'autorisation de cette personne pour cloner sa voix.":
+        'Tenho a autorização desta pessoa para clonar a sua voz.',
+    'Le fichier dépasse 10 Mo.': 'O ficheiro ultrapassa 10 MB.',
+    Clonée: 'Clonada',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'O serviço de voz do Edge está sobrecarregado no momento. Tente novamente em instantes.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

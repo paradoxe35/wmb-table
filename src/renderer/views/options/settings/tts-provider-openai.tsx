@@ -1,8 +1,9 @@
-import { Button, Select, Space } from 'antd';
+import { Button, Select, Space, type SelectProps } from 'antd';
 import { UndoOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TtsProviderInfo, TtsProviderSettings } from '@shared/tts.types';
 import { OPENAI_TTS_DEFAULT_BASE_URL, resolveOpenAiTtsConnection } from '@shared/openai-tts-server';
+import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
 import { ApiKeyLink, Field, providerConfigUpdate, type ProviderConfigProps } from './tts-shared';
 import {
@@ -11,6 +12,8 @@ import {
     openAiServerUrlError,
 } from './tts-openai-server';
 import OpenAiServerFields from './tts-openai-server-fields';
+import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
+import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 
 interface OpenAIConfigProps extends ProviderConfigProps {
     info?: TtsProviderInfo;
@@ -26,6 +29,35 @@ function OfficialServerFields({
     onChange: (patch: Partial<TtsProviderSettings>) => void;
 }) {
     const { t } = useTranslation();
+    const apiKey = normalizeApiKey(cfg.apiKey);
+    const cloning = useOpenAiVoiceCloning(OPENAI_TTS_DEFAULT_BASE_URL, apiKey, Boolean(apiKey));
+    const clonedVoices = cfg.clonedVoices ?? [];
+    const builtInOptions = (info?.voices ?? []).map((v) => ({ label: v.name, value: v.id }));
+    const voiceOptions: SelectProps['options'] = clonedVoices.length
+        ? [
+              {
+                  label: t('Voix clonées'),
+                  options: clonedVoices.map((voice) => ({
+                      label: (
+                          <span>
+                              {voice.name}
+                              <ClonedTag />
+                          </span>
+                      ),
+                      value: voice.id,
+                  })),
+              },
+              { label: 'OpenAI', options: builtInOptions },
+          ]
+        : builtInOptions;
+
+    async function deleteVoice(voiceId: string) {
+        await window.api.tts.deleteClonedVoice('openai', voiceId);
+        onChange({
+            clonedVoices: clonedVoices.filter((voice) => voice.id !== voiceId),
+            ...(cfg.voiceId === voiceId ? { voiceId: undefined } : {}),
+        });
+    }
 
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
@@ -60,9 +92,17 @@ function OfficialServerFields({
                     style={{ width: '100%' }}
                     value={cfg.voiceId ?? 'nova'}
                     onChange={(voiceId) => onChange({ voiceId })}
-                    options={(info?.voices ?? []).map((v) => ({ label: v.name, value: v.id }))}
+                    options={voiceOptions}
                 />
             </Field>
+            <ClonedVoicesSection
+                support={cloning}
+                voices={clonedVoices}
+                onCreated={(voice) =>
+                    onChange({ clonedVoices: [...clonedVoices, voice], voiceId: voice.id })
+                }
+                onDelete={deleteVoice}
+            />
         </Space>
     );
 }
