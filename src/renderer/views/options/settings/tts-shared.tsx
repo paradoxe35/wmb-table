@@ -1,4 +1,4 @@
-import { Collapse, Space, Tag, Typography } from 'antd';
+import { Collapse, Divider, Space, Tag, Typography } from 'antd';
 import { GlobalOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -219,8 +219,14 @@ export function ApiKeyLink({ provider }: { provider: TtsProviderType }) {
     );
 }
 
-/** The closed "Paramètres avancés" every provider keeps its voice cloning and model in. */
-export function AdvancedSettings({ children }: { children: React.ReactNode }) {
+/** The closed "Paramètres avancés" every provider keeps its model, then its voice cloning, in. */
+export function AdvancedSettings({
+    model,
+    children,
+}: {
+    model?: React.ReactNode;
+    children?: React.ReactNode;
+}) {
     const { t } = useTranslation();
     return (
         <Collapse
@@ -236,6 +242,8 @@ export function AdvancedSettings({ children }: { children: React.ReactNode }) {
                     ),
                     children: (
                         <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+                            {model}
+                            {model && children && <Divider style={{ margin: '4px 0' }} />}
                             {children}
                         </Space>
                     ),

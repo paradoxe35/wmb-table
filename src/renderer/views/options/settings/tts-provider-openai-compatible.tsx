@@ -142,7 +142,32 @@ function ServerFields({
                     onChange={(voiceId) => onChange({ voiceId: voiceId || undefined })}
                 />
             </Field>
-            <AdvancedSettings>
+            <AdvancedSettings
+                model={
+                    <Field
+                        label={t('Modèle')}
+                        hint={
+                            ownModels.some((item) => item.language)
+                                ? t(
+                                      'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.',
+                                  )
+                                : t('Le choix par défaut convient pour la plupart des usages.')
+                        }
+                    >
+                        <ServerChoice
+                            id="tts-openai-model"
+                            value={cfg.model || (ownModels.length > 0 ? model : '')}
+                            placeholder={model}
+                            options={ownModels.map((item) => ({
+                                label: modelText(item, uiLanguage),
+                                searchText: modelText(item, uiLanguage),
+                                value: item.id,
+                            }))}
+                            onChange={(next) => onChange({ model: next || undefined })}
+                        />
+                    </Field>
+                }
+            >
                 {cloning.supported && (
                     <VoiceCloningSettings
                         providerType="openai-compatible"
@@ -159,28 +184,6 @@ function ServerFields({
                         onDelete={deleteVoice}
                     />
                 )}
-                <Field
-                    label={t('Modèle')}
-                    hint={
-                        ownModels.some((item) => item.language)
-                            ? t(
-                                  'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.',
-                              )
-                            : t('Le choix par défaut convient pour la plupart des usages.')
-                    }
-                >
-                    <ServerChoice
-                        id="tts-openai-model"
-                        value={cfg.model || (ownModels.length > 0 ? model : '')}
-                        placeholder={model}
-                        options={ownModels.map((item) => ({
-                            label: modelText(item, uiLanguage),
-                            searchText: modelText(item, uiLanguage),
-                            value: item.id,
-                        }))}
-                        onChange={(next) => onChange({ model: next || undefined })}
-                    />
-                </Field>
             </AdvancedSettings>
         </Space>
     );

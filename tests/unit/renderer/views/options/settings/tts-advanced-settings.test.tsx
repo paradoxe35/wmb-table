@@ -66,11 +66,15 @@ function renderProvider(provider: Shown, cfg: TtsProviderSettings = {}) {
     return onUpdate;
 }
 
-/** The titles of the sections inside "Paramètres avancés", in order. */
+const DIVIDER = '—';
+
+/** The section titles inside "Paramètres avancés" and the dividers between them, in order. */
 function advancedSections(): string[] {
     const panel = document.querySelector('.ant-collapse-body') as HTMLElement;
-    return [...panel.querySelectorAll('.ant-typography > strong')]
-        .map((label) => label.textContent?.trim() ?? '')
+    return [...panel.querySelectorAll('.ant-typography > strong, .ant-divider')]
+        .map((node) =>
+            node.classList.contains('ant-divider') ? DIVIDER : (node.textContent?.trim() ?? ''),
+        )
         .filter(Boolean);
 }
 
@@ -112,30 +116,58 @@ describe('"Paramètres avancés" on every provider that clones voices', () => {
     });
 
     it.each(['elevenlabs', 'cartesia', 'openai', 'openai-compatible'] as const)(
-        'shows the same sections in the same order on %s',
+        'shows the model first, then cloning, on %s',
         async (p) => {
             api.getOpenAiVoiceCloning.mockResolvedValue(OPEN);
             renderProvider(p, p === 'openai-compatible' ? { baseUrl: LOCAL } : { apiKey: 'k' });
             await openAdvanced();
             await waitFor(() => expect(screen.getByText(REFERENCE)).toBeTruthy());
 
-            const sections = advancedSections();
-            const order = ['Voix de référence', 'Cloner une voix', 'Modèle'].map((title) =>
-                sections.indexOf(title),
-            );
-            expect(order.every((index) => index >= 0)).toBe(true);
-            expect([...order].sort((a, b) => a - b)).toEqual(order);
+            expect(advancedSections()).toEqual([
+                'Modèle',
+                DIVIDER,
+                'Voix de référence',
+                DIVIDER,
+                'Cloner une voix',
+            ]);
         },
     );
 
-    it('still has the model, without cloning, on a server that cannot clone', async () => {
+    it('puts a divider between the model and the cloned voices list too', async () => {
+        api.getOpenAiVoiceCloning.mockResolvedValue(OPEN);
+        catalog = {
+            models: [{ id: 'english', language: 'en' }],
+            voices: [{ id: 'voice_1', name: 'Papa', languageCodes: ['fr'], isCloned: true }],
+        };
         renderProvider('openai-compatible', { baseUrl: LOCAL });
         await openAdvanced();
+        await screen.findByText('voice_1');
 
-        expect(screen.getByText('Modèle')).toBeTruthy();
-        expect(screen.queryByText(REFERENCE)).toBeNull();
-        expect(screen.queryByText('Cloner une voix')).toBeNull();
+        expect(advancedSections()).toEqual([
+            'Modèle',
+            DIVIDER,
+            'Voix de référence',
+            DIVIDER,
+            'Voix clonées',
+            DIVIDER,
+            'Cloner une voix',
+        ]);
     });
+
+    it.each([
+        ['openai-compatible', { baseUrl: LOCAL }],
+        ['openai', { apiKey: 'sk' }],
+    ] as const)(
+        'still has the model, alone and without a divider, when %s cannot clone',
+        async (p, cfg) => {
+            renderProvider(p, cfg);
+            await openAdvanced();
+
+            expect(advancedSections()).toEqual(['Modèle']);
+            expect(screen.queryByText(REFERENCE)).toBeNull();
+            expect(screen.queryByText('Cloner une voix')).toBeNull();
+        },
+    );
 });
 
 describe('the reference voice on an OpenAI-compatible server', () => {

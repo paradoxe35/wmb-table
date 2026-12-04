@@ -117,7 +117,26 @@ export default function CartesiaConfig({ settings, info, onUpdate }: CartesiaCon
                     }}
                 />
             </Field>
-            <AdvancedSettings>
+            <AdvancedSettings
+                model={
+                    <Field
+                        label={t('Modèle')}
+                        hint={t('Le choix par défaut convient pour la plupart des usages.')}
+                    >
+                        <Select
+                            style={{ width: '100%' }}
+                            value={cfg.model ?? info?.defaultModel ?? ''}
+                            onChange={(v) => {
+                                onUpdate(providerUpdate(settings, PROVIDER_TYPE, 'model', v));
+                            }}
+                            options={(info?.availableModels ?? []).map((m) => ({
+                                label: m,
+                                value: m,
+                            }))}
+                        />
+                    </Field>
+                }
+            >
                 <VoiceCloningSettings
                     providerType={PROVIDER_TYPE}
                     clonedVoices={clonedVoices}
@@ -127,22 +146,6 @@ export default function CartesiaConfig({ settings, info, onUpdate }: CartesiaCon
                     languages={info?.supportedLanguages}
                     defaultLanguage={speechLanguage}
                 />
-                <Field
-                    label={t('Modèle')}
-                    hint={t('Le choix par défaut convient pour la plupart des usages.')}
-                >
-                    <Select
-                        style={{ width: '100%' }}
-                        value={cfg.model ?? info?.defaultModel ?? ''}
-                        onChange={(v) => {
-                            onUpdate(providerUpdate(settings, PROVIDER_TYPE, 'model', v));
-                        }}
-                        options={(info?.availableModels ?? []).map((m) => ({
-                            label: m,
-                            value: m,
-                        }))}
-                    />
-                </Field>
             </AdvancedSettings>
         </Space>
     );

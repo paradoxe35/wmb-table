@@ -314,7 +314,6 @@ export function VoiceCloningSettings({
             )}
             <Divider style={{ margin: '4px 0' }} />
             <VoiceCloneForm {...form} />
-            <Divider style={{ margin: '4px 0' }} />
         </>
     );
 }
