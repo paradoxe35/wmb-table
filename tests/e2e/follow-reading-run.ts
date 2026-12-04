@@ -14,7 +14,7 @@ import { startMockLlmServer } from './mock-llm/server';
  * the cache folder); `--voice edge` uses Edge TTS, which rate-limits repeated runs.
  * `--voice browser` uses the system voices, when the machine has any. `--only pause` runs just the
  * pause and resume checks. Not part of `pnpm test:e2e`. Run after `pnpm build`:
- * node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts [--voice sherpa] [--only pause]
+ * node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts [--voice sherpa] [--only pause] [--gap 0]
  */
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -151,7 +151,7 @@ class FollowReadingRun {
         console.log(`Sherpa voice: ${modelName}`);
     }
 
-    async prepare(voice: string): Promise<void> {
+    async prepare(voice: string, gapMs: number): Promise<void> {
         await this.cdp.evaluate(`(async () => {
             const bytes = new TextEncoder().encode(${JSON.stringify(documentText())});
             await window.api.app.createCustomDocument(${JSON.stringify(DOCUMENT_TITLE)}, { fileName: 'lecture.txt', mimeType: 'text/plain', bytes }, 'fr');
@@ -162,6 +162,7 @@ class FollowReadingRun {
                 readIntroduction: false,
                 announceSegmentNumbers: false,
                 rate: 1.6,
+                segmentGapMs: ${gapMs},
             });
         })()`);
         await this.cdp.reload();
@@ -560,6 +561,7 @@ async function main(): Promise<void> {
             'cache-dir': { type: 'string' },
             voice: { type: 'string', default: 'sherpa' },
             only: { type: 'string' },
+            gap: { type: 'string', default: '300' },
         },
     });
     const outDir = resolve(values.out ?? join(repoRoot, 'tmp/e2e-output/follow-reading'));
@@ -580,7 +582,7 @@ async function main(): Promise<void> {
         run = new FollowReadingRun(cdp, outDir);
         if (values.voice === 'sherpa') await run.installSherpaVoice(app.appDataDir, cacheDir);
         await run.setViewport(1024, 560);
-        await run.prepare(values.voice ?? 'sherpa');
+        await run.prepare(values.voice ?? 'sherpa', Number(values.gap));
 
         if (values.only === 'pause') {
             console.log('Pause and resume');
