@@ -116,7 +116,8 @@ Object.assign(window, {
 });
 
 const { useTtsStore } = await import('@renderer/stores/tts.store');
-const { useTts, pauseBrowserReading } = await import('@renderer/hooks/use-tts');
+const { useTts } = await import('@renderer/hooks/use-tts');
+const { pauseBrowserReading } = await import('@renderer/hooks/browser-reading');
 const { browserTts } = await import('@renderer/services/browser-tts');
 
 const PARAGRAPHS = [

@@ -3,17 +3,23 @@ import { message } from 'antd';
 import i18next from 'i18next';
 import { selectCanResume, useTtsStore } from '@renderer/stores/tts.store';
 import { browserTts } from '@renderer/services/browser-tts';
+import {
+    clearBrowserTtsTimer,
+    pauseBrowserReading,
+    playBrowserSegment,
+    resumeBrowserGapTimer,
+    startBrowserReading,
+    type BrowserPlaybackActions,
+} from './browser-reading';
 import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio-player';
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
 import { segmentParagraphsBySentence } from '@renderer/lib/tts-segmentation';
-import { resetFinishedDocument } from '@renderer/views/document-view/hooks/finished-reading';
 import {
     type TtsHighlightMode,
     type TtsSegment,
     type TtsSettings,
     type TtsPlaybackState,
     DEFAULT_TTS_PROVIDER,
-    SEGMENT_GAP_MS,
     hasSpeakableContent,
 } from '@shared/tts.types';
 
@@ -24,12 +30,6 @@ export interface UseTtsOptions {
     /** Null announces nothing, as for a book line, which the edition does not number. */
     getSegmentLabel?: (paragraphIndex: number) => string | null;
 }
-
-type BrowserPlaybackActions = {
-    markCompletedNaturally(): void;
-    reset(): void;
-    setPlaybackState(state: TtsPlaybackState): void;
-};
 
 type PlaybackActions = BrowserPlaybackActions & {
     setDocumentKey(documentKey: string | null): void;
@@ -176,212 +176,8 @@ export async function startTtsPlayback(
     );
 }
 
-// ── Browser TTS ──
-
-let browserTtsGapTimer: ReturnType<typeof setTimeout> | null = null;
-let browserReadingLanguage = '';
-let browserPendingGap: {
-    segments: TtsSegment[];
-    index: number;
-    actions: BrowserPlaybackActions;
-    getStatus: () => 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-    waitedMs: number;
-    startedAt: number | null;
-} | null = null;
-
-function clearBrowserTtsTimer(): void {
-    if (browserTtsGapTimer != null) {
-        clearTimeout(browserTtsGapTimer);
-        browserTtsGapTimer = null;
-    }
-    browserPendingGap = null;
-}
-
-function getBrowserGapRemainingMs(): number {
-    if (!browserPendingGap) {
-        return 0;
-    }
-    const gapMs = useTtsStore.getState().settings?.segmentGapMs ?? SEGMENT_GAP_MS;
-    return Math.max(0, gapMs - browserPendingGap.waitedMs);
-}
-
-function captureBrowserGapProgress(): void {
-    if (!browserPendingGap || browserPendingGap.startedAt == null) {
-        return;
-    }
-
-    browserPendingGap.waitedMs += Date.now() - browserPendingGap.startedAt;
-    browserPendingGap.startedAt = null;
-}
-
-function armBrowserGapTimer(): void {
-    if (!browserPendingGap) {
-        return;
-    }
-
-    if (browserTtsGapTimer != null) {
-        clearTimeout(browserTtsGapTimer);
-        browserTtsGapTimer = null;
-    }
-
-    const remainingMs = getBrowserGapRemainingMs();
-    if (remainingMs <= 0) {
-        const pending = browserPendingGap;
-        browserPendingGap = null;
-        if (pending.getStatus() === 'idle' || pending.getStatus() === 'paused') {
-            return;
-        }
-        playBrowserSegment(pending.segments, pending.index, pending.actions, pending.getStatus);
-        return;
-    }
-
-    browserPendingGap.startedAt = Date.now();
-    browserTtsGapTimer = setTimeout(() => {
-        browserTtsGapTimer = null;
-        captureBrowserGapProgress();
-
-        if (!browserPendingGap) {
-            return;
-        }
-        if (browserPendingGap.getStatus() === 'idle') {
-            browserPendingGap = null;
-            return;
-        }
-        if (browserPendingGap.getStatus() === 'paused') {
-            return;
-        }
-
-        if (getBrowserGapRemainingMs() > 0) {
-            armBrowserGapTimer();
-            return;
-        }
-
-        const pending = browserPendingGap;
-        browserPendingGap = null;
-        playBrowserSegment(pending.segments, pending.index, pending.actions, pending.getStatus);
-    }, remainingMs);
-}
-
-function scheduleBrowserNextSegment(
-    segments: TtsSegment[],
-    index: number,
-    actions: BrowserPlaybackActions,
-    getStatus: () => 'idle' | 'loading' | 'playing' | 'paused' | 'error',
-    alreadyWaited = 0,
-): void {
-    browserPendingGap = {
-        segments,
-        index,
-        actions,
-        getStatus,
-        waitedMs: alreadyWaited,
-        startedAt: null,
-    };
-    armBrowserGapTimer();
-}
-
-function pauseBrowserGapTimer(): boolean {
-    if (!browserPendingGap) {
-        return false;
-    }
-    if (browserTtsGapTimer != null) {
-        clearTimeout(browserTtsGapTimer);
-        browserTtsGapTimer = null;
-    }
-    captureBrowserGapProgress();
-    return true;
-}
-
-function resumeBrowserGapTimer(): boolean {
-    if (!browserPendingGap) {
-        return false;
-    }
-    armBrowserGapTimer();
-    return true;
-}
-
-export function resyncBrowserGapTimer(): void {
-    if (!browserPendingGap) {
-        return;
-    }
-    if (browserTtsGapTimer != null) {
-        clearTimeout(browserTtsGapTimer);
-        browserTtsGapTimer = null;
-    }
-    captureBrowserGapProgress();
-    if (browserPendingGap.getStatus() === 'paused') {
-        return;
-    }
-    armBrowserGapTimer();
-}
-
 function getTtsStatusSnapshot(): 'idle' | 'loading' | 'playing' | 'paused' | 'error' {
     return useTtsStore.getState().status;
-}
-
-function playBrowserSegment(
-    segments: TtsSegment[],
-    index: number,
-    actions: BrowserPlaybackActions,
-    getStatus: () => 'idle' | 'loading' | 'playing' | 'paused' | 'error',
-): void {
-    clearBrowserTtsTimer();
-
-    const settings = useTtsStore.getState().settings;
-    if (!settings) {
-        actions.reset();
-        return;
-    }
-
-    if (index >= segments.length) {
-        actions.markCompletedNaturally();
-        resetFinishedDocument(useTtsStore.getState().lastCompletedDocumentKey);
-        actions.reset();
-        return;
-    }
-
-    actions.setPlaybackState({
-        status: 'playing',
-        currentSegmentIndex: index,
-        totalSegments: segments.length,
-        provider: 'browser',
-    });
-
-    const cfg = settings.providers.browser;
-
-    browserTts.speak(
-        segments[index].text,
-        cfg?.voiceId,
-        {
-            language: browserReadingLanguage,
-            rate: settings.rate,
-            pitch: cfg?.pitch,
-            volume: cfg?.volume,
-        },
-        () => {
-            if (getStatus() === 'idle') return;
-            scheduleBrowserNextSegment(segments, index + 1, actions, getStatus);
-        },
-    );
-}
-
-/**
- * Chromium's speechSynthesis.resume() often stays silent and fires no event with OS voices,
- * so a pause cancels and resume speaks the segment again.
- */
-export function pauseBrowserReading(): void {
-    const state = useTtsStore.getState();
-    if (state.activeProvider !== 'browser') return;
-    if (state.status !== 'playing' && state.status !== 'loading') return;
-    if (!pauseBrowserGapTimer()) {
-        browserTts.cancel();
-    }
-    state.setPlaybackState({
-        status: 'paused',
-        currentSegmentIndex: state.currentSegmentIndex,
-        totalSegments: state.totalSegments,
-        provider: 'browser',
-    });
 }
 
 // ── Playback start ──
@@ -406,8 +202,7 @@ function startPlaybackAtIndex(
     });
 
     if (settings.activeProvider === 'browser') {
-        browserReadingLanguage = language;
-        playBrowserSegment(segments, startIndex, actions, getStatus);
+        startBrowserReading(segments, startIndex, language, actions, getStatus);
     } else {
         window.api.tts.startPlayback(segments, language, startIndex).catch((error) => {
             message.error(getTtsPlaybackErrorMessage(i18next.t, error));

@@ -23,7 +23,7 @@ vi.mock('@renderer/services/tts-audio-player', () => ({
         setOnEnded: vi.fn(),
     },
 }));
-vi.mock('@renderer/hooks/use-tts', () => ({ resyncBrowserGapTimer: vi.fn() }));
+vi.mock('@renderer/hooks/browser-reading', () => ({ resyncBrowserGapTimer: vi.fn() }));
 vi.mock('@renderer/views/document-view/hooks/finished-reading', () => ({
     resetFinishedDocument: vi.fn(),
 }));

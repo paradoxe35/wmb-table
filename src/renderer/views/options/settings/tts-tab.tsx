@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import { useAppStore } from '@renderer/stores/app.store';
 import { browserTts } from '@renderer/services/browser-tts';
-import { pauseBrowserReading } from '@renderer/hooks/use-tts';
+import { pauseBrowserReading } from '@renderer/hooks/browser-reading';
 import { ttsAudioPlayer } from '@renderer/services/tts-audio-player';
 import { markFeatureReminderUsed } from '@renderer/lib/feature-reminders';
 import { getTtsDemoText } from '@shared/tts-demo-texts';
