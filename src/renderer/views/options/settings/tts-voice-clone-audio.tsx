@@ -112,7 +112,7 @@ export function ConsentRecording({
                 <Paragraph
                     className="tts-clone-consent-phrase"
                     style={{ margin: '4px 0 8px' }}
-                    copyable
+                    copyable={{ text: phrase.text }}
                 >
                     <blockquote style={{ margin: 0 }}>{phrase.text}</blockquote>
                 </Paragraph>

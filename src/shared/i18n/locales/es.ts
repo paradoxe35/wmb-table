@@ -638,6 +638,7 @@ const es: Record<string, string> = {
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Una grabación clara de 10 a 20 segundos de una sola persona hablando (WAV, MP3, M4A, OGG o WebM).',
     'Enregistrement du consentement': 'Grabación del consentimiento',
+    'Ajouter un enregistrement du consentement': 'Añadir una grabación del consentimiento',
     'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
         'El servidor pide que la persona lea esta frase en voz alta para dar su consentimiento.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':

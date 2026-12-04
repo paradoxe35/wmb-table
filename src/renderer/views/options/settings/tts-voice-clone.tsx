@@ -93,8 +93,8 @@ interface VoiceCloneFormProps {
     languages?: string[];
     defaultLanguage?: string;
     /**
-     * OpenAI-style cloning: any voice name, the reader's permission, a 10 MB limit, and the
-     * consent recording when the server asks for it.
+     * OpenAI-style cloning: any voice name, the reader's permission, a 10 MB limit, and a consent
+     * recording, optional unless the server asks for it.
      */
     consent?: VoiceCloningSupport;
     /** A line under the title, such as which models can speak with a cloned voice. */
@@ -124,6 +124,8 @@ export function VoiceCloneForm({
     const language = pickedLanguage ?? followedLanguage(languages, defaultLanguage);
     const [file, setFile] = useState<File | null>(null);
     const [consentClip, setConsentClip] = useState<File | null>(null);
+    const [consentChosen, setConsentChosen] = useState(false);
+    const withConsent = Boolean(consent?.consentRequired || consentChosen);
     const [permission, setPermission] = useState(false);
     const [cloning, setCloning] = useState(false);
     const [error, setError] = useState<string>();
@@ -134,7 +136,7 @@ export function VoiceCloneForm({
         name.trim().length > 0 &&
         fits(file) &&
         (!consent || permission) &&
-        (!consent?.consentRequired || fits(consentClip));
+        (!withConsent || fits(consentClip));
 
     async function clone() {
         if (!ready || !file) return;
@@ -143,7 +145,7 @@ export function VoiceCloneForm({
         try {
             const upload = await readUpload(file);
             const consentUpload =
-                consent?.consentRequired && consentClip ? await readUpload(consentClip) : undefined;
+                withConsent && consentClip ? await readUpload(consentClip) : undefined;
             const voiceName = name.trim();
             const result = await window.api.tts.cloneVoice(providerType, {
                 name: voiceName,
@@ -156,6 +158,7 @@ export function VoiceCloneForm({
             setName('');
             setFile(null);
             setConsentClip(null);
+            setConsentChosen(false);
             setPermission(false);
             onCloned(result.voiceId, {
                 id: result.voiceId,
@@ -226,7 +229,20 @@ export function VoiceCloneForm({
                     accept={consent ? SERVER_AUDIO_ACCEPT : PROVIDER_AUDIO_ACCEPT}
                     onPick={setFile}
                 />
-                {consent?.consentRequired && (
+                {consent && (
+                    <Checkbox
+                        id="tts-clone-add-consent"
+                        checked={withConsent}
+                        disabled={consent.consentRequired}
+                        onChange={(event) => {
+                            setConsentChosen(event.target.checked);
+                            setConsentClip(null);
+                        }}
+                    >
+                        {t('Ajouter un enregistrement du consentement')}
+                    </Checkbox>
+                )}
+                {consent && withConsent && (
                     <ConsentRecording
                         phrase={phraseFor(consent.consentPhrases, language)}
                         file={consentClip}
