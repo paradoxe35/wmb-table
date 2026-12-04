@@ -32,6 +32,7 @@ import { resolveUiLanguage, setSystemLanguages } from '@shared/constants';
 import { systemLanguagesArgument } from '@shared/system-languages';
 import { readSystemLanguages } from '@main/lib/system-languages';
 import { runMcpCommand } from '@main/cli/run-mcp-command';
+import { enableLinuxSystemVoices } from '@main/lib/linux-system-voices';
 
 if (process.platform === 'linux' && process.env.APPIMAGE) {
     app.commandLine.appendSwitch('no-sandbox');
@@ -49,6 +50,7 @@ if (cliCommand.kind === 'mcp') {
 function bootstrapApp(): void {
     // Initialize logger first
     initializeLogger();
+    enableLinuxSystemVoices();
 
     if (!app.requestSingleInstanceLock()) {
         app.quit();
