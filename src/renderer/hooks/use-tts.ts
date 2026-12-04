@@ -486,9 +486,11 @@ export function useTts(
             }
             return;
         }
+        // Main resumes before any segmentComplete; the store says playing before a segment that
+        // already ended moves on, or that move is dropped as paused.
         window.api.tts.resumePlayback();
-        ttsAudioPlayer.resume();
         setPlaybackState(playing);
+        ttsAudioPlayer.resume();
     }, [
         activeProvider,
         currentSegmentIndex,
