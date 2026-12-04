@@ -477,7 +477,7 @@ const en: Record<string, string> = {
         'Free, good quality, many languages. Requires an internet connection. No account needed.',
     Gratuit: 'Free',
     Local: 'Local',
-    Cloud: 'Cloud',
+    Internet: 'Internet',
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',

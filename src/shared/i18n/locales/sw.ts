@@ -464,7 +464,7 @@ const sw: Record<string, string> = {
         'Bure, ubora mzuri, lugha nyingi. Inahitaji intaneti. Hakuna akaunti inayohitajika.',
     Gratuit: 'Bure',
     Local: 'Ndani',
-    Cloud: 'Wingu',
+    Internet: 'Mtandao',
     o: 'B',
     Ko: 'KB',
     Mo: 'MB',
