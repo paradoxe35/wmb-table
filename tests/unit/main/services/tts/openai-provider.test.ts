@@ -296,6 +296,50 @@ describe('OpenAiProvider voice and model for the document language', () => {
     });
 });
 
+describe('OpenAiProvider lookups while reading', () => {
+    it('does not wait long for the server lists when the model and voice are set', async () => {
+        routes[`GET ${LOCAL}/models`] = () => new Promise<Response>(() => {}) as never;
+        const provider = new OpenAiProvider('compatible');
+        const cfg = { baseUrl: LOCAL, model: 'french', voiceId: 'jane' };
+        provider.setConfig(cfg);
+
+        const outcome = await Promise.race([
+            provider.resolveConfigForLanguage('fr', cfg),
+            new Promise((done) => setTimeout(() => done('waited'), 3_000)),
+        ]);
+
+        expect(outcome).toBeNull();
+    });
+
+    it('switches as soon as the lists are known', async () => {
+        routes[`GET ${LOCAL}/models`] = () => Response.json(POCKET_MODELS_JSON);
+        routes[`GET ${LOCAL}/audio/voices`] = () => Response.json(POCKET_VOICES_JSON);
+        const provider = new OpenAiProvider('compatible');
+        const cfg = { baseUrl: LOCAL, model: 'french', voiceId: 'jane' };
+        provider.setConfig(cfg);
+        await provider.listServerCatalog({ baseUrl: LOCAL, custom: true });
+
+        expect(await provider.resolveConfigForLanguage('en', cfg)).toEqual({ model: 'english' });
+    });
+
+    it('asks a server that is down only once in a short while', async () => {
+        const down = () => {
+            throw new TypeError('fetch failed');
+        };
+        routes[`GET ${LOCAL}/models`] = down;
+        routes[`GET ${LOCAL}/audio/voices`] = down;
+        const provider = new OpenAiProvider('compatible');
+        const cfg = { baseUrl: LOCAL };
+        provider.setConfig(cfg);
+
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+
+        const lookups = calls.filter((call) => call.url === `${LOCAL}/models`);
+        expect(lookups).toHaveLength(1);
+    });
+});
+
 describe('OpenAiProvider cache model key', () => {
     it('keeps the saved model as the key on OpenAI, so cached audio stays valid', async () => {
         const provider = new OpenAiProvider();
