@@ -8,6 +8,7 @@ import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
 import { debounce } from '@renderer/utils/functions';
 import { resyncBrowserGapTimer } from './browser-reading';
+import { useTtsVoiceSwitch } from './use-tts-voice-switch';
 import { resetFinishedDocument } from '@renderer/views/document-view/hooks/finished-reading';
 import {
     DEFAULT_TTS_PROVIDER,
@@ -144,39 +145,7 @@ export function useTtsSetup(): void {
         ttsAudioPlayer.setRate(settings?.rate ?? 1);
     }, [activePlaybackProvider, settings?.rate, settings?.segmentGapMs, status]);
 
-    // Auto-switch voice on language change (provider switches handled in tts-tab)
-    const prevLangRef = useRef<string | null>(null);
-    const voiceLanguage = activeProviderCfg?.voiceLanguage;
-    useEffect(() => {
-        if (!contentLanguage || !settings?.autoSwitchVoice) {
-            return;
-        }
-        if (settings.activeProvider === 'browser') {
-            return;
-        }
-        const previousLanguage = prevLangRef.current ?? voiceLanguage;
-        prevLangRef.current = contentLanguage;
-        if (previousLanguage === contentLanguage) {
-            return;
-        }
-
-        let cancelled = false;
-        window.api.tts.resolveConfigForLanguage(contentLanguage).then((resolved) => {
-            if (cancelled || !resolved) {
-                return;
-            }
-            setSettings(resolved);
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [
-        contentLanguage,
-        setSettings,
-        settings?.activeProvider,
-        settings?.autoSwitchVoice,
-        voiceLanguage,
-    ]);
+    useTtsVoiceSwitch();
 
     // Language compatibility check
     useEffect(() => {

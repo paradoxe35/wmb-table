@@ -116,6 +116,26 @@ describe('the automatic switch in the settings hook', () => {
         },
     );
 
+    it('tries again after a switch that failed', async () => {
+        chooseEnglishModel(true, 'fr');
+        const setup = renderHook(() => useTtsSetup());
+        await act(async () => {});
+        tts.resolveConfigForLanguage.mockRejectedValueOnce(new Error('server down'));
+
+        contentLanguage = 'en';
+        setup.rerender();
+        await act(async () => {});
+        expect(useTtsStore.getState().settings?.providers['openai-compatible'].model).toBe(
+            'english',
+        );
+
+        act(() => useTtsStore.getState().setSettings({ ...settings, autoSwitchVoice: false }));
+        act(() => useTtsStore.getState().setSettings({ ...settings, autoSwitchVoice: true }));
+        await act(async () => {});
+        expect(tts.resolveConfigForLanguage).toHaveBeenCalledTimes(2);
+        expect(tts.resolveConfigForLanguage).toHaveBeenLastCalledWith('en');
+    });
+
     it('never runs with the switch off', async () => {
         chooseEnglishModel(false);
         const setup = renderHook(() => useTtsSetup());
