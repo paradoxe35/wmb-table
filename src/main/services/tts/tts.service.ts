@@ -33,6 +33,7 @@ import {
     type TtsVoiceCloneResult,
     type TtsReferenceVoiceAudio,
     type TtsCompatibilityResult,
+    type TtsChoiceWarning,
     TTS_REFERENCE_VOICES,
 } from '@shared/tts.types';
 import { resolveDefaultExport } from '@main/lib/module-interop';
@@ -150,10 +151,18 @@ export class TtsService {
         return [browserInfo, ...providerInfos];
     }
 
-    async startPlayback(segments: TtsSegment[], language: string, startIndex = 0): Promise<void> {
+    /** Resolves with what the reader should know about the chosen voice, once reading starts. */
+    async startPlayback(
+        segments: TtsSegment[],
+        language: string,
+        startIndex = 0,
+    ): Promise<TtsChoiceWarning[]> {
         await this.reloadSettings();
         await this.resolvePlaybackConfigForLanguage(language);
         const playbackSettings = await this.settingsWithEffectiveVoice(language);
+        const warnings =
+            (await this.providers.get(this.settings.activeProvider)?.choiceWarnings?.(language)) ??
+            [];
 
         this.playbackGeneration++;
         this.segments = segments;
@@ -169,6 +178,7 @@ export class TtsService {
         // clearPreloaded() on non-queued arrival), so await before prefetching.
         await this.playSegment(startIndex, this.playbackGeneration);
         this.ensureWindow(startIndex + 1, this.playbackGeneration);
+        return warnings;
     }
 
     private async resolvePlaybackConfigForLanguage(language: string): Promise<void> {

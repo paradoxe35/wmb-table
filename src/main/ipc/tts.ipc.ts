@@ -43,7 +43,7 @@ export function registerTtsHandlers(): void {
     });
 
     registerHandler(TtsChannels.startPlayback, async (_event, segments, language, startIndex) => {
-        await getTtsService().startPlayback(segments, language, startIndex ?? 0);
+        return getTtsService().startPlayback(segments, language, startIndex ?? 0);
     });
 
     registerHandler(TtsChannels.pausePlayback, async () => {

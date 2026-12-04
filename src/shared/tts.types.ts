@@ -70,7 +70,18 @@ export interface TtsVoice {
     languageCodes: string[]; // BCP-47 codes: 'en', 'fr', 'zh', etc.
     gender?: 'male' | 'female' | 'neutral';
     isCloned?: boolean; // true for cloned voices (e.g. ElevenLabs IVC)
+    /** The server models that can speak with this voice, when the server says (Pocket TTS). */
+    models?: string[];
 }
+
+/** A voice or model the reader chose that will not read the document as expected. */
+export type TtsChoiceWarning =
+    | { kind: 'unknownVoice'; voice: string }
+    | { kind: 'unknownModel'; model: string }
+    | { kind: 'voiceLanguage'; voice: string; language: string }
+    | { kind: 'voiceModel'; voice: string; model: string }
+    | { kind: 'modelLanguage'; model: string; modelLanguage: string; language: string }
+    | { kind: 'noModelForLanguage'; model: string; language: string };
 
 // ── Provider capabilities (serializable across IPC) ──
 export interface TtsProviderInfo {

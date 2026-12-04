@@ -65,6 +65,7 @@ import type {
     TtsVoice,
     TtsVoiceCloneRequest,
     TtsVoiceCloneResult,
+    TtsChoiceWarning,
     TtsReferenceVoiceAudio,
     TtsModelInfo,
     TtsCompatibilityResult,
@@ -627,7 +628,7 @@ export interface InvokeChannelMap {
     [TtsChannels.updateSettings]: { args: [Partial<TtsSettings>]; return: TtsSettings };
     [TtsChannels.startPlayback]: {
         args: [TtsSegment[], string, number?];
-        return: void;
+        return: TtsChoiceWarning[];
     };
     [TtsChannels.pausePlayback]: { args: []; return: void };
     [TtsChannels.resumePlayback]: { args: []; return: void };

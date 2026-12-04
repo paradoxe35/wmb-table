@@ -9,6 +9,7 @@ import {
     speechRequest,
     transportFailure,
 } from '@main/services/tts/openai-server';
+import { POCKET_MODELS_JSON, POCKET_VOICES_JSON } from '../../../../helpers/pocket-tts-fixture';
 
 vi.mock('electron-log', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -88,6 +89,17 @@ describe('parseModelList', () => {
         },
     );
 
+    it('keeps what Pocket TTS says of each model: alias, cloning and default voice', () => {
+        const models = parseModelList(POCKET_MODELS_JSON);
+        expect(models.slice(0, 4)).toEqual([
+            { id: 'english', language: 'en', defaultVoice: 'alba', voiceCloning: false },
+            { id: 'french', language: 'fr', defaultVoice: 'estelle', voiceCloning: false },
+            { id: 'africa-swh', language: 'sw', defaultVoice: 'swh', voiceCloning: true },
+            { id: 'tts-1', aliasOf: 'english' },
+        ]);
+        expect(models.filter((m) => m.aliasOf).map((m) => m.id)).toContain('pocket-tts');
+    });
+
     it('drops duplicates and blank ids', () => {
         expect(parseModelList({ data: [{ id: 'a' }, { id: ' ' }, { id: 'a' }] })).toEqual([
             { id: 'a' },
@@ -121,6 +133,29 @@ describe('parseVoiceList', () => {
         expect(parseVoiceList({ voices: [{ id: 'v', language: 'fra' }] })[0].languageCodes).toEqual(
             ['fr'],
         );
+    });
+
+    it('keeps the gender and the models of each Pocket TTS voice', () => {
+        const voices = parseVoiceList(POCKET_VOICES_JSON);
+        expect(voices.find((v) => v.id === 'jane')).toEqual({
+            id: 'jane',
+            name: 'Jane',
+            languageCodes: ['en'],
+            gender: 'female',
+            models: ['english', 'french'],
+        });
+        expect(voices.find((v) => v.id === 'michael')?.gender).toBe('male');
+        expect(voices.find((v) => v.id === 'swh')).toEqual({
+            id: 'swh',
+            name: 'swh',
+            languageCodes: ['sw'],
+            models: ['africa-swh'],
+        });
+    });
+
+    it('ignores a gender or models list it cannot read', () => {
+        const [voice] = parseVoiceList({ data: [{ id: 'v', gender: 'robot', models: 'english' }] });
+        expect(voice).toEqual({ id: 'v', name: 'v', languageCodes: [] });
     });
 
     it.each([null, [], {}, { voices: {} }, { voices: [null, 1, { name: 'no id' }] }])(

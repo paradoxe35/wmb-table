@@ -53,9 +53,12 @@ export function listItems(json: unknown, ...keys: string[]): unknown[] {
     return [];
 }
 
+function field(item: unknown, key: string): unknown {
+    return item && typeof item === 'object' ? (item as Record<string, unknown>)[key] : undefined;
+}
+
 export function stringField(item: unknown, key: string): string | undefined {
-    if (!item || typeof item !== 'object') return undefined;
-    const value = (item as Record<string, unknown>)[key];
+    const value = field(item, key);
     return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
@@ -64,21 +67,47 @@ export function itemId(item: unknown): string | undefined {
     return stringField(item, 'id');
 }
 
+function parseModel(item: unknown, id: string): OpenAiServerModel {
+    const language = stringField(item, 'language');
+    const aliasOf = stringField(item, 'alias_of');
+    const defaultVoice = stringField(item, 'default_voice');
+    const voiceCloning = field(item, 'voice_cloning');
+    return {
+        id,
+        ...(language ? { language: normalizeLanguageCode(language) } : {}),
+        ...(aliasOf ? { aliasOf } : {}),
+        ...(defaultVoice ? { defaultVoice } : {}),
+        ...(typeof voiceCloning === 'boolean' ? { voiceCloning } : {}),
+    };
+}
+
 export function parseModelList(json: unknown): OpenAiServerModel[] {
     const models: OpenAiServerModel[] = [];
     for (const item of listItems(json, 'data', 'models')) {
         const id = itemId(item);
         if (!id || models.some((model) => model.id === id)) continue;
-        const language = stringField(item, 'language');
-        models.push(language ? { id, language: normalizeLanguageCode(language) } : { id });
+        models.push(parseModel(item, id));
     }
     return models;
 }
 
 const CLONED_VOICE_TYPES = new Set(['cloned', 'audio_sample', 'custom']);
+const GENDERS = new Set<TtsVoice['gender']>(['male', 'female', 'neutral']);
 
 function isClonedType(type: string | undefined): boolean {
     return CLONED_VOICE_TYPES.has(type?.toLowerCase() ?? '');
+}
+
+function parseGender(item: unknown): Pick<TtsVoice, 'gender'> {
+    const gender = stringField(item, 'gender')?.toLowerCase() as TtsVoice['gender'];
+    return GENDERS.has(gender) ? { gender } : {};
+}
+
+function parseVoiceModels(item: unknown): Pick<TtsVoice, 'models'> {
+    const models = field(item, 'models');
+    if (!Array.isArray(models)) return {};
+    const ids = models.filter((id): id is string => typeof id === 'string' && id.trim() !== '');
+    return ids.length > 0 ? { models: ids } : {};
 }
 
 export function parseVoiceList(json: unknown): TtsVoice[] {
@@ -91,7 +120,9 @@ export function parseVoiceList(json: unknown): TtsVoice[] {
             id,
             name: stringField(item, 'name') ?? id,
             languageCodes: language ? [normalizeLanguageCode(language)] : [],
+            ...parseGender(item),
             ...(isClonedType(stringField(item, 'type')) ? { isCloned: true } : {}),
+            ...parseVoiceModels(item),
         });
     }
     return voices;

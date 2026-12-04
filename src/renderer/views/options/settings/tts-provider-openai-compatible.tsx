@@ -7,10 +7,10 @@ import { languageLabel, voiceLanguageCode } from '@shared/tts.types';
 import type { TtsProviderSettings, TtsVoice } from '@shared/tts.types';
 import {
     compatibleServerConnection,
-    customServerDefaultModel,
     normalizeOpenAiTtsBaseUrl,
     type OpenAiTtsConnection,
 } from '@shared/openai-tts-server';
+import { customServerDefaultModel } from '@shared/openai-tts-choice';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
 import { useResolvedUiLanguage } from '@renderer/hooks';
