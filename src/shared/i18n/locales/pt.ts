@@ -645,6 +645,8 @@ const pt: Record<string, string> = {
         'O modelo «{{model}}» não está na lista do servidor.',
     'Laissez vide pour lire avec le premier modèle du serveur.':
         'Deixe vazio para ler com o primeiro modelo do servidor.',
+    "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
+        'Este servidor pede a gravação do consentimento da pessoa: use o formulário abaixo.',
     'Voix par défaut du serveur': 'Voz padrão do servidor',
     'Autres voix': 'Outras vozes',
     'Nom de la voix': 'Nome da voz',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Collapse, Divider, message, Select, Space, Typography } from 'antd';
+import { message, Select, Space } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TtsProviderInfo, TtsVoice } from '@shared/tts.types';
 import { useTtsStore } from '@renderer/stores/tts.store';
@@ -8,6 +8,7 @@ import { useResolvedUiLanguage } from '@renderer/hooks';
 import { getErrorMessage } from '@renderer/utils/functions';
 import DebouncedInput from '@renderer/components/debounced-input';
 import {
+    AdvancedSettings,
     ApiKeyLink,
     Field,
     groupVoicesByLanguage,
@@ -15,10 +16,7 @@ import {
     useSettingsSpeechLanguage,
     type ProviderConfigProps,
 } from './tts-shared';
-import { ClonedVoicesList, VoiceCloneForm } from './tts-voice-clone';
-import TtsReferenceVoices from './tts-reference-voices';
-
-const { Text } = Typography;
+import { VoiceCloningSettings } from './tts-voice-clone';
 
 const PROVIDER_TYPE = 'cartesia' as const;
 
@@ -119,67 +117,33 @@ export default function CartesiaConfig({ settings, info, onUpdate }: CartesiaCon
                     }}
                 />
             </Field>
-            <Collapse
-                size="small"
-                ghost
-                items={[
-                    {
-                        key: 'advanced',
-                        label: (
-                            <Text strong style={{ fontSize: 'var(--fs-rel-3xl)' }}>
-                                {t('Paramètres avancés')}
-                            </Text>
-                        ),
-                        children: (
-                            <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-                                <TtsReferenceVoices
-                                    providerType={PROVIDER_TYPE}
-                                    clonedVoices={clonedVoices}
-                                    onVoiceCloned={handleVoiceCloned}
-                                    cloneLanguage="fr"
-                                />
-                                {clonedVoices.length > 0 && (
-                                    <>
-                                        <Divider style={{ margin: '4px 0' }} />
-                                        <ClonedVoicesList
-                                            voices={clonedVoices}
-                                            onDelete={handleDeleteVoice}
-                                        />
-                                    </>
-                                )}
-                                <Divider style={{ margin: '4px 0' }} />
-                                <VoiceCloneForm
-                                    providerType={PROVIDER_TYPE}
-                                    onCloned={handleVoiceCloned}
-                                    languages={info?.supportedLanguages}
-                                    defaultLanguage={speechLanguage}
-                                />
-                                <Divider style={{ margin: '4px 0' }} />
-                                <Field
-                                    label={t('Modèle')}
-                                    hint={t(
-                                        'Le choix par défaut convient pour la plupart des usages.',
-                                    )}
-                                >
-                                    <Select
-                                        style={{ width: '100%' }}
-                                        value={cfg.model ?? info?.defaultModel ?? ''}
-                                        onChange={(v) => {
-                                            onUpdate(
-                                                providerUpdate(settings, PROVIDER_TYPE, 'model', v),
-                                            );
-                                        }}
-                                        options={(info?.availableModels ?? []).map((m) => ({
-                                            label: m,
-                                            value: m,
-                                        }))}
-                                    />
-                                </Field>
-                            </Space>
-                        ),
-                    },
-                ]}
-            />
+            <AdvancedSettings>
+                <VoiceCloningSettings
+                    providerType={PROVIDER_TYPE}
+                    clonedVoices={clonedVoices}
+                    onCloned={handleVoiceCloned}
+                    onDelete={handleDeleteVoice}
+                    referenceLanguage="fr"
+                    languages={info?.supportedLanguages}
+                    defaultLanguage={speechLanguage}
+                />
+                <Field
+                    label={t('Modèle')}
+                    hint={t('Le choix par défaut convient pour la plupart des usages.')}
+                >
+                    <Select
+                        style={{ width: '100%' }}
+                        value={cfg.model ?? info?.defaultModel ?? ''}
+                        onChange={(v) => {
+                            onUpdate(providerUpdate(settings, PROVIDER_TYPE, 'model', v));
+                        }}
+                        options={(info?.availableModels ?? []).map((m) => ({
+                            label: m,
+                            value: m,
+                        }))}
+                    />
+                </Field>
+            </AdvancedSettings>
         </Space>
     );
 }

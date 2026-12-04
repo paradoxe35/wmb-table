@@ -22,6 +22,7 @@ import { useDebouncedCommit } from '@renderer/hooks/use-debounced-commit';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
 import { describeBaseUrlProblem } from './ai-shared';
 import {
+    AdvancedSettings,
     Field,
     providerConfigUpdate,
     useSettingsSpeechLanguage,
@@ -29,7 +30,7 @@ import {
 } from './tts-shared';
 import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
-import { ServerVoiceCloning } from './tts-voice-clone';
+import { VoiceCloningSettings } from './tts-voice-clone';
 import {
     ChoiceWarnings,
     cloningLanguages,
@@ -211,21 +212,6 @@ function ServerFields({
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
             <CatalogStatus state={catalogState} onRefresh={() => void catalogState.refresh()} />
-            <Field label={t('Modèle')} hint={modelHint(t, ownModels)}>
-                <FreeTextSelect
-                    id="tts-openai-model"
-                    value={cfg.model ?? ''}
-                    placeholder={t('Automatique : {{model}}', {
-                        model: autoModelInfo ? modelText(autoModelInfo, uiLanguage) : autoModel,
-                        interpolation: { escapeValue: false },
-                    })}
-                    options={ownModels.map((model) => ({
-                        label: modelText(model, uiLanguage),
-                        value: model.id,
-                    }))}
-                    onChange={(model) => onChange({ model: model || undefined })}
-                />
-            </Field>
             <Field
                 label={t('Voix')}
                 hint={t('Choisissez une voix du serveur, ou saisissez son identifiant.')}
@@ -246,19 +232,39 @@ function ServerFields({
                 />
             </Field>
             <ChoiceWarnings warnings={warnings} />
-            <ServerVoiceCloning
-                providerType="openai-compatible"
-                support={cloning}
-                voices={voices.filter((voice) => voice.isCloned)}
-                languages={cloneLanguages}
-                defaultLanguage={speechLanguage}
-                note={cloningNote(t, cloning)}
-                onCloned={(voiceId) => {
-                    onChange({ voiceId });
-                    void catalogState.refresh();
-                }}
-                onDelete={deleteVoice}
-            />
+            <AdvancedSettings>
+                {cloning.supported && (
+                    <VoiceCloningSettings
+                        providerType="openai-compatible"
+                        clonedVoices={voices.filter((voice) => voice.isCloned)}
+                        consent={cloning}
+                        referenceLanguage="fr"
+                        languages={cloneLanguages}
+                        defaultLanguage={speechLanguage}
+                        note={cloningNote(t, cloning)}
+                        onCloned={(voiceId) => {
+                            onChange({ voiceId });
+                            void catalogState.refresh();
+                        }}
+                        onDelete={deleteVoice}
+                    />
+                )}
+                <Field label={t('Modèle')} hint={modelHint(t, ownModels)}>
+                    <FreeTextSelect
+                        id="tts-openai-model"
+                        value={cfg.model ?? ''}
+                        placeholder={t('Automatique : {{model}}', {
+                            model: autoModelInfo ? modelText(autoModelInfo, uiLanguage) : autoModel,
+                            interpolation: { escapeValue: false },
+                        })}
+                        options={ownModels.map((model) => ({
+                            label: modelText(model, uiLanguage),
+                            value: model.id,
+                        }))}
+                        onChange={(model) => onChange({ model: model || undefined })}
+                    />
+                </Field>
+            </AdvancedSettings>
         </Space>
     );
 }

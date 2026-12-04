@@ -24,6 +24,7 @@ import { DeleteBtn } from '@renderer/components/delete-btn';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
 import { useResolvedUiLanguage } from '@renderer/hooks';
 import { Field, Hint } from './tts-shared';
+import TtsReferenceVoices from './tts-reference-voices';
 
 const { Text, Paragraph } = Typography;
 
@@ -376,25 +377,48 @@ export function VoiceCloneForm({
     );
 }
 
-interface ServerVoiceCloningProps extends Omit<VoiceCloneFormProps, 'consent'> {
-    support: VoiceCloningSupport;
-    voices: TtsVoice[];
-    onDelete: (voiceId: string) => Promise<void>;
+interface VoiceCloningSettingsProps extends VoiceCloneFormProps {
+    clonedVoices: TtsVoice[];
+    onDelete: (voiceId: string) => void | Promise<void>;
+    /** The language the bundled reference voices are cloned in (they speak French). */
+    referenceLanguage?: string;
 }
 
-/** The list and the form above, for a server that says it clones voices; hidden otherwise. */
-export function ServerVoiceCloning({
-    support,
-    voices,
+/**
+ * The cloning part of "Paramètres avancés", the same on every provider: the bundled reference
+ * voices, the cloned voices, then the form. A reference voice has no consent recording, so a
+ * server that asks for one can only clone through the form.
+ */
+export function VoiceCloningSettings({
+    clonedVoices,
     onDelete,
+    referenceLanguage,
     ...form
-}: ServerVoiceCloningProps) {
-    if (!support.supported) return null;
+}: VoiceCloningSettingsProps) {
+    const { t } = useTranslation();
+    const consentReason = form.consent?.consentRequired
+        ? t(
+              "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.",
+          )
+        : undefined;
     return (
         <>
+            <TtsReferenceVoices
+                providerType={form.providerType}
+                clonedVoices={clonedVoices}
+                onVoiceCloned={form.onCloned}
+                cloneLanguage={referenceLanguage}
+                disabledReason={consentReason}
+            />
+            {clonedVoices.length > 0 && (
+                <>
+                    <Divider style={{ margin: '4px 0' }} />
+                    <ClonedVoicesList voices={clonedVoices} onDelete={onDelete} />
+                </>
+            )}
             <Divider style={{ margin: '4px 0' }} />
-            <ClonedVoicesList voices={voices} onDelete={onDelete} />
-            <VoiceCloneForm {...form} consent={support} />
+            <VoiceCloneForm {...form} />
+            <Divider style={{ margin: '4px 0' }} />
         </>
     );
 }

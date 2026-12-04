@@ -209,6 +209,8 @@ describe('OpenAI-compatible server lists', () => {
 
         expect(savedOpenAi(onUpdate)).toMatchObject({ baseUrl: LOCAL, voiceId: 'ma_voix' });
 
+        expect(document.getElementById('tts-openai-model')).toBeNull();
+        openAdvanced();
         const model = document.getElementById('tts-openai-model') as HTMLInputElement;
         fireEvent.focus(model);
         fireEvent.change(model, { target: { value: 'pocket-tts' } });
@@ -257,6 +259,12 @@ async function showServer(catalog: OpenAiServerCatalog, cfg: TtsProviderSettings
     listCatalog.mockResolvedValue(catalog);
     renderConfig({ baseUrl: LOCAL, ...cfg });
     await act(async () => {});
+    openAdvanced();
+}
+
+/** The model sits in "Paramètres avancés", closed at first, as on the other providers. */
+function openAdvanced(): void {
+    fireEvent.click(screen.getByText('Paramètres avancés'));
 }
 
 const WARNING = '.ant-alert-warning';

@@ -247,6 +247,20 @@ export const TTS_REFERENCE_VOICES: TtsReferenceVoice[] = [
     },
 ];
 
+/** A bundled reference voice as a clone request: its own file, named and typed as it is. */
+export function referenceVoiceCloneRequest(
+    reference: TtsReferenceVoice,
+    audio: TtsReferenceVoiceAudio,
+    language?: string,
+): TtsVoiceCloneRequest {
+    return {
+        name: reference.id,
+        audioBase64: audio.audioBase64,
+        ...(language ? { language } : {}),
+        sample: { mimeType: audio.mimeType, fileName: reference.fileName },
+    };
+}
+
 // ── Voice quality ──
 
 /** How the voice was trained. A higher tier sounds better and weighs more. */

@@ -4,21 +4,24 @@ import { PlayCircleOutlined, PauseCircleOutlined, SyncOutlined } from '@ant-desi
 import { useTranslation } from 'react-i18next';
 import {
     TTS_REFERENCE_VOICES,
+    referenceVoiceCloneRequest,
     type TtsProviderType,
     type TtsReferenceVoiceAudio,
     type TtsVoice,
 } from '@shared/tts.types';
 import { getErrorMessage } from '@renderer/utils/functions';
-import { Field } from './tts-shared';
+import { Field, Hint } from './tts-shared';
 
 const { Text } = Typography;
 
 interface TtsReferenceVoicesProps {
     providerType: TtsProviderType;
     clonedVoices: TtsVoice[];
-    onVoiceCloned: (voiceId: string) => void;
+    onVoiceCloned: (voiceId: string, voice: TtsVoice) => void;
     /** Default language to pass when cloning (required by some providers like Cartesia). */
     cloneLanguage?: string;
+    /** Why the voices can be heard but not cloned here, such as a server asking for consent. */
+    disabledReason?: string;
 }
 
 /** Checks if a reference voice has already been cloned for the provider */
@@ -33,6 +36,7 @@ export default function TtsReferenceVoices({
     clonedVoices,
     onVoiceCloned,
     cloneLanguage,
+    disabledReason,
 }: TtsReferenceVoicesProps) {
     const { t } = useTranslation();
     const [cloningId, setCloningId] = useState<string | null>(null);
@@ -100,23 +104,27 @@ export default function TtsReferenceVoices({
 
     const handleClone = useCallback(
         async (refId: string) => {
+            const reference = TTS_REFERENCE_VOICES.find((ref) => ref.id === refId);
+            if (!reference) return;
             setCloningId(refId);
             try {
-                const { audioBase64 } = await fetchAudio(refId);
-                const result = await window.api.tts.cloneVoice(providerType, {
-                    name: refId,
-                    audioBase64,
-                    ...(cloneLanguage ? { language: cloneLanguage } : {}),
-                });
+                const audio = await fetchAudio(refId);
+                const request = referenceVoiceCloneRequest(reference, audio, cloneLanguage);
+                const result = await window.api.tts.cloneVoice(providerType, request);
                 message.success(t('Voix clonée avec succès'));
-                onVoiceCloned(result.voiceId);
+                onVoiceCloned(result.voiceId, {
+                    id: result.voiceId,
+                    name: request.name,
+                    languageCodes: cloneLanguage ? [cloneLanguage] : [],
+                    isCloned: true,
+                });
             } catch (err) {
                 message.error(t('Erreur: {{error}}', { error: t(getErrorMessage(err)) }));
             } finally {
                 setCloningId(null);
             }
         },
-        [providerType, fetchAudio, onVoiceCloned, t],
+        [providerType, fetchAudio, onVoiceCloned, cloneLanguage, t],
     );
 
     if (TTS_REFERENCE_VOICES.length === 0) {
@@ -129,6 +137,7 @@ export default function TtsReferenceVoices({
             hint={t('Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.')}
         >
             <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+                {disabledReason && <Hint>{disabledReason}</Hint>}
                 {TTS_REFERENCE_VOICES.map((ref) => {
                     const cloned = isAlreadyCloned(ref.id, clonedVoices);
                     const isCloning = cloningId === ref.id;
@@ -162,7 +171,11 @@ export default function TtsReferenceVoices({
                                         size="small"
                                         icon={<SyncOutlined spin={isCloning} />}
                                         loading={isCloning}
-                                        disabled={isCloning || cloningId !== null}
+                                        disabled={
+                                            Boolean(disabledReason) ||
+                                            isCloning ||
+                                            cloningId !== null
+                                        }
                                         onClick={() => handleClone(ref.id)}
                                     >
                                         {t('Cloner')}

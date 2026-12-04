@@ -1,4 +1,4 @@
-import { Tag, Typography } from 'antd';
+import { Collapse, Space, Tag, Typography } from 'antd';
 import { GlobalOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -151,7 +151,7 @@ export function Hint({ children }: HintProps) {
 export function Field({ label, hint, children }: FieldProps) {
     return (
         <div>
-            <Text strong style={{ fontSize: 'var(--fs-rel-3xl)' }}>
+            <Text strong className="tts-field-label" style={{ fontSize: 'var(--fs-rel-3xl)' }}>
                 {label}
             </Text>
             {hint && <Hint>{hint}</Hint>}
@@ -216,5 +216,31 @@ export function ApiKeyLink({ provider }: { provider: TtsProviderType }) {
         >
             <a style={{ fontSize: 'inherit' }}>{t('Obtenir une clé API')}</a>
         </Text>
+    );
+}
+
+/** The closed "Paramètres avancés" every provider keeps its voice cloning and model in. */
+export function AdvancedSettings({ children }: { children: React.ReactNode }) {
+    const { t } = useTranslation();
+    return (
+        <Collapse
+            size="small"
+            ghost
+            items={[
+                {
+                    key: 'advanced',
+                    label: (
+                        <Text strong style={{ fontSize: 'var(--fs-rel-3xl)' }}>
+                            {t('Paramètres avancés')}
+                        </Text>
+                    ),
+                    children: (
+                        <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+                            {children}
+                        </Space>
+                    ),
+                },
+            ]}
+        />
     );
 }

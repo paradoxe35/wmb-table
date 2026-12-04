@@ -656,6 +656,8 @@ const en: Record<string, string> = {
         'The model “{{model}}” is not in the server’s list.',
     'Laissez vide pour lire avec le premier modèle du serveur.':
         'Leave empty to read with the server’s first model.',
+    "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
+        "This server asks for the person's consent recording: use the form below.",
     'Voix par défaut du serveur': "Server's default voice",
     'Autres voix': 'Other voices',
     'Nom de la voix': 'Voice name',

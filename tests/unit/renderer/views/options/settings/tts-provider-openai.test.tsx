@@ -60,6 +60,8 @@ describe('OpenAI TTS', () => {
         expect(document.getElementById('tts-openai-base-url')).toBeNull();
         expect(screen.getByText('Clé API OpenAI')).toBeTruthy();
         expect(screen.getByText('Obtenir une clé API')).toBeTruthy();
+        expect(screen.queryByText('gpt-4o-mini-tts')).toBeNull();
+        fireEvent.click(screen.getByText('Paramètres avancés'));
         expect(screen.getByText('gpt-4o-mini-tts')).toBeTruthy();
         expect(screen.getByText('Nova')).toBeTruthy();
         expect(listCatalog).not.toHaveBeenCalled();

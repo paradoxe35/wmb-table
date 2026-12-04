@@ -643,6 +643,8 @@ const sw: Record<string, string> = {
         'Modeli “{{model}}” haipo kwenye orodha ya seva.',
     'Laissez vide pour lire avec le premier modèle du serveur.':
         'Acha tupu ili kusoma kwa modeli ya kwanza ya seva.',
+    "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
+        'Seva hii inaomba rekodi ya idhini ya mtu: tumia fomu iliyo hapa chini.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
     'Nom de la voix': 'Jina la sauti',
