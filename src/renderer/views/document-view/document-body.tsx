@@ -12,7 +12,7 @@ import type { DocumentIdentity } from '@shared/types';
 import { DOCUMENT_CONTAINER_ID } from '@renderer/utils/events';
 import InlineSearchBar from '../components/inline-search-bar';
 import { useScrollLock } from '@renderer/hooks/use-scroll-lock';
-import { useDocumentParagraphAnchor } from './hooks/use-document-paragraph-anchor';
+import { useReadingAnchor } from './hooks/use-reading-anchor';
 import { useUserScrollTracking } from './follow-reading';
 import DocumentTopButton from './document-top-button';
 
@@ -51,21 +51,20 @@ export default function DocumentBody({
     const pendingNavigation = useDocumentTabsStore((s) => s.pendingNavigation);
     const [contextMenuOpen, setContextMenuOpen] = useState(false);
 
+    const scrollerShown = !loading && ready;
     useScrollLock(containerRef, contextMenuOpen);
-    useUserScrollTracking(containerRef, !loading && ready);
+    useUserScrollTracking(containerRef, scrollerShown);
 
     const pendingParagraphIndex = getPendingNavigationParagraphIndex(
         pendingNavigation,
         documentIdentity,
     );
 
-    useDocumentParagraphAnchor({
+    useReadingAnchor({
         containerRef,
         documentIdentity,
         pendingParagraphIndex,
-        readingMode,
-        ready,
-        zoom,
+        scrollerShown,
     });
 
     const clearContextParagraph = useCallback(() => {
@@ -106,7 +105,7 @@ export default function DocumentBody({
                     <Spin />
                 </div>
             )}
-            {!loading && ready && (
+            {scrollerShown && (
                 <>
                     {header}
                     {searchBarOpen && <InlineSearchBar describeParagraph={describeParagraph} />}
@@ -127,7 +126,7 @@ export default function DocumentBody({
                             {children}
                         </div>
                     </Dropdown>
-                    <DocumentTopButton scrollerRef={containerRef} active={!loading && ready} />
+                    <DocumentTopButton scrollerRef={containerRef} active={scrollerShown} />
                 </>
             )}
         </div>

@@ -49,3 +49,7 @@ export function glideScrollBy(scroller: Element, delta: number): void {
 export function stopGlide(scroller: Element): void {
     glides.get(scroller)?.();
 }
+
+export function isGliding(scroller: Element): boolean {
+    return glides.has(scroller);
+}

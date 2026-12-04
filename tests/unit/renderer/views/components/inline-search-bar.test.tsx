@@ -43,3 +43,20 @@ describe('InlineSearchBar location', () => {
         expect(screen.getByText('1 / 22')).toBeTruthy();
     });
 });
+
+describe('InlineSearchBar Escape', () => {
+    it('closes the bar and marks the key as handled, so reading mode stays on', () => {
+        useSearchStore.getState().openSearchBar(getTabKey(tab), false);
+        render(<InlineSearchBar />);
+        const escape = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+
+        screen.getByRole('textbox').dispatchEvent(escape);
+
+        expect(escape.defaultPrevented).toBe(true);
+        expect(useSearchStore.getState().searchUiByTab[getTabKey(tab)]?.searchBarOpen).toBe(false);
+    });
+});

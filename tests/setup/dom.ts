@@ -7,6 +7,8 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     }
 
     globalThis.ResizeObserver ??= ResizeObserverStub;
+    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect ??= () => new DOMRect();
     window.matchMedia ??= (query: string) =>
         ({
             matches: false,
