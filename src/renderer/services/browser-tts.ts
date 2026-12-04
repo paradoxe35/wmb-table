@@ -21,7 +21,12 @@ export class BrowserTtsService {
     ): void {
         this.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        const voice = effectiveSystemVoice(this.getVoices(), voiceId, options.language);
+        const voice = effectiveSystemVoice(
+            this.getVoices(),
+            voiceId,
+            options.language,
+            navigator.languages,
+        );
         if (voice) u.voice = voice;
         u.lang = voice?.lang ?? options.language;
         u.rate = options.rate ?? 1;

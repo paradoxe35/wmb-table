@@ -480,6 +480,7 @@ const es: Record<string, string> = {
     'Les voix disponibles dépendent de celles installées sur votre ordinateur.':
         'Las voces disponibles dependen de las instaladas en su ordenador.',
     'Voix par défaut du système': 'Voz predeterminada del sistema',
+    'Automatique : {{voice}}': 'Automática: {{voice}}',
     'Voix principales': 'Voces principales',
     Variantes: 'Variantes',
     'Hauteur: {{value}}': 'Tono: {{value}}',

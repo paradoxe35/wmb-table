@@ -478,6 +478,7 @@ const sw: Record<string, string> = {
     'Les voix disponibles dépendent de celles installées sur votre ordinateur.':
         'Sauti zinazopatikana hutegemea zile zilizosakinishwa kwenye kompyuta yako.',
     'Voix par défaut du système': 'Sauti chaguomsingi ya mfumo',
+    'Automatique : {{voice}}': 'Kiotomatiki: {{voice}}',
     'Voix principales': 'Sauti kuu',
     Variantes: 'Aina nyingine za sauti',
     'Hauteur: {{value}}': 'Toni: {{value}}',

@@ -2,14 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Select, Slider, Space, type SelectProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useAppStore } from '@renderer/stores/app.store';
-import { useResolvedUiLanguage } from '@renderer/hooks';
 import {
-    effectiveSystemVoice,
+    defaultSystemVoice,
     systemVoiceChoices,
     type SystemVoiceChoices,
 } from '@renderer/services/system-voices';
-import { Field, providerUpdate, type ProviderConfigProps } from './tts-shared';
+import {
+    Field,
+    providerUpdate,
+    useSettingsSpeechLanguage,
+    type ProviderConfigProps,
+} from './tts-shared';
 
 function useBrowserVoices() {
     const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -41,13 +44,18 @@ export default function BrowserConfig({ settings, onUpdate }: ProviderConfigProp
     const { t } = useTranslation();
     const voices = useBrowserVoices();
     const cfg = settings.providers.browser;
-    const contentLanguage = useAppStore((s) => s.contentLanguage);
-    const uiLanguage = useResolvedUiLanguage();
-    const language = contentLanguage ?? uiLanguage;
-    const shownVoice = effectiveSystemVoice(voices, cfg.voiceId, language);
+    const language = useSettingsSpeechLanguage();
+    const chosen = useMemo(
+        () => voices.find((voice) => voice.voiceURI === cfg.voiceId),
+        [voices, cfg.voiceId],
+    );
+    const automatic = useMemo(
+        () => defaultSystemVoice(voices, language, navigator.languages),
+        [voices, language],
+    );
     const options = useMemo(
-        () => voiceSelectOptions(systemVoiceChoices(voices, language, shownVoice), t),
-        [voices, language, shownVoice, t],
+        () => voiceSelectOptions(systemVoiceChoices(voices, language, chosen), t),
+        [voices, language, chosen, t],
     );
 
     return (
@@ -60,8 +68,12 @@ export default function BrowserConfig({ settings, onUpdate }: ProviderConfigProp
             >
                 <Select
                     style={{ width: '100%' }}
-                    value={shownVoice?.voiceURI}
-                    placeholder={t('Voix par défaut du système')}
+                    value={chosen?.voiceURI}
+                    placeholder={
+                        automatic
+                            ? t('Automatique : {{voice}}', { voice: automatic.name })
+                            : t('Voix par défaut du système')
+                    }
                     allowClear
                     showSearch
                     optionFilterProp="label"

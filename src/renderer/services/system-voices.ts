@@ -2,8 +2,54 @@ import { voiceLanguageCode } from '@shared/tts.types';
 
 export type SystemVoice = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'voiceURI' | 'default'>;
 
-function primaryLanguage(lang: string): string {
-    return lang.split(/[-_]/)[0].toLowerCase();
+const USUAL_REGIONS: Record<string, string> = {
+    en: 'en-us',
+    pt: 'pt-br',
+    sw: 'sw-ke',
+    es: 'es-es',
+    fr: 'fr-fr',
+};
+
+/** macOS ships these joke and Eloquence voices next to the real ones, often first in the list. */
+const NOVELTY_VOICES = new Set([
+    'Albert',
+    'Bad News',
+    'Bahh',
+    'Bells',
+    'Boing',
+    'Bubbles',
+    'Cellos',
+    'Deranged',
+    'Good News',
+    'Hysterical',
+    'Jester',
+    'Organ',
+    'Pipe Organ',
+    'Superstar',
+    'Trinoids',
+    'Whisper',
+    'Wobble',
+    'Zarvox',
+    'Eddy',
+    'Flo',
+    'Grandma',
+    'Grandpa',
+    'Reed',
+    'Rocko',
+    'Sandy',
+    'Shelley',
+]);
+
+function normalizedTag(tag: string): string {
+    return tag.replace(/_/g, '-').toLowerCase();
+}
+
+function primaryLanguage(tag: string): string {
+    return normalizedTag(tag).split('-')[0];
+}
+
+function isNoveltyVoice(voice: SystemVoice): boolean {
+    return NOVELTY_VOICES.has(voice.name.split(' (')[0].trim());
 }
 
 export function systemVoicesOf<T extends SystemVoice>(voices: T[], language: string): T[] {
@@ -16,34 +62,49 @@ export function isVoiceVariant(voice: SystemVoice): boolean {
     return voice.name.includes('+');
 }
 
-/**
- * The voice a language gets when none is chosen: the computer's default voice when it speaks the
- * language, else the voice of the language's own country (fr-FR), else its first voice; never a
- * variant while a plain voice exists.
- */
+function preferredRegions(code: string, userLanguages: readonly string[]): string[] {
+    const userRegions = userLanguages
+        .map(normalizedTag)
+        .filter((tag) => tag.includes('-') && primaryLanguage(tag) === code);
+    return [...userRegions, USUAL_REGIONS[code] ?? `${code}-${code}`];
+}
+
+function nonEmptyOr<T>(preferred: T[], fallback: T[]): T[] {
+    return preferred.length > 0 ? preferred : fallback;
+}
+
 export function defaultSystemVoice<T extends SystemVoice>(
     voices: T[],
     language: string,
+    userLanguages: readonly string[],
 ): T | undefined {
     const ofLanguage = systemVoicesOf(voices, language);
-    const plain = ofLanguage.filter((voice) => !isVoiceVariant(voice));
-    const candidates = plain.length > 0 ? plain : ofLanguage;
-    const homeCountry = `${voiceLanguageCode(language)}-${voiceLanguageCode(language)}`;
-    return (
-        candidates.find((voice) => voice.default) ??
-        candidates.find((voice) => voice.lang.toLowerCase() === homeCountry) ??
-        candidates[0]
+    const osDefault = ofLanguage.find((voice) => voice.default);
+    if (osDefault) return osDefault;
+
+    const plain = nonEmptyOr(
+        ofLanguage.filter((voice) => !isVoiceVariant(voice)),
+        ofLanguage,
     );
+    const candidates = nonEmptyOr(
+        plain.filter((voice) => !isNoveltyVoice(voice)),
+        plain,
+    );
+    for (const region of preferredRegions(voiceLanguageCode(language), userLanguages)) {
+        const voice = candidates.find((candidate) => normalizedTag(candidate.lang) === region);
+        if (voice) return voice;
+    }
+    return candidates[0];
 }
 
-/** The chosen voice while the computer still has it, else the language's default voice. */
 export function effectiveSystemVoice<T extends SystemVoice>(
     voices: T[],
     voiceId: string | undefined,
     language: string,
+    userLanguages: readonly string[],
 ): T | undefined {
     const chosen = voiceId ? voices.find((voice) => voice.voiceURI === voiceId) : undefined;
-    return chosen ?? defaultSystemVoice(voices, language);
+    return chosen ?? defaultSystemVoice(voices, language, userLanguages);
 }
 
 export interface SystemVoiceChoices<T extends SystemVoice> {
@@ -51,18 +112,17 @@ export interface SystemVoiceChoices<T extends SystemVoice> {
     variants: T[];
 }
 
-/**
- * The voices offered for a language, plain voices apart from variants. A computer with no voice
- * for the language offers its plain voices of every language. The chosen voice always stays listed.
- */
+/** A computer with no voice for the language still offers its plain voices of every language. */
 export function systemVoiceChoices<T extends SystemVoice>(
     voices: T[],
     language: string,
     chosen: T | undefined,
 ): SystemVoiceChoices<T> {
     const ofLanguage = systemVoicesOf(voices, language);
-    const offered =
-        ofLanguage.length > 0 ? ofLanguage : voices.filter((voice) => !isVoiceVariant(voice));
+    const offered = nonEmptyOr(
+        ofLanguage,
+        voices.filter((voice) => !isVoiceVariant(voice)),
+    );
     const listed = chosen && !offered.includes(chosen) ? [chosen, ...offered] : offered;
     return {
         plain: listed.filter((voice) => !isVoiceVariant(voice)),
