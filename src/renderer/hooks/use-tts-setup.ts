@@ -420,7 +420,13 @@ export function useTtsSetup(): void {
                 lastPlayedSegmentIndex = data.segmentIndex;
                 ttsAudioPlayer.clearPreloaded();
                 const rate = state.settings?.rate ?? 1;
-                ttsAudioPlayer.play(data.audioBase64, data.mimeType, rate, data.audioUrl);
+                ttsAudioPlayer.play(
+                    data.audioBase64,
+                    data.mimeType,
+                    rate,
+                    data.audioUrl,
+                    state.status === 'paused',
+                );
             }
         });
 

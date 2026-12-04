@@ -228,6 +228,7 @@ export class TtsService {
     }
 
     pause(): void {
+        if (this.status !== 'playing' && this.status !== 'loading') return;
         this.status = 'paused';
         this.pushState();
     }
@@ -597,7 +598,7 @@ export class TtsService {
             );
         }
 
-        this.status = 'playing';
+        if (this.status !== 'paused') this.status = 'playing';
         this.pushState();
     }
 
