@@ -69,7 +69,7 @@ function renderProvider(provider: Shown, cfg: TtsProviderSettings = {}) {
 /** The titles of the sections inside "Paramètres avancés", in order. */
 function advancedSections(): string[] {
     const panel = document.querySelector('.ant-collapse-body') as HTMLElement;
-    return [...panel.querySelectorAll('.tts-field-label')]
+    return [...panel.querySelectorAll('.ant-typography > strong')]
         .map((label) => label.textContent?.trim() ?? '')
         .filter(Boolean);
 }
@@ -176,7 +176,7 @@ describe('the reference voice on an OpenAI-compatible server', () => {
         expect((clone as HTMLButtonElement).disabled).toBe(true);
         expect(
             screen.getByText(
-                "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.",
+                "Le clonage demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.",
             ),
         ).toBeTruthy();
         fireEvent.click(clone);

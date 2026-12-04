@@ -151,7 +151,7 @@ export function Hint({ children }: HintProps) {
 export function Field({ label, hint, children }: FieldProps) {
     return (
         <div>
-            <Text strong className="tts-field-label" style={{ fontSize: 'var(--fs-rel-3xl)' }}>
+            <Text strong style={{ fontSize: 'var(--fs-rel-3xl)' }}>
                 {label}
             </Text>
             {hint && <Hint>{hint}</Hint>}

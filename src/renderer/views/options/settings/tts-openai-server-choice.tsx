@@ -16,7 +16,7 @@ function genderLabel(t: TFunction, gender: TtsVoice['gender']): string | undefin
     return undefined;
 }
 
-export function voiceText(voice: TtsVoice, t: TFunction): string {
+function voiceText(voice: TtsVoice, t: TFunction): string {
     const name = voice.name === voice.id ? voice.id : `${voice.name} (${voice.id})`;
     const gender = genderLabel(t, voice.gender);
     return gender ? `${name} · ${gender}` : name;

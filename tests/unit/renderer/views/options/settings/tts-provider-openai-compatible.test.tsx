@@ -251,7 +251,9 @@ const KOKORO: OpenAiServerCatalog = {
         { id: 'ff_siwis', name: 'ff_siwis', languageCodes: [] },
     ],
 };
-const MODEL_HINT = 'Le choix par défaut convient pour la plupart des usages.';
+const MODEL_HINT =
+    'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.';
+const PLAIN_MODEL_HINT = 'Le choix par défaut convient pour la plupart des usages.';
 const VOICE_HINT = 'Les voix marquées « cloné » sont vos voix personnalisées.';
 
 async function showServer(catalog: OpenAiServerCatalog, cfg: TtsProviderSettings = {}) {
@@ -352,9 +354,48 @@ describe('choosing a voice and a model from a server that lists them (Pocket TTS
     });
 });
 
+describe('a voice or model the server does not list', () => {
+    /** Picks from the list already open, so the typed search stays. */
+    function pickOpen(option: string): void {
+        const lists = document.querySelectorAll('.ant-select-dropdown');
+        const item = [...lists[lists.length - 1].querySelectorAll('.ant-select-item-option')].find(
+            (node) => node.textContent === option,
+        ) as HTMLElement;
+        fireEvent.click(item);
+    }
+
+    function typeIn(id: string, text: string): void {
+        openList(id);
+        fireEvent.change(document.getElementById(id) as HTMLInputElement, {
+            target: { value: text },
+        });
+    }
+
+    it('takes a typed Kokoro blend, from a select that looks like the others', async () => {
+        const onUpdate = await showServer(KOKORO);
+        typeIn('tts-openai-voice', 'af_bella+af_sky');
+        pickOpen('Utiliser « af_bella+af_sky »');
+        expect(lastSaved(onUpdate)).toMatchObject({ voiceId: 'af_bella+af_sky' });
+    });
+
+    it('takes a typed model too', async () => {
+        const onUpdate = await showServer(POCKET);
+        typeIn('tts-openai-model', 'french-beta');
+        pickOpen('Utiliser « french-beta »');
+        expect(lastSaved(onUpdate)).toMatchObject({ model: 'french-beta' });
+    });
+
+    it('shows a saved id the server does not list as it is', async () => {
+        await showServer(POCKET, { voiceId: 'af_bella+af_sky', model: 'french-beta' });
+        expect(shownIn('tts-openai-voice')).toBe('af_bella+af_sky');
+        expect(shownIn('tts-openai-model')).toBe('french-beta');
+    });
+});
+
 describe('a server that lists plain names only (Kokoro)', () => {
     it('lists every model and shows the first, without warnings', async () => {
         await showServer(KOKORO, { voiceId: 'ff_siwis' });
+        expect(screen.getByText(PLAIN_MODEL_HINT)).toBeTruthy();
         expect(shownIn('tts-openai-model')).toBe('kokoro');
         const labels = [
             ...openList('tts-openai-model').querySelectorAll('.ant-select-item-option'),

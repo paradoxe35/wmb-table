@@ -624,10 +624,13 @@ const sw: Record<string, string> = {
     Neutre: 'Isiyo na jinsia',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'Sauti zilizonakiliwa hufanya kazi na modeli hizi tu: {{models}}.',
-    "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
-        'Seva hii inaomba rekodi ya idhini ya mtu: tumia fomu iliyo hapa chini.',
     'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.':
         'Sauti zilizonakiliwa hufanya kazi na modeli {{count}} za seva hii tu, kwa mfano: {{models}}.',
+    "Le clonage demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
+        'Kunakili kunahitaji rekodi ya idhini ya mtu: tumia fomu iliyo hapa chini.',
+    'Utiliser « {{id}} »': 'Tumia “{{id}}”',
+    'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.':
+        'Hufuata lugha ya maktaba wakati “Badilisha sauti kiotomatiki” imewashwa.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
     'Nom de la voix': 'Jina la sauti',

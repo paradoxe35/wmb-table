@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, AutoComplete, Button, Select, Space, Spin, Typography } from 'antd';
+import { Alert, Button, Space, Spin, Typography } from 'antd';
 import { ApiOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -17,7 +16,6 @@ import {
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
 import { useResolvedUiLanguage } from '@renderer/hooks';
-import { useDebouncedCommit } from '@renderer/hooks/use-debounced-commit';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
 import { describeBaseUrlProblem } from './ai-shared';
 import {
@@ -30,79 +28,11 @@ import {
 import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 import { VoiceCloningSettings } from './tts-voice-clone';
+import ServerChoice from './tts-openai-server-select';
 import { cloningLanguages, cloningNote, modelText, voiceOptions } from './tts-openai-server-choice';
 
 const { Text } = Typography;
-const FREE_TEXT_DELAY_MS = 500;
 const EXAMPLE_ADDRESS = 'http://localhost:8000/v1';
-
-type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
-
-/** A list to pick from that also takes any typed value, for servers that list nothing. */
-function FreeTextSelect({
-    id,
-    value,
-    placeholder,
-    options,
-    onChange,
-}: {
-    id: string;
-    value: string;
-    placeholder: string;
-    options: AutoCompleteOptions;
-    onChange: (value: string) => void;
-}) {
-    const [localValue, setLocalValue] = useState(value);
-    const commit = useDebouncedCommit((next: string) => onChange(next.trim()), FREE_TEXT_DELAY_MS);
-    const focusedRef = useRef(false);
-    const [typing, setTyping] = useState(false);
-
-    useEffect(() => {
-        if (focusedRef.current || commit.isPending()) return;
-        setLocalValue(value);
-    }, [value, commit]);
-
-    function matches(input: string, option?: AutoCompleteOptions[number]): boolean {
-        if (!typing) return true;
-        const query = input.toLowerCase();
-        const searchText = (option as { searchText?: string } | undefined)?.searchText;
-        return [option?.value, searchText ?? option?.label].some((text) =>
-            String(text ?? '')
-                .toLowerCase()
-                .includes(query),
-        );
-    }
-
-    return (
-        <AutoComplete
-            id={id}
-            style={{ width: '100%' }}
-            value={localValue}
-            placeholder={placeholder}
-            options={options}
-            showSearch={{ filterOption: matches }}
-            onChange={(next: string) => {
-                setTyping(true);
-                setLocalValue(next);
-                commit.schedule(next);
-            }}
-            onSelect={(next: string) => {
-                setTyping(false);
-                setLocalValue(next);
-                commit.cancel();
-                onChange(next);
-            }}
-            onFocus={() => {
-                focusedRef.current = true;
-                setTyping(false);
-            }}
-            onBlur={() => {
-                focusedRef.current = false;
-                commit.flush();
-            }}
-        />
-    );
-}
 
 function CatalogStatus({ state, onRefresh }: { state: ServerCatalogState; onRefresh: () => void }) {
     const { t } = useTranslation();
@@ -163,44 +93,6 @@ function addressError(t: TFunction, value: string): string | undefined {
 function cleanAddress(value: string): string {
     const check = normalizeOpenAiTtsBaseUrl(value);
     return check.ok ? check.url : value.trim();
-}
-
-/** A plain list when the server lists something, as on the other providers; else free text. */
-function ServerChoice({
-    id,
-    value,
-    placeholder,
-    options,
-    onChange,
-}: {
-    id: string;
-    value: string;
-    placeholder: string;
-    options: AutoCompleteOptions;
-    onChange: (value: string) => void;
-}) {
-    if (options.length === 0) {
-        return (
-            <FreeTextSelect
-                id={id}
-                value={value}
-                placeholder={placeholder}
-                options={options}
-                onChange={onChange}
-            />
-        );
-    }
-    return (
-        <Select
-            id={id}
-            style={{ width: '100%' }}
-            value={value || undefined}
-            placeholder={placeholder}
-            showSearch={{ optionFilterProp: 'searchText' }}
-            options={options as NonNullable<React.ComponentProps<typeof Select>['options']>}
-            onChange={(next: string) => onChange(next)}
-        />
-    );
 }
 
 function ServerFields({
@@ -266,7 +158,13 @@ function ServerFields({
                 )}
                 <Field
                     label={t('Modèle')}
-                    hint={t('Le choix par défaut convient pour la plupart des usages.')}
+                    hint={
+                        ownModels.some((item) => item.language)
+                            ? t(
+                                  'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.',
+                              )
+                            : t('Le choix par défaut convient pour la plupart des usages.')
+                    }
                 >
                     <ServerChoice
                         id="tts-openai-model"

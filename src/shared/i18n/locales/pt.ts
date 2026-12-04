@@ -626,10 +626,13 @@ const pt: Record<string, string> = {
     Neutre: 'Neutra',
     'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
         'As vozes clonadas só funcionam com estes modelos: {{models}}.',
-    "Ce serveur demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
-        'Este servidor pede a gravação do consentimento da pessoa: use o formulário abaixo.',
     'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.':
         'As vozes clonadas só funcionam com {{count}} modelos deste servidor, por exemplo: {{models}}.',
+    "Le clonage demande l'enregistrement du consentement de la personne : utilisez le formulaire ci-dessous.":
+        'A clonagem pede a gravação do consentimento da pessoa: use o formulário abaixo.',
+    'Utiliser « {{id}} »': 'Usar «{{id}}»',
+    'Suit la langue de la bibliothèque quand « Changer la voix automatiquement » est activé.':
+        'Segue o idioma da biblioteca quando «Mudar a voz automaticamente» está ativado.',
     'Voix par défaut du serveur': 'Voz padrão do servidor',
     'Autres voix': 'Outras vozes',
     'Nom de la voix': 'Nome da voz',
