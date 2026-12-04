@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UpdaterNotification } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
+import { useAppUpdateStore } from '@renderer/stores/app-update.store';
 import { buildDownloadPageLink } from '@shared/constants';
 
 type UserAction = 'check' | 'download';
@@ -22,7 +23,8 @@ export interface UpdateStatus {
 }
 
 export function useUpdateStatus(): UpdateStatus {
-    const [info, setInfo] = useState<UpdaterNotification | undefined>(undefined);
+    const info = useAppUpdateStore((s) => s.info);
+    const setInfo = useAppUpdateStore((s) => s.setInfo);
     const [pending, setPending] = useState<UserAction | null>(null);
     const lastActionRef = useRef<UserAction>('check');
     const mountedRef = useRef(true);
@@ -34,30 +36,27 @@ export function useUpdateStatus(): UpdateStatus {
         };
     }, []);
 
-    const run = useCallback((action: UserAction, call: () => Promise<UpdaterNotification>) => {
-        lastActionRef.current = action;
-        setPending(action);
-        call().then(
-            (next) => {
-                if (!mountedRef.current) return;
-                setInfo(next);
-                setPending(null);
-            },
-            () => setPending(null),
-        );
-    }, []);
+    const run = useCallback(
+        (action: UserAction, call: () => Promise<UpdaterNotification>) => {
+            lastActionRef.current = action;
+            setPending(action);
+            call().then(
+                (next) => {
+                    setInfo(next);
+                    if (mountedRef.current) setPending(null);
+                },
+                () => {
+                    if (mountedRef.current) setPending(null);
+                },
+            );
+        },
+        [setInfo],
+    );
 
     useEffect(() => {
-        window.api.app.getUpdateStatus().then((status) => {
-            if (mountedRef.current) setInfo(status);
-        });
-        return window.api.on.notifyForNewUpdate((data) => {
-            if (!mountedRef.current) return;
-            setInfo(data);
-            // 'checking' is transient; anything else means the action resolved
-            if (data.type !== 'checking') setPending(null);
-        });
-    }, []);
+        // 'checking' is transient; anything else means the action resolved
+        if (info && info.type !== 'checking') setPending(null);
+    }, [info]);
 
     const check = useCallback(() => run('check', window.api.app.checkForUpdates), [run]);
     const download = useCallback(() => run('download', window.api.app.startDownloadUpdate), [run]);

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Divider, Tabs, Typography } from 'antd';
 import {
     CloudSyncOutlined,
+    EllipsisOutlined,
     GlobalOutlined,
     InfoCircleOutlined,
     ReadOutlined,
@@ -11,12 +12,9 @@ import {
     SettingOutlined,
     SoundOutlined,
 } from '@ant-design/icons';
-import { Badge } from 'antd';
-import {
-    useAppStore,
-    useInstalledLanguagesStore,
-    selectHasLanguageUpdates,
-} from '@renderer/stores';
+import { useAppStore } from '@renderer/stores';
+import AttentionBadge from '@renderer/components/attention-badge';
+import { useSettingsAttention } from '@renderer/hooks/use-settings-attention';
 import { SETTINGS_TAB_KEYS, type SettingsTabValue } from '@renderer/stores/app.store';
 import GeneralTab from './general-tab';
 import LibraryTab from './library-tab';
@@ -30,17 +28,36 @@ const { Title, Text } = Typography;
 
 function LibraryTabLabel() {
     const { t } = useTranslation();
-    const hasUpdates = useInstalledLanguagesStore(selectHasLanguageUpdates);
+    const { libraryUpdate } = useSettingsAttention();
     return (
-        <Badge
-            dot={hasUpdates}
-            title={hasUpdates ? t('Mise à jour disponible') : undefined}
-            offset={[6, 2]}
-        >
+        <AttentionBadge show={libraryUpdate} title={t('Mise à jour disponible')} offset={[6, 2]}>
             <span>
                 <GlobalOutlined /> {t('Bibliothèque')}
             </span>
-        </Badge>
+        </AttentionBadge>
+    );
+}
+
+function UpdateTabLabel() {
+    const { t } = useTranslation();
+    const { appUpdate } = useSettingsAttention();
+    return (
+        <AttentionBadge show={appUpdate} title={t('Mise à jour disponible')} offset={[6, 2]}>
+            <span>
+                <ReloadOutlined /> {t('Mise à jour')}
+            </span>
+        </AttentionBadge>
+    );
+}
+
+/** The Update tab is the last one, so it is the first the narrow tab bar folds into « … ». */
+function MoreTabsIcon() {
+    const { t } = useTranslation();
+    const { appUpdate } = useSettingsAttention();
+    return (
+        <AttentionBadge show={appUpdate} title={t('Mise à jour disponible')}>
+            <EllipsisOutlined />
+        </AttentionBadge>
     );
 }
 
@@ -120,11 +137,7 @@ export default function Settings() {
             },
             {
                 key: SETTINGS_TAB_KEYS.update,
-                label: (
-                    <span>
-                        <ReloadOutlined /> {t('Mise à jour')}
-                    </span>
-                ),
+                label: <UpdateTabLabel />,
                 children: <UpdateTab />,
             },
         ],
@@ -158,6 +171,7 @@ export default function Settings() {
                 items={tabItems}
                 activeKey={activeTab}
                 onChange={onTabChange}
+                more={{ icon: <MoreTabsIcon /> }}
             />
         </div>
     );

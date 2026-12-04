@@ -20,6 +20,7 @@ import { useThemeSync } from './hooks/use-theme';
 import { startPowerSaveController } from './services/power-save-controller';
 import { useThemeStore, FONT_SIZE_MAP } from './stores/theme.store';
 import { subscribeToBookPackEvents } from './stores/books.store';
+import { subscribeToAppUpdateStatus } from './stores/app-update.store';
 import { trackScrollbarWidth } from './utils/scrollbar-width';
 import AppLayout from './components/layout';
 import { ContentApp } from './content-app';
@@ -67,6 +68,7 @@ export default function App() {
         startPowerSaveController();
     }, []);
     useEffect(() => subscribeToBookPackEvents(), []);
+    useEffect(() => subscribeToAppUpdateStatus(), []);
     useEffect(() => trackScrollbarWidth(), []);
     const antdLocale = useAntdLocale();
     const resolvedTheme = useThemeStore((s) => s.resolvedTheme);

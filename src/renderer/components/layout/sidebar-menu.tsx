@@ -12,11 +12,19 @@ import {
 import { Menu, Layout } from 'antd';
 import type { MenuProps } from 'antd';
 import { useAppStore } from '@renderer/stores';
+import {
+    needsSettingsAttention,
+    useSettingsAttention,
+} from '@renderer/hooks/use-settings-attention';
+import AttentionBadge from '../attention-badge';
 import AudioDocumentPlayerIndicator from '../audio-document-player-indicator';
 
 const { Sider } = Layout;
 
 type OptionDef = { key: string; name: string; icon: React.ReactNode };
+
+/** A collapsed antd menu gives its icons the item's 40px line height, so the dot moves down to the glyph. */
+const COLLAPSED_MENU_ICON_DOT_OFFSET: [number, number] = [0, 13];
 
 const mainOptions: OptionDef[] = [
     { key: 'history', name: 'Historique', icon: <HistoryOutlined /> },
@@ -24,10 +32,6 @@ const mainOptions: OptionDef[] = [
     { key: 'subject', name: 'Sujets', icon: <GroupOutlined /> },
     { key: 'editor', name: 'Notes', icon: <EditOutlined /> },
     { key: 'highlights', name: 'Soulignages', icon: <BgColorsOutlined /> },
-];
-
-const bottomOptions: OptionDef[] = [
-    { key: 'settings', name: 'Paramètres', icon: <SettingOutlined /> },
 ];
 
 export default function SidebarMenu({
@@ -68,9 +72,24 @@ export default function SidebarMenu({
         [showOptions, t, toItem],
     );
 
+    const settingsNeedAttention = needsSettingsAttention(useSettingsAttention());
     const bottomMenuItems: MenuProps['items'] = useMemo(
-        () => bottomOptions.map((op) => toItem(op)),
-        [toItem],
+        () => [
+            toItem({
+                key: 'settings',
+                name: 'Paramètres',
+                icon: (
+                    <AttentionBadge
+                        show={settingsNeedAttention}
+                        title={t('Mise à jour disponible')}
+                        offset={collapsed ? COLLAPSED_MENU_ICON_DOT_OFFSET : undefined}
+                    >
+                        <SettingOutlined />
+                    </AttentionBadge>
+                ),
+            }),
+        ],
+        [collapsed, settingsNeedAttention, t, toItem],
     );
 
     useEffect(() => {
