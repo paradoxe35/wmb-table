@@ -195,4 +195,19 @@ describe('TtsService voice of a reading', () => {
         expect(synthesized.map((s) => s.voiceId)).toEqual(Array(3).fill('vits-fr'));
         expect(settingsPushes()).toHaveLength(0);
     });
+
+    it('never plays audio another OpenAI-compatible server made for the same voice', async () => {
+        const hashFor = async (baseUrl?: string) => {
+            lookedUp.length = 0;
+            stored = settings({}, 'openai');
+            stored.providers.openai = { voiceId: 'alloy', model: 'tts-1', baseUrl };
+            await new TtsService().startPlayback(SEGMENTS.slice(0, 1), 'fr');
+            return lookedUp[0].textHash;
+        };
+        const official = await hashFor(undefined);
+        const local = await hashFor('http://127.0.0.1:8000/v1');
+        const lan = await hashFor('http://192.168.1.5:8000/v1');
+        expect(new Set([official, local, lan]).size).toBe(3);
+        expect(await hashFor(undefined)).toBe(official);
+    });
 });

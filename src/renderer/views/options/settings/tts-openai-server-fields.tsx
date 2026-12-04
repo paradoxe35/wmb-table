@@ -1,0 +1,221 @@
+import { useEffect, useRef, useState } from 'react';
+import { Alert, AutoComplete, Button, Space, Spin, Typography } from 'antd';
+import { ApiOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { languageLabel, voiceLanguageCode } from '@shared/tts.types';
+import type { TtsProviderSettings, TtsVoice } from '@shared/tts.types';
+import { customServerDefaultModel } from '@shared/openai-tts-server';
+import { normalizeApiKey } from '@shared/ai-provider-input';
+import DebouncedInput from '@renderer/components/debounced-input';
+import { useResolvedUiLanguage } from '@renderer/hooks';
+import { useDebouncedCommit } from '@renderer/hooks/use-debounced-commit';
+import { getTtsErrorText } from '@renderer/lib/tts-error';
+import { Field, useSettingsSpeechLanguage } from './tts-shared';
+import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
+
+const { Text } = Typography;
+const FREE_TEXT_DELAY_MS = 500;
+
+type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
+
+/** Every voice the server lists, the reading language first and voices of no stated language last. */
+function voiceOptions(
+    voices: TtsVoice[],
+    t: TFunction,
+    uiLanguage: string,
+    speechLanguage: string,
+): AutoCompleteOptions {
+    const option = (voice: TtsVoice) => ({
+        label: voice.name === voice.id ? voice.id : `${voice.name} (${voice.id})`,
+        value: voice.id,
+    });
+    if (voices.every((voice) => voice.languageCodes.length === 0)) return voices.map(option);
+
+    const groups = new Map<string, TtsVoice[]>();
+    for (const voice of voices) {
+        const language = voice.languageCodes[0] ?? '';
+        groups.set(language, [...(groups.get(language) ?? []), voice]);
+    }
+    const reading = voiceLanguageCode(speechLanguage);
+    const rank = (language: string) => (language === reading ? 0 : language ? 1 : 2);
+    return [...groups.entries()]
+        .sort(([a], [b]) => rank(a) - rank(b))
+        .map(([language, items]) => ({
+            label: language ? languageLabel(language, uiLanguage) : t('Autres voix'),
+            options: items.map(option),
+        }));
+}
+
+/** A list to pick from that also takes any typed value, for servers that list nothing. */
+function FreeTextSelect({
+    id,
+    value,
+    placeholder,
+    options,
+    onChange,
+}: {
+    id: string;
+    value: string;
+    placeholder: string;
+    options: AutoCompleteOptions;
+    onChange: (value: string) => void;
+}) {
+    const [localValue, setLocalValue] = useState(value);
+    const commit = useDebouncedCommit((next: string) => onChange(next.trim()), FREE_TEXT_DELAY_MS);
+    const focusedRef = useRef(false);
+    const [typing, setTyping] = useState(false);
+
+    useEffect(() => {
+        if (focusedRef.current || commit.isPending()) return;
+        setLocalValue(value);
+    }, [value, commit]);
+
+    function matches(input: string, option?: { value?: unknown; label?: unknown }): boolean {
+        if (!typing) return true;
+        const query = input.toLowerCase();
+        return [option?.value, option?.label].some((text) =>
+            String(text ?? '')
+                .toLowerCase()
+                .includes(query),
+        );
+    }
+
+    return (
+        <AutoComplete
+            id={id}
+            style={{ width: '100%' }}
+            value={localValue}
+            placeholder={placeholder}
+            options={options}
+            showSearch={{ filterOption: matches }}
+            onChange={(next: string) => {
+                setTyping(true);
+                setLocalValue(next);
+                commit.schedule(next);
+            }}
+            onSelect={(next: string) => {
+                setTyping(false);
+                setLocalValue(next);
+                commit.cancel();
+                onChange(next);
+            }}
+            onFocus={() => {
+                focusedRef.current = true;
+                setTyping(false);
+            }}
+            onBlur={() => {
+                focusedRef.current = false;
+                commit.flush();
+            }}
+        />
+    );
+}
+
+function CatalogStatus({ state, onRefresh }: { state: ServerCatalogState; onRefresh: () => void }) {
+    const { t } = useTranslation();
+    const { models, voices } = state.catalog;
+
+    return (
+        <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+            <Space size={8} wrap>
+                <Button
+                    size="small"
+                    icon={<ApiOutlined />}
+                    loading={state.status === 'loading'}
+                    onClick={onRefresh}
+                >
+                    {t('Tester la connexion')}
+                </Button>
+                {state.status === 'loading' && (
+                    <Text type="secondary" style={{ fontSize: 'var(--fs-rel-lg)' }}>
+                        <Spin size="small" /> {t('Connexion au serveur…')}
+                    </Text>
+                )}
+                {state.status === 'ready' && (models.length > 0 || voices.length > 0) && (
+                    <Text type="success" style={{ fontSize: 'var(--fs-rel-lg)' }}>
+                        {t('Le serveur répond : {{models}} modèle(s), {{voices}} voix.', {
+                            models: models.length,
+                            voices: voices.length,
+                        })}
+                    </Text>
+                )}
+            </Space>
+            {state.status === 'error' && (
+                <Alert
+                    type="error"
+                    showIcon
+                    role="alert"
+                    title={getTtsErrorText(t, state.error, 'La connexion a échoué.')}
+                />
+            )}
+            {state.status === 'ready' && models.length === 0 && voices.length === 0 && (
+                <Alert
+                    type="info"
+                    showIcon
+                    title={t(
+                        'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.',
+                    )}
+                />
+            )}
+        </Space>
+    );
+}
+
+export default function OpenAiServerFields({
+    cfg,
+    baseUrl,
+    onChange,
+}: {
+    cfg: TtsProviderSettings;
+    baseUrl: string;
+    onChange: (patch: Partial<TtsProviderSettings>) => void;
+}) {
+    const { t } = useTranslation();
+    const uiLanguage = useResolvedUiLanguage();
+    const speechLanguage = useSettingsSpeechLanguage();
+    const catalogState = useOpenAiServerCatalog(baseUrl, normalizeApiKey(cfg.serverApiKey));
+    const { models, voices } = catalogState.catalog;
+
+    return (
+        <Space orientation="vertical" style={{ width: '100%' }} size="small">
+            <Field
+                label={t('Clé API du serveur')}
+                hint={t(
+                    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.",
+                )}
+            >
+                <DebouncedInput
+                    id="tts-openai-server-key"
+                    password
+                    value={cfg.serverApiKey ?? ''}
+                    placeholder={t('Optionnel')}
+                    normalize={(value) => value.trim()}
+                    onChange={(value) => onChange({ serverApiKey: normalizeApiKey(value) })}
+                />
+            </Field>
+            <CatalogStatus state={catalogState} onRefresh={() => void catalogState.refresh()} />
+            <Field label={t('Modèle')}>
+                <FreeTextSelect
+                    id="tts-openai-model"
+                    value={cfg.model ?? ''}
+                    placeholder={customServerDefaultModel(models)}
+                    options={models.map((model) => ({ label: model, value: model }))}
+                    onChange={(model) => onChange({ model: model || undefined })}
+                />
+            </Field>
+            <Field
+                label={t('Voix')}
+                hint={t('Choisissez une voix du serveur, ou saisissez son identifiant.')}
+            >
+                <FreeTextSelect
+                    id="tts-openai-voice"
+                    value={cfg.voiceId ?? ''}
+                    placeholder={t('Voix par défaut du serveur')}
+                    options={voiceOptions(voices, t, uiLanguage, speechLanguage)}
+                    onChange={(voiceId) => onChange({ voiceId: voiceId || undefined })}
+                />
+            </Field>
+        </Space>
+    );
+}

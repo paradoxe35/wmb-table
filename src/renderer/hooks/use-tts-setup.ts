@@ -231,6 +231,7 @@ export function useTtsSetup(): void {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
         activeProviderCfg?.apiKey,
+        activeProviderCfg?.baseUrl,
         activeProviderCfg?.model,
         activeProviderCfg?.voiceId,
         contentLanguage,

@@ -7,10 +7,25 @@ import type {
     TtsSynthesizeRequest,
     TtsSynthesizeResult,
     TtsCompatibilityResult,
+    TtsVoice,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
+import {
+    customServerDefaultModel,
+    openAiTtsLocality,
+    resolveOpenAiTtsConnection,
+    type OpenAiServerCatalog,
+    type OpenAiTtsConnection,
+} from '@shared/openai-tts-server';
 import { fetchWithRetry } from '@main/lib/network-retry';
-import { trimMp3Silence } from './silence';
+import { trimMp3Silence, trimWavSilence } from './silence';
+import {
+    detectAudioMimeType,
+    fetchServerCatalog,
+    httpFailureMessage,
+    speechRequest,
+    transportFailure,
+} from './openai-server';
 
 const OPENAI_VOICES = [
     'alloy',
@@ -29,6 +44,9 @@ const OPENAI_VOICES = [
 ] as const;
 
 const OPENAI_MODELS = ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'] as const;
+const OFFICIAL_DEFAULT_MODEL = 'gpt-4o-mini-tts';
+const OFFICIAL_DEFAULT_VOICE = 'nova';
+const CUSTOM_FALLBACK_VOICE = 'alloy';
 
 // OpenAI TTS supports 50+ languages (Whisper coverage)
 const SUPPORTED_LANGUAGES = [
@@ -85,33 +103,36 @@ const SUPPORTED_LANGUAGES = [
 
 export class OpenAiProvider implements TtsProvider {
     readonly type: TtsProviderType = 'openai';
-    readonly trimSilence = trimMp3Silence;
-    private apiKey = '';
-    private model = 'gpt-4o-mini-tts';
-    private voiceId = 'nova';
+    private settings: TtsProviderSettings = {};
+    private catalogCache: { key: string; catalog: OpenAiServerCatalog } | null = null;
 
     async getInfo(): Promise<TtsProviderInfo> {
+        const connection = this.connection();
+        const catalog = connection.custom ? this.cachedCatalog(connection) : null;
         return {
             type: 'openai',
-            locality: 'remote',
+            locality: openAiTtsLocality(this.settings),
             displayName: 'OpenAI TTS',
             supportedLanguages: SUPPORTED_LANGUAGES,
             supportsVoiceCloning: false,
             supportsStreaming: true,
-            voices: OPENAI_VOICES.map((v) => ({
-                id: v,
-                name: v.charAt(0).toUpperCase() + v.slice(1),
-                languageCodes: SUPPORTED_LANGUAGES,
-            })),
-            defaultModel: 'gpt-4o-mini-tts',
-            availableModels: [...OPENAI_MODELS],
-            requiresApiKey: true,
+            voices: connection.custom ? (catalog?.voices ?? []) : officialVoices(),
+            defaultModel: connection.custom
+                ? customServerDefaultModel(catalog?.models ?? [])
+                : OFFICIAL_DEFAULT_MODEL,
+            availableModels: connection.custom ? (catalog?.models ?? []) : [...OPENAI_MODELS],
+            requiresApiKey: !connection.custom,
             requiresModelDownload: false,
         };
     }
 
-    async checkCompatibility(langCode: string): Promise<TtsCompatibilityResult> {
-        if (!this.apiKey) {
+    async checkCompatibility(
+        langCode: string,
+        cfg?: TtsProviderSettings,
+    ): Promise<TtsCompatibilityResult> {
+        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
+        if (connection.custom) return { supported: true };
+        if (!connection.apiKey) {
             return { supported: false, reason: 'not_configured' };
         }
         const code = voiceLanguageCode(langCode);
@@ -122,46 +143,63 @@ export class OpenAiProvider implements TtsProvider {
     }
 
     async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
-        if (!this.apiKey) throw new Error("La clé API OpenAI n'est pas configurée.");
-
-        const model = request.model ?? this.model;
-        const voice = request.voiceId ?? this.voiceId;
-        const speed = request.rate ?? 1;
-
-        const response = await fetchWithRetry(
-            'https://api.openai.com/v1/audio/speech',
-            {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${this.apiKey}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    model,
-                    input: request.text,
-                    voice,
-                    response_format: 'mp3',
-                    speed: Math.max(0.25, Math.min(4.0, speed)),
-                }),
-            },
-            { label: 'OpenAI TTS synthesis' },
-        );
-
-        if (!response.ok) {
-            const errText = await response.text().catch(() => 'Unknown error');
-            throw new Error(`OpenAI TTS error ${response.status}: ${errText}`);
+        const connection = this.connection();
+        if (!connection.custom && !connection.apiKey) {
+            throw new Error("La clé API OpenAI n'est pas configurée.");
         }
 
-        const arrayBuffer = await response.arrayBuffer();
-        const audioBase64 = Buffer.from(arrayBuffer).toString('base64');
+        const { url, init } = speechRequest(connection, {
+            model: await this.modelFor(connection, request.model),
+            input: request.text,
+            voice: await this.voiceFor(connection, request.voiceId, request.language),
+            speed: request.rate ?? 1,
+        });
+        const response = await this.send(connection, url, init);
+        if (!response.ok) {
+            const body = await response.text().catch(() => '');
+            throw new Error(httpFailureMessage(response.status, body));
+        }
 
-        return { audioBase64, mimeType: 'audio/mp3' };
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        return {
+            audioBase64: Buffer.from(bytes).toString('base64'),
+            mimeType: detectAudioMimeType(response.headers.get('content-type'), bytes),
+        };
+    }
+
+    trimSilence(result: TtsSynthesizeResult): Promise<TtsSynthesizeResult> {
+        return result.mimeType === 'audio/wav' ? trimWavSilence(result) : trimMp3Silence(result);
+    }
+
+    /** Lists what a server offers; the settings pass the address and key being edited. */
+    async listServerCatalog(connection: OpenAiTtsConnection): Promise<OpenAiServerCatalog> {
+        const catalog = await fetchServerCatalog(connection);
+        this.catalogCache = { key: catalogKey(connection), catalog };
+        return catalog;
+    }
+
+    async resolveConfigForLanguage(
+        langCode: string,
+        cfg?: TtsProviderSettings,
+    ): Promise<Partial<TtsProviderSettings> | null> {
+        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
+        if (!connection.custom) return null;
+        const voices = (await this.catalogOrNull(connection))?.voices ?? [];
+        const language = voiceLanguageCode(langCode);
+        const chosen = voices.find((voice) => voice.id === cfg?.voiceId);
+        if (chosen && speaks(chosen, language)) return null;
+        const match = voices.find((voice) => speaks(voice, language));
+        return match ? { voiceId: match.id } : null;
+    }
+
+    async effectiveVoiceId(voiceId: string | undefined, language: string) {
+        const connection = this.connection();
+        if (voiceId || !connection.custom) return voiceId;
+        return this.voiceFor(connection, undefined, language);
     }
 
     setConfig(settings: TtsProviderSettings): void {
-        if (settings.apiKey !== undefined) this.apiKey = settings.apiKey;
-        if (settings.model) this.model = settings.model;
-        if (settings.voiceId) this.voiceId = settings.voiceId;
+        this.settings = { ...settings };
     }
 
     async previewVoice(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
@@ -171,4 +209,75 @@ export class OpenAiProvider implements TtsProvider {
     dispose(): void {
         log.info('OpenAI TTS provider disposed');
     }
+
+    private connection(): OpenAiTtsConnection {
+        return resolveOpenAiTtsConnection(this.settings);
+    }
+
+    private async send(
+        connection: OpenAiTtsConnection,
+        url: string,
+        init: RequestInit,
+    ): Promise<Response> {
+        try {
+            return await fetchWithRetry(url, init, { label: 'OpenAI TTS synthesis' });
+        } catch (error) {
+            throw connection.custom ? transportFailure(error) : error;
+        }
+    }
+
+    private async modelFor(connection: OpenAiTtsConnection, requested?: string) {
+        const chosen = requested || this.settings.model;
+        if (chosen) return chosen;
+        if (!connection.custom) return OFFICIAL_DEFAULT_MODEL;
+        return customServerDefaultModel((await this.catalogOrNull(connection))?.models ?? []);
+    }
+
+    private async voiceFor(
+        connection: OpenAiTtsConnection,
+        requested: string | undefined,
+        language: string,
+    ) {
+        const chosen = requested || this.settings.voiceId;
+        if (chosen) return chosen;
+        if (!connection.custom) return OFFICIAL_DEFAULT_VOICE;
+        const voices = (await this.catalogOrNull(connection))?.voices ?? [];
+        const code = voiceLanguageCode(language);
+        return (
+            (voices.find((voice) => speaks(voice, code)) ?? voices[0])?.id ?? CUSTOM_FALLBACK_VOICE
+        );
+    }
+
+    private cachedCatalog(connection: OpenAiTtsConnection): OpenAiServerCatalog | null {
+        const cache = this.catalogCache;
+        return cache?.key === catalogKey(connection) ? cache.catalog : null;
+    }
+
+    /** A server that cannot list its voices can still read with the chosen one. */
+    private async catalogOrNull(connection: OpenAiTtsConnection) {
+        const cached = this.cachedCatalog(connection);
+        if (cached) return cached;
+        try {
+            return await this.listServerCatalog(connection);
+        } catch (error) {
+            log.warn('OpenAI-compatible server listing failed', error);
+            return null;
+        }
+    }
+}
+
+function catalogKey(connection: OpenAiTtsConnection): string {
+    return `${connection.baseUrl}\n${connection.apiKey ?? ''}`;
+}
+
+function speaks(voice: TtsVoice, language: string): boolean {
+    return voice.languageCodes.some((code) => voiceLanguageCode(code) === language);
+}
+
+function officialVoices(): TtsVoice[] {
+    return OPENAI_VOICES.map((v) => ({
+        id: v,
+        name: v.charAt(0).toUpperCase() + v.slice(1),
+        languageCodes: SUPPORTED_LANGUAGES,
+    }));
 }

@@ -1,0 +1,230 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TTS_SERVER_ERRORS } from '@shared/openai-tts-server';
+
+vi.mock('electron-log', () => ({
+    default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+}));
+vi.mock('@main/services/tts/silence', () => ({
+    trimMp3Silence: vi.fn(async (r: unknown) => r),
+    trimWavSilence: vi.fn(async (r: unknown) => ({ ...(r as object), trimmed: 'wav' })),
+}));
+
+const { OpenAiProvider } = await import('@main/services/tts/openai.provider');
+
+interface Call {
+    url: string;
+    method: string;
+    headers: Record<string, string>;
+    body?: Record<string, unknown>;
+}
+
+const calls: Call[] = [];
+let routes: Record<string, () => Response> = {};
+
+function mp3Response(): Response {
+    return new Response(new Uint8Array([0xff, 0xfb, 0x90, 0x00]), {
+        headers: { 'Content-Type': 'audio/mpeg' },
+    });
+}
+
+beforeEach(() => {
+    calls.length = 0;
+    routes = {};
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init: RequestInit = {}) => {
+            calls.push({
+                url,
+                method: init.method ?? 'GET',
+                headers: (init.headers ?? {}) as Record<string, string>,
+                body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+            });
+            const route = routes[`${init.method ?? 'GET'} ${url}`];
+            return route ? route() : new Response('not found', { status: 404 });
+        }),
+    );
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+const LOCAL = 'http://127.0.0.1:8000/v1';
+
+describe('OpenAiProvider server address', () => {
+    it('reads from api.openai.com with the OpenAI key by default', async () => {
+        routes['POST https://api.openai.com/v1/audio/speech'] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ apiKey: 'sk-official' });
+
+        const result = await provider.synthesize({ text: 'Bonjour', language: 'fr' });
+
+        expect(calls[0].url).toBe('https://api.openai.com/v1/audio/speech');
+        expect(calls[0].headers.Authorization).toBe('Bearer sk-official');
+        expect(calls[0].body).toMatchObject({ model: 'gpt-4o-mini-tts', voice: 'nova' });
+        expect(result.mimeType).toBe('audio/mp3');
+    });
+
+    it('still asks for the OpenAI key on the official server', async () => {
+        const provider = new OpenAiProvider();
+        provider.setConfig({});
+        await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
+            "La clé API OpenAI n'est pas configurée.",
+        );
+        expect(await provider.checkCompatibility('fr')).toEqual({
+            supported: false,
+            reason: 'not_configured',
+        });
+    });
+
+    it('never sends the OpenAI key to a custom server', async () => {
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+
+        await provider.synthesize({ text: 'Bonjour', language: 'fr' });
+
+        expect(calls).toHaveLength(1);
+        expect(calls[0].url).toBe(`${LOCAL}/audio/speech`);
+        expect(calls[0].headers.Authorization).toBeUndefined();
+        expect(JSON.stringify(calls)).not.toContain('sk-official');
+    });
+
+    it('sends the server key to the custom server', async () => {
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, serverApiKey: 'local' });
+
+        await provider.synthesize({ text: 'a', language: 'fr', voiceId: 'v', model: 'm' });
+
+        expect(calls[0].headers.Authorization).toBe('Bearer local');
+    });
+
+    it('does not need a key for a custom server', async () => {
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+
+        expect(await provider.checkCompatibility('fr')).toEqual({ supported: true });
+        await expect(provider.synthesize({ text: 'a', language: 'fr' })).resolves.toBeTruthy();
+        expect((await provider.getInfo()).requiresApiKey).toBe(false);
+    });
+
+    it('goes back to OpenAI with its key once the default is restored', async () => {
+        routes['POST https://api.openai.com/v1/audio/speech'] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, serverApiKey: 'local' });
+        provider.setConfig({ apiKey: 'sk-official', serverApiKey: 'local' });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+
+        expect(calls[0].url).toBe('https://api.openai.com/v1/audio/speech');
+        expect(calls[0].headers.Authorization).toBe('Bearer sk-official');
+        expect(calls[0].body).toMatchObject({ model: 'gpt-4o-mini-tts', voice: 'nova' });
+    });
+
+    it('uses the first listed model, and a listed voice of the language, when none is chosen', async () => {
+        routes[`GET ${LOCAL}/models`] = () => Response.json({ data: [{ id: 'kokoro' }] });
+        routes[`GET ${LOCAL}/audio/voices`] = () =>
+            Response.json({
+                voices: [
+                    { id: 'en_a', language: 'en' },
+                    { id: 'fr_b', language: 'fr' },
+                ],
+            });
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+        expect(calls.at(-1)?.body).toMatchObject({ model: 'kokoro', voice: 'fr_b' });
+
+        await provider.synthesize({ text: 'a', language: 'de' });
+        expect(calls.at(-1)?.body).toMatchObject({ model: 'kokoro', voice: 'en_a' });
+        expect(await provider.effectiveVoiceId(undefined, 'fr')).toBe('fr_b');
+        expect(await provider.effectiveVoiceId('chosen', 'fr')).toBe('chosen');
+    });
+
+    it('keeps a wav answer as wav and trims it as wav', async () => {
+        routes[`POST ${LOCAL}/audio/speech`] = () =>
+            new Response(Buffer.from('RIFF\0\0\0\0WAVE'), {
+                headers: { 'Content-Type': 'audio/wav' },
+            });
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+
+        const result = await provider.synthesize({ text: 'a', language: 'fr' });
+        expect(result.mimeType).toBe('audio/wav');
+        expect(await provider.trimSilence(result)).toMatchObject({ trimmed: 'wav' });
+    });
+
+    it('explains a refused key from a custom server', async () => {
+        routes[`POST ${LOCAL}/audio/speech`] = () => new Response('no', { status: 401 });
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+
+        await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
+            TTS_SERVER_ERRORS.auth,
+        );
+    });
+
+    it('explains a custom server that is not running', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => {
+                throw Object.assign(new TypeError('fetch failed'), {
+                    cause: Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }),
+                });
+            }),
+        );
+        const provider = new OpenAiProvider();
+        provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+
+        await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
+            TTS_SERVER_ERRORS.unreachable,
+        );
+    }, 15_000);
+});
+
+describe('OpenAiProvider voice for the document language', () => {
+    beforeEach(() => {
+        routes[`GET ${LOCAL}/models`] = () => Response.json({ data: [] });
+        routes[`GET ${LOCAL}/audio/voices`] = () =>
+            Response.json({
+                voices: [
+                    { id: 'en_a', language: 'en-US' },
+                    { id: 'fr_b', language: 'fr' },
+                    { id: 'fr_c', language: 'fr' },
+                ],
+            });
+    });
+
+    it('switches to a voice of the document language', async () => {
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL, voiceId: 'en_a' };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toEqual({ voiceId: 'fr_b' });
+    });
+
+    it('keeps a chosen voice that already speaks the language', async () => {
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL, voiceId: 'fr_c' };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr-CA', cfg)).toBeNull();
+    });
+
+    it('keeps the voice when no listed voice speaks the language', async () => {
+        const provider = new OpenAiProvider();
+        const cfg = { baseUrl: LOCAL, voiceId: 'en_a' };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('de', cfg)).toBeNull();
+    });
+
+    it('does nothing for the official server', async () => {
+        const provider = new OpenAiProvider();
+        const cfg = { apiKey: 'sk', voiceId: 'nova' };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+        expect(calls).toHaveLength(0);
+    });
+});

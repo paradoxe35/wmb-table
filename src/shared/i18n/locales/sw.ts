@@ -605,6 +605,30 @@ const sw: Record<string, string> = {
         'Lugha ya waraka hailingani na lugha inayotumika ({{language}}). Badilisha lugha kwenye mipangilio.',
     'Impossible de vérifier la compatibilité du fournisseur.':
         'Haiwezekani kuthibitisha uoanifu wa mtoa huduma.',
+    "Le serveur de voix est injoignable. Vérifiez son adresse et qu'il est démarré.":
+        'Seva ya sauti haipatikani. Angalia anwani yake na kwamba inafanya kazi.',
+    "Le serveur de voix n'a pas répondu à temps. Réessayez dans un instant.":
+        'Seva ya sauti haikujibu kwa wakati. Jaribu tena baada ya muda mfupi.',
+    'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.':
+        'Seva ya sauti imekataa ufunguo wa API. Uangalie katika mipangilio ya Kusoma kwa sauti.',
+    'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
+        'Seva ya sauti haipati modeli au sauti hii. Viangalie katika mipangilio ya Kusoma kwa sauti.',
+    'Le serveur de voix a répondu : {{detail}}': 'Seva ya sauti imejibu: {{detail}}',
+    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
+        'Anwani ya OpenAI, au ya seva inayooana na OpenAI, kwa mfano kwenye kompyuta yako.',
+    'Rétablir la valeur par défaut': 'Rejesha chaguo-msingi',
+    'Clé API du serveur': 'Ufunguo wa API wa seva',
+    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
+        'Si lazima: iache tupu ikiwa seva yako haiombi. Ufunguo wako wa OpenAI hautumwi kamwe kwa seva hii.',
+    'Connexion au serveur…': 'Inaunganisha na seva…',
+    'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
+        'Seva inajibu: modeli {{models}}, sauti {{voices}}.',
+    'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
+        'Seva haiorodheshi modeli wala sauti. Ziandike jinsi seva inavyozitarajia.',
+    'Choisissez une voix du serveur, ou saisissez son identifiant.':
+        'Chagua sauti ya seva, au andika kitambulisho chake.',
+    'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
+    'Autres voix': 'Sauti nyingine',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'Huduma ya sauti ya Edge ina shughuli nyingi kwa sasa. Jaribu tena baada ya muda mfupi.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

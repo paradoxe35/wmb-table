@@ -97,4 +97,8 @@ export function registerTtsHandlers(): void {
     registerHandler(TtsChannels.resolveConfigForLanguage, async (_event, language) => {
         return getTtsService().resolveConfigForLanguage(language);
     });
+
+    registerHandler(TtsChannels.listOpenAiServerCatalog, async (_event, baseUrl, apiKey) => {
+        return getTtsService().listOpenAiServerCatalog(baseUrl, apiKey);
+    });
 }

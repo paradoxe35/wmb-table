@@ -8,10 +8,12 @@ import { languageLabel, PROVIDER_CATALOG, voiceLanguageCode } from '@shared/tts.
 import type {
     TtsProviderLocality,
     TtsProviderMeta,
+    TtsProviderSettings,
     TtsProviderType,
     TtsSettings,
     TtsVoice,
 } from '@shared/tts.types';
+import { openAiTtsLocality } from '@shared/openai-tts-server';
 
 const { Text } = Typography;
 
@@ -63,12 +65,37 @@ export function providerUpdate(
     field: string,
     value: unknown,
 ): Partial<TtsSettings> {
+    return providerConfigUpdate(settings, provider, { [field]: value });
+}
+
+export function providerConfigUpdate(
+    settings: TtsSettings,
+    provider: TtsProviderType,
+    patch: Partial<TtsProviderSettings>,
+): Partial<TtsSettings> {
     return {
         providers: {
             ...settings.providers,
-            [provider]: { ...settings.providers[provider], [field]: value },
+            [provider]: { ...settings.providers[provider], ...patch },
         },
     };
+}
+
+const CONNECTION_FIELDS: (keyof TtsProviderSettings)[] = ['apiKey', 'serverApiKey', 'baseUrl'];
+
+/** A change of key or server: saved at once, then the providers and language support are rechecked. */
+export function changesProviderConnection(partial: Partial<TtsSettings>): boolean {
+    const configs = partial.providers ? Object.values(partial.providers) : [];
+    return configs.some((cfg) => cfg && CONNECTION_FIELDS.some((field) => field in cfg));
+}
+
+/** Where a provider reads from; the OpenAI voice is Local when pointed at a server nearby. */
+export function providerLocality(
+    settings: TtsSettings,
+    provider: TtsProviderType,
+): TtsProviderLocality {
+    if (provider === 'openai') return openAiTtsLocality(settings.providers.openai ?? {});
+    return PROVIDER_CATALOG[provider].locality;
 }
 
 export function groupVoicesByLanguage(

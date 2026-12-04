@@ -86,6 +86,10 @@ export interface TtsProviderInfo {
 export interface TtsProviderSettings {
     apiKey?: string;
     apiEndpoint?: string;
+    /** OpenAI only: an OpenAI-compatible server to read from instead of api.openai.com. */
+    baseUrl?: string;
+    /** OpenAI only: the key for `baseUrl`, kept apart so the OpenAI key never leaves OpenAI. */
+    serverApiKey?: string;
     model?: string;
     voiceId?: string;
     pitch?: number; // 0.5–2.0 (browser only)

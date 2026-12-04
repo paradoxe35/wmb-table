@@ -605,6 +605,30 @@ const es: Record<string, string> = {
         'El navegador no tiene voz para este idioma.',
     'Impossible de vérifier la compatibilité du fournisseur.':
         'No se puede verificar la compatibilidad del proveedor.',
+    "Le serveur de voix est injoignable. Vérifiez son adresse et qu'il est démarré.":
+        'No se puede contactar con el servidor de voz. Compruebe su dirección y que esté en marcha.',
+    "Le serveur de voix n'a pas répondu à temps. Réessayez dans un instant.":
+        'El servidor de voz no respondió a tiempo. Inténtelo de nuevo en un instante.',
+    'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.':
+        'El servidor de voz rechazó la clave API. Revísela en los ajustes de Lectura en voz alta.',
+    'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
+        'El servidor de voz no encuentra este modelo o esta voz. Revíselos en los ajustes de Lectura en voz alta.',
+    'Le serveur de voix a répondu : {{detail}}': 'El servidor de voz respondió: {{detail}}',
+    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
+        'La dirección de OpenAI, o la de un servidor compatible con OpenAI, por ejemplo en su ordenador.',
+    'Rétablir la valeur par défaut': 'Restablecer el valor predeterminado',
+    'Clé API du serveur': 'Clave API del servidor',
+    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
+        'Opcional: déjela vacía si su servidor no la pide. Su clave de OpenAI nunca se envía a este servidor.',
+    'Connexion au serveur…': 'Conectando con el servidor…',
+    'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
+        'El servidor responde: {{models}} modelo(s), {{voices}} voz/voces.',
+    'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
+        'El servidor no indica modelos ni voces. Escríbalos tal como los espera el servidor.',
+    'Choisissez une voix du serveur, ou saisissez son identifiant.':
+        'Elija una voz del servidor o escriba su identificador.',
+    'Voix par défaut du serveur': 'Voz predeterminada del servidor',
+    'Autres voix': 'Otras voces',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'El servicio de voz de Edge está saturado en este momento. Inténtelo de nuevo en un instante.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

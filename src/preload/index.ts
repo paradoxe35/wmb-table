@@ -333,6 +333,8 @@ const api = {
             invoke(TtsChannels.previewVoice, language, voiceId),
         resolveConfigForLanguage: (language: string) =>
             invoke(TtsChannels.resolveConfigForLanguage, language),
+        listOpenAiServerCatalog: (baseUrl: string, apiKey?: string) =>
+            invoke(TtsChannels.listOpenAiServerCatalog, baseUrl, apiKey),
     },
 
     power: {

@@ -47,6 +47,34 @@ export function isLocalBaseUrl(url: string | undefined): boolean {
     return LOCAL_HOSTNAMES.has(new URL(check.url).hostname);
 }
 
+const PRIVATE_IPV4 = [
+    /^127\./,
+    /^10\./,
+    /^192\.168\./,
+    /^172\.(1[6-9]|2\d|3[01])\./,
+    /^169\.254\./,
+    /^0\.0\.0\.0$/,
+];
+const PRIVATE_IPV6 = [/^::1$/, /^f[cd][0-9a-f]{2}:/, /^fe[89ab][0-9a-f]:/];
+const LOCAL_NAME_SUFFIXES = ['.localhost', '.local', '.lan', '.home.arpa', '.internal'];
+
+function isLocalNetworkHost(hostname: string): boolean {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || LOCAL_NAME_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+        return true;
+    }
+    if (host.includes(':')) return PRIVATE_IPV6.some((range) => range.test(host));
+    if (/^[\d.]+$/.test(host)) return PRIVATE_IPV4.some((range) => range.test(host));
+    return !host.includes('.');
+}
+
+/** On this computer or the local network: loopback, private ranges and LAN host names. */
+export function isLocalNetworkBaseUrl(url: string | undefined): boolean {
+    const check = normalizeBaseUrl(url);
+    if (!check.ok) return false;
+    return isLocalNetworkHost(new URL(check.url).hostname);
+}
+
 /** Trims every field and normalizes the base URL; throws when the base URL is not usable. */
 export function normalizeCustomProvider(provider: AiCustomProviderConfig): AiCustomProviderConfig {
     const baseUrl = normalizeBaseUrl(provider.baseUrl);

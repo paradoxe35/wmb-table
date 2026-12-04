@@ -607,6 +607,30 @@ const pt: Record<string, string> = {
         'O idioma do documento não corresponde ao idioma ativo ({{language}}). Altere o idioma nas configurações.',
     'Impossible de vérifier la compatibilité du fournisseur.':
         'Não foi possível verificar a compatibilidade do provedor.',
+    "Le serveur de voix est injoignable. Vérifiez son adresse et qu'il est démarré.":
+        'Não foi possível contactar o servidor de voz. Verifique o endereço e se ele está em execução.',
+    "Le serveur de voix n'a pas répondu à temps. Réessayez dans un instant.":
+        'O servidor de voz não respondeu a tempo. Tente novamente em instantes.',
+    'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.':
+        'O servidor de voz recusou a chave de API. Verifique-a nas configurações de Leitura em voz alta.',
+    'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
+        'O servidor de voz não encontra este modelo ou esta voz. Verifique-os nas configurações de Leitura em voz alta.',
+    'Le serveur de voix a répondu : {{detail}}': 'O servidor de voz respondeu: {{detail}}',
+    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
+        'O endereço da OpenAI, ou o de um servidor compatível com a OpenAI, por exemplo no seu computador.',
+    'Rétablir la valeur par défaut': 'Restaurar o padrão',
+    'Clé API du serveur': 'Chave de API do servidor',
+    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
+        'Opcional: deixe em branco se o seu servidor não pedir uma. A sua chave da OpenAI nunca é enviada a este servidor.',
+    'Connexion au serveur…': 'A ligar ao servidor…',
+    'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
+        'O servidor responde: {{models}} modelo(s), {{voices}} voz(es).',
+    'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
+        'O servidor não lista modelos nem vozes. Escreva-os como o servidor os espera.',
+    'Choisissez une voix du serveur, ou saisissez son identifiant.':
+        'Escolha uma voz do servidor ou escreva o seu identificador.',
+    'Voix par défaut du serveur': 'Voz padrão do servidor',
+    'Autres voix': 'Outras vozes',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'O serviço de voz do Edge está sobrecarregado no momento. Tente novamente em instantes.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

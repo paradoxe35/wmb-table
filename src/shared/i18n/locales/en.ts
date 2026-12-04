@@ -618,6 +618,30 @@ const en: Record<string, string> = {
         'The document language does not match the active language ({{language}}). Change the language in settings.',
     'Impossible de vérifier la compatibilité du fournisseur.':
         'Unable to verify provider compatibility.',
+    "Le serveur de voix est injoignable. Vérifiez son adresse et qu'il est démarré.":
+        'The voice server cannot be reached. Check its address and that it is running.',
+    "Le serveur de voix n'a pas répondu à temps. Réessayez dans un instant.":
+        'The voice server did not answer in time. Try again in a moment.',
+    'Le serveur de voix a refusé la clé API. Vérifiez-la dans les paramètres de Lecture audio.':
+        'The voice server refused the API key. Check it in the Audio Playback settings.',
+    'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
+        'The voice server cannot find this model or voice. Check them in the Audio Playback settings.',
+    'Le serveur de voix a répondu : {{detail}}': 'The voice server replied: {{detail}}',
+    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
+        "OpenAI's address, or that of an OpenAI-compatible server, for example on your computer.",
+    'Rétablir la valeur par défaut': 'Restore default',
+    'Clé API du serveur': 'Server API key',
+    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
+        'Optional: leave it empty if your server does not ask for one. Your OpenAI key is never sent to this server.',
+    'Connexion au serveur…': 'Connecting to the server…',
+    'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
+        'The server answers: {{models}} model(s), {{voices}} voice(s).',
+    'Le serveur ne liste ni modèle ni voix. Saisissez-les tels que le serveur les attend.':
+        'The server lists no models or voices. Type them as the server expects them.',
+    'Choisissez une voix du serveur, ou saisissez son identifiant.':
+        "Pick one of the server's voices, or type its ID.",
+    'Voix par défaut du serveur': "Server's default voice",
+    'Autres voix': 'Other voices',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'The Edge voice service is busy right now. Try again in a moment.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

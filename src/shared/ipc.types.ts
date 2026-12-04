@@ -70,6 +70,7 @@ import type {
     TtsCompatibilityResult,
     TtsLastPosition,
 } from './tts.types';
+import type { OpenAiServerCatalog } from './openai-tts-server';
 import type {
     BookChapterContent,
     BookChapterSummary,
@@ -304,6 +305,7 @@ export const TtsChannels = {
     getLastPosition: 'tts:getLastPosition',
     setLastPosition: 'tts:setLastPosition',
     resolveConfigForLanguage: 'tts:resolveConfigForLanguage',
+    listOpenAiServerCatalog: 'tts:listOpenAiServerCatalog',
 } as const;
 
 export const AiChannels = {
@@ -645,6 +647,10 @@ export interface InvokeChannelMap {
     [TtsChannels.deleteProviderModel]: { args: [TtsProviderType, string]; return: void };
     [TtsChannels.previewVoice]: { args: [string, string?]; return: TtsSynthesizeResult };
     [TtsChannels.resolveConfigForLanguage]: { args: [string]; return: TtsSettings | null };
+    [TtsChannels.listOpenAiServerCatalog]: {
+        args: [string, string?];
+        return: OpenAiServerCatalog;
+    };
 
     // AI assistant
     [AiChannels.getSettings]: { args: []; return: AiSettings };

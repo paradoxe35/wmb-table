@@ -33,6 +33,8 @@ import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG } from '@shared/tts.types';
 import {
     LocalityTag,
     FreeTag,
+    changesProviderConnection,
+    providerLocality,
     Field,
     Hint,
     formatBytes,
@@ -40,6 +42,7 @@ import {
     useSettingsSpeechLanguage,
 } from './tts-shared';
 import { debounce, getErrorMessage } from '@renderer/utils/functions';
+import { getTtsErrorText } from '@renderer/lib/tts-error';
 import BrowserConfig from './tts-provider-browser';
 import SherpaConfig from './tts-provider-sherpa';
 import ElevenLabsConfig from './tts-provider-elevenlabs';
@@ -160,7 +163,7 @@ export default function TtsTab() {
 
             markFeatureReminderUsed('tts');
         } catch (err) {
-            message.error(t(getErrorMessage(err, 'Erreur lors de la prévisualisation de la voix')));
+            message.error(getTtsErrorText(t, err, 'Erreur lors de la prévisualisation de la voix'));
         } finally {
             setPreviewing(false);
         }
@@ -247,9 +250,7 @@ export default function TtsTab() {
             const updated = mergeTtsSettings(settings, partial);
             setSettings(updated);
 
-            // Check if provider config contains an API key change
-            const providerEntries = partial.providers ? Object.values(partial.providers) : [];
-            const hasApiKeyChange = providerEntries.some((p) => p && 'apiKey' in p);
+            const hasApiKeyChange = changesProviderConnection(partial);
 
             // Provider switch or API key change: save immediately to avoid race conditions
             // (compatibility check in use-tts-setup fires on store update, needs fresh main-process state)
@@ -319,7 +320,10 @@ export default function TtsTab() {
                         options={Object.entries(PROVIDER_CATALOG).map(([key, meta]) => ({
                             label: (
                                 <span>
-                                    {t(meta.label)} <LocalityTag type={meta.locality} />
+                                    {t(meta.label)}{' '}
+                                    <LocalityTag
+                                        type={providerLocality(settings, key as TtsProviderType)}
+                                    />
                                     {meta.free && meta.locality !== 'local' && (
                                         <>
                                             {' '}
@@ -366,7 +370,8 @@ export default function TtsTab() {
                 size="small"
                 title={
                     <span>
-                        {t(activeMeta.label)} <LocalityTag type={activeMeta.locality} />
+                        {t(activeMeta.label)}{' '}
+                        <LocalityTag type={providerLocality(settings, activeProvider)} />
                         {activeMeta.free && activeMeta.locality !== 'local' && (
                             <>
                                 {' '}
