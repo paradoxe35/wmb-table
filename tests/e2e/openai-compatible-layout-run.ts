@@ -20,9 +20,14 @@ import { OpenAiServerRun, repoRoot, sleep, type Theme } from './openai-tts-page'
 
 const CARD_OF = (fieldId: string) =>
     `document.getElementById(${JSON.stringify(fieldId)})?.closest('.ant-card')`;
-const ELEVENLABS_CARD = `[...document.querySelectorAll('.ant-card')].find((card) => card.innerText.includes('Clé API ElevenLabs'))`;
+const ELEVENLABS_CARD = `[...document.querySelectorAll('.ant-card')].find((card) => /Clé API ElevenLabs|ElevenLabs API Key/.test(card.innerText))`;
 const COMPATIBLE_CARD = CARD_OF('tts-openai-base-url');
 const REFERENCE = 'François Lepicard';
+const TEXT = {
+    fr: { ready: 'Le serveur répond', advanced: 'Paramètres avancés', clone: 'Cloner une voix' },
+    en: { ready: 'The server answers', advanced: 'Advanced settings', clone: 'Clone a voice' },
+};
+type UiLanguage = keyof typeof TEXT;
 
 class LayoutRun extends OpenAiServerRun {
     private readonly page: CdpSession;
@@ -50,9 +55,9 @@ class LayoutRun extends OpenAiServerRun {
         await sleep(600);
     }
 
-    async openAdvanced(card: string): Promise<void> {
+    async openAdvanced(card: string, language: UiLanguage = 'fr'): Promise<void> {
         await this.page.evaluate(
-            `[...${card}.querySelectorAll('.ant-collapse-header')].find((h) => h.innerText.includes('Paramètres avancés'))?.click()`,
+            `[...${card}.querySelectorAll('.ant-collapse-header')].find((h) => h.innerText.includes(${JSON.stringify(TEXT[language].advanced)}))?.click()`,
         );
         await sleep(800);
     }
@@ -97,7 +102,12 @@ class LayoutRun extends OpenAiServerRun {
         await this.page.evaluate(`document.getElementById('layout-side-by-side')?.remove()`);
     }
 
-    async compareInTheme(theme: Theme, compatible: string, label: string): Promise<void> {
+    async compareInTheme(
+        theme: Theme,
+        compatible: string,
+        label: string,
+        language: UiLanguage = 'fr',
+    ): Promise<void> {
         const shots: Record<string, string> = {};
         for (const [key, provider, settings, card] of [
             ['eleven', 'elevenlabs', `{ apiKey: 'xi-layout-check' }`, ELEVENLABS_CARD],
@@ -105,13 +115,13 @@ class LayoutRun extends OpenAiServerRun {
         ] as const) {
             await this.showProvider(provider, settings, card);
             await this.setTheme(theme);
-            if (key === 'server') await this.waitForServer();
+            if (key === 'server') await this.waitForServer(language);
             shots[`${key}-closed`] = await this.cardShot(card);
-            await this.openAdvanced(card);
+            await this.openAdvanced(card, language);
             if (key === 'server') {
                 await this.page
                     .waitFor(
-                        `(${card}?.innerText ?? '').includes('Cloner une voix')`,
+                        `(${card}?.innerText ?? '').includes(${JSON.stringify(TEXT[language].clone)})`,
                         'form',
                         15_000,
                     )
@@ -120,24 +130,28 @@ class LayoutRun extends OpenAiServerRun {
             shots[`${key}-open`] = await this.cardShot(card);
         }
         await this.sideBySide(
-            `${label}-closed-fr-${theme}`,
+            `${label}-closed-${language}-${theme}`,
             shots['eleven-closed'],
             shots['server-closed'],
         );
         await this.sideBySide(
-            `${label}-open-fr-${theme}`,
+            `${label}-open-${language}-${theme}`,
             shots['eleven-open'],
             shots['server-open'],
         );
     }
 
-    async waitForServer(): Promise<void> {
+    async waitForServer(language: UiLanguage = 'fr'): Promise<void> {
         await this.page.waitFor(
-            `(${COMPATIBLE_CARD}?.innerText ?? '').includes('Le serveur répond')`,
+            `(${COMPATIBLE_CARD}?.innerText ?? '').includes(${JSON.stringify(TEXT[language].ready)})`,
             'the server lists',
             30_000,
         );
         await sleep(500);
+    }
+
+    addConsentBox(): string {
+        return `document.getElementById('tts-clone-add-consent')`;
     }
 
     /** The titles inside "Paramètres avancés", in order. */
@@ -159,8 +173,18 @@ async function serverVoices(baseUrl: string, key?: string) {
     return ((await response.json()) as { data: { id: string; name: string; type: string }[] }).data;
 }
 
-async function modelsThatClone(baseUrl: string): Promise<string[]> {
-    const response = await fetch(`${baseUrl}/models`);
+async function consentPhrases(baseUrl: string, key?: string): Promise<string[]> {
+    const response = await fetch(`${baseUrl}/audio/consent_phrases`, {
+        headers: key ? { Authorization: `Bearer ${key}` } : {},
+    });
+    const { data } = (await response.json()) as { data: { text: string }[] };
+    return data.map((phrase) => phrase.text);
+}
+
+async function modelsThatClone(baseUrl: string, key?: string): Promise<string[]> {
+    const response = await fetch(`${baseUrl}/models`, {
+        headers: key ? { Authorization: `Bearer ${key}` } : {},
+    });
     const { data } = (await response.json()) as { data: { id: string; voice_cloning?: boolean }[] };
     return data.filter((model) => model.voice_cloning).map((model) => model.id);
 }
@@ -169,6 +193,7 @@ async function main(): Promise<void> {
     const { values } = parseArgs({
         options: {
             open: { type: 'string', default: 'http://127.0.0.1:8078/v1' },
+            'open-key': { type: 'string' },
             consent: { type: 'string' },
             key: { type: 'string' },
             out: { type: 'string' },
@@ -180,12 +205,14 @@ async function main(): Promise<void> {
     mkdirSync(outDir, { recursive: true });
     const openServer = values.open!;
     const proxy = await startLoggingProxy(openServer);
-    const openSettings = `{ baseUrl: ${JSON.stringify(proxy.url)}, voiceId: undefined, model: undefined }`;
+    const openKey = values['open-key'];
+    const openSettings = `{ baseUrl: ${JSON.stringify(proxy.url)}, apiKey: ${JSON.stringify(openKey)}, voiceId: undefined, model: undefined }`;
     const consentSettings = `{ baseUrl: ${JSON.stringify(values.consent ?? '')}, apiKey: ${JSON.stringify(values.key ?? '')}, voiceId: undefined, model: undefined }`;
 
     const llm = await startMockLlmServer({ logFile: join(outDir, 'llm-requests.jsonl') });
     const app = new AppProcess({ repoRoot, profileParent: join(repoRoot, 'tmp/e2e-profiles') });
     let run: LayoutRun | null = null;
+    let created: { id: string; name: string } | undefined;
     try {
         const cdp = await app.start();
         await setUpApp(cdp, app, {
@@ -207,6 +234,11 @@ async function main(): Promise<void> {
         for (const theme of ['light', 'dark'] as const) {
             await run.compareInTheme(theme, openSettings, 'elevenlabs-vs-compatible');
         }
+        await run.setLanguage('en');
+        for (const theme of ['light', 'dark'] as const) {
+            await run.compareInTheme(theme, openSettings, 'elevenlabs-vs-compatible', 'en');
+        }
+        await run.setLanguage('fr');
 
         console.log('Same sections, same order');
         await run.showProvider('elevenlabs', `{ apiKey: 'xi-layout-check' }`, ELEVENLABS_CARD);
@@ -229,7 +261,7 @@ async function main(): Promise<void> {
             15_000,
         );
         const server = await run.sections(COMPATIBLE_CARD);
-        const order = ['Voix de référence', 'Cloner une voix', 'Modèle'];
+        const order = ['Modèle', 'Cloner une voix', 'Voix fournies', 'Votre enregistrement'];
         run.check(
             'ElevenLabs and the compatible server show the same sections in the same order',
             JSON.stringify(eleven.filter((s) => order.includes(s))) ===
@@ -237,17 +269,54 @@ async function main(): Promise<void> {
             { eleven, server },
         );
 
+        console.log('The consent recording is optional');
+        const consentBox = await cdp.evaluate<{ checked: boolean; disabled: boolean } | null>(
+            `(() => { const box = ${run.addConsentBox()}; return box ? { checked: box.checked, disabled: box.disabled } : null; })()`,
+        );
+        const unchecked = await run.cardText(COMPATIBLE_CARD);
+        run.check(
+            'the clone form shows the consent box unchecked, with no consent part',
+            consentBox?.checked === false &&
+                consentBox.disabled === false &&
+                unchecked.includes('Ajouter un enregistrement du consentement') &&
+                !unchecked.includes('Enregistrement du consentement') &&
+                !(await cdp.evaluate<boolean>(
+                    `Boolean(document.getElementById('tts-clone-consent'))`,
+                )),
+            consentBox,
+        );
+        await run.shotBothThemes('clone-consent-unchecked-fr');
+        await cdp.evaluate(`${run.addConsentBox()}.click()`);
+        await sleep(400);
+        const checked = await run.cardText(COMPATIBLE_CARD);
+        const phrases = await consentPhrases(openServer, openKey);
+        run.check(
+            "checking it shows one of the server's consent phrases and the recording picker",
+            checked.includes('Enregistrement du consentement') &&
+                phrases.some((phrase) => checked.includes(phrase)) &&
+                (await cdp.evaluate<boolean>(
+                    `Boolean(document.getElementById('tts-clone-consent'))`,
+                )),
+            checked.slice(0, 1200),
+        );
+        await run.shotBothThemes('clone-consent-checked-fr');
+        await cdp.evaluate(`${run.addConsentBox()}.click()`);
+        await sleep(300);
+
         console.log('Reference voice, one-step server');
-        const before = (await serverVoices(openServer)).filter((v) => v.type !== 'builtin');
+        const before = (await serverVoices(openServer, openKey)).filter(
+            (v) => v.type !== 'builtin',
+        );
         const enabled = await cdp.evaluate<boolean>(
             `!(${run.referenceCloneButton(COMPATIBLE_CARD)})?.disabled`,
         );
         run.check('the reference voice can be cloned in one click', enabled);
         await cdp.evaluate(`${run.referenceCloneButton(COMPATIBLE_CARD)}.click()`);
-        let created: { id: string; name: string } | undefined;
         for (let i = 0; i < 150 && !created; i++) {
             await sleep(400);
-            const after = (await serverVoices(openServer)).filter((v) => v.type !== 'builtin');
+            const after = (await serverVoices(openServer, openKey)).filter(
+                (v) => v.type !== 'builtin',
+            );
             created = after.find((v) => !before.some((b) => b.id === v.id));
         }
         run.check(
@@ -266,7 +335,7 @@ async function main(): Promise<void> {
         run.check('the new voice is chosen', chosen);
         await sleep(1000);
         await run.shotBothThemes('reference-cloned-fr');
-        const cloningModels = await modelsThatClone(openServer);
+        const cloningModels = await modelsThatClone(openServer, openKey);
         const spokenBefore = proxy.log.filter((r) => r.path.startsWith('/audio/speech')).length;
         await new SettingsPage(cdp).clickText('button', 'Tester la voix');
         let preview: LoggedRequest | undefined;
@@ -298,12 +367,6 @@ async function main(): Promise<void> {
             after.voiceId === expectedVoice && after.model === 'french',
             after,
         );
-        if (created) {
-            await fetch(`${openServer}/audio/voices/${encodeURIComponent(created.id)}`, {
-                method: 'DELETE',
-            });
-        }
-
         if (values.consent) {
             console.log('Reference voice, server that asks for consent');
             await run.showProvider('openai-compatible', consentSettings, COMPATIBLE_CARD);
@@ -317,15 +380,47 @@ async function main(): Promise<void> {
             const disabled = await cdp.evaluate<boolean>(
                 `Boolean((${run.referenceCloneButton(COMPATIBLE_CARD)})?.disabled)`,
             );
-            const text = await run.cardText(COMPATIBLE_CARD);
-            run.check(
-                'with consent required, the reference voice is disabled and says why',
-                disabled && text.includes("Le clonage demande l'enregistrement du consentement"),
-                text.slice(0, 900),
+            const box = await cdp.evaluate<{ checked: boolean; disabled: boolean } | null>(
+                `(() => { const box = ${run.addConsentBox()}; return box ? { checked: box.checked, disabled: box.disabled } : null; })()`,
             );
+            run.check(
+                'with consent required, the reference voice is disabled and the consent box is checked and locked',
+                disabled && box?.checked === true && box.disabled === true,
+                box,
+            );
+            await cdp.evaluate(`(() => {
+                const button = ${run.referenceCloneButton(COMPATIBLE_CARD)};
+                const box = button.parentElement.getBoundingClientRect();
+                button.parentElement.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: box.x + 4, clientY: box.y + 4 }));
+            })()`);
+            const tooltip = await cdp
+                .waitFor<boolean>(
+                    `[...document.querySelectorAll('.ant-tooltip')].some((t) => t.innerText.includes("Le clonage demande l'enregistrement du consentement"))`,
+                    'tooltip',
+                    5_000,
+                )
+                .then(() => true)
+                .catch(() => false);
+            run.check('the disabled reference voice says why in its tooltip', tooltip);
             await run.shotBothThemes('reference-consent-fr');
         }
     } finally {
+        if (created) {
+            const removed = await fetch(
+                `${openServer}/audio/voices/${encodeURIComponent(created.id)}`,
+                {
+                    method: 'DELETE',
+                    headers: openKey ? { Authorization: `Bearer ${openKey}` } : {},
+                },
+            );
+            const left = (await serverVoices(openServer, openKey)).filter(
+                (v) => v.type !== 'builtin',
+            );
+            console.log(
+                `Deleted ${created.id}: HTTP ${removed.status}; cloned voices left: ${left.length}`,
+            );
+            run?.check('the cloned voice is deleted from the server', removed.ok, removed.status);
+        }
         const passed = run?.results.filter((r) => r.passed).length ?? 0;
         const total = run?.results.length ?? 0;
         writeFileSync(join(outDir, 'results.json'), JSON.stringify(run?.results ?? [], null, 2));

@@ -537,8 +537,11 @@ const pt: Record<string, string> = {
         'A opção padrão é adequada para a maioria dos usos.',
     'Paramètres avancés': 'Configurações avançadas',
     'Voix clonées': 'Vozes clonadas',
-    'Vos voix personnalisées.': 'Suas vozes personalizadas.',
     'Cloner une voix': 'Clonar uma voz',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Crie uma voz a partir de uma voz fornecida ou da sua própria gravação.',
+    'Voix fournies': 'Vozes fornecidas',
+    'Votre enregistrement': 'Sua gravação',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Grave um áudio WAV ou MP3 de 10 a 60 segundos para criar sua própria voz.',
     'Nom de la voix (ex: MaVoix)': 'Nome da voz (ex.: MinhaVoz)',
@@ -546,9 +549,6 @@ const pt: Record<string, string> = {
     Cloner: 'Clonar',
     'Voix clonée avec succès': 'Voz clonada com sucesso',
     'Voix clonée supprimée': 'Voz clonada excluída',
-    'Voix de référence': 'Vozes de referência',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Vozes integradas para clonagem de voz. Clone-as para usá-las.',
     Cloné: 'Clonada',
     'Erreur lors de la lecture': 'Erro de reprodução',
 
@@ -640,6 +640,7 @@ const pt: Record<string, string> = {
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Uma gravação nítida de 10 a 20 segundos de uma só pessoa a falar (WAV, MP3, M4A, OGG ou WebM).',
     'Enregistrement du consentement': 'Gravação do consentimento',
+    'Ajouter un enregistrement du consentement': 'Adicionar uma gravação do consentimento',
     'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
         'O servidor pede que a pessoa leia esta frase em voz alta para dar o seu consentimento.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':

@@ -85,7 +85,24 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                     options={voiceOptions}
                 />
             </Field>
-            <AdvancedSettings>
+            <AdvancedSettings
+                model={
+                    <Field
+                        label={t('Modèle')}
+                        hint={t('Le choix par défaut offre la meilleure qualité.')}
+                    >
+                        <Select
+                            style={{ width: '100%' }}
+                            value={cfg.model ?? info?.defaultModel ?? ''}
+                            onChange={(model) => onChange({ model })}
+                            options={(info?.availableModels ?? []).map((m) => ({
+                                label: m,
+                                value: m,
+                            }))}
+                        />
+                    </Field>
+                }
+            >
                 {cloning.supported && (
                     <VoiceCloningSettings
                         providerType="openai"
@@ -100,17 +117,6 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                         onDelete={deleteVoice}
                     />
                 )}
-                <Field
-                    label={t('Modèle')}
-                    hint={t('Le choix par défaut offre la meilleure qualité.')}
-                >
-                    <Select
-                        style={{ width: '100%' }}
-                        value={cfg.model ?? info?.defaultModel ?? ''}
-                        onChange={(model) => onChange({ model })}
-                        options={(info?.availableModels ?? []).map((m) => ({ label: m, value: m }))}
-                    />
-                </Field>
             </AdvancedSettings>
         </Space>
     );

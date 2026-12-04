@@ -547,8 +547,11 @@ const en: Record<string, string> = {
         'The default choice is suitable for most uses.',
     'Paramètres avancés': 'Advanced settings',
     'Voix clonées': 'Cloned voices',
-    'Vos voix personnalisées.': 'Your custom voices.',
     'Cloner une voix': 'Clone a voice',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Create a voice from a provided voice or from your own recording.',
+    'Voix fournies': 'Provided voices',
+    'Votre enregistrement': 'Your recording',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Record a WAV or MP3 audio of 10 to 60 seconds to create your own voice.',
     'Nom de la voix (ex: MaVoix)': 'Voice name (e.g.: MyVoice)',
@@ -556,9 +559,6 @@ const en: Record<string, string> = {
     Cloner: 'Clone',
     'Voix clonée avec succès': 'Voice cloned successfully',
     'Voix clonée supprimée': 'Cloned voice deleted',
-    'Voix de référence': 'Reference voices',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Built-in voices for voice cloning. Clone them to use.',
     Cloné: 'Cloned',
     'Erreur lors de la lecture': 'Playback error',
 
@@ -651,6 +651,7 @@ const en: Record<string, string> = {
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'A clear 10 to 20 second recording of one person speaking (WAV, MP3, M4A, OGG or WebM).',
     'Enregistrement du consentement': 'Consent recording',
+    'Ajouter un enregistrement du consentement': 'Add a consent recording',
     'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
         'The server asks the person to read this sentence aloud to give their consent.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':

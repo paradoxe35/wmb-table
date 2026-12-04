@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Button, message, Space, Tag, Typography } from 'antd';
+import { Button, message, Space, Tag, Tooltip, Typography } from 'antd';
 import { PlayCircleOutlined, PauseCircleOutlined, SyncOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,7 +10,6 @@ import {
     type TtsVoice,
 } from '@shared/tts.types';
 import { getErrorMessage } from '@renderer/utils/functions';
-import { Field, Hint } from './tts-shared';
 
 const { Text } = Typography;
 
@@ -127,65 +126,58 @@ export default function TtsReferenceVoices({
         [providerType, fetchAudio, onVoiceCloned, cloneLanguage, t],
     );
 
-    if (TTS_REFERENCE_VOICES.length === 0) {
-        return null;
-    }
-
     return (
-        <Field
-            label={t('Voix de référence')}
-            hint={t('Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.')}
-        >
-            <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-                {disabledReason && <Hint>{disabledReason}</Hint>}
-                {TTS_REFERENCE_VOICES.map((ref) => {
-                    const cloned = isAlreadyCloned(ref.id, clonedVoices);
-                    const isCloning = cloningId === ref.id;
-                    const isPlaying = playingId === ref.id;
+        <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+            {TTS_REFERENCE_VOICES.map((ref) => {
+                const cloned = isAlreadyCloned(ref.id, clonedVoices);
+                const isCloning = cloningId === ref.id;
+                const isPlaying = playingId === ref.id;
 
-                    return (
-                        <div
-                            key={ref.id}
-                            style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '4px 0',
-                            }}
-                        >
-                            <Text style={{ fontSize: 'var(--fs-rel-3xl)' }}>{ref.name}</Text>
-                            <Space size="small">
-                                <Button
-                                    type="text"
-                                    size="small"
-                                    icon={
-                                        isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />
-                                    }
-                                    onClick={() => handlePlay(ref.id)}
-                                    title={t('Écouter')}
-                                />
-                                {cloned ? (
-                                    <Tag color="green">{t('Cloné')}</Tag>
-                                ) : (
-                                    <Button
-                                        size="small"
-                                        icon={<SyncOutlined spin={isCloning} />}
-                                        loading={isCloning}
-                                        disabled={
-                                            Boolean(disabledReason) ||
-                                            isCloning ||
-                                            cloningId !== null
-                                        }
-                                        onClick={() => handleClone(ref.id)}
-                                    >
-                                        {t('Cloner')}
-                                    </Button>
-                                )}
-                            </Space>
-                        </div>
-                    );
-                })}
-            </Space>
-        </Field>
+                return (
+                    <div
+                        key={ref.id}
+                        style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '4px 0',
+                        }}
+                    >
+                        <Text style={{ fontSize: 'var(--fs-rel-3xl)' }}>{ref.name}</Text>
+                        <Space size="small">
+                            <Button
+                                type="text"
+                                size="small"
+                                icon={isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                                onClick={() => handlePlay(ref.id)}
+                                title={t('Écouter')}
+                            />
+                            {cloned ? (
+                                <Tag color="green">{t('Cloné')}</Tag>
+                            ) : (
+                                <Tooltip title={disabledReason}>
+                                    {/* React sends no mouse events to a disabled button. */}
+                                    <span style={{ display: 'inline-flex' }}>
+                                        <Button
+                                            size="small"
+                                            icon={<SyncOutlined spin={isCloning} />}
+                                            loading={isCloning}
+                                            disabled={
+                                                Boolean(disabledReason) ||
+                                                isCloning ||
+                                                cloningId !== null
+                                            }
+                                            onClick={() => handleClone(ref.id)}
+                                        >
+                                            {t('Cloner')}
+                                        </Button>
+                                    </span>
+                                </Tooltip>
+                            )}
+                        </Space>
+                    </div>
+                );
+            })}
+        </Space>
     );
 }

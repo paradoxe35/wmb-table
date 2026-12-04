@@ -538,8 +538,11 @@ const es: Record<string, string> = {
         'La opción predeterminada es adecuada para la mayoría de usos.',
     'Paramètres avancés': 'Configuración avanzada',
     'Voix clonées': 'Voces clonadas',
-    'Vos voix personnalisées.': 'Sus voces personalizadas.',
     'Cloner une voix': 'Clonar una voz',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Cree una voz a partir de una voz proporcionada o de su propia grabación.',
+    'Voix fournies': 'Voces proporcionadas',
+    'Votre enregistrement': 'Su grabación',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Grabe un audio WAV o MP3 de 10 a 60 segundos para crear su propia voz.',
     'Nom de la voix (ex: MaVoix)': 'Nombre de la voz (ej: MiVoz)',
@@ -547,9 +550,6 @@ const es: Record<string, string> = {
     Cloner: 'Clonar',
     'Voix clonée avec succès': 'Voz clonada con éxito',
     'Voix clonée supprimée': 'Voz clonada eliminada',
-    'Voix de référence': 'Voces de referencia',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Voces integradas para la clonación vocal. Clónalas para usarlas.',
     Cloné: 'Clonado',
     'Erreur lors de la lecture': 'Error de reproducción',
 
@@ -638,6 +638,7 @@ const es: Record<string, string> = {
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Una grabación clara de 10 a 20 segundos de una sola persona hablando (WAV, MP3, M4A, OGG o WebM).',
     'Enregistrement du consentement': 'Grabación del consentimiento',
+    'Ajouter un enregistrement du consentement': 'Añadir una grabación del consentimiento',
     'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
         'El servidor pide que la persona lea esta frase en voz alta para dar su consentimiento.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':

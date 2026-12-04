@@ -43,6 +43,8 @@ const CONSENT: VoiceCloningSupport = {
     ],
 };
 const OPEN: VoiceCloningSupport = { supported: true, consentRequired: false, consentPhrases: [] };
+const OPTIONAL_CONSENT: VoiceCloningSupport = { ...CONSENT, consentRequired: false };
+const ADD_CONSENT = 'tts-clone-add-consent';
 const CLONE = 'Cloner une voix';
 
 let catalog: OpenAiServerCatalog;
@@ -99,6 +101,10 @@ async function openAdvanced(): Promise<void> {
 async function openForm(): Promise<void> {
     await openAdvanced();
     await screen.findByText(CLONE);
+}
+
+function addConsentBox(): HTMLInputElement {
+    return document.getElementById(ADD_CONSENT) as HTMLInputElement;
 }
 
 function fillNameAndSample(): void {
@@ -301,6 +307,24 @@ describe('one clone form for every provider', () => {
         expect(within(serverForm).getByText('Enregistrement du consentement')).toBeTruthy();
     });
 
+    it.each(['elevenlabs', 'cartesia'] as const)(
+        'shows no consent or permission box on %s',
+        async (provider) => {
+            const settings = {
+                providers: { [provider]: { apiKey: 'k' } },
+            } as unknown as TtsSettings;
+            const Config = provider === 'elevenlabs' ? ElevenLabsConfig : CartesiaConfig;
+            render(<Config settings={settings} info={INFO} onUpdate={vi.fn()} />);
+            fireEvent.click(screen.getByText('Paramètres avancés'));
+            await screen.findByText(CLONE);
+
+            expect(addConsentBox()).toBeNull();
+            expect(document.getElementById('tts-clone-permission')).toBeNull();
+            expect(document.getElementById('tts-clone-consent')).toBeNull();
+            expect(screen.queryByText('Enregistrement du consentement')).toBeNull();
+        },
+    );
+
     it('says which models can use a cloned voice, and starts in their language', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue({ ...OPEN, cloningModels: ['africa-swh'] });
         catalog = {
@@ -401,4 +425,92 @@ describe('cloning a voice on ElevenLabs and Cartesia', () => {
             expect(onUpdate).not.toHaveBeenCalled();
         },
     );
+});
+
+describe('the optional consent recording', () => {
+    async function openServerForm(support: VoiceCloningSupport): Promise<void> {
+        api.getOpenAiVoiceCloning.mockResolvedValue(support);
+        renderConfig({ baseUrl: LOCAL, apiKey: 'k' });
+        await openForm();
+    }
+
+    async function cloneWithPermission(): Promise<void> {
+        fireEvent.click(document.getElementById('tts-clone-permission') as HTMLInputElement);
+        await waitFor(() => expect(createButton().disabled).toBe(false));
+        fireEvent.click(createButton());
+        await waitFor(() => expect(api.cloneVoice).toHaveBeenCalledTimes(1));
+    }
+
+    it('starts unchecked and hides the consent part when the server does not need it', async () => {
+        await openServerForm(OPTIONAL_CONSENT);
+
+        expect(addConsentBox().checked).toBe(false);
+        expect(addConsentBox().disabled).toBe(false);
+        expect(screen.getByText('Ajouter un enregistrement du consentement')).toBeTruthy();
+        expect(screen.queryByText('Enregistrement du consentement')).toBeNull();
+        expect(screen.queryByText(PHRASE)).toBeNull();
+        expect(document.getElementById('tts-clone-consent')).toBeNull();
+    });
+
+    it('sends no consent while the box is unchecked', async () => {
+        await openServerForm(OPTIONAL_CONSENT);
+        fillNameAndSample();
+        await cloneWithPermission();
+
+        expect(api.cloneVoice.mock.calls[0][1]).not.toHaveProperty('consent');
+    });
+
+    it('shows the phrase in the voice language and sends the recording once checked', async () => {
+        await openServerForm(OPTIONAL_CONSENT);
+        fireEvent.click(addConsentBox());
+
+        expect(await screen.findByText('Enregistrement du consentement')).toBeTruthy();
+        expect(screen.getByText(PHRASE)).toBeTruthy();
+        fillNameAndSample();
+        fireEvent.click(document.getElementById('tts-clone-permission') as HTMLInputElement);
+        expect(createButton().disabled).toBe(true);
+
+        pick('tts-clone-consent', wav('accord.wav'));
+        await waitFor(() => expect(createButton().disabled).toBe(false));
+        fireEvent.click(createButton());
+
+        await waitFor(() => expect(api.cloneVoice).toHaveBeenCalledTimes(1));
+        expect(api.cloneVoice.mock.calls[0][1]).toMatchObject({
+            consent: { mimeType: 'audio/wav', fileName: 'accord.wav' },
+        });
+    });
+
+    it('drops the picked recording when the box is unchecked again', async () => {
+        await openServerForm(OPTIONAL_CONSENT);
+        fireEvent.click(addConsentBox());
+        pick('tts-clone-consent', wav('accord.wav'));
+        fireEvent.click(addConsentBox());
+        expect(document.getElementById('tts-clone-consent')).toBeNull();
+        fillNameAndSample();
+        await cloneWithPermission();
+
+        expect(api.cloneVoice.mock.calls[0][1]).not.toHaveProperty('consent');
+    });
+
+    it('is checked and locked when the server needs the consent', async () => {
+        await openServerForm(CONSENT);
+
+        expect(addConsentBox().checked).toBe(true);
+        expect(addConsentBox().disabled).toBe(true);
+        expect(screen.getByText(PHRASE)).toBeTruthy();
+        fireEvent.click(addConsentBox());
+        expect(addConsentBox().checked).toBe(true);
+        expect(document.getElementById('tts-clone-consent')).toBeTruthy();
+    });
+
+    it('copies the phrase text itself', async () => {
+        const writeText = vi.fn(async () => undefined);
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+        await openServerForm(CONSENT);
+
+        const phrase = document.querySelector('.tts-clone-consent-phrase') as HTMLElement;
+        fireEvent.click(within(phrase).getByRole('button'));
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith(PHRASE));
+    });
 });

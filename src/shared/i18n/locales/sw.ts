@@ -534,8 +534,11 @@ const sw: Record<string, string> = {
         'Chaguo chaguomsingi linafaa kwa matumizi mengi.',
     'Paramètres avancés': 'Mipangilio ya juu',
     'Voix clonées': 'Sauti zilizonakiliwa',
-    'Vos voix personnalisées.': 'Sauti zako maalum.',
     'Cloner une voix': 'Nakili sauti',
+    "Créez une voix à partir d'une voix fournie ou de votre propre enregistrement.":
+        'Unda sauti kutoka kwa sauti iliyotolewa au kutoka kwa rekodi yako mwenyewe.',
+    'Voix fournies': 'Sauti zilizotolewa',
+    'Votre enregistrement': 'Rekodi yako',
     'Enregistrez un audio WAV ou MP3 de 10 à 60 secondes pour créer votre propre voix.':
         'Rekodi sauti ya WAV au MP3 ya sekunde 10 hadi 60 ili kuunda sauti yako mwenyewe.',
     'Nom de la voix (ex: MaVoix)': 'Jina la sauti (mf.: SautiYangu)',
@@ -543,9 +546,6 @@ const sw: Record<string, string> = {
     Cloner: 'Nakili',
     'Voix clonée avec succès': 'Sauti imenakiliwa kwa mafanikio',
     'Voix clonée supprimée': 'Sauti iliyonakiliwa imefutwa',
-    'Voix de référence': 'Sauti za rejea',
-    'Voix intégrées pour le clonage vocal. Clonez-les pour les utiliser.':
-        'Sauti zilizojengewa ndani kwa kunakili sauti. Zinakili ili uzitumie.',
     Cloné: 'Imenakiliwa',
     'Erreur lors de la lecture': 'Hitilafu ya uchezaji',
 
@@ -638,6 +638,7 @@ const sw: Record<string, string> = {
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Rekodi safi ya sekunde 10 hadi 20 ya mtu mmoja anayeongea (WAV, MP3, M4A, OGG au WebM).',
     'Enregistrement du consentement': 'Rekodi ya idhini',
+    'Ajouter un enregistrement du consentement': 'Ongeza rekodi ya idhini',
     'Le serveur demande que la personne lise cette phrase à voix haute pour donner son accord.':
         'Seva inaomba mtu huyo asome sentensi hii kwa sauti ili kutoa idhini yake.',
     'Le serveur ne donne pas de phrase : enregistrez la personne qui dit autoriser la création de sa voix.':
