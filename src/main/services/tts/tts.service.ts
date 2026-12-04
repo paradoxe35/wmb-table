@@ -35,6 +35,7 @@ import {
     type TtsCompatibilityResult,
     TTS_REFERENCE_VOICES,
 } from '@shared/tts.types';
+import { libraryLanguageChanges, readingLanguageChanges } from './language-switch';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { retryNetworkCall } from '@main/lib/network-retry';
 
@@ -150,10 +151,15 @@ export class TtsService {
         return [browserInfo, ...providerInfos];
     }
 
-    async startPlayback(segments: TtsSegment[], language: string, startIndex = 0): Promise<void> {
+    /** The library language reads with the saved choice; another language only for this reading. */
+    async startPlayback(
+        segments: TtsSegment[],
+        language: string,
+        startIndex = 0,
+        libraryLanguage = language,
+    ): Promise<void> {
         await this.reloadSettings();
-        await this.resolvePlaybackConfigForLanguage(language);
-        const playbackSettings = await this.settingsWithEffectiveVoice(language);
+        const playbackSettings = await this.settingsForReading(language, libraryLanguage);
 
         this.playbackGeneration++;
         this.segments = segments;
@@ -171,35 +177,32 @@ export class TtsService {
         this.ensureWindow(startIndex + 1, this.playbackGeneration);
     }
 
-    private async resolvePlaybackConfigForLanguage(language: string): Promise<void> {
-        if (!this.settings.autoSwitchVoice) return;
-
-        const providerType = this.settings.activeProvider;
-        const activeProvider = this.providers.get(providerType);
-        if (!activeProvider?.resolveConfigForLanguage) return;
-
-        const cfg = this.settings.providers[providerType];
-        const resolved = await activeProvider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) return;
-        await this.saveProviderConfig(providerType, resolved);
-    }
-
     /**
-     * The voice the provider will really send, frozen for the reading so that cache keys and
-     * requests agree. A replaced chosen voice is saved, so the settings show what is heard.
+     * The settings frozen for the reading, with the voice the provider will really send, so that
+     * cache keys and requests agree. A replaced saved voice is saved, so the settings show what
+     * is heard; a choice made for another language is never saved.
      */
-    private async settingsWithEffectiveVoice(language: string): Promise<TtsSettings> {
+    private async settingsForReading(
+        language: string,
+        libraryLanguage: string,
+    ): Promise<TtsSettings> {
         const providerType = this.settings.activeProvider;
-        const cfg = this.settings.providers[providerType];
+        const savedCfg = this.settings.providers[providerType];
         const provider = this.providers.get(providerType);
+        const changes = this.settings.autoSwitchVoice
+            ? await readingLanguageChanges(provider, savedCfg, language, libraryLanguage)
+            : null;
+        const cfg = changes ? { ...savedCfg, ...changes } : savedCfg;
         const chosen = cfg?.voiceId || undefined;
         const voiceId = await provider?.effectiveVoiceId?.(chosen, language).catch(() => chosen);
-        if (!voiceId || voiceId === chosen) return { ...this.settings };
+        const readCfg = voiceId && voiceId !== chosen ? { ...cfg, voiceId } : cfg;
+        if (readCfg === savedCfg) return { ...this.settings };
 
-        if (chosen) await this.saveProviderConfig(providerType, { voiceId });
+        const replacedSavedVoice = Boolean(chosen) && !changes && readCfg !== cfg;
+        if (replacedSavedVoice) await this.saveProviderConfig(providerType, { voiceId });
         return {
             ...this.settings,
-            providers: { ...this.settings.providers, [providerType]: { ...cfg, voiceId } },
+            providers: { ...this.settings.providers, [providerType]: readCfg },
         };
     }
 
@@ -279,15 +282,13 @@ export class TtsService {
         await this.reloadSettings();
         const activeProvider = this.settings.activeProvider;
         const provider = this.providers.get(activeProvider);
-        if (!provider?.resolveConfigForLanguage) return null;
+        if (!provider) return null;
 
         const cfg = this.settings.providers[activeProvider];
-        const resolved = await provider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) {
-            return null;
-        }
+        const changes = await libraryLanguageChanges(provider, cfg, language);
+        if (!changes) return null;
 
-        await this.saveProviderConfig(activeProvider, resolved);
+        await this.saveProviderConfig(activeProvider, changes);
         return this.settings;
     }
 

@@ -67,17 +67,31 @@ describe('providerLocality', () => {
 });
 
 describe('changesProviderConnection', () => {
+    const current = createDefaultTtsSettings();
+    current.providers.openai = { apiKey: 'sk', baseUrl: 'http://127.0.0.1:8000/v1' };
+    current.providers.cartesia = { apiKey: 'ck' };
+
     it.each([
-        [{ apiKey: 'sk' }, true],
+        [{ apiKey: 'sk-new' }, true],
         [{ baseUrl: undefined }, true],
+        [{ baseUrl: 'http://127.0.0.1:9000/v1' }, true],
+        [{ apiKey: 'sk' }, false],
         [{ voiceId: 'nova' }, false],
-    ])('%j -> %s', (openai, expected) => {
-        expect(
-            changesProviderConnection({ providers: { openai } } as unknown as Partial<TtsSettings>),
-        ).toBe(expected);
+    ])('%j -> %s', (patch, expected) => {
+        const partial = {
+            providers: { ...current.providers, openai: { ...current.providers.openai, ...patch } },
+        };
+        expect(changesProviderConnection(current, partial)).toBe(expected);
+    });
+
+    it('is false when a card sends every provider back with its saved key', () => {
+        const partial = {
+            providers: { ...current.providers, edge: { voiceId: 'en-GB-RyanNeural' } },
+        };
+        expect(changesProviderConnection(current, partial)).toBe(false);
     });
 
     it('is false without provider changes', () => {
-        expect(changesProviderConnection({ rate: 1.2 })).toBe(false);
+        expect(changesProviderConnection(current, { rate: 1.2 })).toBe(false);
     });
 });

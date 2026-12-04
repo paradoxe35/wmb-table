@@ -243,7 +243,7 @@ export class OpenAiProvider implements TtsProvider {
         const connection = this.connectionFor(cfg ?? this.settings);
         if (!connection?.custom) return null;
         const catalog = await this.catalogForSwitch(connection, cfg);
-        if (!catalog) return null;
+        if (!catalog) throw new Error(TTS_SERVER_ERRORS.unreachable);
         return languageChoicePatch(catalog, { model: cfg?.model, voiceId: cfg?.voiceId }, langCode);
     }
 

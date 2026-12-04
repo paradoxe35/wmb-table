@@ -152,12 +152,6 @@ export default function TtsTab() {
                     volume: cfg?.volume,
                 });
             } else {
-                if (settings.autoSwitchVoice) {
-                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
-                    if (resolved) {
-                        applyCanonicalSettings(resolved);
-                    }
-                }
                 const result = await window.api.tts.previewVoice(speechLanguage);
                 ttsAudioPlayer.play(result.audioBase64, result.mimeType, settings.rate ?? 1);
             }
@@ -168,7 +162,7 @@ export default function TtsTab() {
         } finally {
             setPreviewing(false);
         }
-    }, [applyCanonicalSettings, settings, speechLanguage, previewing, t]);
+    }, [settings, speechLanguage, previewing, t]);
 
     useEffect(() => {
         window.api.tts.getSettings().then(applyCanonicalSettings);
@@ -196,7 +190,9 @@ export default function TtsTab() {
 
                 let nextSettings = saved;
                 if (options?.resolveVoice && saved.autoSwitchVoice) {
-                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
+                    const resolved = await window.api.tts
+                        .resolveConfigForLanguage(speechLanguage)
+                        .catch(() => null);
                     if (resolved) {
                         nextSettings = resolved;
                         persistedSettingsRef.current = resolved;
@@ -251,7 +247,7 @@ export default function TtsTab() {
             const updated = mergeTtsSettings(settings, partial);
             setSettings(updated);
 
-            const hasApiKeyChange = changesProviderConnection(partial);
+            const hasApiKeyChange = changesProviderConnection(settings, partial);
 
             // Provider switch or API key change: save immediately to avoid race conditions
             // (compatibility check in use-tts-setup fires on store update, needs fresh main-process state)

@@ -64,7 +64,10 @@ const SERVER = 'http://127.0.0.1:8000/v1';
 const FRENCH = [{ index: 0, text: 'Au commencement était la Parole.' } as TtsSegment];
 const spoken: Array<{ model: string; voice: string }> = [];
 
-function choose(choice: { voiceId?: string; model?: string }, autoSwitchVoice = true) {
+function choose(
+    choice: { voiceId?: string; model?: string; voiceLanguage?: string },
+    autoSwitchVoice = true,
+) {
     stored = createDefaultTtsSettings();
     stored.activeProvider = 'openai-compatible';
     stored.autoSwitchVoice = autoSwitchVoice;
@@ -100,7 +103,7 @@ describe('reading with a voice chosen on an OpenAI-compatible server', () => {
     it.each([true, false])(
         'keeps jane for the reading, the test and the settings, auto-switch %s',
         async (autoSwitchVoice) => {
-            choose({ model: 'french', voiceId: 'jane' }, autoSwitchVoice);
+            choose({ model: 'french', voiceId: 'jane', voiceLanguage: 'fr' }, autoSwitchVoice);
             const service = new TtsService();
 
             expect(await service.resolveConfigForLanguage('fr')).toBeNull();
@@ -170,17 +173,33 @@ describe('the automatic voice switch on an OpenAI-compatible server', () => {
         expect(saved()).toMatchObject({ model: 'french', voiceId: 'jane' });
     });
 
-    it('keeps a voice picked by hand until the language changes', async () => {
+    it('reads a document in another language with its model, for that reading only', async () => {
         choose({ model: 'french', voiceId: 'michael' });
         const service = new TtsService();
-        await service.startPlayback(FRENCH, 'fr');
+        await service.startPlayback(FRENCH, 'fr', 0, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(1));
         expect(spoken[0]).toMatchObject({ model: 'french', voice: 'michael' });
-        expect(saved()).toMatchObject({ voiceId: 'michael' });
 
-        await service.startPlayback(ENGLISH, 'en');
+        await service.startPlayback(ENGLISH, 'en', 0, 'fr');
         await vi.waitFor(() => expect(spoken).toHaveLength(2));
         expect(spoken[1]).toMatchObject({ model: 'english', voice: 'michael' });
-        expect(saved()).toMatchObject({ model: 'english', voiceId: 'michael' });
+        expect(saved()).toMatchObject({ model: 'french', voiceId: 'michael' });
+        expect(settingsPushes()).toHaveLength(0);
+    });
+
+    it('keeps the English model picked by hand in a French library until the library changes', async () => {
+        choose({ model: 'english', voiceId: 'jane' });
+        const service = new TtsService();
+
+        await service.previewVoice('fr');
+        await service.startPlayback(FRENCH, 'fr', 0, 'fr');
+        await vi.waitFor(() => expect(spoken).toHaveLength(2));
+        expect(spoken.map((body) => body.model)).toEqual(['english', 'english']);
+        expect(saved()).toMatchObject({ model: 'english', voiceId: 'jane' });
+
+        await service.resolveConfigForLanguage('en');
+        expect(saved()).toMatchObject({ model: 'english' });
+        await service.resolveConfigForLanguage('fr');
+        expect(saved()).toMatchObject({ model: 'french' });
     });
 });

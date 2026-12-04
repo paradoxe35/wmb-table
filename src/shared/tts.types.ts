@@ -102,6 +102,8 @@ export interface TtsProviderSettings {
     voiceId?: string;
     pitch?: number; // 0.5–2.0 (browser only)
     volume?: number; // 0–1 (browser only)
+    /** The library language the automatic switch last matched the voice and model to. */
+    voiceLanguage?: string;
 }
 
 // ── Global TTS settings ──

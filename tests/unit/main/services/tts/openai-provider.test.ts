@@ -304,11 +304,11 @@ describe('OpenAiProvider lookups while reading', () => {
         provider.setConfig(cfg);
 
         const outcome = await Promise.race([
-            provider.resolveConfigForLanguage('fr', cfg),
+            provider.resolveConfigForLanguage('fr', cfg).catch(() => 'not looked up'),
             new Promise((done) => setTimeout(() => done('waited'), 3_000)),
         ]);
 
-        expect(outcome).toBeNull();
+        expect(outcome).toBe('not looked up');
     });
 
     it('switches as soon as the lists are known', async () => {
@@ -332,8 +332,8 @@ describe('OpenAiProvider lookups while reading', () => {
         const cfg = { baseUrl: LOCAL };
         provider.setConfig(cfg);
 
-        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
-        expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+        await expect(provider.resolveConfigForLanguage('fr', cfg)).rejects.toThrow();
+        await expect(provider.resolveConfigForLanguage('fr', cfg)).rejects.toThrow();
 
         const lookups = calls.filter((call) => call.url === `${LOCAL}/models`);
         expect(lookups).toHaveLength(1);

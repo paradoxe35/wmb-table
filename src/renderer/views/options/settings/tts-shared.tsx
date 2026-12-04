@@ -83,10 +83,25 @@ export function providerConfigUpdate(
 
 const CONNECTION_FIELDS: (keyof TtsProviderSettings)[] = ['apiKey', 'baseUrl'];
 
-/** A change of key or server: saved at once, then the providers and language support are rechecked. */
-export function changesProviderConnection(partial: Partial<TtsSettings>): boolean {
-    const configs = partial.providers ? Object.values(partial.providers) : [];
-    return configs.some((cfg) => cfg && CONNECTION_FIELDS.some((field) => field in cfg));
+/**
+ * A change of key or server: saved at once, then the providers and language support are rechecked.
+ * Provider cards send every provider back, so only a value that differs from the saved one counts.
+ */
+export function changesProviderConnection(
+    settings: TtsSettings,
+    partial: Partial<TtsSettings>,
+): boolean {
+    const changed = Object.entries(partial.providers ?? {}) as [
+        TtsProviderType,
+        TtsProviderSettings | undefined,
+    ][];
+    return changed.some(
+        ([provider, cfg]) =>
+            cfg &&
+            CONNECTION_FIELDS.some(
+                (field) => field in cfg && cfg[field] !== settings.providers[provider]?.[field],
+            ),
+    );
 }
 
 /** Where a provider reads from; an OpenAI-compatible server nearby is Local. */

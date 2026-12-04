@@ -626,7 +626,7 @@ export interface InvokeChannelMap {
     [TtsChannels.setLastPosition]: { args: [TtsLastPosition | null]; return: void };
     [TtsChannels.updateSettings]: { args: [Partial<TtsSettings>]; return: TtsSettings };
     [TtsChannels.startPlayback]: {
-        args: [TtsSegment[], string, number?];
+        args: [TtsSegment[], string, number?, string?];
         return: void;
     };
     [TtsChannels.pausePlayback]: { args: []; return: void };

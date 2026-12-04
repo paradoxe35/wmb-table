@@ -31,7 +31,10 @@ export interface TtsProvider {
     isModelReady?(): Promise<boolean>;
     getAvailableModels?(): TtsModelInfo[];
     deleteModel?(modelName: string): Promise<void>;
-    /** Return config fields to update for language compatibility, or null if already correct / not applicable. */
+    /**
+     * Return config fields to update for language compatibility, or null if already correct / not
+     * applicable. Throws when the voices cannot be looked up.
+     */
     resolveConfigForLanguage?(
         langCode: string,
         cfg?: TtsProviderSettings,
