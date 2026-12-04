@@ -600,6 +600,8 @@ body {
 
 .sermon-body {
     overflow: auto;
+    // The view keeps the reader's line itself; the browser's own anchoring would move it first
+    overflow-anchor: none;
     flex: 1;
     padding: 0.5em;
     // Room under the last line, so the back-to-start button never covers text at the end
@@ -2069,16 +2071,9 @@ body {
 // ---------------------------------------------------------------------------
 // Reading mode (zen mode)
 // ---------------------------------------------------------------------------
-.reading-mode {
-    .ant-layout {
-        transition: all var(--transition-normal);
-    }
-}
-
 .reading-mode-content {
+    // The column narrows inside a full-width view, so the wheel works over the margins too
     .sermon-body {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 1em 1.5em calc(1em + 56px);
+        padding: 1em max(1.5em, calc((100% - 800px) / 2 + 1.5em)) calc(1em + 56px);
     }
 }

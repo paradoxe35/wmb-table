@@ -51,8 +51,9 @@ export default function DocumentBody({
     const pendingNavigation = useDocumentTabsStore((s) => s.pendingNavigation);
     const [contextMenuOpen, setContextMenuOpen] = useState(false);
 
+    const scrollerShown = !loading && ready;
     useScrollLock(containerRef, contextMenuOpen);
-    useUserScrollTracking(containerRef, !loading && ready);
+    useUserScrollTracking(containerRef, scrollerShown);
 
     const pendingParagraphIndex = getPendingNavigationParagraphIndex(
         pendingNavigation,
@@ -63,9 +64,7 @@ export default function DocumentBody({
         containerRef,
         documentIdentity,
         pendingParagraphIndex,
-        readingMode,
-        ready,
-        zoom,
+        scrollerShown,
     });
 
     const clearContextParagraph = useCallback(() => {
@@ -106,7 +105,7 @@ export default function DocumentBody({
                     <Spin />
                 </div>
             )}
-            {!loading && ready && (
+            {scrollerShown && (
                 <>
                     {header}
                     {searchBarOpen && <InlineSearchBar describeParagraph={describeParagraph} />}
@@ -127,7 +126,7 @@ export default function DocumentBody({
                             {children}
                         </div>
                     </Dropdown>
-                    <DocumentTopButton scrollerRef={containerRef} active={!loading && ready} />
+                    <DocumentTopButton scrollerRef={containerRef} active={scrollerShown} />
                 </>
             )}
         </div>
