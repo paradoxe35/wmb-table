@@ -432,8 +432,10 @@ export function useTts(
 
     const pause = useCallback(() => {
         if (activeProvider === 'browser') {
+            // Chromium's speechSynthesis.resume() often stays silent and fires no event with OS
+            // voices, so a pause cancels and resume speaks the segment again.
             if (!pauseBrowserGapTimer()) {
-                browserTts.pause();
+                browserTts.cancel();
             }
         } else {
             window.api.tts.pausePlayback();
@@ -447,30 +449,50 @@ export function useTts(
         });
     }, [activeProvider, currentSegmentIndex, setPlaybackState, totalSegments]);
 
+    const playBrowserFrom = useCallback(
+        (index: number) => {
+            const segments = useTtsStore.getState().segments;
+            if (!segments.length || !settings) return;
+            playBrowserSegment(
+                segments,
+                index,
+                { markCompletedNaturally, reset, setPlaybackState },
+                getTtsStatusSnapshot,
+            );
+        },
+        [markCompletedNaturally, reset, setPlaybackState, settings],
+    );
+
     const resume = useCallback(() => {
+        if (useTtsStore.getState().status !== 'paused') return;
         if (pendingContentRebuildRef.current) {
             pendingContentRebuildRef.current = false;
             void replayFromCurrentParagraph();
             return;
         }
 
-        if (activeProvider === 'browser') {
-            if (!resumeBrowserGapTimer()) {
-                browserTts.resume();
-            }
-        } else {
-            window.api.tts.resumePlayback();
-            ttsAudioPlayer.resume();
-        }
-        setPlaybackState({
+        const playing: TtsPlaybackState = {
             status: 'playing',
             currentSegmentIndex,
             totalSegments,
             provider: activeProvider ?? DEFAULT_TTS_PROVIDER,
-        });
+        };
+        if (activeProvider === 'browser') {
+            // Playing first, or a silence between segments that already ran out is dropped
+            // as paused.
+            setPlaybackState(playing);
+            if (!resumeBrowserGapTimer()) {
+                playBrowserFrom(currentSegmentIndex);
+            }
+            return;
+        }
+        window.api.tts.resumePlayback();
+        ttsAudioPlayer.resume();
+        setPlaybackState(playing);
     }, [
         activeProvider,
         currentSegmentIndex,
+        playBrowserFrom,
         replayFromCurrentParagraph,
         setPlaybackState,
         totalSegments,
@@ -488,24 +510,12 @@ export function useTts(
         (i: number) => {
             if (activeProvider === 'browser') {
                 browserTts.cancel();
-                const segs = useTtsStore.getState().segments;
-                if (segs.length && settings) {
-                    playBrowserSegment(
-                        segs,
-                        i,
-                        {
-                            markCompletedNaturally,
-                            reset,
-                            setPlaybackState,
-                        },
-                        getTtsStatusSnapshot,
-                    );
-                }
+                playBrowserFrom(i);
             } else {
                 window.api.tts.seekToSegment(i);
             }
         },
-        [activeProvider, markCompletedNaturally, reset, setPlaybackState, settings],
+        [activeProvider, playBrowserFrom],
     );
 
     // readIntroduction excluded: the intro is at paragraphIndex -1, restarts resolve >= 1.
