@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTempDir, EN_BOOK_LINES, writeBookIndex } from '../../../helpers/books-fixture';
@@ -35,11 +35,18 @@ const UNATTRIBUTED = 4;
 
 let temp: ReturnType<typeof createTempDir>;
 
+let packCount = 0;
+
+/**
+ * Writes the pack beside the installed one and moves it into place, as a download does: Tantivy
+ * can still be tidying the files of the index it just wrote, so the folder is never deleted here.
+ */
 function writeFrenchPack(translationIds: number[]): void {
     const dir = join(temp.path, 'indexes', 'fr');
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    const next = join(temp.path, `fr-next-${++packCount}`);
+    rmSync(next, { recursive: true, force: true });
     writeSermonIndex(
-        dir,
+        next,
         'fr',
         'french',
         SHP,
@@ -48,6 +55,8 @@ function writeFrenchPack(translationIds: number[]): void {
             { sermonDate: COMMUNION, paragraphIndex: 2, content: 'Le repas', translationId },
         ]),
     );
+    if (existsSync(dir)) renameSync(dir, join(temp.path, `fr-old-${packCount}`));
+    renameSync(next, dir);
 }
 
 beforeAll(() => {
