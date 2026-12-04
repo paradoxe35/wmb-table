@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SelectProps } from 'antd';
+import { message, type SelectProps } from 'antd';
 import {
     createDefaultTtsSettings,
     type TtsProviderSettings,
@@ -151,6 +151,18 @@ describe.each(['edge', 'sherpa', 'openai-compatible', 'cartesia'] as const)(
             expect(stored.providers[type]).toMatchObject({
                 voiceId: 'picked-by-hand',
                 model: 'picked-model',
+            });
+        });
+
+        it('a new server that cannot be looked up is still saved, with no error', async () => {
+            const error = vi.spyOn(message, 'error');
+            tts.resolveConfigForLanguage.mockRejectedValueOnce(new Error('server down'));
+            await changeInCard({ apiKey: 'new-key', baseUrl: 'http://127.0.0.1:9000/v1' });
+
+            expect(error).not.toHaveBeenCalled();
+            expect(useTtsStore.getState().settings?.providers[type]).toMatchObject({
+                apiKey: 'new-key',
+                baseUrl: 'http://127.0.0.1:9000/v1',
             });
         });
 

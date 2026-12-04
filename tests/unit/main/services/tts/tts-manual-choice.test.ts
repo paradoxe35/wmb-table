@@ -60,6 +60,14 @@ const LANGUAGE_CHOICES: Record<string, Record<string, Choice>> = {
     'openai-compatible': { fr: { model: 'french' }, en: { model: 'english' } },
 };
 
+/** What a provider answers for a language it has no voice for: Edge, Sherpa without the model, Cartesia without a key. */
+const NO_VOICE: Record<string, Choice> = {
+    edge: { voiceId: '' },
+    sherpa: { voiceId: '', model: '' },
+    cartesia: { voiceId: '' },
+};
+let lookupFails = false;
+
 const synthesized: Choice[] = [];
 const resolved: string[] = [];
 
@@ -81,7 +89,8 @@ function stubFor(type: TtsProviderType) {
         }
         async resolveConfigForLanguage(language: string, cfg?: TtsProviderSettings) {
             resolved.push(language);
-            const wanted = LANGUAGE_CHOICES[type][language];
+            if (lookupFails) throw new TypeError('fetch failed');
+            const wanted = LANGUAGE_CHOICES[type][language] ?? NO_VOICE[type];
             const fits = Object.entries(wanted).every(
                 ([field, value]) => cfg?.[field as keyof Choice] === value,
             );
@@ -135,6 +144,7 @@ beforeEach(() => {
     resolved.length = 0;
     lookedUp.length = 0;
     sendToRenderer.mockClear();
+    lookupFails = false;
 });
 
 describe.each(['edge', 'sherpa', 'openai-compatible', 'cartesia'] as const)(
@@ -179,6 +189,28 @@ describe.each(['edge', 'sherpa', 'openai-compatible', 'cartesia'] as const)(
             expect(saved()).toEqual({ ...LANGUAGE_CHOICES[type].fr, voiceLanguage: 'fr' });
             expect(await service.resolveConfigForLanguage('fr')).toBeNull();
             expect(settingsPushes()).toHaveLength(1);
+        });
+
+        it('does not remember a language it could not look up, so it tries again', async () => {
+            chooseByHand(type);
+            const service = new TtsService();
+            lookupFails = true;
+
+            await expect(service.resolveConfigForLanguage('fr')).rejects.toThrow();
+            expect(saved()).toEqual(MANUAL[type]);
+            expect(settingsPushes()).toHaveLength(0);
+
+            lookupFails = false;
+            await service.resolveConfigForLanguage('fr');
+            expect(saved()).toMatchObject({ ...LANGUAGE_CHOICES[type].fr, voiceLanguage: 'fr' });
+        });
+
+        it('reads a document in another language with the saved choice when the lookup fails', async () => {
+            chooseByHand(type);
+            lookupFails = true;
+            await read('en', 'fr');
+            expect(synthesized[0]).toMatchObject(MANUAL[type]);
+            expect(saved()).toEqual(MANUAL[type]);
         });
 
         it('reads a document in another language with its own choice, for that reading only', async () => {
@@ -234,3 +266,25 @@ describe('a later reading in the library language', () => {
         expect(synthesized[0]).toMatchObject(LANGUAGE_CHOICES.sherpa.fr);
     });
 });
+
+describe.each(['edge', 'sherpa', 'cartesia'] as const)(
+    '%s with no voice for the library language',
+    (type) => {
+        it('clears the choice without remembering the language, so a later voice is picked', async () => {
+            chooseByHand(type);
+            const service = new TtsService();
+
+            await service.resolveConfigForLanguage('sw');
+            expect(stored.providers[type]).toEqual({ ...MANUAL[type], ...NO_VOICE[type] });
+            expect(stored.providers[type].voiceLanguage).toBeUndefined();
+
+            LANGUAGE_CHOICES[type].sw = LANGUAGE_CHOICES[type].fr;
+            await service.resolveConfigForLanguage('sw');
+            delete LANGUAGE_CHOICES[type].sw;
+            expect(stored.providers[type]).toMatchObject({
+                ...LANGUAGE_CHOICES[type].fr,
+                voiceLanguage: 'sw',
+            });
+        });
+    },
+);

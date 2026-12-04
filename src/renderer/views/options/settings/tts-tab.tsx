@@ -190,7 +190,9 @@ export default function TtsTab() {
 
                 let nextSettings = saved;
                 if (options?.resolveVoice && saved.autoSwitchVoice) {
-                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
+                    const resolved = await window.api.tts
+                        .resolveConfigForLanguage(speechLanguage)
+                        .catch(() => null);
                     if (resolved) {
                         nextSettings = resolved;
                         persistedSettingsRef.current = resolved;

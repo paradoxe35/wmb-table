@@ -34,8 +34,8 @@ import {
     type TtsReferenceVoiceAudio,
     type TtsCompatibilityResult,
     TTS_REFERENCE_VOICES,
-    voiceLanguageCode,
 } from '@shared/tts.types';
+import { libraryLanguageChanges, readingLanguageChanges } from './language-switch';
 import { resolveDefaultExport } from '@main/lib/module-interop';
 import { retryNetworkCall } from '@main/lib/network-retry';
 
@@ -177,19 +177,6 @@ export class TtsService {
         this.ensureWindow(startIndex + 1, this.playbackGeneration);
     }
 
-    private async readingLanguageChanges(
-        language: string,
-        libraryLanguage: string,
-    ): Promise<Partial<TtsProviderSettings> | null> {
-        if (!this.settings.autoSwitchVoice) return null;
-        if (voiceLanguageCode(language) === voiceLanguageCode(libraryLanguage)) return null;
-
-        const providerType = this.settings.activeProvider;
-        const provider = this.providers.get(providerType);
-        if (!provider?.resolveConfigForLanguage) return null;
-        return provider.resolveConfigForLanguage(language, this.settings.providers[providerType]);
-    }
-
     /**
      * The settings frozen for the reading, with the voice the provider will really send, so that
      * cache keys and requests agree. A replaced saved voice is saved, so the settings show what
@@ -201,9 +188,11 @@ export class TtsService {
     ): Promise<TtsSettings> {
         const providerType = this.settings.activeProvider;
         const savedCfg = this.settings.providers[providerType];
-        const changes = await this.readingLanguageChanges(language, libraryLanguage);
-        const cfg = changes ? { ...savedCfg, ...changes } : savedCfg;
         const provider = this.providers.get(providerType);
+        const changes = this.settings.autoSwitchVoice
+            ? await readingLanguageChanges(provider, savedCfg, language, libraryLanguage)
+            : null;
+        const cfg = changes ? { ...savedCfg, ...changes } : savedCfg;
         const chosen = cfg?.voiceId || undefined;
         const voiceId = await provider?.effectiveVoiceId?.(chosen, language).catch(() => chosen);
         const readCfg = voiceId && voiceId !== chosen ? { ...cfg, voiceId } : cfg;
@@ -293,13 +282,13 @@ export class TtsService {
         await this.reloadSettings();
         const activeProvider = this.settings.activeProvider;
         const provider = this.providers.get(activeProvider);
-        if (!provider?.resolveConfigForLanguage) return null;
+        if (!provider) return null;
 
         const cfg = this.settings.providers[activeProvider];
-        const resolved = await provider.resolveConfigForLanguage(language, cfg);
-        if (!resolved && cfg?.voiceLanguage === language) return null;
+        const changes = await libraryLanguageChanges(provider, cfg, language);
+        if (!changes) return null;
 
-        await this.saveProviderConfig(activeProvider, { ...resolved, voiceLanguage: language });
+        await this.saveProviderConfig(activeProvider, changes);
         return this.settings;
     }
 
