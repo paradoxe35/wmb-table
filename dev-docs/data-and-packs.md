@@ -107,6 +107,8 @@ Then upload them with `mirror-to-github-release.sh`. See [`specs/bible.md`](../s
 
 `pnpm catalog:sherpa` rebuilds `resources/tts/sherpa-catalog.json` from the sherpa-onnx release and the MMS voices.
 
+The catalogue offers fewer voices than it lists (`src/main/services/tts/sherpa-catalog.ts`): engines that need a recording, voices whose phoneme table drops sounds of their language, half-precision twins, and weak voices (MMS, the CSS10 Coqui builds, `vits-ljs`, `vits-vctk`, `vits-melo-tts-en`) wherever their language has another voice. An installed voice that is no longer offered stays usable and is marked not recommended.
+
 ## Speech text normalizer
 
 The offline (Sherpa-ONNX) voices read text through `tts-normalize-wasm` from [pocket-tts-server](https://github.com/paradoxe35/pocket-tts-server), which writes numbers, dates, times, amounts and abbreviations out in words. It is vendored in `resources/tts-normalize/`: the `.wasm`, its ES-module loader and types, and `manifest.json` with the version and the SHA-256 of the release archive and of the `.wasm`. Only the `.wasm` and the manifest ship with the app (`extraResources`); the loader is bundled into the main process. `src/main/services/tts/text-normalizer.ts` loads it on first use, and Sherpa's cached audio is keyed by its version, so an update regenerates it.

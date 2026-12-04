@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,5 +101,40 @@ describe('SherpaProvider text sent to the engine', () => {
 
     it('versions its audio after the normalizer that wrote the text', () => {
         expect(new SherpaProvider().audioPipelineVersion()).toBe('sherpa-tts-normalize-0.1.3');
+    });
+});
+
+describe('SherpaProvider with a hidden voice already installed', () => {
+    const HIDDEN = ['vits-coqui-fr-css10', 'mms-fra'];
+    const listed = (name: string) =>
+        new SherpaProvider().getAvailableModels().find((model) => model.modelName === name);
+
+    beforeEach(() => {
+        install('vits-coqui-fr-css10');
+        install('mms-fra', ['model.onnx', 'tokens.txt']);
+    });
+
+    it('lists it as installed and not recommended', () => {
+        for (const name of HIDDEN) {
+            expect(listed(name), name).toMatchObject({ installed: true, notRecommended: true });
+        }
+        expect(listed(FRENCH)).not.toHaveProperty('notRecommended');
+    });
+
+    it('keeps it among the voices a reader can choose and read with', async () => {
+        const { voices } = await new SherpaProvider().getInfo();
+
+        expect(voices.map((voice) => voice.id)).toEqual(
+            expect.arrayContaining(HIDDEN.map((name) => sherpaVoiceId(name))),
+        );
+        expect((await speak('mms-fra', '2 ans', 'fr')).text).toBe('deux ans');
+    });
+
+    it('deletes it', async () => {
+        const provider = new SherpaProvider();
+        for (const name of HIDDEN) await provider.deleteModel(name);
+
+        for (const name of HIDDEN) expect(existsSync(join(MODELS, name)), name).toBe(false);
+        expect(provider.getAvailableModels().some((m) => HIDDEN.includes(m.modelName))).toBe(false);
     });
 });

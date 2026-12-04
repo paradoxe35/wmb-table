@@ -33,7 +33,7 @@ La aplicación puede usar:
 - OpenAI TTS
 - Servidor compatible con OpenAI: su propio servidor de voz, por ejemplo autoalojado (Pocket TTS, Kokoro, Speaches…). Indique su dirección, por ejemplo `http://localhost:8000/v1`, y una clave API solo si el servidor la pide. Su clave de OpenAI nunca se envía a este servidor.
 
-Con Sherpa-ONNX TTS, antes de leer, la aplicación escribe con letras los números, fechas, horas, porcentajes y abreviaturas comunes: estas voces dicen «veinticinco de julio» para «25 de julio». Funciona en español, francés, inglés, alemán, italiano, portugués y neerlandés, y en parte en suajili, amárico, hausa, yoruba y tigriña.
+Con Sherpa-ONNX TTS, antes de leer, la aplicación escribe con letras los números, fechas, horas, porcentajes y abreviaturas comunes: estas voces dicen «veinticinco de julio» para «25 de julio». Funciona en español, francés, inglés, alemán, italiano, portugués y neerlandés, y en parte en suajili, amárico, hausa, yoruba y tigriña. Las voces más débiles ya no se proponen cuando existe una voz mejor para el mismo idioma. Una voz ya instalada sigue disponible y se puede borrar; aparece como `No recomendada`.
 
 `Edge TTS (Microsoft)` ya está disponible y es útil si usted quiere muchas voces y muchos idiomas sin crear una cuenta.
 

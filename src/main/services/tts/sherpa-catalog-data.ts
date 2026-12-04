@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SherpaCatalogEntry } from './sherpa-catalog';
-import { isPlayableEntry, withoutRedundantHalfPrecision } from './sherpa-catalog';
+import {
+    isPlayableEntry,
+    withLastResortVoicesLast,
+    withoutRedundantHalfPrecision,
+    withoutWeakVoicesWhereBetterExist,
+} from './sherpa-catalog';
 import { getRemoteCatalogEntries } from './sherpa-catalog-remote';
 import { getTtsResourceDir } from '@main/lib/app-paths';
 
@@ -31,12 +36,16 @@ function knownModels(): SherpaCatalogEntry[] {
     return entries;
 }
 
-/** The models worth putting in front of a reader: those that play, once per voice. */
+/**
+ * The models worth putting in front of a reader: those that play, once per voice, without the
+ * weak ones where their language has better, the best first.
+ */
 function offeredModels(): SherpaCatalogEntry[] {
     const remote = getRemoteCatalogEntries();
     if (offered && offered.remoteCount === remote.length) return offered.entries;
 
-    const entries = withoutRedundantHalfPrecision(knownModels().filter(isPlayableEntry));
+    const playable = withoutRedundantHalfPrecision(knownModels().filter(isPlayableEntry));
+    const entries = withLastResortVoicesLast(withoutWeakVoicesWhereBetterExist(playable));
 
     offered = { entries, remoteCount: remote.length };
     return entries;

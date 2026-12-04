@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
     isPlayableEntry,
     resolveEngineLanguage,
+    withLastResortVoicesLast,
+    withoutWeakVoicesWhereBetterExist,
     type SherpaCatalogEntry,
 } from '@main/services/tts/sherpa-catalog';
 
@@ -122,5 +124,115 @@ describe('isPlayableEntry', () => {
     it('still hides the engines that need a recording to speak', () => {
         expect(isPlayableEntry(entry({ engine: 'zipvoice' }))).toBe(false);
         expect(isPlayableEntry(entry({ engine: 'pocket' }))).toBe(false);
+    });
+});
+
+describe('withoutWeakVoicesWhereBetterExist', () => {
+    const voice = (engine: string, modelName: string, langCode: string[]) =>
+        entry({ engine, modelName, name: modelName, langCode });
+    const names = (entries: SherpaCatalogEntry[]) => entries.map((e) => e.modelName);
+
+    const MMS_FRENCH = voice('mms', 'mms-fra', ['fra']);
+    const SHERPA_MMS_FRENCH = voice('mms', 'vits-mms-fra', ['fr']);
+    const MMS_LINGALA = voice('mms', 'mms-lin', ['lin']);
+    const PIPER_FRENCH = voice('piper', 'vits-piper-fr_FR-siwis-medium', ['fr-FR']);
+
+    it('hides MMS where its language has another voice, whatever code spells it', () => {
+        expect(
+            names(withoutWeakVoicesWhereBetterExist([MMS_FRENCH, SHERPA_MMS_FRENCH, PIPER_FRENCH])),
+        ).toEqual([PIPER_FRENCH.modelName]);
+    });
+
+    it('keeps MMS where it is the only voice of its language', () => {
+        expect(names(withoutWeakVoicesWhereBetterExist([MMS_LINGALA, PIPER_FRENCH]))).toEqual([
+            MMS_LINGALA.modelName,
+            PIPER_FRENCH.modelName,
+        ]);
+    });
+
+    it('keeps every MMS build of a language that has nothing else', () => {
+        expect(names(withoutWeakVoicesWhereBetterExist([MMS_FRENCH, SHERPA_MMS_FRENCH]))).toEqual([
+            MMS_FRENCH.modelName,
+            SHERPA_MMS_FRENCH.modelName,
+        ]);
+    });
+
+    it('counts a multilingual voice as another voice for each of its languages', () => {
+        const supertonic = entry({ langCode: ['en', 'fr'] });
+
+        expect(names(withoutWeakVoicesWhereBetterExist([MMS_FRENCH, supertonic]))).toEqual([
+            supertonic.modelName,
+        ]);
+    });
+
+    it('hides the superseded English voices and their builds next to a better one', () => {
+        const kokoro = voice('kokoro', 'kokoro-en-v0_19', ['en']);
+        const weak = [
+            voice('ljs', 'vits-ljs', ['en']),
+            voice('vctk', 'vits-vctk', ['en']),
+            voice('melo', 'vits-melo-tts-en', ['en']),
+            voice('melo', 'vits-melo-tts-en-int8', ['en']),
+        ];
+
+        expect(names(withoutWeakVoicesWhereBetterExist([...weak, kokoro]))).toEqual([
+            kokoro.modelName,
+        ]);
+    });
+
+    it('hides the raw-character CSS10 voices, not the other Coqui ones', () => {
+        const css10 = ['fr', 'de', 'es', 'fi', 'nl'].map((code) =>
+            voice('coqui', `vits-coqui-${code}-css10`, [code]),
+        );
+        const others = [
+            voice('coqui', 'vits-coqui-pl-mai_female', ['pl']),
+            entry({ langCode: ['fr', 'de', 'es', 'fi', 'nl', 'pl'] }),
+        ];
+
+        expect(names(withoutWeakVoicesWhereBetterExist([...css10, ...others]))).toEqual(
+            names(others),
+        );
+    });
+
+    it('keeps a weak voice that is the only one of its language', () => {
+        const css10 = voice('coqui', 'vits-coqui-fi-css10', ['fi']);
+        const mms = voice('mms', 'mms-fin', ['fin']);
+
+        expect(names(withoutWeakVoicesWhereBetterExist([css10, mms]))).toEqual([
+            css10.modelName,
+            mms.modelName,
+        ]);
+    });
+
+    it('keeps the multilingual Melo voice, which reads Chinese', () => {
+        const melo = voice('melo', 'vits-melo-tts-zh_en', ['zh', 'en']);
+
+        expect(names(withoutWeakVoicesWhereBetterExist([melo, entry({})]))).toEqual([
+            melo.modelName,
+            entry({}).modelName,
+        ]);
+    });
+});
+
+describe('withLastResortVoicesLast', () => {
+    const piper = (modelName: string) => entry({ engine: 'piper', modelName, langCode: ['en-US'] });
+
+    it('moves the john voice and its builds after the other voices, keeping their order', () => {
+        const john = piper('vits-piper-en_US-john-medium');
+        const johnInt8 = piper('vits-piper-en_US-john-medium-int8');
+        const amy = piper('vits-piper-en_US-amy-low');
+        const ryan = piper('vits-piper-en_US-ryan-high');
+
+        expect(withLastResortVoicesLast([john, amy, johnInt8, ryan])).toEqual([
+            amy,
+            ryan,
+            john,
+            johnInt8,
+        ]);
+    });
+
+    it('leaves a list without them untouched', () => {
+        const voices = [piper('vits-piper-en_US-amy-low'), piper('vits-piper-en_US-johnny-low')];
+
+        expect(withLastResortVoicesLast(voices)).toEqual(voices);
     });
 });
