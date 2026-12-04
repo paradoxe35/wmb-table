@@ -18,7 +18,9 @@ vi.mock('@renderer/utils/scroll-glide', () => ({
     stopGlide: () => {},
 }));
 
-/** jsdom has no layout, so `Range.getClientRects` is missing; the tests give it one. */
+/** jsdom has no layout, so `Range.getClientRects` only gives empty boxes; the tests give it one. */
+const originalRangeRects = Range.prototype.getClientRects;
+
 function stubRangeRects(measure: (this: Range) => DOMRectList): void {
     Object.defineProperty(Range.prototype, 'getClientRects', {
         configurable: true,
@@ -28,7 +30,7 @@ function stubRangeRects(measure: (this: Range) => DOMRectList): void {
 }
 
 function removeRangeRects(): void {
-    delete (Range.prototype as { getClientRects?: unknown }).getClientRects;
+    Range.prototype.getClientRects = originalRangeRects;
 }
 
 const DOCUMENT_KEY = 'sermon:test';
