@@ -628,6 +628,174 @@ class ReadingModeRun {
         await this.ensureReadingMode(false);
     }
 
+    /** Script and layout time spent while the book is scrolled one step per frame. */
+    async scrollCost(): Promise<Record<string, number>> {
+        await this.setViewport(1440, 900);
+        await this.scrollTo(0);
+        await this.cdp.send('Performance.enable');
+        const metrics = async () => {
+            const { metrics: list } = (await this.cdp.send('Performance.getMetrics')) as {
+                metrics: { name: string; value: number }[];
+            };
+            return Object.fromEntries(list.map((m) => [m.name, m.value]));
+        };
+        const before = await metrics();
+        const frames = await this.cdp.evaluate<number>(
+            `new Promise((resolve) => {
+                const el = ${SCROLLER};
+                let frames = 0;
+                const step = () => {
+                    el.scrollTop += 40;
+                    frames += 1;
+                    if (frames < 600 && el.scrollTop < el.scrollHeight - el.clientHeight) requestAnimationFrame(step);
+                    else setTimeout(() => resolve(frames), 200);
+                };
+                requestAnimationFrame(step);
+            })`,
+            60_000,
+        );
+        const after = await metrics();
+        const cost = {
+            frames,
+            scriptMs: Math.round((after.ScriptDuration - before.ScriptDuration) * 1000),
+            layoutMs: Math.round((after.LayoutDuration - before.LayoutDuration) * 1000),
+            recalcStyleMs: Math.round(
+                (after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000,
+            ),
+        };
+        console.log(`scroll cost ${JSON.stringify(cost)}`);
+        return cost;
+    }
+
+    /** Escape closes the search bar first, and only the next Escape leaves reading mode. */
+    async escapeClosesSearchFirst(kind: string): Promise<void> {
+        await this.ensureReadingMode(true);
+        const ctrlF = { key: 'f', code: 'KeyF', windowsVirtualKeyCode: 70, modifiers: 2 };
+        await this.cdp.send('Input.dispatchKeyEvent', { ...ctrlF, type: 'rawKeyDown' });
+        await this.cdp.send('Input.dispatchKeyEvent', { ...ctrlF, type: 'keyUp' });
+        const searchBox = `document.querySelector('[placeholder="Rechercher..."]')`;
+        await this.cdp.waitFor(`Boolean(${searchBox})`, 'the search box');
+        await this.pressEscape();
+        await sleep(300);
+        const afterFirst = {
+            searchOpen: await this.cdp.evaluate<boolean>(`Boolean(${searchBox})`),
+            readingMode: await this.readingMode(),
+        };
+        this.check(
+            `${kind}: in reading mode, Escape closes the search bar and stays in reading mode`,
+            !afterFirst.searchOpen && afterFirst.readingMode,
+            afterFirst,
+        );
+        await this.pressEscape();
+        await sleep(300);
+        this.check(`${kind}: the next Escape leaves reading mode`, !(await this.readingMode()));
+    }
+
+    /** The width of the text column in reading mode, per window width and zoom. */
+    async columnWidths(): Promise<Record<string, number>> {
+        const widths: Record<string, number> = {};
+        const measure = () =>
+            this.cdp.evaluate<number>(
+                `Math.round(${SCROLLER}.querySelector('[data-paragraph-index]').getBoundingClientRect().width * 10) / 10`,
+            );
+        for (const size of [...WINDOWS, { width: 760, height: 600 }]) {
+            await this.setViewport(size.width, size.height);
+            await this.ensureReadingMode(true);
+            await this.zoom(-5);
+            widths[`${size.width} zoom 50`] = await measure();
+            await this.zoom(5);
+            widths[`${size.width} zoom 100`] = await measure();
+            await this.zoom(10);
+            widths[`${size.width} zoom 200`] = await measure();
+            await this.zoom(-10);
+        }
+        await this.ensureReadingMode(false);
+        console.log(`column widths ${JSON.stringify(widths)}`);
+        return widths;
+    }
+
+    /** The margins beside the column now belong to the view: right-click and drag from there. */
+    async marginClicks(kind: string): Promise<void> {
+        await this.setViewport(1440, 900);
+        await this.ensureReadingMode(true);
+        await this.scrollTo(0.5);
+        const margin = await this.cdp.evaluate<{ x: number; y: number }>(`(() => {
+            const column = ${SCROLLER}.querySelector('[data-paragraph-index]').getBoundingClientRect();
+            return { x: Math.round(column.left / 2), y: Math.round(innerHeight / 2) };
+        })()`);
+        const mouse = { x: margin.x, y: margin.y, clickCount: 1 };
+        await this.cdp.send('Input.dispatchMouseEvent', { ...mouse, type: 'mouseMoved' });
+        await this.cdp.send('Input.dispatchMouseEvent', {
+            ...mouse,
+            button: 'right',
+            type: 'mousePressed',
+        });
+        await this.cdp.send('Input.dispatchMouseEvent', {
+            ...mouse,
+            button: 'right',
+            type: 'mouseReleased',
+        });
+        await sleep(500);
+        const menu = await this.cdp.evaluate<{ open: boolean; marked: number }>(`({
+            open: Boolean(document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)')),
+            marked: document.querySelectorAll('.sermon-paragraph--context-target').length,
+        })`);
+        await this.shot(`${kind}-margin-right-click`);
+        this.check(
+            `${kind}: a right-click in the margin marks no paragraph`,
+            menu.marked === 0,
+            menu,
+        );
+        await this.pressEscape();
+        await sleep(300);
+        const afterEscape = {
+            menuOpen: await this.cdp.evaluate<boolean>(
+                `Boolean(document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)'))`,
+            ),
+            readingMode: await this.readingMode(),
+        };
+        this.check(
+            `${kind}: Escape closes that menu and stays in reading mode`,
+            !afterEscape.menuOpen && afterEscape.readingMode,
+            afterEscape,
+        );
+
+        const target = await this.cdp.evaluate<{ x: number; y: number }>(`(() => {
+            const column = ${SCROLLER}.querySelector('[data-paragraph-index]').getBoundingClientRect();
+            return { x: Math.round(column.left + column.width / 2), y: Math.round(innerHeight / 2 + 60) };
+        })()`);
+        const left = { button: 'left', clickCount: 1 };
+        await this.cdp.send('Input.dispatchMouseEvent', {
+            ...left,
+            ...margin,
+            type: 'mousePressed',
+        });
+        for (let step = 1; step <= 5; step++) {
+            await this.cdp.send('Input.dispatchMouseEvent', {
+                ...left,
+                type: 'mouseMoved',
+                buttons: 1,
+                x: margin.x + ((target.x - margin.x) * step) / 5,
+                y: margin.y + ((target.y - margin.y) * step) / 5,
+            });
+        }
+        await this.cdp.send('Input.dispatchMouseEvent', {
+            ...left,
+            ...target,
+            type: 'mouseReleased',
+        });
+        await sleep(300);
+        const selected = await this.cdp.evaluate<string>(`getSelection().toString()`);
+        await this.shot(`${kind}-margin-drag-selection`);
+        this.check(
+            `${kind}: a drag from the margin selects the text it passes over (${selected.length} characters)`,
+            selected.trim().length > 0,
+            selected.slice(0, 80),
+        );
+        await this.cdp.evaluate(`getSelection().removeAllRanges()`);
+        await this.ensureReadingMode(false);
+    }
+
     async layoutFacts(kind: string): Promise<void> {
         await this.ensureReadingMode(true);
         const facts = await this.cdp.evaluate<{
@@ -705,6 +873,18 @@ async function main() {
         await run.openDocuments();
 
         const only = values.only?.split(',');
+        if (only?.includes('perf')) {
+            await run.showDocument(DOCUMENT_KINDS.indexOf('book'));
+            const cost = await run.scrollCost();
+            writeFileSync(join(outDir, 'scroll-cost.json'), JSON.stringify(cost, null, 2));
+            return;
+        }
+        if (only?.includes('column')) {
+            await run.showDocument(DOCUMENT_KINDS.indexOf('sermon'));
+            const widths = await run.columnWidths();
+            writeFileSync(join(outDir, 'column-widths.json'), JSON.stringify(widths, null, 2));
+            return;
+        }
         for (const [index, kind] of DOCUMENT_KINDS.entries()) {
             if (only && !only.includes(kind)) continue;
             console.log(`\n${kind}`);
@@ -719,6 +899,8 @@ async function main() {
             await run.scrolledInReadingMode(kind);
             await run.shortcut(kind);
             await run.searchAndSelection(kind);
+            await run.marginClicks(kind);
+            await run.escapeClosesSearchFirst(kind);
             for (const steps of [5, -9]) {
                 await run.zoom(steps);
                 await run.ensureReadingMode(false);
