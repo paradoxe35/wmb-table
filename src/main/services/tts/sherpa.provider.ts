@@ -13,20 +13,19 @@ import type {
     TtsVoice,
     TtsCompatibilityResult,
 } from '@shared/tts.types';
-import { normalizeLanguageCode, voiceLanguageCode } from '@shared/tts.types';
+import { voiceLanguageCode } from '@shared/tts.types';
 import { sherpaVoiceId, sherpaVoiceModel, sherpaVoiceSpeaker } from '@shared/sherpa-voice-id';
-import {
-    entrySupportsLang,
-    normalizeLangCodes,
-    resolveSpeakerCount,
-    resolveEngineLanguage,
-} from './sherpa-catalog';
+import { entrySupportsLang, resolveSpeakerCount, resolveEngineLanguage } from './sherpa-catalog';
 import { findModelDependencies, orphanedDependencies } from './sherpa-catalog-dependencies';
 import { isLoadableModel, type SherpaModelOptions } from './sherpa-model-files';
 import { listSherpaModels } from './sherpa-model-list';
 import type { ArchiveModelRequest, DependencyFile, InstallReport } from './sherpa-installer';
 import { SimpleCache } from '@main/lib/simple-cache';
-import { getAllCatalogModels, findCatalogModelByModelName } from './sherpa-catalog-data';
+import {
+    getAllCatalogModels,
+    findCatalogModelByModelName,
+    getModelLangCodes,
+} from './sherpa-catalog-data';
 import { refreshSherpaCatalog } from './sherpa-catalog-remote';
 import { getTtsModelsDir } from '@main/lib/app-paths';
 import { WorkerRpc } from './worker-rpc';
@@ -38,6 +37,9 @@ import { normalizeForSpeech, speechTextVersion } from './text-normalizer';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Bump when the engine's handling changes (language, model options), to supersede its audio. */
+const SHERPA_ENGINE_VERSION = 'sherpa-language-v2';
 
 function getSherpaModelsDir(): string {
     const dir = join(getTtsModelsDir(), 'sherpa');
@@ -126,22 +128,6 @@ function getInstalledModelNames(): string[] {
     return getModelFolderNames().filter(isModelInstalled);
 }
 
-function getLangCodesForModel(modelName: string): string[] {
-    if (modelName.startsWith('mms-')) return [normalizeLanguageCode(modelName.slice(4))];
-    const entry = findCatalogModelByModelName(modelName);
-    if (entry) {
-        return normalizeLangCodes(entry.langCode);
-    }
-    const parts = modelName.split('-');
-    if (parts.length >= 3) {
-        const langPart = parts[2].split('_')[0];
-        if (langPart.length === 2 || langPart.length === 3) {
-            return [normalizeLanguageCode(langPart)];
-        }
-    }
-    return ['en'];
-}
-
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
@@ -157,7 +143,7 @@ export class SherpaProvider implements TtsProvider {
     private readonly rpc = new WorkerRpc(workerPath, 'sherpa');
 
     audioPipelineVersion(): string {
-        return `sherpa-${speechTextVersion()}`;
+        return `${SHERPA_ENGINE_VERSION}+${speechTextVersion()}`;
     }
 
     async getInfo(): Promise<TtsProviderInfo> {
@@ -166,7 +152,7 @@ export class SherpaProvider implements TtsProvider {
         const voices: TtsVoice[] = [];
 
         for (const name of installed) {
-            const langCodes = getLangCodesForModel(name);
+            const langCodes = getModelLangCodes(name);
             const entry = findCatalogModelByModelName(name);
             const meta = readModelMeta(name);
             const speakerIdMap = meta.speakerIdMap;
@@ -192,7 +178,7 @@ export class SherpaProvider implements TtsProvider {
             }
         }
 
-        const supportedLangs = [...new Set(installed.flatMap(getLangCodesForModel))];
+        const supportedLangs = [...new Set(installed.flatMap(getModelLangCodes))];
 
         return {
             type: 'sherpa',
@@ -225,14 +211,14 @@ export class SherpaProvider implements TtsProvider {
         if (cfg?.model) {
             const modelName = cfg.model;
             if (modelName && installed.includes(modelName)) {
-                return getLangCodesForModel(modelName).includes(code)
+                return getModelLangCodes(modelName).includes(code)
                     ? { supported: true }
                     : { supported: false, reason: 'no_model_for_language' };
             }
         }
 
         // No voice configured: check if any installed model supports the language
-        return installed.some((name) => getLangCodesForModel(name).includes(code))
+        return installed.some((name) => getModelLangCodes(name).includes(code))
             ? { supported: true }
             : { supported: false, reason: 'no_model_for_language' };
     }
@@ -369,14 +355,14 @@ export class SherpaProvider implements TtsProvider {
         if (cfg?.model) {
             const modelName = cfg.model;
             if (modelName && installed.includes(modelName)) {
-                if (getLangCodesForModel(modelName).includes(code)) {
+                if (getModelLangCodes(modelName).includes(code)) {
                     return null;
                 }
             }
         }
 
         // Find the first installed model whose language matches
-        const compatibleModel = installed.find((name) => getLangCodesForModel(name).includes(code));
+        const compatibleModel = installed.find((name) => getModelLangCodes(name).includes(code));
 
         if (!compatibleModel) {
             // No installed model for this language — clear voice so UI reflects incompatibility
@@ -428,7 +414,7 @@ export class SherpaProvider implements TtsProvider {
         );
         if (nonMms) return nonMms.modelName;
 
-        return installed.find((name) => getLangCodesForModel(name).includes(code));
+        return installed.find((name) => getModelLangCodes(name).includes(code));
     }
 
     private async initializeModel(modelName: string, language?: string): Promise<void> {

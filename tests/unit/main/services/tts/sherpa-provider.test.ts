@@ -99,8 +99,10 @@ describe('SherpaProvider text sent to the engine', () => {
         expect(sent.text).toBe('Mbula 12, 1965.');
     });
 
-    it('versions its audio after the normalizer that wrote the text', () => {
-        expect(new SherpaProvider().audioPipelineVersion()).toBe('sherpa-tts-normalize-0.1.3');
+    it('versions its audio after both its engine handling and the normalizer that wrote the text', () => {
+        expect(new SherpaProvider().audioPipelineVersion()).toBe(
+            'sherpa-language-v2+tts-normalize-0.1.3',
+        );
     });
 });
 

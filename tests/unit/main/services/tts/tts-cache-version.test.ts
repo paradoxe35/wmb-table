@@ -35,7 +35,7 @@ vi.mock('@main/services/tts/tts-cache', () => ({
 }));
 
 const synthesized: { provider: string; text: string }[] = [];
-let sherpaVersion = 'sherpa-tts-normalize-0.1.3';
+let sherpaVersion = 'sherpa-language-v2+tts-normalize-0.1.3';
 
 function providerStub(name: string) {
     return class {
@@ -70,7 +70,7 @@ vi.doMock('@main/services/tts/cartesia.provider', () => ({
 const { TtsService } = await import('@main/services/tts/tts.service');
 
 const TEXT = 'Le 25 juillet 1965, à 12h30.';
-const PREVIOUS_PIPELINE = 'sherpa-language-v2';
+const CLOUD_PIPELINE = 'sherpa-language-v2';
 const textHash = (version: string) =>
     createHash('sha256').update(`${version}:${TEXT}`).digest('hex').substring(0, 16);
 
@@ -90,29 +90,31 @@ async function readWith(activeProvider: TtsSettings['activeProvider']) {
 
 beforeEach(() => {
     synthesized.length = 0;
-    sherpaVersion = 'sherpa-tts-normalize-0.1.3';
+    sherpaVersion = 'sherpa-language-v2+tts-normalize-0.1.3';
 });
 
 describe('TtsService cache key version', () => {
     it('keys Sherpa audio by the version Sherpa reports, superseding audio cached before', async () => {
         const key = await readWith('sherpa');
 
-        expect(key.textHash).toBe(textHash('sherpa-tts-normalize-0.1.3'));
-        expect(key.textHash).not.toBe(textHash(PREVIOUS_PIPELINE));
+        expect(key.textHash).toBe(textHash('sherpa-language-v2+tts-normalize-0.1.3'));
+        expect(key.textHash).not.toBe(textHash(CLOUD_PIPELINE));
     });
 
-    it('supersedes Sherpa audio again when the normalizer changes', async () => {
+    it('supersedes Sherpa audio again when the normalizer or the engine handling changes', async () => {
         const before = await readWith('sherpa');
-        sherpaVersion = 'sherpa-tts-normalize-0.2.0';
-        const after = await readWith('sherpa');
+        sherpaVersion = 'sherpa-language-v2+tts-normalize-0.2.0';
+        const newNormalizer = await readWith('sherpa');
+        sherpaVersion = 'sherpa-language-v3+tts-normalize-0.1.3';
+        const newEngine = await readWith('sherpa');
 
-        expect(after.textHash).not.toBe(before.textHash);
+        expect(new Set([before, newNormalizer, newEngine].map((key) => key.textHash)).size).toBe(3);
     });
 
     it('keeps the cache of a provider without its own version', async () => {
         const key = await readWith('edge');
 
-        expect(key.textHash).toBe(textHash(PREVIOUS_PIPELINE));
+        expect(key.textHash).toBe(textHash(CLOUD_PIPELINE));
     });
 
     it('hands every provider the segment as written, so highlighting keeps its text', async () => {
