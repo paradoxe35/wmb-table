@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import type { ResolvedTheme } from '@shared/theme';
 import { startMockLlmServer } from '../../tests/e2e/mock-llm/server';
 import { chatScenarios } from './chat-scenarios';
 import { contentFor, LANGUAGES } from './content/index';
@@ -17,6 +18,7 @@ const USAGE = `Usage: xvfb-run -a node --import ./scripts/ts-aliases.mjs scripts
   --only <names>    only these screenshots, by file name without the language prefix
                     (repeat or comma-separate, e.g. --only notes-list-page,history-page)
   --out <dir>       output folder (default docs/public/screenshots/<lang>)
+  --theme <theme>   light or dark (default light)
   --raw             keep the PNG as captured, without palette compression
   --list            list the screenshot names and exit`;
 
@@ -25,7 +27,10 @@ interface Options {
     only: string[];
     outDir: string;
     raw: boolean;
+    theme: ResolvedTheme;
 }
+
+const THEMES: readonly ResolvedTheme[] = ['light', 'dark'];
 
 function parseOptions(): Options | null {
     const { values } = parseArgs({
@@ -34,6 +39,7 @@ function parseOptions(): Options | null {
             lang: { type: 'string', default: 'fr' },
             only: { type: 'string', multiple: true },
             out: { type: 'string' },
+            theme: { type: 'string', default: 'light' },
             raw: { type: 'boolean', default: false },
             list: { type: 'boolean', default: false },
             help: { type: 'boolean', default: false },
@@ -50,12 +56,15 @@ function parseOptions(): Options | null {
     const only = (values.only ?? []).flatMap((value) => value.split(',')).filter(Boolean);
     const unknown = only.filter((name) => !shots.some((shot) => shot.name === name));
     if (unknown.length > 0) throw new Error(`Unknown screenshot(s): ${unknown.join(', ')}`);
+    const theme = THEMES.find((candidate) => candidate === values.theme);
+    if (!theme) throw new Error(`Unknown theme: ${values.theme}`);
     const lang = values.lang ?? 'fr';
     return {
         lang,
         only,
         outDir: resolve(values.out ?? join(repoRoot, 'docs/public/screenshots', lang)),
         raw: values.raw ?? false,
+        theme,
     };
 }
 
@@ -84,7 +93,7 @@ async function run(options: Options): Promise<number> {
         const firstStart = selected.filter((shot) => shot.beforeSetup);
         const ctx: ShotContext = { app, content, seed: null, mockBaseUrl: server.baseUrl };
         for (const shot of firstStart) await takeShot(shot, ctx, options, failures);
-        ctx.seed = await prepareProfile(app, content, server.baseUrl);
+        ctx.seed = await prepareProfile(app, content, server.baseUrl, options.theme);
         for (const shot of selected.filter((s) => !s.beforeSetup)) {
             await takeShot(shot, ctx, options, failures);
         }
