@@ -71,7 +71,7 @@ function FreeTextSelect({
         setLocalValue(value);
     }, [value, commit]);
 
-    function matches(input: string, option?: { value?: unknown; label?: unknown }): boolean {
+    function matches(input: string, option?: AutoCompleteOptions[number]): boolean {
         if (!typing) return true;
         const query = input.toLowerCase();
         return [option?.value, option?.label].some((text) =>
