@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TtsSettings } from '@shared/tts.types';
 
 const play = vi.fn(async () => {});
+const seekToSegment = vi.fn(async () => {});
+let onAudioError: (error?: unknown) => void = () => {};
 
 vi.mock('antd', () => ({ message: { error: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -17,7 +19,7 @@ vi.mock('@renderer/services/tts-audio-player', () => ({
         play: (...args: unknown[]) => play(...(args as [])),
         clearPreloaded: vi.fn(),
         setRate: vi.fn(),
-        setOnError: vi.fn(),
+        setOnError: (callback: (error?: unknown) => void) => (onAudioError = callback),
         setOnEnded: vi.fn(),
     },
 }));
@@ -53,6 +55,7 @@ Object.assign(window, {
             setLastPosition: vi.fn(async () => {}),
             checkLanguageSupport: vi.fn(async () => ({ sherpa: { supported: true } })),
             resolveConfigForLanguage: vi.fn(async () => null),
+            seekToSegment: (index: number) => seekToSegment(index),
         },
     },
 });
@@ -83,6 +86,7 @@ async function readingWithStatus(status: 'loading' | 'paused') {
 
 beforeEach(() => {
     play.mockClear();
+    seekToSegment.mockClear();
     useTtsStore.getState().reset();
 });
 
@@ -97,5 +101,30 @@ describe('useTtsSetup first segment audio', () => {
         await readingWithStatus('loading');
         act(() => listeners.ttsSegmentAudio(FIRST_SEGMENT_AUDIO));
         expect(play).toHaveBeenCalledWith(undefined, 'audio/wav', 1.3, 'tts-cache://0.wav', false);
+    });
+});
+
+describe('useTtsSetup audio error', () => {
+    it('retries the segment only once the reader resumes', async () => {
+        await readingWithStatus('paused');
+        act(() => onAudioError(new Error('decode')));
+        expect(seekToSegment).not.toHaveBeenCalled();
+        expect(useTtsStore.getState().status).toBe('paused');
+
+        act(() =>
+            useTtsStore.getState().setPlaybackState({
+                status: 'playing',
+                currentSegmentIndex: 0,
+                totalSegments: 3,
+                provider: 'sherpa',
+            }),
+        );
+        expect(seekToSegment).toHaveBeenCalledWith(0);
+    });
+
+    it('retries at once while playing', async () => {
+        await readingWithStatus('loading');
+        act(() => onAudioError(new Error('decode')));
+        expect(seekToSegment).toHaveBeenCalledWith(0);
     });
 });
