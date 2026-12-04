@@ -116,6 +116,7 @@ export default function InlineSearchBar({ describeParagraph }: InlineSearchBarPr
     const handleKeyDown = useCallback(
         (e: React.KeyboardEvent) => {
             if (e.key === 'Escape') {
+                e.preventDefault();
                 handleClose();
             } else if (e.key === 'Enter') {
                 if (e.shiftKey) {

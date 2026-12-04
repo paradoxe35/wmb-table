@@ -20,6 +20,7 @@ import SimilarSermonsModal from './similar-sermons-modal';
 import { HISTORY_EVENT } from '@renderer/utils/events';
 import { getDocumentIdentityKey } from '@shared/types';
 import { useBibleTtsContinuation } from './bible-tts-continuation';
+import { escapeAction, isOverlayOpen } from './escape-key';
 
 export default function DocumentView() {
     useBibleTtsContinuation();
@@ -88,15 +89,21 @@ export default function DocumentView() {
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'R') {
                 e.preventDefault();
                 toggleReadingMode();
-            } else if (e.key === 'Escape' && readingMode) {
-                e.preventDefault();
-                setReadingMode(false);
             } else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
                 if (!isDocumentView) return;
                 e.preventDefault();
                 if (activeTabKey) openSearchBar(activeTabKey);
-            } else if (e.key === 'Escape' && searchBarOpen) {
-                if (activeTabKey) closeSearchBar(activeTabKey);
+            } else if (e.key === 'Escape' && !e.defaultPrevented) {
+                const action = escapeAction({
+                    overlayOpen: isOverlayOpen(),
+                    searchBarOpen,
+                    readingMode,
+                });
+                if (action === 'close-search' && activeTabKey) closeSearchBar(activeTabKey);
+                if (action === 'leave-reading-mode') {
+                    e.preventDefault();
+                    setReadingMode(false);
+                }
             }
         };
         window.addEventListener('keydown', handler);
