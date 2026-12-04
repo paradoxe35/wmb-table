@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { Button, Input, Modal, Popconfirm, Progress, Spin, Tag, message, Typography } from 'antd';
-import {
-    CheckCircleOutlined,
-    DeleteOutlined,
-    DownloadOutlined,
-    ReloadOutlined,
-} from '@ant-design/icons';
+import { Input, Modal, Spin, message, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {
     fetchLanguageWorkspace,
@@ -19,7 +13,6 @@ import {
     useSermonStore,
 } from '@renderer/stores';
 import { LANGUAGE_EVENT } from '@renderer/utils/events';
-import { formatBytes } from '@renderer/views/options/settings/tts-shared';
 import {
     buildDownloadErrorMessage,
     clearDownloadProgress,
@@ -35,19 +28,9 @@ import type {
 import { searchList } from '@renderer/utils/searchable';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import { stopAllTtsPlayback } from '@renderer/services/tts-audio-player';
+import LanguageRow, { type LanguageItem } from './library-language-row';
 
 const { Text } = Typography;
-
-type LanguageItem = {
-    code: string;
-    language: string;
-    enLanguage: string;
-    installed: boolean;
-    updateAvailable: boolean;
-    sermonsCount: number;
-    sizeOnDisk: number;
-    filesize: number;
-};
 
 function mergeLanguageItems(
     installed: InstalledLanguage[],
@@ -85,111 +68,6 @@ function mergeLanguageItems(
     }
 
     return merged;
-}
-
-function LanguageRow({
-    lang,
-    isActive,
-    isDownloading,
-    downloadPercent,
-    onSelect,
-    onInstall,
-    onDelete,
-}: {
-    lang: LanguageItem;
-    isActive: boolean;
-    isDownloading: boolean;
-    downloadPercent: number;
-    onSelect: () => void;
-    onInstall: () => void;
-    onDelete: () => void;
-}) {
-    const { t } = useTranslation();
-    const displayName =
-        lang.language !== lang.enLanguage ? `${lang.language} (${lang.enLanguage})` : lang.language;
-
-    return (
-        <div
-            style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 12px',
-                borderBottom: '1px solid var(--ant-color-border-secondary)',
-                cursor: lang.installed && !isActive ? 'pointer' : 'default',
-                background: isActive ? 'var(--ant-color-primary-bg)' : undefined,
-                transition: 'background 0.15s',
-            }}
-            onMouseEnter={(e) => {
-                if (lang.installed && !isActive) {
-                    e.currentTarget.style.background = 'var(--ant-color-fill-quaternary)';
-                }
-            }}
-            onMouseLeave={(e) => {
-                if (lang.installed && !isActive) {
-                    e.currentTarget.style.background = '';
-                }
-            }}
-            onClick={lang.installed && !isActive ? onSelect : undefined}
-        >
-            <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span>{displayName}</span>
-                    {isActive && (
-                        <Tag color="blue" icon={<CheckCircleOutlined />} style={{ margin: 0 }}>
-                            {t('Actif')}
-                        </Tag>
-                    )}
-                    {lang.updateAvailable && (
-                        <Tag color="gold" style={{ margin: 0 }}>
-                            {t('Mise à jour disponible')}
-                        </Tag>
-                    )}
-                    {lang.installed && !isActive && (
-                        <CheckCircleOutlined style={{ color: 'var(--ant-color-success)' }} />
-                    )}
-                </div>
-                <Text type="secondary" style={{ fontSize: 'var(--fs-rel-xl)' }}>
-                    {lang.sermonsCount} {t('sermons')}
-                    {lang.installed
-                        ? ` — ${formatBytes(lang.sizeOnDisk, t)}`
-                        : ` — ${formatBytes(lang.filesize, t)}`}
-                </Text>
-            </div>
-            <div
-                style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {isDownloading ? (
-                    <Progress type="circle" size={28} percent={downloadPercent} />
-                ) : lang.installed && lang.updateAvailable ? (
-                    <Button
-                        size="small"
-                        type="primary"
-                        icon={<ReloadOutlined />}
-                        onClick={onInstall}
-                    >
-                        {t('Mettre à jour')}
-                    </Button>
-                ) : lang.installed ? (
-                    <Popconfirm
-                        title={t('Supprimer cette langue ?')}
-                        description={t('Les données de cette langue seront supprimées du disque.')}
-                        onConfirm={onDelete}
-                        okText={t('Supprimer')}
-                        cancelText={t('Annuler')}
-                        okButtonProps={{ danger: true }}
-                    >
-                        <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-                    </Popconfirm>
-                ) : (
-                    <Button size="small" icon={<DownloadOutlined />} onClick={onInstall}>
-                        {t('Télécharger')}
-                    </Button>
-                )}
-            </div>
-        </div>
-    );
 }
 
 export default function LibraryModal() {
@@ -424,7 +302,7 @@ export default function LibraryModal() {
             mask={{ closable: canClose }}
             keyboard={canClose}
             footer={null}
-            width={480}
+            width={560}
             style={{ border: 'none', outline: 'none' }}
         >
             {loading ? (
@@ -468,7 +346,12 @@ export default function LibraryModal() {
                                     (l) => !l.installed,
                                 );
                                 return (
-                                    <>
+                                    <div
+                                        style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: 'minmax(0, 1fr) auto',
+                                        }}
+                                    >
                                         {installedLangs.length > 0 && (
                                             <>
                                                 <Text
@@ -476,7 +359,7 @@ export default function LibraryModal() {
                                                     style={{
                                                         fontSize: 'var(--fs-rel-lg)',
                                                         padding: '8px 12px 4px',
-                                                        display: 'block',
+                                                        gridColumn: '1 / -1',
                                                     }}
                                                 >
                                                     {t('Mes langues')}
@@ -508,7 +391,7 @@ export default function LibraryModal() {
                                                     style={{
                                                         fontSize: 'var(--fs-rel-lg)',
                                                         padding: '8px 12px 4px',
-                                                        display: 'block',
+                                                        gridColumn: '1 / -1',
                                                     }}
                                                 >
                                                     {t('Disponibles')}
@@ -533,7 +416,7 @@ export default function LibraryModal() {
                                                 ))}
                                             </>
                                         )}
-                                    </>
+                                    </div>
                                 );
                             })()
                         )}

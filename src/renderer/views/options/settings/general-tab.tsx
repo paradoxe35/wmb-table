@@ -12,11 +12,17 @@ import {
     GlobalOutlined,
     PauseCircleOutlined,
     ReloadOutlined,
+    SyncOutlined,
     TranslationOutlined,
 } from '@ant-design/icons';
 import { MoonIcon, SunIcon } from '@renderer/components/icons';
-import type { BackupStatus, UpdaterNotification } from '@shared/types';
-import { useAppStore, useInstalledLanguagesStore } from '@renderer/stores';
+import type { BackupStatus } from '@shared/types';
+import {
+    useAppStore,
+    useInstalledLanguagesStore,
+    selectHasLanguageUpdates,
+} from '@renderer/stores';
+import { useAppUpdateStore } from '@renderer/stores/app-update.store';
 import { useThemeStore, type FontSizeOption, type ThemeMode } from '@renderer/stores/theme.store';
 import {
     UI_LANGUAGE_OPTIONS,
@@ -25,7 +31,7 @@ import {
     type UiLanguagePreference,
 } from '@shared/constants';
 import { DOCS_LINK } from '@renderer/utils/constants';
-import { SYNC_EVENT } from '@renderer/utils/events';
+import { LANGUAGE_EVENT, SYNC_EVENT } from '@renderer/utils/events';
 
 const { Text } = Typography;
 const UI_LANGUAGE_LABELS = UI_LANGUAGE_OPTIONS.reduce<Record<string, string>>((acc, option) => {
@@ -134,11 +140,29 @@ function buildUiLanguageDescription({
     });
 }
 
+function LibraryUpdateNotice() {
+    const { t } = useTranslation();
+    const openLibrary = useCallback(() => {
+        window.dispatchEvent(new Event(LANGUAGE_EVENT.openLibrary));
+    }, []);
+    return (
+        <Space size="small" className="general-tab__library-update">
+            <Text style={{ color: 'var(--ant-color-warning-text)' }}>
+                {t('Mise à jour disponible')}
+            </Text>
+            <Button size="small" onClick={openLibrary}>
+                {t('Gérer la bibliothèque')}
+            </Button>
+        </Space>
+    );
+}
+
 export default function GeneralTab() {
     const { t } = useTranslation();
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const installedLanguages = useInstalledLanguagesStore((s) => s.installedLanguages);
-    const [updateInfo, setUpdateInfo] = useState<UpdaterNotification | null>(null);
+    const hasLanguageUpdates = useInstalledLanguagesStore(selectHasLanguageUpdates);
+    const updateInfo = useAppUpdateStore((s) => s.info);
     const [backupStatus, setBackupStatus] = useState<BackupStatus | null>(null);
 
     const installedCount = installedLanguages.length;
@@ -208,7 +232,6 @@ export default function GeneralTab() {
     }, []);
 
     useEffect(() => {
-        window.api.app.getUpdateStatus().then(setUpdateInfo);
         refreshBackup();
     }, [refreshBackup]);
 
@@ -222,11 +245,6 @@ export default function GeneralTab() {
             window.removeEventListener(SYNC_EVENT.syncCompleted, handleSync);
         };
     }, [refreshBackup]);
-
-    // Stay in sync when update status changes
-    useEffect(() => {
-        return window.api.on.notifyForNewUpdate(setUpdateInfo);
-    }, []);
 
     const openDocs = useCallback(() => {
         window.api.app.openExternal(DOCS_LINK).catch(() => {
@@ -282,6 +300,15 @@ export default function GeneralTab() {
             label: t('Langues installées'),
             value: <Text>{installedCount}</Text>,
         },
+        ...(hasLanguageUpdates
+            ? [
+                  {
+                      icon: <SyncOutlined />,
+                      label: t('Bibliothèque'),
+                      value: <LibraryUpdateNotice />,
+                  },
+              ]
+            : []),
         { icon: <CloudSyncOutlined />, label: t('Sauvegarde'), value: backupValue },
         { icon: <ReloadOutlined />, label: t('Mise à jour'), value: updateValue },
     ];
