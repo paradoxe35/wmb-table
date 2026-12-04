@@ -2,6 +2,8 @@ import { Tag, Typography } from 'antd';
 import { GlobalOutlined, LaptopOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { useAppStore } from '@renderer/stores/app.store';
+import { useResolvedUiLanguage } from '@renderer/hooks';
 import { languageLabel, PROVIDER_CATALOG, voiceLanguageCode } from '@shared/tts.types';
 import type {
     TtsProviderLocality,
@@ -35,6 +37,13 @@ interface LocalityTagProps {
 }
 
 // ── Helpers ──
+
+/** Settings speak like a document in the library language, so a preview sounds like reading. */
+export function useSettingsSpeechLanguage(): string {
+    const contentLanguage = useAppStore((s) => s.contentLanguage);
+    const uiLanguage = useResolvedUiLanguage();
+    return contentLanguage ?? uiLanguage;
+}
 
 export function formatBytes(bytes: number, t: TFunction): string {
     if (bytes < 1024) return `${bytes} ${t('o')}`;

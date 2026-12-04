@@ -491,6 +491,9 @@ const en: Record<string, string> = {
     'Les voix disponibles dépendent de celles installées sur votre ordinateur.':
         'Available voices depend on those installed on your computer.',
     'Voix par défaut du système': 'System default voice',
+    'Automatique : {{voice}}': 'Automatic: {{voice}}',
+    'Voix principales': 'Main voices',
+    Variantes: 'Variants',
     'Hauteur: {{value}}': 'Pitch: {{value}}',
     'Ajuste la tonalité de la voix.': 'Adjusts the voice tone.',
     'Volume: {{value}}%': 'Volume: {{value}}%',

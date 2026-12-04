@@ -7,7 +7,7 @@ import { browserTts } from '@renderer/services/browser-tts';
 import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio-player';
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
 import { debounce } from '@renderer/utils/functions';
-import { resyncBrowserGapTimer } from './use-tts';
+import { resyncBrowserGapTimer } from './browser-reading';
 import { resetFinishedDocument } from '@renderer/views/document-view/hooks/finished-reading';
 import {
     DEFAULT_TTS_PROVIDER,

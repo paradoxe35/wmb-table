@@ -16,12 +16,10 @@ import {
 } from 'antd';
 import { BookOutlined, ReloadOutlined, SoundOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { resolveUiLanguage } from '@shared/constants';
 import { useTtsStore } from '@renderer/stores/tts.store';
 import { useAppStore } from '@renderer/stores/app.store';
-import { useThemeStore } from '@renderer/stores/theme.store';
 import { browserTts } from '@renderer/services/browser-tts';
-import { pauseBrowserReading } from '@renderer/hooks/use-tts';
+import { pauseBrowserReading } from '@renderer/hooks/browser-reading';
 import { ttsAudioPlayer } from '@renderer/services/tts-audio-player';
 import { markFeatureReminderUsed } from '@renderer/lib/feature-reminders';
 import { getTtsDemoText } from '@shared/tts-demo-texts';
@@ -32,7 +30,15 @@ import {
     type TtsSettings,
 } from '@shared/tts.types';
 import { DEFAULT_TTS_PROVIDER, PROVIDER_CATALOG } from '@shared/tts.types';
-import { LocalityTag, FreeTag, Field, Hint, formatBytes, formatMegabytes } from './tts-shared';
+import {
+    LocalityTag,
+    FreeTag,
+    Field,
+    Hint,
+    formatBytes,
+    formatMegabytes,
+    useSettingsSpeechLanguage,
+} from './tts-shared';
 import { debounce, getErrorMessage } from '@renderer/utils/functions';
 import BrowserConfig from './tts-provider-browser';
 import SherpaConfig from './tts-provider-sherpa';
@@ -109,12 +115,11 @@ export default function TtsTab() {
     const setProviders = useTtsStore((s) => s.setProviders);
     const triggerRecheck = useTtsStore((s) => s.triggerRecheck);
     const contentLanguage = useAppStore((s) => s.contentLanguage);
-    const uiLanguagePreference = useThemeStore((s) => s.uiLanguagePreference);
     const [cacheSize, setCacheSize] = useState(0);
     const [previewing, setPreviewing] = useState(false);
     const latestChangeIdRef = useRef(0);
     const persistedSettingsRef = useRef<TtsSettings | null>(null);
-    const fallbackLanguage = resolveUiLanguage(uiLanguagePreference, contentLanguage);
+    const speechLanguage = useSettingsSpeechLanguage();
 
     const applyCanonicalSettings = useCallback(
         (nextSettings: TtsSettings) => {
@@ -126,7 +131,6 @@ export default function TtsTab() {
 
     const handlePreview = useCallback(async () => {
         if (!settings || previewing) return;
-        const language = contentLanguage ?? fallbackLanguage;
         setPreviewing(true);
         try {
             const pendingSave = debouncedSaveRef.current.flush();
@@ -137,19 +141,20 @@ export default function TtsTab() {
             if (settings.activeProvider === 'browser') {
                 const cfg = settings.providers.browser;
                 pauseBrowserReading();
-                browserTts.speak(getTtsDemoText(language), cfg?.voiceId, {
+                browserTts.speak(getTtsDemoText(speechLanguage), cfg?.voiceId, {
+                    language: speechLanguage,
                     rate: settings.rate ?? 1,
                     pitch: cfg?.pitch,
                     volume: cfg?.volume,
                 });
             } else {
                 if (settings.autoSwitchVoice) {
-                    const resolved = await window.api.tts.resolveConfigForLanguage(language);
+                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
                     if (resolved) {
                         applyCanonicalSettings(resolved);
                     }
                 }
-                const result = await window.api.tts.previewVoice(language);
+                const result = await window.api.tts.previewVoice(speechLanguage);
                 ttsAudioPlayer.play(result.audioBase64, result.mimeType, settings.rate ?? 1);
             }
 
@@ -159,7 +164,7 @@ export default function TtsTab() {
         } finally {
             setPreviewing(false);
         }
-    }, [applyCanonicalSettings, settings, contentLanguage, fallbackLanguage, previewing, t]);
+    }, [applyCanonicalSettings, settings, speechLanguage, previewing, t]);
 
     useEffect(() => {
         window.api.tts.getSettings().then(applyCanonicalSettings);
@@ -187,8 +192,7 @@ export default function TtsTab() {
 
                 let nextSettings = saved;
                 if (options?.resolveVoice && saved.autoSwitchVoice) {
-                    const language = contentLanguage ?? fallbackLanguage;
-                    const resolved = await window.api.tts.resolveConfigForLanguage(language);
+                    const resolved = await window.api.tts.resolveConfigForLanguage(speechLanguage);
                     if (resolved) {
                         nextSettings = resolved;
                         persistedSettingsRef.current = resolved;
@@ -212,7 +216,7 @@ export default function TtsTab() {
                 );
             }
         },
-        [contentLanguage, fallbackLanguage, setProviders, setSettings, t, triggerRecheck],
+        [speechLanguage, setProviders, setSettings, t, triggerRecheck],
     );
 
     // Debounced IPC save — prevents excessive writes for frequent changes (rate, volume, etc.)

@@ -1,3 +1,5 @@
+import { effectiveSystemVoice, systemVoicesOf } from './system-voices';
+
 const INTERRUPTION_ERRORS = new Set(['interrupted', 'canceled']);
 
 export class BrowserTtsService {
@@ -8,22 +10,25 @@ export class BrowserTtsService {
     }
 
     supportsLanguage(lang: string): boolean {
-        const code = lang.split('-')[0].toLowerCase();
-        return this.getVoices().some((v) => v.lang.toLowerCase().startsWith(code));
+        return systemVoicesOf(this.getVoices(), lang).length > 0;
     }
 
     speak(
         text: string,
         voiceId: string | undefined,
-        options: { rate?: number; pitch?: number; volume?: number },
+        options: { language: string; rate?: number; pitch?: number; volume?: number },
         onEnd?: () => void,
     ): void {
         this.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        if (voiceId) {
-            const voice = this.getVoices().find((v) => v.voiceURI === voiceId);
-            if (voice) u.voice = voice;
-        }
+        const voice = effectiveSystemVoice(
+            this.getVoices(),
+            voiceId,
+            options.language,
+            navigator.languages,
+        );
+        if (voice) u.voice = voice;
+        u.lang = voice?.lang ?? options.language;
         u.rate = options.rate ?? 1;
         u.pitch = options.pitch ?? 1;
         u.volume = options.volume ?? 1;

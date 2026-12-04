@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultTtsSettings, type TtsSettings } from '@shared/tts.types';
 
 vi.mock('antd', () => ({ message: { error: vi.fn() } }));
+const { resetFinishedDocument } = vi.hoisted(() => ({
+    resetFinishedDocument: vi.fn<(documentKey: string | null) => void>(),
+}));
+vi.mock('@renderer/views/document-view/hooks/finished-reading', () => ({ resetFinishedDocument }));
 vi.mock('@renderer/lib/tts-segmentation', () => ({
     segmentParagraphsBySentence: async (
         paragraphs: { paragraphIndex: number; content: string }[],
@@ -22,6 +26,7 @@ vi.mock('@renderer/lib/tts-segmentation', () => ({
 
 class FakeUtterance {
     voice: unknown = null;
+    lang = '';
     rate = 1;
     pitch = 1;
     volume = 1;
@@ -111,7 +116,8 @@ Object.assign(window, {
 });
 
 const { useTtsStore } = await import('@renderer/stores/tts.store');
-const { useTts, pauseBrowserReading } = await import('@renderer/hooks/use-tts');
+const { useTts } = await import('@renderer/hooks/use-tts');
+const { pauseBrowserReading } = await import('@renderer/hooks/browser-reading');
 const { browserTts } = await import('@renderer/services/browser-tts');
 
 const PARAGRAPHS = [
@@ -169,6 +175,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     synth = new ChromiumLikeSpeechSynthesis();
     Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    resetFinishedDocument.mockReset();
     useTtsStore.getState().reset();
     useTtsStore.getState().restoreLastPosition(null);
     useTtsStore.getState().setSettings(browserSettings());
@@ -180,6 +187,19 @@ afterEach(async () => {
 });
 
 describe('browser voice: pause then resume', () => {
+    it('reads every segment in the document language, after a resume too', async () => {
+        const hook = renderHook(() => useTts(PARAGRAPHS, 'en', 'book:9'));
+        await act(() => hook.result.current.play());
+        expect(synth.speakingUtterance?.lang).toBe('en');
+
+        await finishSegment();
+        await pause(hook);
+        await resume(hook);
+        expect(synth.speakingUtterance?.lang).toBe('en');
+        await finishSegment();
+        expect(synth.speakingUtterance?.lang).toBe('en');
+    });
+
     it('speaks the paused segment again and moves on when the engine ignores resume()', async () => {
         const hook = await startReading();
         await finishSegment();
@@ -293,6 +313,7 @@ describe('browser voice: pause then resume', () => {
         expect(synth.speakingText).toBeNull();
         expect(useTtsStore.getState().status).toBe('idle');
         expect(useTtsStore.getState().completedNaturally).toBe(true);
+        expect(resetFinishedDocument).toHaveBeenCalledExactlyOnceWith('sermon:1');
     });
 
     it('stays silent when stopped while paused', async () => {
@@ -335,7 +356,7 @@ describe('browser voice: pause then resume', () => {
     it('a voice preview while paused leaves the paused segment alone', async () => {
         const hook = await startReading();
         await pause(hook);
-        act(() => browserTts.speak('Démonstration.', undefined, {}));
+        act(() => browserTts.speak('Démonstration.', undefined, { language: 'fr' }));
         await finishSegment();
         expect(useTtsStore.getState().status).toBe('paused');
         expect(currentIndex()).toBe(0);
@@ -349,7 +370,7 @@ describe('browser voice: pause then resume', () => {
         await finishSegment();
         act(() => {
             pauseBrowserReading();
-            browserTts.speak('Démonstration.', undefined, {});
+            browserTts.speak('Démonstration.', undefined, { language: 'fr' });
         });
         await finishSegment();
         expect(useTtsStore.getState().status).toBe('paused');
