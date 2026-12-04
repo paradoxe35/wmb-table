@@ -1,14 +1,12 @@
-import { Alert, AutoComplete, Space } from 'antd';
-import { useTranslation } from 'react-i18next';
+import type { AutoComplete } from 'antd';
 import type { TFunction } from 'i18next';
 import { LANG_LABELS_NATIVE, languageLabel, voiceLanguageCode } from '@shared/tts.types';
-import type { TtsChoiceWarning, TtsVoice } from '@shared/tts.types';
+import type { TtsVoice } from '@shared/tts.types';
 import type { OpenAiServerModel, VoiceCloningSupport } from '@shared/openai-tts-server';
-import { useResolvedUiLanguage } from '@renderer/hooks';
-import { describeTtsChoiceWarning } from '@renderer/lib/tts-choice-warning';
+import { voiceFitsModel } from '@shared/openai-tts-choice';
 import { ClonedTag } from './tts-voice-clone';
 
-/** How the OpenAI-compatible server's models, voices and choice problems read in the settings. */
+/** How the OpenAI-compatible server's models and voices read in the settings. */
 
 type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
 
@@ -19,7 +17,7 @@ function genderLabel(t: TFunction, gender: TtsVoice['gender']): string | undefin
     return undefined;
 }
 
-export function voiceText(voice: TtsVoice, t: TFunction): string {
+function voiceText(voice: TtsVoice, t: TFunction): string {
     const name = voice.name === voice.id ? voice.id : `${voice.name} (${voice.id})`;
     const gender = genderLabel(t, voice.gender);
     return gender ? `${name} · ${gender}` : name;
@@ -29,8 +27,29 @@ export function modelText(model: OpenAiServerModel, uiLanguage: string): string 
     return model.language ? `${model.id} (${languageLabel(model.language, uiLanguage)})` : model.id;
 }
 
-function voiceOption(voice: TtsVoice, t: TFunction) {
-    const text = voiceText(voice, t);
+/** Languages French, Spanish and Portuguese write in lower case inside a sentence. */
+const LOWER_CASE_LANGUAGE_NAMES = new Set(['fr', 'es', 'pt']);
+
+function noteLanguage(code: string, uiLanguage: string): string {
+    const label = languageLabel(code, uiLanguage);
+    return LOWER_CASE_LANGUAGE_NAMES.has(voiceLanguageCode(uiLanguage))
+        ? label.charAt(0).toLocaleLowerCase(uiLanguage) + label.slice(1)
+        : label;
+}
+
+/** "Jane · Femme · anglais": the name, then the gender and native language as small notes. */
+function noteText(voice: TtsVoice, t: TFunction, uiLanguage: string): string {
+    const language = voice.languageCodes[0];
+    return [
+        voice.name,
+        genderLabel(t, voice.gender),
+        language && noteLanguage(language, uiLanguage),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+function voiceOption(voice: TtsVoice, t: TFunction, text = voiceText(voice, t)) {
     return {
         label: voice.isCloned ? (
             <span>
@@ -40,21 +59,57 @@ function voiceOption(voice: TtsVoice, t: TFunction) {
         ) : (
             text
         ),
-        searchText: text,
+        searchText: `${text} ${voice.id}`,
         value: voice.id,
     };
 }
 
 /**
- * Cloned voices first, in their own group, then the server's voices by language, the reading
- * language first and voices of no stated language last.
+ * When the server says which models each voice works with: the voices the current model can use
+ * first, all together, then the cloned voices it can use, then the others, the cloned ones last.
+ */
+function voiceOptionsByModel(
+    voices: TtsVoice[],
+    t: TFunction,
+    uiLanguage: string,
+    model: string,
+    models: OpenAiServerModel[],
+): AutoCompleteOptions {
+    const usable = (voice: TtsVoice) => voiceFitsModel(voice, model, models);
+    const option = (voice: TtsVoice) => voiceOption(voice, t, noteText(voice, t, uiLanguage));
+    const group = (label: string, items: TtsVoice[]) =>
+        items.length ? [{ label, options: items.map(option) }] : [];
+    const builtIn = voices.filter((voice) => !voice.isCloned);
+    const cloned = voices.filter((voice) => voice.isCloned);
+    return [
+        ...group(t('Voix pour cette langue'), builtIn.filter(usable)),
+        ...group(t('Voix clonées'), cloned.filter(usable)),
+        ...group(
+            t('Autres voix'),
+            builtIn.filter((voice) => !usable(voice)),
+        ),
+        ...group(
+            t('Voix clonées'),
+            cloned.filter((voice) => !usable(voice)),
+        ),
+    ];
+}
+
+/**
+ * The server's voices by language, the reading language first and voices of no stated language
+ * last, then the cloned voices in their own group. A server that says which models each voice
+ * works with gets the voices of the current model first instead.
  */
 export function voiceOptions(
     voices: TtsVoice[],
     t: TFunction,
     uiLanguage: string,
     speechLanguage: string,
+    current?: { model: string; models: OpenAiServerModel[] },
 ): AutoCompleteOptions {
+    if (current && voices.some((voice) => voice.models?.length)) {
+        return voiceOptionsByModel(voices, t, uiLanguage, current.model, current.models);
+    }
     const cloned = voices.filter((voice) => voice.isCloned);
     const builtIn = voices.filter((voice) => !voice.isCloned);
     const clonedGroup = cloned.length
@@ -63,11 +118,11 @@ export function voiceOptions(
     if (builtIn.every((voice) => voice.languageCodes.length === 0)) {
         return clonedGroup.length
             ? [
-                  ...clonedGroup,
                   {
                       label: t('Autres voix'),
                       options: builtIn.map((voice) => voiceOption(voice, t)),
                   },
+                  ...clonedGroup,
               ]
             : builtIn.map((voice) => voiceOption(voice, t));
     }
@@ -85,58 +140,30 @@ export function voiceOptions(
             label: language ? languageLabel(language, uiLanguage) : t('Autres voix'),
             options: items.map((voice) => voiceOption(voice, t)),
         }));
-    return [...clonedGroup, ...byLanguage];
+    return [...byLanguage, ...clonedGroup];
 }
 
-function isNote(warning: TtsChoiceWarning): boolean {
-    return warning.kind === 'unlistedModel' || warning.kind === 'unlistedVoice';
-}
+const NAMED_CLONING_MODELS = 3;
 
-function WarningList({ type, items }: { type: 'info' | 'warning'; items: TtsChoiceWarning[] }) {
-    const { t } = useTranslation();
-    const uiLanguage = useResolvedUiLanguage();
-    if (items.length === 0) return null;
-    return (
-        <Alert
-            type={type}
-            showIcon
-            role={type === 'warning' ? 'alert' : undefined}
-            title={
-                <Space orientation="vertical" size={2}>
-                    {items.map((item) => (
-                        <span key={JSON.stringify(item)}>
-                            {describeTtsChoiceWarning(t, item, uiLanguage)}
-                        </span>
-                    ))}
-                </Space>
-            }
-        />
-    );
-}
-
-/** Problems as warnings; a voice or model the server does not list only as a note. */
-export function ChoiceWarnings({ warnings }: { warnings: TtsChoiceWarning[] }) {
-    return (
-        <>
-            <WarningList type="warning" items={warnings.filter((item) => !isNote(item))} />
-            <WarningList type="info" items={warnings.filter(isNote)} />
-        </>
-    );
-}
-
-/** The automatic model follows the document language only when the server names languages. */
-export function modelHint(t: TFunction, models: OpenAiServerModel[]): string {
-    return models.some((model) => model.language)
-        ? t('Laissez vide pour lire chaque document avec le modèle de sa langue.')
-        : t('Laissez vide pour lire avec le premier modèle du serveur.');
-}
-
+/** Which models can use a cloned voice; a long list is cut short so it stays readable. */
 export function cloningNote(t: TFunction, support: VoiceCloningSupport): string | undefined {
-    if (!support.cloningModels?.length) return undefined;
-    return t('Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.', {
-        models: support.cloningModels.join(', '),
-        interpolation: { escapeValue: false },
-    });
+    const models = support.cloningModels ?? [];
+    if (models.length === 0) return undefined;
+    const options = { interpolation: { escapeValue: false } };
+    if (models.length <= NAMED_CLONING_MODELS) {
+        return t('Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.', {
+            models: models.join(', '),
+            ...options,
+        });
+    }
+    return t(
+        'Les voix clonées ne fonctionnent qu’avec {{count}} modèles de ce serveur, par exemple : {{models}}.',
+        {
+            count: models.length,
+            models: models.slice(0, NAMED_CLONING_MODELS).join(', '),
+            ...options,
+        },
+    );
 }
 
 export function cloningLanguages(

@@ -1,4 +1,4 @@
-import { voiceLanguageCode, type TtsChoiceWarning, type TtsVoice } from './tts.types';
+import { voiceLanguageCode, type TtsVoice } from './tts.types';
 import type { OpenAiServerCatalog, OpenAiServerModel } from './openai-tts-server';
 
 const CUSTOM_SERVER_FALLBACK_MODEL = 'tts-1';
@@ -64,8 +64,8 @@ export function voiceFitsModel(voice: TtsVoice, modelId: string, models: Models)
 }
 
 /**
- * The model of the reading language that the chosen voice works with; else a model the voice
- * works with, so the server does not refuse it; else the language's model or the server's first.
+ * The model of the reading language, one the chosen voice works with when there are several;
+ * else the server's first own model. What is read when no model is chosen.
  */
 export function customServerDefaultModel(
     models: Models,
@@ -74,10 +74,8 @@ export function customServerDefaultModel(
 ): string {
     const own = listedModels(models);
     const spoken = language ? own.filter((model) => modelSpeaks(model, language)) : [];
-    const fits = (model: OpenAiServerModel) => !voice || voiceFitsModel(voice, model.id, models);
-    const voiceOwn = voice && voiceModels(voice, models) ? own.find(fits) : undefined;
-    const model = spoken.find(fits) ?? voiceOwn ?? spoken[0] ?? own[0] ?? models[0];
-    return model?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
+    const fitting = spoken.find((model) => !voice || voiceFitsModel(voice, model.id, models));
+    return (fitting ?? spoken[0] ?? own[0] ?? models[0])?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
 }
 
 /** The voice the model names as its default, else a built-in voice of the language it can use. */
@@ -98,72 +96,39 @@ export function customServerDefaultVoice(
     return (native ?? usable[0] ?? voices[0])?.id;
 }
 
-function unlistedNotes(catalog: OpenAiServerCatalog, choice: OpenAiServerChoice) {
-    const { models, voices } = catalog;
-    const notes: TtsChoiceWarning[] = [];
-    if (choice.model && models.length > 0 && !models.some((model) => model.id === choice.model)) {
-        notes.push({ kind: 'unlistedModel', model: choice.model });
-    }
-    if (choice.voiceId && voices.length > 0 && !voices.some((v) => v.id === choice.voiceId)) {
-        notes.push({ kind: 'unlistedVoice', voice: choice.voiceId });
-    }
-    return notes;
-}
-
-function languageWarning(
-    models: Models,
-    choice: OpenAiServerChoice,
-    model: string,
-    language: string,
-    voice: TtsVoice | undefined,
-): TtsChoiceWarning | undefined {
-    const modelLanguage = modelLanguageOf(models, model);
-    if (!modelLanguage || sameLanguage(modelLanguage, language)) return undefined;
-    if (choice.model) return { kind: 'modelLanguage', model, modelLanguage, language };
-    const languageHasModel = listedModels(models).some((item) => modelSpeaks(item, language));
-    return voice && languageHasModel
-        ? { kind: 'voiceLanguage', voice: voice.id, language }
-        : { kind: 'noModelForLanguage', model, language };
+/** A saved model that names no language, or that the server does not list, is left alone. */
+function keepsSavedModel(models: Models, choice: OpenAiServerChoice, language: string): boolean {
+    if (!choice.model) return false;
+    const modelLanguage = modelLanguageOf(models, choice.model);
+    return !modelLanguage || sameLanguage(modelLanguage, language);
 }
 
 /**
- * What will go wrong with the reader's choice for a document language: a model of another
- * language, or a voice the needed model cannot use. The choice is never changed: the reader sees
- * why instead. A voice or model the server does not list is only noted, since a server may take
- * more than it lists (a Kokoro blend such as `af_bella+af_sky`).
+ * What the "change the voice automatically" switch changes for a document language, as the
+ * other providers do. The language wins: the model becomes the language's model, and the saved
+ * voice stays whenever that model can use it. Only a voice the model cannot use, or a missing
+ * one, becomes the model's own voice. Null when nothing changes, or when no model of the server
+ * reads the language.
  */
-export function openAiServerChoiceWarnings(
+export function languageChoicePatch(
     catalog: OpenAiServerCatalog,
     choice: OpenAiServerChoice,
     language: string,
-): TtsChoiceWarning[] {
+): OpenAiServerChoice | null {
     const { models, voices } = catalog;
-    const voice = voices.find((item) => item.id === choice.voiceId);
-    const model = choice.model || customServerDefaultModel(models, language, voice);
-    const warnings = unlistedNotes(catalog, choice);
-    const languageProblem = languageWarning(models, choice, model, language, voice);
-    if (languageProblem) warnings.push(languageProblem);
-    if (
-        voice &&
-        languageProblem?.kind !== 'voiceLanguage' &&
-        !voiceFitsModel(voice, model, models)
-    ) {
-        warnings.push(
-            choice.model
-                ? { kind: 'voiceModel', voice: voice.id, model }
-                : { kind: 'voiceLanguage', voice: voice.id, language },
-        );
-    }
-    return warnings;
-}
+    if (!listedModels(models).some((model) => modelSpeaks(model, language))) return null;
 
-/** The warnings worth a message when reading starts: notes stay in the settings. */
-export function openAiServerReadingWarnings(
-    catalog: OpenAiServerCatalog,
-    choice: OpenAiServerChoice,
-    language: string,
-): TtsChoiceWarning[] {
-    return openAiServerChoiceWarnings(catalog, choice, language).filter(
-        (warning) => warning.kind !== 'unlistedModel' && warning.kind !== 'unlistedVoice',
-    );
+    const voice = voices.find((item) => item.id === choice.voiceId);
+    const model = keepsSavedModel(models, choice, language)
+        ? choice.model!
+        : customServerDefaultModel(models, language, voice);
+    const unknownModel = !modelLanguageOf(models, model);
+    const keepsVoice =
+        Boolean(choice.voiceId) && (!voice || unknownModel || voiceFitsModel(voice, model, models));
+    const voiceId = keepsVoice ? undefined : customServerDefaultVoice(catalog, model, language);
+    const patch: OpenAiServerChoice = {
+        ...(model !== choice.model ? { model } : {}),
+        ...(voiceId && voiceId !== choice.voiceId ? { voiceId } : {}),
+    };
+    return Object.keys(patch).length > 0 ? patch : null;
 }

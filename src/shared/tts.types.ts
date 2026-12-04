@@ -74,15 +74,6 @@ export interface TtsVoice {
     models?: string[];
 }
 
-/** A voice or model the reader chose that will not read the document as expected. */
-export type TtsChoiceWarning =
-    | { kind: 'unlistedVoice'; voice: string }
-    | { kind: 'unlistedModel'; model: string }
-    | { kind: 'voiceLanguage'; voice: string; language: string }
-    | { kind: 'voiceModel'; voice: string; model: string }
-    | { kind: 'modelLanguage'; model: string; modelLanguage: string; language: string }
-    | { kind: 'noModelForLanguage'; model: string; language: string };
-
 // ── Provider capabilities (serializable across IPC) ──
 export interface TtsProviderInfo {
     type: TtsProviderType;
@@ -246,6 +237,20 @@ export const TTS_REFERENCE_VOICES: TtsReferenceVoice[] = [
         fileName: 'francois-lepicard-voice.mp3',
     },
 ];
+
+/** A bundled reference voice as a clone request: its own file, named and typed as it is. */
+export function referenceVoiceCloneRequest(
+    reference: TtsReferenceVoice,
+    audio: TtsReferenceVoiceAudio,
+    language?: string,
+): TtsVoiceCloneRequest {
+    return {
+        name: reference.id,
+        audioBase64: audio.audioBase64,
+        ...(language ? { language } : {}),
+        sample: { mimeType: audio.mimeType, fileName: reference.fileName },
+    };
+}
 
 // ── Voice quality ──
 

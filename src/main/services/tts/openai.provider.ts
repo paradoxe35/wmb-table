@@ -10,7 +10,6 @@ import type {
     TtsVoice,
     TtsVoiceCloneRequest,
     TtsVoiceCloneResult,
-    TtsChoiceWarning,
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
 import {
@@ -24,8 +23,8 @@ import {
 import {
     customServerDefaultModel,
     customServerDefaultVoice,
+    languageChoicePatch,
     listedModels,
-    openAiServerReadingWarnings,
     type OpenAiServerChoice,
 } from '@shared/openai-tts-choice';
 import { createClonedVoice, deleteClonedVoice, listClonedVoices } from './openai-voice-cloning';
@@ -59,6 +58,8 @@ const OPENAI_MODELS = ['gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'] as const;
 const OFFICIAL_DEFAULT_MODEL = 'gpt-4o-mini-tts';
 const OFFICIAL_DEFAULT_VOICE = 'nova';
 const CUSTOM_FALLBACK_VOICE = 'alloy';
+const FAILED_LOOKUP_MEMORY_MS = 30_000;
+const LOOKUP_WAIT_MS = 1_500;
 
 // OpenAI TTS supports 50+ languages (Whisper coverage)
 const SUPPORTED_LANGUAGES = [
@@ -124,6 +125,7 @@ export class OpenAiProvider implements TtsProvider {
     private readonly kind: OpenAiProviderKind;
     private settings: TtsProviderSettings = {};
     private catalogCache: { key: string; catalog: OpenAiServerCatalog } | null = null;
+    private failedLookup: { key: string; at: number } | null = null;
 
     constructor(kind: OpenAiProviderKind = 'official') {
         this.kind = kind;
@@ -203,6 +205,7 @@ export class OpenAiProvider implements TtsProvider {
     async listServerCatalog(connection: OpenAiTtsConnection): Promise<OpenAiServerCatalog> {
         const catalog = await fetchServerCatalog(connection);
         this.catalogCache = { key: catalogKey(connection), catalog };
+        this.failedLookup = null;
         return catalog;
     }
 
@@ -232,6 +235,18 @@ export class OpenAiProvider implements TtsProvider {
         this.catalogCache = null;
     }
 
+    /** The model of the document language, as the voice switch does for the other providers. */
+    async resolveConfigForLanguage(
+        langCode: string,
+        cfg?: TtsProviderSettings,
+    ): Promise<Partial<TtsProviderSettings> | null> {
+        const connection = this.connectionFor(cfg ?? this.settings);
+        if (!connection?.custom) return null;
+        const catalog = await this.catalogForSwitch(connection, cfg);
+        if (!catalog) return null;
+        return languageChoicePatch(catalog, { model: cfg?.model, voiceId: cfg?.voiceId }, langCode);
+    }
+
     /** Custom servers pick their default model from their list, so it belongs in the key. */
     async cacheModelKey(cfg?: TtsProviderSettings, language?: string): Promise<string> {
         const connection = this.connectionFor(cfg ?? this.settings);
@@ -250,15 +265,6 @@ export class OpenAiProvider implements TtsProvider {
         if (voiceId || !connection?.custom) return voiceId;
         return (await this.speechChoice(connection, { model: this.settings.model }, language))
             .voice;
-    }
-
-    async choiceWarnings(language: string): Promise<TtsChoiceWarning[]> {
-        const connection = this.connectionFor(this.settings);
-        if (!connection?.custom) return [];
-        const catalog = await this.catalogOrNull(connection);
-        if (!catalog) return [];
-        const { model, voiceId } = this.settings;
-        return openAiServerReadingWarnings(catalog, { model, voiceId }, language);
     }
 
     setConfig(settings: TtsProviderSettings): void {
@@ -327,7 +333,7 @@ export class OpenAiProvider implements TtsProvider {
     /** OpenAI's custom voices start with `voice_`; a server may also mark them in its list. */
     private async speechVoice(connection: OpenAiTtsConnection, voiceId: string) {
         const known = connection.custom
-            ? (await this.catalogOrNull(connection))?.voices
+            ? (await this.catalogWithin(connection))?.voices
             : this.settings.clonedVoices;
         const listed = known?.find((voice) => voice.id === voiceId);
         const cloned = listed
@@ -341,13 +347,36 @@ export class OpenAiProvider implements TtsProvider {
         return cache?.key === catalogKey(connection) ? cache.catalog : null;
     }
 
-    /** A server that cannot list its voices can still read with the chosen one. */
+    /**
+     * With a model and a voice already set, reading starts without waiting long for the lists:
+     * a slow server is asked in the background and the switch uses its lists once known.
+     */
+    private async catalogForSwitch(connection: OpenAiTtsConnection, cfg?: TtsProviderSettings) {
+        if (!cfg?.model || !cfg.voiceId) return this.catalogOrNull(connection);
+        return this.catalogWithin(connection);
+    }
+
+    private async catalogWithin(connection: OpenAiTtsConnection) {
+        const cached = this.cachedCatalog(connection);
+        if (cached) return cached;
+        const late = new Promise<null>((done) => setTimeout(() => done(null), LOOKUP_WAIT_MS));
+        return Promise.race([this.catalogOrNull(connection), late]);
+    }
+
+    /**
+     * A server that cannot list its voices can still read with the chosen one. A failed lookup
+     * is remembered for a short while, so a server that is down fails fast.
+     */
     private async catalogOrNull(connection: OpenAiTtsConnection) {
         const cached = this.cachedCatalog(connection);
         if (cached) return cached;
+        const key = catalogKey(connection);
+        const failed = this.failedLookup;
+        if (failed?.key === key && Date.now() - failed.at < FAILED_LOOKUP_MEMORY_MS) return null;
         try {
             return await this.listServerCatalog(connection);
         } catch (error) {
+            this.failedLookup = { key, at: Date.now() };
             log.warn('OpenAI-compatible server listing failed', error);
             return null;
         }

@@ -334,7 +334,6 @@ const api = {
             invoke(TtsChannels.previewVoice, language, voiceId),
         resolveConfigForLanguage: (language: string) =>
             invoke(TtsChannels.resolveConfigForLanguage, language),
-        getChoiceWarnings: (language: string) => invoke(TtsChannels.getChoiceWarnings, language),
         listOpenAiServerCatalog: (target: OpenAiServerTarget) =>
             invoke(TtsChannels.listOpenAiServerCatalog, target),
         getOpenAiVoiceCloning: (target: OpenAiServerTarget) =>

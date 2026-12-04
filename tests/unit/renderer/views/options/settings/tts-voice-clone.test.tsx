@@ -86,10 +86,18 @@ function pick(id: string, file: File): void {
 }
 
 function createButton(): HTMLButtonElement {
-    return screen.getByRole('button', { name: 'Cloner' }) as HTMLButtonElement;
+    const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
+    return within(form).getByRole('button', { name: 'Cloner' }) as HTMLButtonElement;
+}
+
+/** Cloning sits in "Paramètres avancés", closed at first, as on ElevenLabs. */
+async function openAdvanced(): Promise<void> {
+    fireEvent.click(await screen.findByText('Paramètres avancés'));
+    await act(async () => {});
 }
 
 async function openForm(): Promise<void> {
+    await openAdvanced();
     await screen.findByText(CLONE);
 }
 
@@ -203,6 +211,7 @@ describe('cloned voices on a custom server', () => {
             ],
         };
         const onUpdate = renderConfig({ baseUrl: LOCAL, voiceId: 'voice_1' });
+        await openAdvanced();
         expect(await screen.findByText('voice_1')).toBeTruthy();
         expect(screen.queryByText('fr_anne')).toBeNull();
 
@@ -258,6 +267,7 @@ describe('cloned voices on OpenAI', () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(CONSENT);
         const papa = { id: 'voice_1', name: 'Papa', languageCodes: ['fr'], isCloned: true };
         const onUpdate = renderConfig({ apiKey: 'sk', clonedVoices: [papa] });
+        await openAdvanced();
         await screen.findByText('voice_1');
 
         fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
@@ -301,6 +311,7 @@ describe('one clone form for every provider', () => {
             voices: [],
         };
         renderConfig({ baseUrl: LOCAL });
+        await openAdvanced();
 
         expect(
             await screen.findByText(
@@ -309,6 +320,19 @@ describe('one clone form for every provider', () => {
         ).toBeTruthy();
         const form = document.querySelector('.tts-voice-clone-form') as HTMLElement;
         expect(within(form).getByText('Swahili')).toBeTruthy();
+    });
+
+    it('cuts a long list of models short', async () => {
+        const cloningModels = ['africa-a', 'africa-b', 'africa-c', 'africa-d', 'africa-e'];
+        api.getOpenAiVoiceCloning.mockResolvedValue({ ...OPEN, cloningModels });
+        renderConfig({ baseUrl: LOCAL });
+        await openAdvanced();
+
+        expect(
+            await screen.findByText(
+                'Les voix clonées ne fonctionnent qu’avec 5 modèles de ce serveur, par exemple : africa-a, africa-b, africa-c.',
+            ),
+        ).toBeTruthy();
     });
 });
 

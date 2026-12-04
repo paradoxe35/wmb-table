@@ -5,13 +5,14 @@ import { LANG_LABELS_NATIVE, voiceLanguageCode } from '@shared/tts.types';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
 import {
+    AdvancedSettings,
     ApiKeyLink,
     Field,
     providerConfigUpdate,
     useSettingsSpeechLanguage,
     type ProviderConfigProps,
 } from './tts-shared';
-import { ClonedTag, ServerVoiceCloning } from './tts-voice-clone';
+import { ClonedTag, VoiceCloningSettings } from './tts-voice-clone';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 
 const CLONE_LANGUAGES = Object.keys(LANG_LABELS_NATIVE);
@@ -73,14 +74,6 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                 />
                 <ApiKeyLink provider="openai" />
             </Field>
-            <Field label={t('Modèle')} hint={t('Le choix par défaut offre la meilleure qualité.')}>
-                <Select
-                    style={{ width: '100%' }}
-                    value={cfg.model ?? info?.defaultModel ?? ''}
-                    onChange={(model) => onChange({ model })}
-                    options={(info?.availableModels ?? []).map((m) => ({ label: m, value: m }))}
-                />
-            </Field>
             <Field
                 label={t('Voix')}
                 hint={t('Marin et Cedar sont recommandées pour la meilleure qualité.')}
@@ -92,17 +85,33 @@ export default function OpenAIConfig({ settings, info, onUpdate }: OpenAIConfigP
                     options={voiceOptions}
                 />
             </Field>
-            <ServerVoiceCloning
-                providerType="openai"
-                support={cloning}
-                voices={clonedVoices}
-                languages={CLONE_LANGUAGES}
-                defaultLanguage={voiceLanguageCode(speechLanguage)}
-                onCloned={(_id, voice) =>
-                    onChange({ clonedVoices: [...clonedVoices, voice], voiceId: voice.id })
-                }
-                onDelete={deleteVoice}
-            />
+            <AdvancedSettings>
+                {cloning.supported && (
+                    <VoiceCloningSettings
+                        providerType="openai"
+                        clonedVoices={clonedVoices}
+                        consent={cloning}
+                        referenceLanguage="fr"
+                        languages={CLONE_LANGUAGES}
+                        defaultLanguage={voiceLanguageCode(speechLanguage)}
+                        onCloned={(_id, voice) =>
+                            onChange({ clonedVoices: [...clonedVoices, voice], voiceId: voice.id })
+                        }
+                        onDelete={deleteVoice}
+                    />
+                )}
+                <Field
+                    label={t('Modèle')}
+                    hint={t('Le choix par défaut offre la meilleure qualité.')}
+                >
+                    <Select
+                        style={{ width: '100%' }}
+                        value={cfg.model ?? info?.defaultModel ?? ''}
+                        onChange={(model) => onChange({ model })}
+                        options={(info?.availableModels ?? []).map((m) => ({ label: m, value: m }))}
+                    />
+                </Field>
+            </AdvancedSettings>
         </Space>
     );
 }

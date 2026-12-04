@@ -13,7 +13,9 @@ const FILES = [
     'tts-provider-openai.tsx',
     'tts-provider-openai-compatible.tsx',
     'tts-voice-clone.tsx',
-    '../../../lib/tts-choice-warning.ts',
+    'tts-voice-clone-audio.tsx',
+    'tts-openai-server-choice.tsx',
+    'tts-openai-server-select.tsx',
 ];
 const LITERAL_KEY = /\bt\(\s*(['"])((?:\\.|(?!\1).)+)\1/g;
 
