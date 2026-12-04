@@ -17,8 +17,10 @@ import {
     compatibleServerConnection,
     compatibleServerLocality,
     customServerDefaultModel,
+    modelSpeaks,
     officialOpenAiConnection,
     type OpenAiServerCatalog,
+    type OpenAiServerModel,
     type OpenAiTtsConnection,
 } from '@shared/openai-tts-server';
 import { createClonedVoice, deleteClonedVoice, listClonedVoices } from './openai-voice-cloning';
@@ -138,7 +140,9 @@ export class OpenAiProvider implements TtsProvider {
             defaultModel: official
                 ? OFFICIAL_DEFAULT_MODEL
                 : customServerDefaultModel(catalog?.models ?? []),
-            availableModels: official ? [...OPENAI_MODELS] : (catalog?.models ?? []),
+            availableModels: official
+                ? [...OPENAI_MODELS]
+                : (catalog?.models ?? []).map((model) => model.id),
             requiresApiKey: official,
             requiresModelDownload: false,
         };
@@ -161,7 +165,7 @@ export class OpenAiProvider implements TtsProvider {
     async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
         const connection = this.requireConnection();
         const { url, init } = speechRequest(connection, {
-            model: await this.modelFor(connection, request.model),
+            model: await this.modelFor(connection, request.model, request.language),
             input: request.text,
             voice: await this.speechVoice(
                 connection,
@@ -224,18 +228,20 @@ export class OpenAiProvider implements TtsProvider {
     ): Promise<Partial<TtsProviderSettings> | null> {
         const connection = this.connectionFor(cfg ?? this.settings);
         if (!connection?.custom) return null;
-        const voices = (await this.catalogOrNull(connection))?.voices ?? [];
+        const catalog = await this.catalogOrNull(connection);
         const language = voiceLanguageCode(langCode);
-        if (cfg?.voiceId && !speaksOtherLanguages(voices, cfg.voiceId, language)) return null;
-        const match = voices.find((voice) => !voice.isCloned && speaks(voice, language));
-        return match ? { voiceId: match.id } : null;
+        const patch = {
+            ...voiceForLanguage(catalog?.voices ?? [], cfg?.voiceId, language),
+            ...modelForLanguage(catalog?.models ?? [], cfg?.model, language),
+        };
+        return Object.keys(patch).length > 0 ? patch : null;
     }
 
     /** Custom servers pick their default model from their list, so it belongs in the key. */
-    async cacheModelKey(cfg?: TtsProviderSettings): Promise<string> {
+    async cacheModelKey(cfg?: TtsProviderSettings, language?: string): Promise<string> {
         const connection = this.connectionFor(cfg ?? this.settings);
         if (!connection?.custom) return cfg?.model ?? '';
-        return `${await this.modelFor(connection, cfg?.model)}@${connection.baseUrl}`;
+        return `${await this.modelFor(connection, cfg?.model, language)}@${connection.baseUrl}`;
     }
 
     async effectiveVoiceId(voiceId: string | undefined, language: string) {
@@ -283,11 +289,16 @@ export class OpenAiProvider implements TtsProvider {
         }
     }
 
-    private async modelFor(connection: OpenAiTtsConnection, requested?: string) {
+    private async modelFor(
+        connection: OpenAiTtsConnection,
+        requested: string | undefined,
+        language?: string,
+    ) {
         const chosen = requested || this.settings.model;
         if (chosen) return chosen;
         if (!connection.custom) return OFFICIAL_DEFAULT_MODEL;
-        return customServerDefaultModel((await this.catalogOrNull(connection))?.models ?? []);
+        const models = (await this.catalogOrNull(connection))?.models ?? [];
+        return customServerDefaultModel(models, language);
     }
 
     /** OpenAI's custom voices start with `voice_`; a server may also mark them in its list. */
@@ -343,10 +354,28 @@ function catalogKey(connection: OpenAiTtsConnection): string {
  * Only a listed, built-in voice whose languages leave out the document's may be replaced: a
  * typed, cloned or language-less voice is the reader's own choice.
  */
-function speaksOtherLanguages(voices: TtsVoice[], voiceId: string, language: string): boolean {
+function voiceForLanguage(
+    voices: TtsVoice[],
+    voiceId: string | undefined,
+    language: string,
+): Partial<TtsProviderSettings> {
     const chosen = voices.find((voice) => voice.id === voiceId);
-    if (!chosen || chosen.isCloned || chosen.languageCodes.length === 0) return false;
-    return !speaks(chosen, language);
+    const replaceable = !voiceId || (chosen && !chosen.isCloned && chosen.languageCodes.length > 0);
+    if (!replaceable || (chosen && speaks(chosen, language))) return {};
+    const match = voices.find((voice) => !voice.isCloned && speaks(voice, language));
+    return match ? { voiceId: match.id } : {};
+}
+
+/** Pocket TTS picks the language by model, so a model of another language is switched too. */
+function modelForLanguage(
+    models: OpenAiServerModel[],
+    modelId: string | undefined,
+    language: string,
+): Partial<TtsProviderSettings> {
+    const chosen = models.find((model) => model.id === modelId);
+    if (!chosen?.language || modelSpeaks(chosen, language)) return {};
+    const match = models.find((model) => modelSpeaks(model, language));
+    return match ? { model: match.id } : {};
 }
 
 function speaks(voice: TtsVoice, language: string): boolean {

@@ -54,11 +54,31 @@ describe('parseModelList', () => {
     it('reads the OpenAI {data:[{id}]} shape', () => {
         expect(
             parseModelList({ object: 'list', data: [{ id: 'tts-1' }, { id: 'kokoro' }] }),
-        ).toEqual(['tts-1', 'kokoro']);
+        ).toEqual([{ id: 'tts-1' }, { id: 'kokoro' }]);
     });
 
     it('reads a {models:[...]} shape and plain strings', () => {
-        expect(parseModelList({ models: ['a', { id: 'b' }] })).toEqual(['a', 'b']);
+        expect(parseModelList({ models: ['a', { id: 'b' }] })).toEqual([{ id: 'a' }, { id: 'b' }]);
+    });
+
+    it('keeps the language a model speaks, as Pocket TTS lists it', () => {
+        expect(
+            parseModelList({
+                data: [
+                    { id: 'english', language: 'en', language_name: 'English' },
+                    { id: 'french', language: 'fr-FR' },
+                    { id: 'africa-swh', language: 'sw' },
+                    { id: 'africa-aha', language: 'aha' },
+                    { id: 'tts-1' },
+                ],
+            }),
+        ).toEqual([
+            { id: 'english', language: 'en' },
+            { id: 'french', language: 'fr' },
+            { id: 'africa-swh', language: 'sw' },
+            { id: 'africa-aha', language: 'aha' },
+            { id: 'tts-1' },
+        ]);
     });
 
     it.each([null, 'text', 42, {}, { data: 'nope' }, { data: [{ name: 'no id' }, 3, null] }])(
@@ -69,7 +89,9 @@ describe('parseModelList', () => {
     );
 
     it('drops duplicates and blank ids', () => {
-        expect(parseModelList({ data: [{ id: 'a' }, { id: ' ' }, { id: 'a' }] })).toEqual(['a']);
+        expect(parseModelList({ data: [{ id: 'a' }, { id: ' ' }, { id: 'a' }] })).toEqual([
+            { id: 'a' },
+        ]);
     });
 });
 

@@ -618,7 +618,7 @@ export class TtsService {
             segment.text,
             this.currentLanguage,
             cfg?.voiceId ?? '',
-            (await provider.cacheModelKey?.(cfg)) ?? cfg?.model ?? '',
+            (await provider.cacheModelKey?.(cfg, this.currentLanguage)) ?? cfg?.model ?? '',
             1,
         );
 

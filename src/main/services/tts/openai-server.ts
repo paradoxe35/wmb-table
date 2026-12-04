@@ -3,6 +3,7 @@ import {
     TTS_SERVER_ERRORS,
     TTS_SERVER_REPLY_PREFIX,
     type OpenAiServerCatalog,
+    type OpenAiServerModel,
     type OpenAiTtsConnection,
 } from '@shared/openai-tts-server';
 import { normalizeLanguageCode, type TtsVoice } from '@shared/tts.types';
@@ -63,9 +64,15 @@ export function itemId(item: unknown): string | undefined {
     return stringField(item, 'id');
 }
 
-export function parseModelList(json: unknown): string[] {
-    const ids = listItems(json, 'data', 'models').map(itemId);
-    return [...new Set(ids.filter((id): id is string => Boolean(id)))];
+export function parseModelList(json: unknown): OpenAiServerModel[] {
+    const models: OpenAiServerModel[] = [];
+    for (const item of listItems(json, 'data', 'models')) {
+        const id = itemId(item);
+        if (!id || models.some((model) => model.id === id)) continue;
+        const language = stringField(item, 'language');
+        models.push(language ? { id, language: normalizeLanguageCode(language) } : { id });
+    }
+    return models;
 }
 
 const CLONED_VOICE_TYPES = new Set(['cloned', 'audio_sample', 'custom']);

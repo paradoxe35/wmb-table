@@ -340,3 +340,62 @@ describe('OpenAiProvider cloned voices', () => {
         expect(voices).toEqual([{ id: 'papa' }, 'fr_anne']);
     });
 });
+
+describe('OpenAiProvider model for the document language', () => {
+    beforeEach(() => {
+        routes[`GET ${LOCAL}/models`] = () =>
+            Response.json({
+                data: [
+                    { id: 'english', language: 'en' },
+                    { id: 'french', language: 'fr' },
+                    { id: 'tts-1' },
+                ],
+            });
+        routes[`GET ${LOCAL}/audio/voices`] = () =>
+            Response.json({
+                data: [
+                    { id: 'alba', language: 'en', type: 'builtin' },
+                    { id: 'estelle', language: 'fr', type: 'builtin' },
+                ],
+            });
+        routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
+    });
+
+    it('reads each language with its own model and voice when none is chosen', async () => {
+        const provider = new OpenAiProvider('compatible');
+        provider.setConfig({ baseUrl: LOCAL });
+
+        await provider.synthesize({ text: 'Bonjour', language: 'fr' });
+        expect(calls.at(-1)?.body).toMatchObject({ model: 'french', voice: 'estelle' });
+
+        await provider.synthesize({ text: 'Hello', language: 'en' });
+        expect(calls.at(-1)?.body).toMatchObject({ model: 'english', voice: 'alba' });
+    });
+
+    it('switches a listed model of another language along with the voice', async () => {
+        const provider = new OpenAiProvider('compatible');
+        const cfg = { baseUrl: LOCAL, model: 'english', voiceId: 'alba' };
+        provider.setConfig(cfg);
+        expect(await provider.resolveConfigForLanguage('fr', cfg)).toEqual({
+            model: 'french',
+            voiceId: 'estelle',
+        });
+    });
+
+    it('keeps a model the reader typed or that names no language', async () => {
+        const provider = new OpenAiProvider('compatible');
+        for (const model of ['my-model', 'tts-1']) {
+            const cfg = { baseUrl: LOCAL, model, voiceId: 'estelle' };
+            provider.setConfig(cfg);
+            expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
+        }
+    });
+
+    it('keys the cache by the model each language really uses', async () => {
+        const provider = new OpenAiProvider('compatible');
+        const cfg = { baseUrl: LOCAL };
+        provider.setConfig(cfg);
+        expect(await provider.cacheModelKey(cfg, 'fr')).toBe(`french@${LOCAL}`);
+        expect(await provider.cacheModelKey(cfg, 'en')).toBe(`english@${LOCAL}`);
+    });
+});

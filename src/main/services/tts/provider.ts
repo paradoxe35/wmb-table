@@ -37,7 +37,7 @@ export interface TtsProvider {
         cfg?: TtsProviderSettings,
     ): Partial<TtsProviderSettings> | null | Promise<Partial<TtsProviderSettings> | null>;
     /** The model part of the cache key, when the saved model alone does not say what is heard. */
-    cacheModelKey?(cfg?: TtsProviderSettings): Promise<string>;
+    cacheModelKey?(cfg?: TtsProviderSettings, language?: string): Promise<string>;
     /** The voice a synthesis with this voice would really use, when the provider may replace it. */
     effectiveVoiceId?(voiceId: string | undefined, language: string): Promise<string | undefined>;
     // Voice cloning (optional — providers set supportsVoiceCloning: true)

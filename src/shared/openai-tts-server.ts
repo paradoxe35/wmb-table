@@ -1,3 +1,4 @@
+import { voiceLanguageCode } from './tts.types';
 import type { TtsProviderLocality, TtsProviderSettings, TtsVoice } from './tts.types';
 import {
     isLocalNetworkBaseUrl,
@@ -18,8 +19,14 @@ export interface OpenAiTtsConnection {
 }
 
 /** What an OpenAI-compatible server lists; an endpoint it lacks gives an empty list. */
+export interface OpenAiServerModel {
+    id: string;
+    /** Pocket TTS names the language each model speaks; most servers do not. */
+    language?: string;
+}
+
 export interface OpenAiServerCatalog {
-    models: string[];
+    models: OpenAiServerModel[];
     voices: TtsVoice[];
 }
 
@@ -97,8 +104,18 @@ export function compatibleServerLocality(cfg: TtsProviderSettings): TtsProviderL
     return connection && isLocalNetworkBaseUrl(connection.baseUrl) ? 'local' : 'remote';
 }
 
-export function customServerDefaultModel(listedModels: readonly string[]): string {
-    return listedModels[0] ?? CUSTOM_SERVER_FALLBACK_MODEL;
+export function modelSpeaks(model: OpenAiServerModel, language: string): boolean {
+    if (!model.language) return false;
+    return voiceLanguageCode(model.language) === voiceLanguageCode(language);
+}
+
+/** The model of the reading language when the server names them, else its first model. */
+export function customServerDefaultModel(
+    models: readonly OpenAiServerModel[],
+    language?: string,
+): string {
+    const spoken = language ? models.find((model) => modelSpeaks(model, language)) : undefined;
+    return (spoken ?? models[0])?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
 }
 
 /** Thrown by the main process and translated by the renderer, like the other voice errors. */

@@ -60,7 +60,7 @@ describe('OpenAI voice against an OpenAI-compatible server', () => {
                 baseUrl: server!.baseUrl,
                 custom: true,
             });
-            expect(catalog.models).toEqual(['pocket-tts', 'tts-1']);
+            expect(catalog.models).toEqual([{ id: 'pocket-tts' }, { id: 'tts-1' }]);
             expect(catalog.voices.map((v) => [v.id, v.name, v.languageCodes])).toEqual([
                 ['fr_anne', 'Anne', ['fr']],
                 ['fr_paul', 'Paul', ['fr']],

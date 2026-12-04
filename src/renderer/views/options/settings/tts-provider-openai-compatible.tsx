@@ -243,8 +243,13 @@ function ServerFields({
                 <FreeTextSelect
                     id="tts-openai-model"
                     value={cfg.model ?? ''}
-                    placeholder={customServerDefaultModel(models)}
-                    options={models.map((model) => ({ label: model, value: model }))}
+                    placeholder={customServerDefaultModel(models, speechLanguage)}
+                    options={models.map((model) => ({
+                        label: model.language
+                            ? `${model.id} (${languageLabel(model.language, uiLanguage)})`
+                            : model.id,
+                        value: model.id,
+                    }))}
                     onChange={(model) => onChange({ model: model || undefined })}
                 />
             </Field>
