@@ -1,4 +1,5 @@
 import type {
+    TtsChoiceWarning,
     TtsProviderType,
     TtsProviderInfo,
     TtsProviderSettings,
@@ -40,6 +41,8 @@ export interface TtsProvider {
     cacheModelKey?(cfg?: TtsProviderSettings, language?: string): Promise<string>;
     /** The voice a synthesis with this voice would really use, when the provider may replace it. */
     effectiveVoiceId?(voiceId: string | undefined, language: string): Promise<string | undefined>;
+    /** Why the saved voice or model will not read this language as expected. */
+    choiceWarnings?(language: string): Promise<TtsChoiceWarning[]>;
     // Voice cloning (optional — providers set supportsVoiceCloning: true)
     cloneVoice?(request: TtsVoiceCloneRequest): Promise<TtsVoiceCloneResult>;
     listClonedVoices?(): Promise<TtsVoice[]>;

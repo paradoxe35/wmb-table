@@ -15,6 +15,7 @@ import type {
 import { normalizeLanguageCode, voiceLanguageCode } from '@shared/tts.types';
 import { fetchWithRetry } from '@main/lib/network-retry';
 import { trimMp3Silence } from './silence';
+import { cloneFilePartHeader } from './clone-upload';
 
 const ELEVENLABS_API_BASE = 'https://api.elevenlabs.io/v1';
 
@@ -331,11 +332,7 @@ export class ElevenLabsProvider implements TtsProvider {
         );
 
         // Audio file field
-        parts.push(
-            Buffer.from(
-                `--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="voice.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n`,
-            ),
-        );
+        parts.push(Buffer.from(cloneFilePartHeader(boundary, 'files', request.sample?.mimeType)));
         parts.push(audioBuffer);
         parts.push(Buffer.from('\r\n'));
 

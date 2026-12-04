@@ -12,7 +12,8 @@ const settingsDir = resolve(__dirname, '../../../../../../src/renderer/views/opt
 const FILES = [
     'tts-provider-openai.tsx',
     'tts-provider-openai-compatible.tsx',
-    'tts-openai-voice-clone.tsx',
+    'tts-voice-clone.tsx',
+    '../../../lib/tts-choice-warning.ts',
 ];
 const LITERAL_KEY = /\bt\(\s*(['"])((?:\\.|(?!\1).)+)\1/g;
 
@@ -32,7 +33,7 @@ describe('OpenAI voice settings translations', () => {
     ];
 
     it('finds the keys it checks', () => {
-        expect(keys).toContain('Ajouter une voix clonée');
+        expect(keys).toContain('Cloner une voix');
         expect(keys).toContain("Facultative : laissez vide si votre serveur n'en demande pas.");
         expect(keys).toContain('Serveur compatible OpenAI');
     });

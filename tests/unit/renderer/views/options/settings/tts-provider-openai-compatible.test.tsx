@@ -217,3 +217,136 @@ describe('OpenAI-compatible server lists', () => {
         expect(savedOpenAi(onUpdate, 1)).toMatchObject({ model: 'pocket-tts' });
     });
 });
+
+const BOTH = ['english', 'french'];
+const POCKET: OpenAiServerCatalog = {
+    models: [
+        { id: 'english', language: 'en', defaultVoice: 'alba', voiceCloning: false },
+        { id: 'french', language: 'fr', defaultVoice: 'estelle', voiceCloning: false },
+        { id: 'africa-swh', language: 'sw', defaultVoice: 'swh', voiceCloning: true },
+        { id: 'tts-1', aliasOf: 'english' },
+        { id: 'pocket-tts', aliasOf: 'english' },
+    ],
+    voices: [
+        { id: 'alba', name: 'Alba', languageCodes: ['en'], gender: 'female', models: BOTH },
+        { id: 'jane', name: 'Jane', languageCodes: ['en'], gender: 'female', models: BOTH },
+        { id: 'michael', name: 'Michael', languageCodes: ['en'], gender: 'male', models: BOTH },
+        { id: 'estelle', name: 'Estelle', languageCodes: ['fr'], gender: 'female', models: BOTH },
+        { id: 'swh', name: 'swh', languageCodes: ['sw'], models: ['africa-swh'] },
+    ],
+};
+const KOKORO: OpenAiServerCatalog = {
+    models: [{ id: 'kokoro' }, { id: 'tts-1' }],
+    voices: [
+        { id: 'af_bella', name: 'af_bella', languageCodes: [] },
+        { id: 'ff_siwis', name: 'ff_siwis', languageCodes: [] },
+    ],
+};
+
+function field(id: string): HTMLInputElement {
+    return document.getElementById(id) as HTMLInputElement;
+}
+
+function openList(id: string): string {
+    fireEvent.mouseDown(field(id));
+    const lists = document.querySelectorAll('.ant-select-dropdown');
+    return (lists[lists.length - 1] as HTMLElement).textContent ?? '';
+}
+
+async function showServer(catalog: OpenAiServerCatalog, cfg: TtsProviderSettings = {}) {
+    listCatalog.mockResolvedValue(catalog);
+    renderConfig({ baseUrl: LOCAL, ...cfg });
+    await act(async () => {});
+}
+
+const WARNING = '.ant-alert-warning';
+
+describe('a server that says what each model and voice speaks (Pocket TTS)', () => {
+    it('lists its own models with their language, without the OpenAI aliases', async () => {
+        await showServer(POCKET);
+        const models = openList('tts-openai-model');
+        expect(models).toContain('french (Français)');
+        expect(models).toContain('africa-swh (Swahili)');
+        expect(models).not.toContain('tts-1');
+        expect(models).not.toContain('pocket-tts');
+    });
+
+    it('shows the automatic model and voice of the document language', async () => {
+        await showServer(POCKET);
+        expect(screen.getByText('Automatique : french (Français)')).toBeTruthy();
+        expect(screen.getByText('Automatique : Estelle (estelle) · Femme')).toBeTruthy();
+    });
+
+    it('shows the gender of each voice', async () => {
+        await showServer(POCKET);
+        const voices = openList('tts-openai-voice');
+        expect(voices).toContain('Jane (jane) · Femme');
+        expect(voices).toContain('Michael (michael) · Homme');
+    });
+
+    it('has no warning for jane reading French', async () => {
+        await showServer(POCKET, { voiceId: 'jane' });
+        expect(document.querySelector(WARNING)).toBeNull();
+    });
+
+    it('warns about a voice the French model cannot use', async () => {
+        await showServer(POCKET, { voiceId: 'swh' });
+        expect(document.querySelector(WARNING)?.textContent).toContain(
+            'La voix « swh » ne peut pas lire la langue de ce texte (Français).',
+        );
+    });
+
+    it('warns about a chosen model of another language', async () => {
+        await showServer(POCKET, { voiceId: 'jane', model: 'tts-1' });
+        expect(document.querySelector(WARNING)?.textContent).toContain(
+            'Le modèle « tts-1 » lit en Anglais, pas dans la langue de ce texte (Français).',
+        );
+    });
+
+    it('only notes a voice the server does not list', async () => {
+        await showServer(POCKET, { voiceId: 'nobody' });
+        expect(document.querySelector(WARNING)).toBeNull();
+        expect(document.querySelector('.ant-alert-info')?.textContent).toContain(
+            "La voix « nobody » n'est pas dans la liste du serveur.",
+        );
+    });
+
+    it('says the empty model follows the document language', async () => {
+        await showServer(POCKET);
+        expect(
+            screen.getByText('Laissez vide pour lire chaque document avec le modèle de sa langue.'),
+        ).toBeTruthy();
+        expect(
+            screen.getByText('Choisissez une voix du serveur, ou saisissez son identifiant.'),
+        ).toBeTruthy();
+    });
+});
+
+describe('a server that lists plain names only (Kokoro)', () => {
+    it('shows every model, reads with its first one, and warns about nothing', async () => {
+        await showServer(KOKORO, { voiceId: 'ff_siwis' });
+        const models = openList('tts-openai-model');
+        expect(models).toContain('kokoro');
+        expect(models).toContain('tts-1');
+        expect(screen.getByText('Automatique : kokoro')).toBeTruthy();
+        expect(document.querySelector(WARNING)).toBeNull();
+    });
+
+    it('still works when it has no voice list', async () => {
+        await showServer({ models: KOKORO.models, voices: [] }, { voiceId: 'af_bella' });
+        expect(field('tts-openai-voice').value).toBe('af_bella');
+        expect(
+            screen.getByText('Laissez vide pour lire avec le premier modèle du serveur.'),
+        ).toBeTruthy();
+        expect(document.querySelector(WARNING)).toBeNull();
+    });
+});
+
+describe('a server that lists nothing', () => {
+    it('keeps what the reader typed and warns about nothing', async () => {
+        await showServer({ models: [], voices: [] }, { voiceId: 'ma_voix', model: 'mon_modele' });
+        expect(field('tts-openai-voice').value).toBe('ma_voix');
+        expect(field('tts-openai-model').value).toBe('mon_modele');
+        expect(document.querySelector(WARNING)).toBeNull();
+    });
+});

@@ -12,9 +12,10 @@ import {
     Field,
     groupVoicesByLanguage,
     providerUpdate,
+    useSettingsSpeechLanguage,
     type ProviderConfigProps,
 } from './tts-shared';
-import { ClonedVoicesList, VoiceCloneForm } from './tts-elevenlabs-voice-clone';
+import { ClonedVoicesList, VoiceCloneForm } from './tts-voice-clone';
 import TtsReferenceVoices from './tts-reference-voices';
 
 const { Text } = Typography;
@@ -39,6 +40,7 @@ async function refreshVoices(
 
 export default function CartesiaConfig({ settings, info, onUpdate }: CartesiaConfigProps) {
     const { t } = useTranslation();
+    const speechLanguage = useSettingsSpeechLanguage();
     const cfg = settings.providers.cartesia;
     const setProviders = useTtsStore((s) => s.setProviders);
     const [clonedVoices, setClonedVoices] = useState<TtsVoice[]>([]);
@@ -150,6 +152,7 @@ export default function CartesiaConfig({ settings, info, onUpdate }: CartesiaCon
                                     providerType={PROVIDER_TYPE}
                                     onCloned={handleVoiceCloned}
                                     languages={info?.supportedLanguages}
+                                    defaultLanguage={speechLanguage}
                                 />
                                 <Divider style={{ margin: '4px 0' }} />
                                 <Field

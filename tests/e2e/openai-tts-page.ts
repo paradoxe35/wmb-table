@@ -227,12 +227,13 @@ export class OpenAiServerRun {
     }
 
     modalText(): Promise<string> {
-        return this.cdp.evaluate<string>(`document.querySelector('.ant-modal')?.innerText ?? ''`);
+        return this.cdp.evaluate<string>(
+            `document.querySelector('.tts-voice-clone-form')?.innerText ?? ''`,
+        );
     }
 
     async openCloneDialog(): Promise<void> {
         const settings = new SettingsPage(this.cdp);
-        await settings.clickText('button', 'Ajouter une voix clonée');
         await this.cdp.waitFor(`Boolean(document.getElementById('tts-clone-name'))`, 'the dialog');
         await settings.paste('#tts-clone-name', 'Voix de Maman');
         await sleep(300);
@@ -259,7 +260,6 @@ export class OpenAiServerRun {
         await setFile(this.cdp, '#tts-clone-consent', sample);
         await sleep(300);
         await this.shotBothThemes('clone-dialog-consent-fr');
-        await new SettingsPage(this.cdp).clickText('.ant-modal button', 'Annuler');
         await sleep(500);
     }
 
@@ -280,7 +280,7 @@ export class OpenAiServerRun {
         await settings.click('#tts-clone-permission');
         await sleep(300);
         await this.shotBothThemes('clone-dialog-open-fr');
-        await settings.clickText('.ant-modal button', 'Créer la voix');
+        await settings.clickText('.tts-voice-clone-form button', 'Cloner');
 
         const createdOnServer = await until(() => server.clonedVoices.length === 1, 20_000);
         const created = server.clonedVoices[0];
@@ -317,7 +317,7 @@ export class OpenAiServerRun {
             await until(usedAsId, 15_000),
         );
 
-        await settings.click('.tts-openai-cloned-voices button[aria-label]');
+        await settings.click('.tts-cloned-voices button[aria-label]');
         await settings.clickText('.ant-popconfirm button', 'Oui');
         this.check(
             'deleting after confirmation removes the voice from the server',

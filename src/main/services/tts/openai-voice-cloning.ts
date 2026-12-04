@@ -13,6 +13,7 @@ import {
     httpFailureMessage,
     listItems,
     parseJsonOrNull,
+    parseModelList,
     parseVoiceList,
     stringField,
 } from './openai-server';
@@ -91,6 +92,13 @@ function isConsentAnswer(json: unknown): boolean {
     return PHRASE_LIST_KEYS.some((key) => Array.isArray(record[key]));
 }
 
+/** The models a server says can use cloned voices; undefined when its models do not say. */
+async function modelsThatClone(connection: OpenAiTtsConnection): Promise<string[] | undefined> {
+    const models = parseModelList(await getJson(connection, '/models').catch(() => null));
+    if (!models.some((model) => model.voiceCloning !== undefined)) return undefined;
+    return models.filter((model) => model.voiceCloning).map((model) => model.id);
+}
+
 async function listsClonedVoices(connection: OpenAiTtsConnection): Promise<boolean> {
     const voices = parseVoiceList(await getJson(connection, '/audio/voices'));
     return voices.some((voice) => voice.isCloned);
@@ -105,16 +113,20 @@ export async function fetchVoiceCloningSupport(
     connection: OpenAiTtsConnection,
 ): Promise<VoiceCloningSupport> {
     try {
+        const cloningModels = connection.custom ? await modelsThatClone(connection) : undefined;
+        if (cloningModels?.length === 0) return NO_VOICE_CLONING;
+        const models = cloningModels ? { cloningModels } : {};
         const json = await getJson(connection, '/audio/consent_phrases');
         if (isConsentAnswer(json)) {
             return {
                 supported: true,
                 consentRequired: readConsentRequired(json) ?? true,
                 consentPhrases: parseConsentPhrases(json),
+                ...models,
             };
         }
         if (connection.custom && (await listsClonedVoices(connection))) {
-            return { supported: true, consentRequired: false, consentPhrases: [] };
+            return { supported: true, consentRequired: false, consentPhrases: [], ...models };
         }
     } catch (error) {
         log.info('Voice cloning is not available on this server', error);

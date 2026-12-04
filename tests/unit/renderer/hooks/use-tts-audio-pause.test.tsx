@@ -63,6 +63,7 @@ Object.assign(window, {
             setLastPosition: vi.fn(async () => {}),
             checkLanguageSupport: vi.fn(async () => ({ sherpa: { supported: true } })),
             resolveConfigForLanguage: vi.fn(async () => null),
+            getChoiceWarnings: vi.fn(async () => []),
             startPlayback: vi.fn(async () => {}),
             pausePlayback: vi.fn(async () => calls.push('pause')),
             resumePlayback: vi.fn(async () => calls.push('resume')),

@@ -6,7 +6,7 @@ import { useTtsStore } from '@renderer/stores/tts.store';
 import { getErrorMessage } from '@renderer/utils/functions';
 import DebouncedInput from '@renderer/components/debounced-input';
 import { ApiKeyLink, Field, providerUpdate, type ProviderConfigProps } from './tts-shared';
-import { ClonedVoicesList, VoiceCloneForm } from './tts-elevenlabs-voice-clone';
+import { ClonedVoicesList, VoiceCloneForm } from './tts-voice-clone';
 import TtsReferenceVoices from './tts-reference-voices';
 
 const { Text } = Typography;

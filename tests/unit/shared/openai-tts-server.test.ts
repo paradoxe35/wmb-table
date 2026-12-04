@@ -4,7 +4,6 @@ import {
     OPENAI_TTS_DEFAULT_BASE_URL,
     compatibleServerConnection,
     compatibleServerLocality,
-    customServerDefaultModel,
     officialOpenAiConnection,
     openAiServerConnection,
     normalizeOpenAiTtsBaseUrl,
@@ -127,31 +126,6 @@ describe('compatibleServerLocality', () => {
     it('is Internet for a server on the Internet, or none yet', () => {
         expect(compatibleServerLocality({ baseUrl: 'https://tts.example.org/v1' })).toBe('remote');
         expect(compatibleServerLocality({})).toBe('remote');
-    });
-});
-
-describe('customServerDefaultModel', () => {
-    const POCKET = [
-        { id: 'english', language: 'en' },
-        { id: 'french', language: 'fr' },
-        { id: 'africa-swh', language: 'sw' },
-        { id: 'tts-1' },
-    ];
-
-    it('uses the first listed model, or tts-1 when the server lists none', () => {
-        expect(customServerDefaultModel([{ id: 'kokoro' }, { id: 'tts-1' }])).toBe('kokoro');
-        expect(customServerDefaultModel([])).toBe('tts-1');
-    });
-
-    it('picks the model of the reading language when models name their language', () => {
-        expect(customServerDefaultModel(POCKET, 'fr')).toBe('french');
-        expect(customServerDefaultModel(POCKET, 'fr-CA')).toBe('french');
-        expect(customServerDefaultModel(POCKET, 'en')).toBe('english');
-        expect(customServerDefaultModel(POCKET, 'swa')).toBe('africa-swh');
-    });
-
-    it('falls back to the first model for a language no model speaks', () => {
-        expect(customServerDefaultModel(POCKET, 'de')).toBe('english');
     });
 });
 

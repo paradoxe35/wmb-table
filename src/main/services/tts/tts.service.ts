@@ -33,6 +33,7 @@ import {
     type TtsVoiceCloneResult,
     type TtsReferenceVoiceAudio,
     type TtsCompatibilityResult,
+    type TtsChoiceWarning,
     TTS_REFERENCE_VOICES,
 } from '@shared/tts.types';
 import { resolveDefaultExport } from '@main/lib/module-interop';
@@ -172,23 +173,22 @@ export class TtsService {
     }
 
     private async resolvePlaybackConfigForLanguage(language: string): Promise<void> {
-        if (!this.settings.autoSwitchVoice) {
-            return;
-        }
+        if (!this.settings.autoSwitchVoice) return;
 
         const providerType = this.settings.activeProvider;
         const activeProvider = this.providers.get(providerType);
-        if (!activeProvider?.resolveConfigForLanguage) {
-            return;
-        }
+        if (!activeProvider?.resolveConfigForLanguage) return;
 
         const cfg = this.settings.providers[providerType];
         const resolved = await activeProvider.resolveConfigForLanguage(language, cfg);
-        if (!resolved) {
-            return;
-        }
-
+        if (!resolved) return;
         await this.saveProviderConfig(providerType, resolved);
+    }
+
+    async choiceWarnings(language: string): Promise<TtsChoiceWarning[]> {
+        await this.reloadSettings();
+        const provider = this.providers.get(this.settings.activeProvider);
+        return (await provider?.choiceWarnings?.(language)) ?? [];
     }
 
     /**

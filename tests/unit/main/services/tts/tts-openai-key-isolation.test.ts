@@ -105,7 +105,7 @@ describe('the OpenAI key and an OpenAI-compatible server', () => {
         expect(requests.every((r) => r.url.startsWith(LOCAL))).toBe(true);
         expect(JSON.stringify(requests.map((r) => r.init.headers))).not.toContain(OPENAI_KEY);
         expect(JSON.stringify(requests.map((r) => String(r.init.body)))).not.toContain(OPENAI_KEY);
-        expect(stored.providers['openai-compatible']?.voiceId).toBe('fr_anne');
+        expect(stored.providers['openai-compatible']?.voiceId).toBeUndefined();
     });
 
     it('keeps the OpenAI settings as they were saved', async () => {

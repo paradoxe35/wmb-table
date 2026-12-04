@@ -621,13 +621,31 @@ const sw: Record<string, string> = {
         'Seva haiorodheshi modeli wala sauti. Ziandike jinsi seva inavyozitarajia.',
     'Choisissez une voix du serveur, ou saisissez son identifiant.':
         'Chagua sauti ya seva, au andika kitambulisho chake.',
+    Femme: 'Kike',
+    Homme: 'Kiume',
+    Neutre: 'Isiyo na jinsia',
+    'Automatique : {{model}}': 'Otomatiki: {{model}}',
+    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
+        'Acha tupu ili kusoma kila hati kwa modeli ya lugha yake.',
+    'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
+        'Sauti zilizonakiliwa hufanya kazi na modeli hizi tu: {{models}}.',
+    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
+        'Sauti “{{voice}}” haiwezi kusoma lugha ya maandishi haya ({{language}}). Chagua sauti nyingine.',
+    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
+        'Sauti “{{voice}}” haifanyi kazi na modeli “{{model}}”: seva itakataa kusoma.',
+    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
+        'Modeli “{{model}}” inasoma {{modelLanguage}}, si lugha ya maandishi haya ({{language}}). Chagua “Otomatiki” au modeli ya lugha hii.',
+    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
+        'Hakuna modeli ya seva inayosoma lugha ya maandishi haya ({{language}}). Modeli “{{model}}” itayasoma.',
+    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
+        'Sauti “{{voice}}” haipo kwenye orodha ya seva.',
+    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
+        'Modeli “{{model}}” haipo kwenye orodha ya seva.',
+    'Laissez vide pour lire avec le premier modèle du serveur.':
+        'Acha tupu ili kusoma kwa modeli ya kwanza ya seva.',
     'Voix par défaut du serveur': 'Sauti chaguo-msingi ya seva',
     'Autres voix': 'Sauti nyingine',
-    'Ajouter une voix clonée': 'Ongeza sauti iliyonakiliwa',
-    'Créer la voix': 'Unda sauti',
     'Nom de la voix': 'Jina la sauti',
-    'Par exemple : Voix de Papa': 'Kwa mfano: Sauti ya Baba',
-    'Extrait de la voix': 'Sampuli ya sauti',
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Rekodi safi ya sekunde 10 hadi 20 ya mtu mmoja anayeongea (WAV, MP3, M4A, OGG au WebM).',
     'Enregistrement du consentement': 'Rekodi ya idhini',

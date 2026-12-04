@@ -117,6 +117,10 @@ export function registerTtsHandlers(): void {
         return getTtsService().previewVoice(language, voiceId);
     });
 
+    registerHandler(TtsChannels.getChoiceWarnings, async (_event, language) => {
+        return getTtsService().choiceWarnings(language);
+    });
+
     registerHandler(TtsChannels.resolveConfigForLanguage, async (_event, language) => {
         return getTtsService().resolveConfigForLanguage(language);
     });

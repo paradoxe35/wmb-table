@@ -623,13 +623,31 @@ const pt: Record<string, string> = {
         'O servidor não lista modelos nem vozes. Escreva-os como o servidor os espera.',
     'Choisissez une voix du serveur, ou saisissez son identifiant.':
         'Escolha uma voz do servidor ou escreva o seu identificador.',
+    Femme: 'Feminina',
+    Homme: 'Masculina',
+    Neutre: 'Neutra',
+    'Automatique : {{model}}': 'Automático: {{model}}',
+    'Laissez vide pour lire chaque document avec le modèle de sa langue.':
+        'Deixe vazio para ler cada documento com o modelo do seu idioma.',
+    'Les voix clonées ne fonctionnent qu’avec ces modèles : {{models}}.':
+        'As vozes clonadas só funcionam com estes modelos: {{models}}.',
+    'La voix « {{voice}} » ne peut pas lire la langue de ce texte ({{language}}). Choisissez une autre voix.':
+        'A voz «{{voice}}» não consegue ler o idioma deste texto ({{language}}). Escolha outra voz.',
+    'La voix « {{voice}} » ne fonctionne pas avec le modèle « {{model}} » : le serveur refusera de lire.':
+        'A voz «{{voice}}» não funciona com o modelo «{{model}}»: o servidor vai recusar a leitura.',
+    'Le modèle « {{model}} » lit en {{modelLanguage}}, pas dans la langue de ce texte ({{language}}). Choisissez « Automatique » ou un modèle de cette langue.':
+        'O modelo «{{model}}» lê em {{modelLanguage}}, não no idioma deste texto ({{language}}). Escolha «Automático» ou um modelo deste idioma.',
+    'Aucun modèle du serveur ne lit la langue de ce texte ({{language}}). Le modèle « {{model}} » le lira.':
+        'Nenhum modelo do servidor lê o idioma deste texto ({{language}}). O modelo «{{model}}» vai lê-lo.',
+    "La voix « {{voice}} » n'est pas dans la liste du serveur.":
+        'A voz «{{voice}}» não está na lista do servidor.',
+    "Le modèle « {{model}} » n'est pas dans la liste du serveur.":
+        'O modelo «{{model}}» não está na lista do servidor.',
+    'Laissez vide pour lire avec le premier modèle du serveur.':
+        'Deixe vazio para ler com o primeiro modelo do servidor.',
     'Voix par défaut du serveur': 'Voz padrão do servidor',
     'Autres voix': 'Outras vozes',
-    'Ajouter une voix clonée': 'Adicionar uma voz clonada',
-    'Créer la voix': 'Criar a voz',
     'Nom de la voix': 'Nome da voz',
-    'Par exemple : Voix de Papa': 'Por exemplo: Voz do pai',
-    'Extrait de la voix': 'Amostra da voz',
     'Un enregistrement clair de 10 à 20 secondes, une seule personne qui parle (WAV, MP3, M4A, OGG ou WebM).':
         'Uma gravação nítida de 10 a 20 segundos de uma só pessoa a falar (WAV, MP3, M4A, OGG ou WebM).',
     'Enregistrement du consentement': 'Gravação do consentimento',

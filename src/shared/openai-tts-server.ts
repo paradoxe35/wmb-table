@@ -1,4 +1,3 @@
-import { voiceLanguageCode } from './tts.types';
 import type { TtsProviderLocality, TtsProviderSettings, TtsVoice } from './tts.types';
 import {
     isLocalNetworkBaseUrl,
@@ -8,7 +7,6 @@ import {
 } from './ai-provider-input';
 
 export const OPENAI_TTS_DEFAULT_BASE_URL = 'https://api.openai.com/v1';
-const CUSTOM_SERVER_FALLBACK_MODEL = 'tts-1';
 const SPEECH_PATH = /\/audio\/speech\/*$/i;
 
 /** Where a voice reads from, and the only key that travels there. */
@@ -23,6 +21,11 @@ export interface OpenAiServerModel {
     id: string;
     /** Pocket TTS names the language each model speaks; most servers do not. */
     language?: string;
+    /** The model this OpenAI name (`tts-1`…) stands for on the server. */
+    aliasOf?: string;
+    defaultVoice?: string;
+    /** Whether the model can speak with a cloned voice, when the server says. */
+    voiceCloning?: boolean;
 }
 
 export interface OpenAiServerCatalog {
@@ -43,6 +46,8 @@ export interface VoiceCloningSupport {
     supported: boolean;
     consentRequired: boolean;
     consentPhrases: ConsentPhrase[];
+    /** The models that can speak with a cloned voice, when the server says which. */
+    cloningModels?: string[];
 }
 
 export const NO_VOICE_CLONING: VoiceCloningSupport = {
@@ -102,20 +107,6 @@ export const TTS_CLONE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export function compatibleServerLocality(cfg: TtsProviderSettings): TtsProviderLocality {
     const connection = compatibleServerConnection(cfg);
     return connection && isLocalNetworkBaseUrl(connection.baseUrl) ? 'local' : 'remote';
-}
-
-export function modelSpeaks(model: OpenAiServerModel, language: string): boolean {
-    if (!model.language) return false;
-    return voiceLanguageCode(model.language) === voiceLanguageCode(language);
-}
-
-/** The model of the reading language when the server names them, else its first model. */
-export function customServerDefaultModel(
-    models: readonly OpenAiServerModel[],
-    language?: string,
-): string {
-    const spoken = language ? models.find((model) => modelSpeaks(model, language)) : undefined;
-    return (spoken ?? models[0])?.id ?? CUSTOM_SERVER_FALLBACK_MODEL;
 }
 
 /** Thrown by the main process and translated by the renderer, like the other voice errors. */
