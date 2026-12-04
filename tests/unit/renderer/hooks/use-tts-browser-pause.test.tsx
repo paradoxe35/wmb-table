@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultTtsSettings, type TtsSettings } from '@shared/tts.types';
 
 vi.mock('antd', () => ({ message: { error: vi.fn() } }));
+const { resetFinishedDocument } = vi.hoisted(() => ({
+    resetFinishedDocument: vi.fn<(documentKey: string | null) => void>(),
+}));
+vi.mock('@renderer/views/document-view/hooks/finished-reading', () => ({ resetFinishedDocument }));
 vi.mock('@renderer/lib/tts-segmentation', () => ({
     segmentParagraphsBySentence: async (
         paragraphs: { paragraphIndex: number; content: string }[],
@@ -170,6 +174,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     synth = new ChromiumLikeSpeechSynthesis();
     Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    resetFinishedDocument.mockReset();
     useTtsStore.getState().reset();
     useTtsStore.getState().restoreLastPosition(null);
     useTtsStore.getState().setSettings(browserSettings());
@@ -307,6 +312,7 @@ describe('browser voice: pause then resume', () => {
         expect(synth.speakingText).toBeNull();
         expect(useTtsStore.getState().status).toBe('idle');
         expect(useTtsStore.getState().completedNaturally).toBe(true);
+        expect(resetFinishedDocument).toHaveBeenCalledExactlyOnceWith('sermon:1');
     });
 
     it('stays silent when stopped while paused', async () => {

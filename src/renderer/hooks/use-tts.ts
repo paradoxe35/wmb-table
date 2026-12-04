@@ -6,6 +6,7 @@ import { browserTts } from '@renderer/services/browser-tts';
 import { ttsAudioPlayer, stopAllTtsPlayback } from '@renderer/services/tts-audio-player';
 import { getTtsPlaybackErrorMessage } from '@renderer/lib/tts-error';
 import { segmentParagraphsBySentence } from '@renderer/lib/tts-segmentation';
+import { resetFinishedDocument } from '@renderer/views/document-view/hooks/finished-reading';
 import {
     type TtsHighlightMode,
     type TtsSegment,
@@ -334,6 +335,7 @@ function playBrowserSegment(
 
     if (index >= segments.length) {
         actions.markCompletedNaturally();
+        resetFinishedDocument(useTtsStore.getState().lastCompletedDocumentKey);
         actions.reset();
         return;
     }
