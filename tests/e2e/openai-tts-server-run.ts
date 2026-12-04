@@ -23,7 +23,8 @@ const SPOKEN = `(() => {
     const marks = [...document.querySelectorAll('.tts-active-sentence')];
     return marks.length ? marks.map((m) => m.textContent).join('') : null;
 })()`;
-const OPENAI_CARD = `document.getElementById('tts-openai-base-url')?.closest('.ant-card')`;
+const OPENAI_CARD = `document.querySelector('#tts-openai-key, #tts-openai-base-url')?.closest('.ant-card')`;
+const OPENAI_KEY = 'sk-official-never-sent';
 const SERVER_KEY = 'server-secret';
 
 type Theme = 'light' | 'dark';
@@ -52,15 +53,56 @@ class OpenAiServerRun {
         return path;
     }
 
-    async setOpenAi(openai: string, extra = ''): Promise<void> {
+    /** Makes the OpenAI-compatible server active with `server` settings; OpenAI keeps its key. */
+    async setOpenAi(server: string, extra = ''): Promise<void> {
+        await this.setProvider('openai-compatible', server, extra);
+    }
+
+    async setProvider(provider: string, settings: string, extra = ''): Promise<void> {
         await this.cdp.evaluate(`(async () => {
             const current = await window.api.tts.getSettings();
             await window.api.tts.updateSettings({
-                activeProvider: 'openai',
+                activeProvider: '${provider}',
                 ${extra}
-                providers: { ...current.providers, openai: ${openai} },
+                providers: {
+                    ...current.providers,
+                    openai: { apiKey: '${OPENAI_KEY}' },
+                    '${provider}': ${settings},
+                },
             });
         })()`);
+    }
+
+    async shotProviderList(language: string): Promise<void> {
+        await this.openOpenAiSettings();
+        await new SettingsPage(this.cdp).click('.ant-card:has(.settings-doc-button) .ant-select');
+        await this.cdp.waitFor(
+            `[...document.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].length >= 7`,
+            'the provider list',
+        );
+        await this.cdp.evaluate(
+            `document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .rc-virtual-list-holder')?.scrollTo(0, 1000)`,
+        );
+        await sleep(400);
+        const listed = await this.cdp.evaluate<string>(
+            `document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')?.innerText ?? ''`,
+        );
+        this.check(
+            `${language} the provider list shows OpenAI TTS and the compatible server`,
+            listed.includes('OpenAI TTS') &&
+                listed.includes(
+                    language === 'fr' ? 'Serveur compatible OpenAI' : 'OpenAI-compatible server',
+                ),
+            listed,
+        );
+        await this.shotBothThemes(`provider-list-${language}`);
+        await this.cdp.send('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            key: 'Escape',
+            code: 'Escape',
+            windowsVirtualKeyCode: 27,
+        });
+        await sleep(300);
     }
 
     async openSermon(): Promise<string> {
@@ -157,7 +199,7 @@ class OpenAiServerRun {
         await this.cdp.reload();
         await this.cdp.waitFor(`Boolean(document.querySelector('.layout__sidebar'))`, 'layout');
         await new SettingsPage(this.cdp).openTab('tts');
-        await this.cdp.waitFor(`Boolean(${OPENAI_CARD})`, 'the OpenAI settings');
+        await this.cdp.waitFor(`Boolean(${OPENAI_CARD})`, 'the provider settings');
         await this.cdp.evaluate(`(() => {
             const card = ${OPENAI_CARD};
             let scroller = card.parentElement;
@@ -208,7 +250,7 @@ class OpenAiServerRun {
 
     async cloneWithConsent(server: MockTtsServer, sample: string): Promise<void> {
         await this.setOpenAi(
-            `{ baseUrl: ${JSON.stringify(server.baseUrl)}, serverApiKey: '${SERVER_KEY}', voiceId: 'voice_papa' }`,
+            `{ baseUrl: ${JSON.stringify(server.baseUrl)}, apiKey: '${SERVER_KEY}', voiceId: 'voice_papa' }`,
         );
         await this.openOpenAiSettings();
         await this.cdp.waitFor(
@@ -323,20 +365,20 @@ async function until(condition: () => boolean, timeoutMs: number): Promise<boole
 
 const TEXT = {
     fr: {
-        restore: 'Rétablir la valeur par défaut',
-        serverKey: 'Clé API du serveur',
+        compatible: 'Serveur compatible OpenAI',
         openAiKey: 'Clé API OpenAI',
         getKey: 'Obtenir une clé API',
         answers: 'Le serveur répond',
         unreachable: 'Le serveur de voix est injoignable',
+        setUp: "Indiquez l'adresse de votre serveur de voix pour commencer",
     },
     en: {
-        restore: 'Restore default',
-        serverKey: 'Server API key',
+        compatible: 'OpenAI-compatible server',
         openAiKey: 'OpenAI API Key',
         getKey: 'Get API key',
         answers: 'The server answers',
         unreachable: 'The voice server cannot be reached',
+        setUp: 'Enter the address of your voice server to start',
     },
 } as const;
 
@@ -380,51 +422,57 @@ async function main(): Promise<void> {
         });
 
         await run.setOpenAi(
-            `{ apiKey: 'sk-official-never-sent', baseUrl: ${JSON.stringify(openServer.baseUrl)} }`,
+            `{ baseUrl: ${JSON.stringify(openServer.baseUrl)} }`,
             `readIntroduction: false, autoSwitchVoice: true, highlightMode: 'sentence', rate: 1.5, segmentGapMs: 100,`,
         );
         await run.readSermon(openServer);
-        run.check(
-            'the OpenAI key never reached a custom server',
-            !JSON.stringify([...openServer.requests, ...lockedServer.requests]).includes(
-                'sk-official-never-sent',
-            ),
-        );
 
         for (const language of ['fr', 'en'] as const) {
             const text = TEXT[language];
             await run.setLanguage(language);
+            await run.shotProviderList(language);
 
-            await run.setOpenAi(
-                `{ apiKey: 'sk-official-never-sent', baseUrl: undefined, model: undefined, voiceId: undefined }`,
-            );
+            await run.setProvider('openai', `{ apiKey: '${OPENAI_KEY}' }`);
             await run.captureState(
                 'official',
                 language,
-                `document.getElementById('tts-openai-base-url')?.value === 'https://api.openai.com/v1'`,
+                `Boolean(document.getElementById('tts-openai-key'))`,
                 (t) => [
                     [
                         'shows the OpenAI key and its link',
                         t.includes(text.openAiKey) && t.includes(text.getKey),
                     ],
-                    ['has no Restore default', !t.includes(text.restore)],
+                    ['has no server address', !t.includes('http://')],
                     ['is tagged Internet', t.includes('Internet')],
                 ],
             );
 
+            await run.setOpenAi(`{ baseUrl: undefined, apiKey: undefined, voiceId: undefined }`);
+            await run.captureState(
+                'compatible-not-configured',
+                language,
+                `(${OPENAI_CARD}?.innerText ?? '').includes(${JSON.stringify(text.setUp)})`,
+                (t) => [
+                    [
+                        'says how to set it up, with an example',
+                        t.includes('http://localhost:8000/v1'),
+                    ],
+                    ['names the provider', t.includes(text.compatible)],
+                ],
+            );
+
             await run.setOpenAi(
-                `{ apiKey: 'sk-official-never-sent', baseUrl: ${JSON.stringify(lockedServer.baseUrl)}, serverApiKey: '${SERVER_KEY}' }`,
+                `{ baseUrl: ${JSON.stringify(lockedServer.baseUrl)}, apiKey: '${SERVER_KEY}' }`,
             );
             await run.captureState(
-                'custom-voices',
+                'compatible-voices',
                 language,
                 `(${OPENAI_CARD}?.innerText ?? '').includes(${JSON.stringify(text.answers)})`,
                 (t) => [
                     [
-                        'shows Restore default and the server key',
-                        t.includes(text.restore) && t.includes(text.serverKey),
+                        'hides the OpenAI key and its link',
+                        !t.includes(text.getKey) && !t.includes(text.openAiKey),
                     ],
-                    ['hides the OpenAI key link', !t.includes(text.getKey)],
                     ['is tagged Local', t.includes('Local')],
                 ],
             );
@@ -439,23 +487,19 @@ async function main(): Promise<void> {
                 )
                 .catch(() => undefined);
             await sleep(400);
-            await run.shot(`custom-voices-list-${language}-dark`);
+            await run.shot(`compatible-voices-list-${language}-dark`);
 
-            await run.setOpenAi(
-                `{ apiKey: 'sk-official-never-sent', baseUrl: 'http://127.0.0.1:9/v1' }`,
-            );
+            await run.setOpenAi(`{ baseUrl: 'http://127.0.0.1:9/v1' }`);
             await run.captureState(
-                'custom-error',
+                'compatible-error',
                 language,
                 `Boolean(${OPENAI_CARD}?.querySelector('.ant-alert-error'))`,
                 (t) => [['explains the server cannot be reached', t.includes(text.unreachable)]],
             );
 
-            await run.setOpenAi(
-                `{ apiKey: 'sk-official-never-sent', baseUrl: ${JSON.stringify(openServer.baseUrl)}, serverApiKey: undefined }`,
-            );
+            await run.setOpenAi(`{ baseUrl: ${JSON.stringify(openServer.baseUrl)} }`);
             await run.captureState(
-                'custom-no-key',
+                'compatible-no-key',
                 language,
                 `(${OPENAI_CARD}?.innerText ?? '').includes(${JSON.stringify(text.answers)})`,
                 (t) => [['lists the voices without a key', t.includes(text.answers)]],
@@ -464,6 +508,12 @@ async function main(): Promise<void> {
         await run.setLanguage('fr');
         await run.cloneFlow(lockedServer, openServer);
 
+        run.check(
+            'the OpenAI key never reached either OpenAI-compatible server',
+            !JSON.stringify([...openServer.requests, ...lockedServer.requests]).includes(
+                OPENAI_KEY,
+            ),
+        );
         const locked = lockedServer.requests.filter((r) => r.path !== '/v1/audio/speech');
         run.check(
             'the locked server only ever got its own key',

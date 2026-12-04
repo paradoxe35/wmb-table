@@ -13,7 +13,7 @@ import type {
     TtsSettings,
     TtsVoice,
 } from '@shared/tts.types';
-import { openAiTtsLocality } from '@shared/openai-tts-server';
+import { compatibleServerLocality } from '@shared/openai-tts-server';
 
 const { Text } = Typography;
 
@@ -81,7 +81,7 @@ export function providerConfigUpdate(
     };
 }
 
-const CONNECTION_FIELDS: (keyof TtsProviderSettings)[] = ['apiKey', 'serverApiKey', 'baseUrl'];
+const CONNECTION_FIELDS: (keyof TtsProviderSettings)[] = ['apiKey', 'baseUrl'];
 
 /** A change of key or server: saved at once, then the providers and language support are rechecked. */
 export function changesProviderConnection(partial: Partial<TtsSettings>): boolean {
@@ -89,12 +89,14 @@ export function changesProviderConnection(partial: Partial<TtsSettings>): boolea
     return configs.some((cfg) => cfg && CONNECTION_FIELDS.some((field) => field in cfg));
 }
 
-/** Where a provider reads from; the OpenAI voice is Local when pointed at a server nearby. */
+/** Where a provider reads from; an OpenAI-compatible server nearby is Local. */
 export function providerLocality(
     settings: TtsSettings,
     provider: TtsProviderType,
 ): TtsProviderLocality {
-    if (provider === 'openai') return openAiTtsLocality(settings.providers.openai ?? {});
+    if (provider === 'openai-compatible') {
+        return compatibleServerLocality(settings.providers['openai-compatible'] ?? {});
+    }
     return PROVIDER_CATALOG[provider].locality;
 }
 

@@ -204,8 +204,12 @@ describe('TtsService voice of a reading', () => {
     it('caches under the model key the provider gives, so servers and their defaults never mix', async () => {
         const modelFor = async (baseUrl?: string) => {
             lookedUp.length = 0;
-            stored = settings({}, 'openai');
-            stored.providers.openai = { voiceId: 'alloy', model: 'tts-1', baseUrl };
+            stored = settings({}, baseUrl ? 'openai-compatible' : 'openai');
+            stored.providers[baseUrl ? 'openai-compatible' : 'openai'] = {
+                voiceId: 'alloy',
+                model: 'tts-1',
+                baseUrl,
+            };
             await new TtsService().startPlayback(SEGMENTS.slice(0, 1), 'fr');
             return lookedUp[0].model;
         };

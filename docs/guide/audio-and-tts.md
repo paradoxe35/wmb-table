@@ -81,6 +81,16 @@ Voix en ligne de très bonne qualité. Compte nécessaire.
 
 Pour obtenir une clé API : [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
 
+### Serveur compatible OpenAI
+
+Pour lire avec votre propre serveur de voix, par exemple auto-hébergé (Pocket TTS, Kokoro, Speaches…). Il suffit qu’il comprenne l’API vocale d’OpenAI.
+
+1. indiquez l’adresse du serveur, par exemple `http://localhost:8000/v1`
+2. ajoutez une clé API seulement si votre serveur en demande une
+3. choisissez un modèle et une voix dans la liste du serveur, ou saisissez-les
+
+Un serveur sur votre ordinateur ou votre réseau local est marqué `Local`. Votre clé OpenAI n’est jamais envoyée à ce serveur. Si le serveur sait cloner des voix, vous pouvez en ajouter depuis les réglages.
+
 <DocScreenshot src="/screenshots/fr/fr-settings-tts-provider-list.png" alt="Liste des fournisseurs de lecture audio" width="748" height="423" />
 
 ## Choisir une voix

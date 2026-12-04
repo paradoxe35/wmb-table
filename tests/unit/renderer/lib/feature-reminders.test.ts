@@ -31,10 +31,13 @@ describe('feature reminders visibility', () => {
 });
 
 describe('isTtsConfigured with the OpenAI voice', () => {
-    const openAi = (openai: Record<string, string>) => ({
+    const openAi = (
+        openai: Record<string, string>,
+        activeProvider: 'openai' | 'openai-compatible' = 'openai',
+    ) => ({
         ...createDefaultTtsSettings(),
-        activeProvider: 'openai' as const,
-        providers: { ...createDefaultTtsSettings().providers, openai },
+        activeProvider,
+        providers: { ...createDefaultTtsSettings().providers, [activeProvider]: openai },
     });
 
     it('needs the OpenAI key for the official server', () => {
@@ -42,7 +45,14 @@ describe('isTtsConfigured with the OpenAI voice', () => {
         expect(isTtsConfigured(openAi({ apiKey: 'sk' }), [])).toBe(true);
     });
 
-    it('needs no key for a custom server', () => {
-        expect(isTtsConfigured(openAi({ baseUrl: 'http://localhost:8000/v1' }), [])).toBe(true);
+    it('needs an address, and no key, for an OpenAI-compatible server', () => {
+        expect(isTtsConfigured(openAi({}, 'openai-compatible'), [])).toBe(false);
+        expect(isTtsConfigured(openAi({ apiKey: 'k' }, 'openai-compatible'), [])).toBe(false);
+        const server = { baseUrl: 'http://localhost:8000/v1' };
+        expect(isTtsConfigured(openAi(server, 'openai-compatible'), [])).toBe(true);
+    });
+
+    it('does not count an address left in OpenAI settings', () => {
+        expect(isTtsConfigured(openAi({ baseUrl: 'http://localhost:8000/v1' }), [])).toBe(false);
     });
 });

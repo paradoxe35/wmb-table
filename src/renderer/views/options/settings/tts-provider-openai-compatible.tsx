@@ -5,19 +5,31 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { languageLabel, voiceLanguageCode } from '@shared/tts.types';
 import type { TtsProviderSettings, TtsVoice } from '@shared/tts.types';
-import { customServerDefaultModel } from '@shared/openai-tts-server';
+import {
+    compatibleServerConnection,
+    customServerDefaultModel,
+    normalizeOpenAiTtsBaseUrl,
+    type OpenAiTtsConnection,
+} from '@shared/openai-tts-server';
 import { normalizeApiKey } from '@shared/ai-provider-input';
 import DebouncedInput from '@renderer/components/debounced-input';
 import { useResolvedUiLanguage } from '@renderer/hooks';
 import { useDebouncedCommit } from '@renderer/hooks/use-debounced-commit';
 import { getTtsErrorText } from '@renderer/lib/tts-error';
-import { Field, useSettingsSpeechLanguage } from './tts-shared';
+import { describeBaseUrlProblem } from './ai-shared';
+import {
+    Field,
+    providerConfigUpdate,
+    useSettingsSpeechLanguage,
+    type ProviderConfigProps,
+} from './tts-shared';
 import { useOpenAiServerCatalog, type ServerCatalogState } from './use-openai-server-catalog';
 import { useOpenAiVoiceCloning } from './use-openai-voice-cloning';
 import ClonedVoicesSection, { ClonedTag } from './tts-openai-voice-clone';
 
 const { Text } = Typography;
 const FREE_TEXT_DELAY_MS = 500;
+const EXAMPLE_ADDRESS = 'http://localhost:8000/v1';
 
 type AutoCompleteOptions = NonNullable<React.ComponentProps<typeof AutoComplete>['options']>;
 
@@ -190,46 +202,42 @@ function CatalogStatus({ state, onRefresh }: { state: ServerCatalogState; onRefr
     );
 }
 
-export default function OpenAiServerFields({
+function addressError(t: TFunction, value: string): string | undefined {
+    if (!value.trim()) return undefined;
+    const check = normalizeOpenAiTtsBaseUrl(value);
+    return check.ok ? undefined : describeBaseUrlProblem(t, check.problem);
+}
+
+function cleanAddress(value: string): string {
+    const check = normalizeOpenAiTtsBaseUrl(value);
+    return check.ok ? check.url : value.trim();
+}
+
+function ServerFields({
     cfg,
-    baseUrl,
+    connection,
     onChange,
 }: {
     cfg: TtsProviderSettings;
-    baseUrl: string;
+    connection: OpenAiTtsConnection;
     onChange: (patch: Partial<TtsProviderSettings>) => void;
 }) {
     const { t } = useTranslation();
     const uiLanguage = useResolvedUiLanguage();
     const speechLanguage = useSettingsSpeechLanguage();
-    const serverKey = normalizeApiKey(cfg.serverApiKey);
-    const catalogState = useOpenAiServerCatalog(baseUrl, serverKey);
-    const cloning = useOpenAiVoiceCloning({ kind: 'custom', baseUrl, serverApiKey: serverKey });
+    const { baseUrl, apiKey } = connection;
+    const catalogState = useOpenAiServerCatalog(baseUrl, apiKey);
+    const cloning = useOpenAiVoiceCloning({ kind: 'compatible', baseUrl, apiKey });
     const { models, voices } = catalogState.catalog;
 
     async function deleteVoice(voiceId: string) {
-        await window.api.tts.deleteClonedVoice('openai', voiceId);
+        await window.api.tts.deleteClonedVoice('openai-compatible', voiceId);
         if (cfg.voiceId === voiceId) onChange({ voiceId: undefined });
         await catalogState.refresh();
     }
 
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="small">
-            <Field
-                label={t('Clé API du serveur')}
-                hint={t(
-                    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.",
-                )}
-            >
-                <DebouncedInput
-                    id="tts-openai-server-key"
-                    password
-                    value={cfg.serverApiKey ?? ''}
-                    placeholder={t('Optionnel')}
-                    normalize={(value) => value.trim()}
-                    onChange={(value) => onChange({ serverApiKey: normalizeApiKey(value) })}
-                />
-            </Field>
             <CatalogStatus state={catalogState} onRefresh={() => void catalogState.refresh()} />
             <Field label={t('Modèle')}>
                 <FreeTextSelect
@@ -253,6 +261,7 @@ export default function OpenAiServerFields({
                 />
             </Field>
             <ClonedVoicesSection
+                provider="openai-compatible"
                 support={cloning}
                 voices={voices.filter((voice) => voice.isCloned)}
                 onCreated={(voice) => {
@@ -261,6 +270,73 @@ export default function OpenAiServerFields({
                 }}
                 onDelete={deleteVoice}
             />
+        </Space>
+    );
+}
+
+export default function OpenAiCompatibleConfig({ settings, onUpdate }: ProviderConfigProps) {
+    const { t } = useTranslation();
+    const cfg = settings.providers['openai-compatible'];
+    const connection = compatibleServerConnection(cfg);
+
+    function update(patch: Partial<TtsProviderSettings>) {
+        onUpdate(providerConfigUpdate(settings, 'openai-compatible', patch));
+    }
+
+    /** Models and voices belong to a server, so another address starts over at its defaults. */
+    function changeAddress(raw: string) {
+        const next = compatibleServerConnection({ baseUrl: raw });
+        if (next?.baseUrl === connection?.baseUrl) return;
+        update({ baseUrl: next?.baseUrl, model: undefined, voiceId: undefined });
+    }
+
+    return (
+        <Space orientation="vertical" style={{ width: '100%' }} size="small">
+            <Field
+                label={t('Adresse du serveur')}
+                hint={t(
+                    "L'adresse de votre serveur de voix compatible OpenAI, qui se termine en général par /v1.",
+                )}
+            >
+                <DebouncedInput
+                    id="tts-openai-base-url"
+                    value={cfg.baseUrl ?? ''}
+                    placeholder={EXAMPLE_ADDRESS}
+                    validate={(value) => addressError(t, value)}
+                    normalize={cleanAddress}
+                    onChange={changeAddress}
+                />
+            </Field>
+            <Field
+                label={t('Clé API')}
+                hint={t("Facultative : laissez vide si votre serveur n'en demande pas.")}
+            >
+                <DebouncedInput
+                    id="tts-openai-server-key"
+                    password
+                    value={cfg.apiKey ?? ''}
+                    placeholder={t('Optionnel')}
+                    normalize={(value) => value.trim()}
+                    onChange={(value) => update({ apiKey: normalizeApiKey(value) })}
+                />
+            </Field>
+            {connection ? (
+                <ServerFields
+                    key={connection.baseUrl}
+                    cfg={cfg}
+                    connection={connection}
+                    onChange={update}
+                />
+            ) : (
+                <Alert
+                    type="info"
+                    showIcon
+                    title={t(
+                        "Indiquez l'adresse de votre serveur de voix pour commencer, par exemple {{example}}.",
+                        { example: EXAMPLE_ADDRESS },
+                    )}
+                />
+            )}
         </Space>
     );
 }

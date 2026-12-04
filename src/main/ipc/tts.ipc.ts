@@ -84,10 +84,9 @@ export function registerTtsHandlers(): void {
 
     registerHandler(TtsChannels.cloneVoice, async (_event, providerType, request) => {
         const provider = parseTtsInput(ttsProviderTypeSchema, providerType, 'provider');
-        const checked =
-            provider === 'openai'
-                ? parseTtsInput(voiceCloneInputSchema, request, 'clone')
-                : request;
+        const checked = provider.startsWith('openai')
+            ? parseTtsInput(voiceCloneInputSchema, request, 'clone')
+            : request;
         return getTtsService().cloneVoice(provider, checked);
     });
 

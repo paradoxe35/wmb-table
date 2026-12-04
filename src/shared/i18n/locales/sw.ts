@@ -614,12 +614,6 @@ const sw: Record<string, string> = {
     'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
         'Seva ya sauti haipati modeli au sauti hii. Viangalie katika mipangilio ya Kusoma kwa sauti.',
     'Le serveur de voix a répondu : {{detail}}': 'Seva ya sauti imejibu: {{detail}}',
-    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
-        'Anwani ya OpenAI, au ya seva inayooana na OpenAI, kwa mfano kwenye kompyuta yako.',
-    'Rétablir la valeur par défaut': 'Rejesha chaguo-msingi',
-    'Clé API du serveur': 'Ufunguo wa API wa seva',
-    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
-        'Si lazima: iache tupu ikiwa seva yako haiombi. Ufunguo wako wa OpenAI hautumwi kamwe kwa seva hii.',
     'Connexion au serveur…': 'Inaunganisha na seva…',
     'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
         'Seva inajibu: modeli {{models}}, sauti {{voices}}.',
@@ -651,6 +645,17 @@ const sw: Record<string, string> = {
         'Seva hii ya sauti hairuhusu kunakili sauti.',
     "Le clonage de voix n'est pas activé pour ce compte OpenAI.":
         'Kunakili sauti hakujawezeshwa kwa akaunti hii ya OpenAI.',
+    'Serveur compatible OpenAI': 'Seva inayooana na OpenAI',
+    'Lit avec votre propre serveur de voix compatible OpenAI, par exemple auto-hébergé (Pocket TTS, Kokoro, Speaches…). Indiquez son adresse ci-dessous.':
+        'Inasoma kwa seva yako ya sauti inayooana na OpenAI, kwa mfano unayoiendesha mwenyewe (Pocket TTS, Kokoro, Speaches…). Andika anwani yake hapa chini.',
+    "L'adresse de votre serveur de voix compatible OpenAI, qui se termine en général par /v1.":
+        'Anwani ya seva yako ya sauti inayooana na OpenAI, ambayo kwa kawaida huishia na /v1.',
+    "Facultative : laissez vide si votre serveur n'en demande pas.":
+        'Si lazima: iache tupu ikiwa seva yako haiombi.',
+    "Indiquez l'adresse de votre serveur de voix pour commencer, par exemple {{example}}.":
+        'Andika anwani ya seva yako ya sauti ili kuanza, kwa mfano {{example}}.',
+    "Le serveur compatible OpenAI n'est pas configuré. Indiquez son adresse dans les paramètres de Lecture audio.":
+        'Seva inayooana na OpenAI haijawekwa. Andika anwani yake katika mipangilio ya Kusoma kwa sauti.',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'Huduma ya sauti ya Edge ina shughuli nyingi kwa sasa. Jaribu tena baada ya muda mfupi.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

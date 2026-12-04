@@ -45,6 +45,7 @@ import BrowserConfig from './tts-provider-browser';
 import SherpaConfig from './tts-provider-sherpa';
 import ElevenLabsConfig from './tts-provider-elevenlabs';
 import OpenAIConfig from './tts-provider-openai';
+import OpenAiCompatibleConfig from './tts-provider-openai-compatible';
 import EdgeConfig from './tts-provider-edge';
 import CartesiaConfig from './tts-provider-cartesia';
 import { buildDocsGuideLink } from '@renderer/utils/constants';
@@ -92,6 +93,8 @@ function ActiveProviderConfig({
             return (
                 <OpenAIConfig settings={settings} info={getInfo('openai')} onUpdate={onUpdate} />
             );
+        case 'openai-compatible':
+            return <OpenAiCompatibleConfig settings={settings} onUpdate={onUpdate} />;
         case 'edge':
             return <EdgeConfig settings={settings} info={getInfo('edge')} onUpdate={onUpdate} />;
         case 'cartesia':

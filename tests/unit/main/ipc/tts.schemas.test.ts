@@ -15,15 +15,15 @@ describe('openAiServerTargetSchema', () => {
         expect(parseTtsInput(openAiServerTargetSchema, { kind: 'official' }, 'target')).toEqual({
             kind: 'official',
         });
-        const custom = { kind: 'custom', baseUrl: 'http://127.0.0.1:8000/v1', serverApiKey: 'k' };
+        const custom = { kind: 'compatible', baseUrl: 'http://127.0.0.1:8000/v1', apiKey: 'k' };
         expect(parseTtsInput(openAiServerTargetSchema, custom, 'target')).toEqual(custom);
     });
 
     it.each([
-        { kind: 'custom', baseUrl: 'ftp://x/v1' },
-        { kind: 'custom', baseUrl: 'not a url' },
-        { kind: 'custom', baseUrl: 42 },
-        { kind: 'custom', baseUrl: 'http://x/v1', serverApiKey: 5 },
+        { kind: 'compatible', baseUrl: 'ftp://x/v1' },
+        { kind: 'compatible', baseUrl: 'not a url' },
+        { kind: 'compatible', baseUrl: 42 },
+        { kind: 'compatible', baseUrl: 'http://x/v1', apiKey: 5 },
         { kind: 'official', apiKey: 'sk' },
         { kind: 'other' },
         null,

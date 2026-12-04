@@ -77,23 +77,48 @@ describe('OpenAiProvider server address', () => {
         });
     });
 
-    it('never sends the OpenAI key to a custom server', async () => {
+    it('reads from OpenAI only, even with an address left in older settings', async () => {
+        routes['POST https://api.openai.com/v1/audio/speech'] = mp3Response;
+        const provider = new OpenAiProvider('official');
+        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL });
+
+        await provider.synthesize({ text: 'a', language: 'fr' });
+
+        expect(calls.map((call) => call.url)).toEqual(['https://api.openai.com/v1/audio/speech']);
+        expect(provider.type).toBe('openai');
+    });
+
+    it('sends no Authorization header to a compatible server without a key', async () => {
         routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
-        const provider = new OpenAiProvider();
-        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, voiceId: 'v', model: 'm' });
+        const provider = new OpenAiProvider('compatible');
+        provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
 
         await provider.synthesize({ text: 'Bonjour', language: 'fr' });
 
+        expect(provider.type).toBe('openai-compatible');
         expect(calls.every((call) => call.url.startsWith(LOCAL))).toBe(true);
         expect(calls.some((call) => call.url === `${LOCAL}/audio/speech`)).toBe(true);
         expect(calls.every((call) => call.headers.Authorization === undefined)).toBe(true);
-        expect(JSON.stringify(calls)).not.toContain('sk-official');
     });
 
-    it('sends the server key to the custom server', async () => {
+    it('is not configured until a compatible server has an address', async () => {
+        const provider = new OpenAiProvider('compatible');
+        provider.setConfig({ apiKey: 'k' });
+
+        expect(await provider.checkCompatibility('fr')).toEqual({
+            supported: false,
+            reason: 'not_configured',
+        });
+        await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
+            TTS_SERVER_ERRORS.notConfigured,
+        );
+        expect(calls).toHaveLength(0);
+    });
+
+    it('sends its own key to the compatible server', async () => {
         routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
-        const provider = new OpenAiProvider();
-        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, serverApiKey: 'local' });
+        const provider = new OpenAiProvider('compatible');
+        provider.setConfig({ baseUrl: LOCAL, apiKey: 'local' });
 
         await provider.synthesize({ text: 'a', language: 'fr', voiceId: 'v', model: 'm' });
 
@@ -104,25 +129,12 @@ describe('OpenAiProvider server address', () => {
 
     it('does not need a key for a custom server', async () => {
         routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
 
         expect(await provider.checkCompatibility('fr')).toEqual({ supported: true });
         await expect(provider.synthesize({ text: 'a', language: 'fr' })).resolves.toBeTruthy();
         expect((await provider.getInfo()).requiresApiKey).toBe(false);
-    });
-
-    it('goes back to OpenAI with its key once the default is restored', async () => {
-        routes['POST https://api.openai.com/v1/audio/speech'] = mp3Response;
-        const provider = new OpenAiProvider();
-        provider.setConfig({ apiKey: 'sk-official', baseUrl: LOCAL, serverApiKey: 'local' });
-        provider.setConfig({ apiKey: 'sk-official', serverApiKey: 'local' });
-
-        await provider.synthesize({ text: 'a', language: 'fr' });
-
-        expect(calls[0].url).toBe('https://api.openai.com/v1/audio/speech');
-        expect(calls[0].headers.Authorization).toBe('Bearer sk-official');
-        expect(calls[0].body).toMatchObject({ model: 'gpt-4o-mini-tts', voice: 'nova' });
     });
 
     it('uses the first listed model, and a listed voice of the language, when none is chosen', async () => {
@@ -135,7 +147,7 @@ describe('OpenAiProvider server address', () => {
                 ],
             });
         routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL });
 
         await provider.synthesize({ text: 'a', language: 'fr' });
@@ -152,7 +164,7 @@ describe('OpenAiProvider server address', () => {
             new Response(Buffer.from('RIFF\0\0\0\0WAVE'), {
                 headers: { 'Content-Type': 'audio/wav' },
             });
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
 
         const result = await provider.synthesize({ text: 'a', language: 'fr' });
@@ -162,7 +174,7 @@ describe('OpenAiProvider server address', () => {
 
     it('explains a refused key from a custom server', async () => {
         routes[`POST ${LOCAL}/audio/speech`] = () => new Response('no', { status: 401 });
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
 
         await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
@@ -179,7 +191,7 @@ describe('OpenAiProvider server address', () => {
                 });
             }),
         );
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL, voiceId: 'v', model: 'm' });
 
         await expect(provider.synthesize({ text: 'a', language: 'fr' })).rejects.toThrow(
@@ -208,35 +220,35 @@ describe('OpenAiProvider voice for the document language', () => {
         ['a cloned voice', 'papa'],
         ['a voice of no stated language', 'any_d'],
     ])('keeps %s the reader chose', async (_label, voiceId) => {
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL, voiceId };
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr', cfg)).toBeNull();
     });
 
     it('picks a voice of the document language when none is chosen', async () => {
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL };
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr', cfg)).toEqual({ voiceId: 'fr_b' });
     });
 
     it('switches to a voice of the document language', async () => {
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL, voiceId: 'en_a' };
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr', cfg)).toEqual({ voiceId: 'fr_b' });
     });
 
     it('keeps a chosen voice that already speaks the language', async () => {
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL, voiceId: 'fr_c' };
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('fr-CA', cfg)).toBeNull();
     });
 
     it('keeps the voice when no listed voice speaks the language', async () => {
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL, voiceId: 'en_a' };
         provider.setConfig(cfg);
         expect(await provider.resolveConfigForLanguage('de', cfg)).toBeNull();
@@ -262,7 +274,7 @@ describe('OpenAiProvider cache model key', () => {
     it('names the model a custom server really uses, and the server', async () => {
         let models = ['kokoro'];
         routes[`GET ${LOCAL}/models`] = () => Response.json({ data: models.map((id) => ({ id })) });
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         const cfg = { baseUrl: LOCAL };
         provider.setConfig(cfg);
 
@@ -318,7 +330,7 @@ describe('OpenAiProvider cloned voices', () => {
                 ],
             });
         routes[`POST ${LOCAL}/audio/speech`] = mp3Response;
-        const provider = new OpenAiProvider();
+        const provider = new OpenAiProvider('compatible');
         provider.setConfig({ baseUrl: LOCAL, model: 'm', voiceId: 'papa' });
 
         await provider.synthesize({ text: 'a', language: 'fr' });

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { isLocalNetworkBaseUrl } from '@shared/ai-provider-input';
 import {
     OPENAI_TTS_DEFAULT_BASE_URL,
+    compatibleServerConnection,
+    compatibleServerLocality,
     customServerDefaultModel,
+    officialOpenAiConnection,
     openAiServerConnection,
     normalizeOpenAiTtsBaseUrl,
-    openAiTtsLocality,
-    resolveOpenAiTtsConnection,
 } from '@shared/openai-tts-server';
 
 describe('normalizeOpenAiTtsBaseUrl', () => {
@@ -36,78 +37,41 @@ describe('normalizeOpenAiTtsBaseUrl', () => {
     });
 });
 
-describe('resolveOpenAiTtsConnection', () => {
-    it('uses the official server and key when no address is saved', () => {
-        expect(resolveOpenAiTtsConnection({ apiKey: ' sk-official ' })).toEqual({
+describe('officialOpenAiConnection', () => {
+    it('always reads from api.openai.com with the OpenAI key', () => {
+        expect(officialOpenAiConnection({ apiKey: ' sk-official ' })).toEqual({
             baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
             apiKey: 'sk-official',
             custom: false,
         });
-        expect(resolveOpenAiTtsConnection({})).toEqual({
+        expect(officialOpenAiConnection({})).toEqual({
             baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
             apiKey: undefined,
             custom: false,
         });
     });
 
-    it('never gives the official key to a custom server', () => {
-        const connection = resolveOpenAiTtsConnection({
-            apiKey: 'sk-official',
-            baseUrl: 'http://localhost:8000/v1',
-        });
-        expect(connection).toEqual({
-            baseUrl: 'http://localhost:8000/v1',
-            apiKey: undefined,
-            custom: true,
-        });
-    });
-
-    it('gives a custom server its own key', () => {
+    it('ignores an address left in older settings', () => {
         expect(
-            resolveOpenAiTtsConnection({
-                apiKey: 'sk-official',
-                baseUrl: 'http://localhost:8000/v1/',
-                serverApiKey: ' local-key ',
-            }),
-        ).toEqual({ baseUrl: 'http://localhost:8000/v1', apiKey: 'local-key', custom: true });
+            officialOpenAiConnection({ apiKey: 'sk', baseUrl: 'http://localhost:8000/v1' }).baseUrl,
+        ).toBe(OPENAI_TTS_DEFAULT_BASE_URL);
+    });
+});
+
+describe('compatibleServerConnection', () => {
+    it('is not configured without a usable address', () => {
+        expect(compatibleServerConnection({})).toBeNull();
+        expect(compatibleServerConnection({ baseUrl: '  ' })).toBeNull();
+        expect(compatibleServerConnection({ baseUrl: 'localhost:8000', apiKey: 'k' })).toBeNull();
     });
 
-    it.each([
-        'https://api.openai.com/v1',
-        'https://api.openai.com/v1/',
-        'https://API.openai.com/v1/audio/speech',
-        'https://api.openai.com',
-        'https://API.OpenAI.com/V1',
-        'HTTPS://api.openai.com/v1/',
-    ])('treats %j as the official server', (baseUrl) => {
+    it('reads from the saved address with its own key, or none', () => {
         expect(
-            resolveOpenAiTtsConnection({ apiKey: 'sk-official', baseUrl, serverApiKey: 'x' }),
-        ).toEqual({ baseUrl: OPENAI_TTS_DEFAULT_BASE_URL, apiKey: 'sk-official', custom: false });
-    });
-
-    it('does not treat plain http to OpenAI as the official server', () => {
-        const connection = resolveOpenAiTtsConnection({
-            apiKey: 'sk-official',
-            baseUrl: 'http://api.openai.com/v1',
-        });
-        expect(connection.custom).toBe(true);
-        expect(connection.apiKey).toBeUndefined();
-    });
-
-    it('falls back to the official server, with its key, when the saved address is unusable', () => {
-        expect(resolveOpenAiTtsConnection({ apiKey: 'sk', baseUrl: 'not a url' })).toEqual({
-            baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
-            apiKey: 'sk',
-            custom: false,
-        });
-    });
-
-    it('restoring the default (no address) brings the official key back', () => {
-        const cfg = { apiKey: 'sk-official', serverApiKey: 'local-key' };
-        expect(resolveOpenAiTtsConnection({ ...cfg, baseUrl: undefined }).apiKey).toBe(
-            'sk-official',
+            compatibleServerConnection({ baseUrl: 'http://localhost:8000/v1/', apiKey: ' k ' }),
+        ).toEqual({ baseUrl: 'http://localhost:8000/v1', apiKey: 'k', custom: true });
+        expect(compatibleServerConnection({ baseUrl: 'http://localhost:8000/v1' })?.apiKey).toBe(
+            undefined,
         );
-        expect(resolveOpenAiTtsConnection({ ...cfg, baseUrl: '' }).apiKey).toBe('sk-official');
     });
 });
 
@@ -154,19 +118,15 @@ describe('isLocalNetworkBaseUrl', () => {
     });
 });
 
-describe('openAiTtsLocality', () => {
-    it('is Internet for the official server, even with a stale local address key', () => {
-        expect(openAiTtsLocality({})).toBe('remote');
-        expect(openAiTtsLocality({ baseUrl: 'https://api.openai.com/v1' })).toBe('remote');
-    });
-
+describe('compatibleServerLocality', () => {
     it('is Local for a server on this computer or the local network', () => {
-        expect(openAiTtsLocality({ baseUrl: 'http://127.0.0.1:8000/v1' })).toBe('local');
-        expect(openAiTtsLocality({ baseUrl: 'http://192.168.1.4:8000/v1' })).toBe('local');
+        expect(compatibleServerLocality({ baseUrl: 'http://127.0.0.1:8000/v1' })).toBe('local');
+        expect(compatibleServerLocality({ baseUrl: 'http://192.168.1.4:8000/v1' })).toBe('local');
     });
 
-    it('is Internet for a custom server on the Internet', () => {
-        expect(openAiTtsLocality({ baseUrl: 'https://tts.example.org/v1' })).toBe('remote');
+    it('is Internet for a server on the Internet, or none yet', () => {
+        expect(compatibleServerLocality({ baseUrl: 'https://tts.example.org/v1' })).toBe('remote');
+        expect(compatibleServerLocality({})).toBe('remote');
     });
 });
 
@@ -179,38 +139,30 @@ describe('customServerDefaultModel', () => {
 
 describe('openAiServerConnection', () => {
     it('reads from OpenAI with the OpenAI key main has saved', () => {
-        expect(
-            openAiServerConnection({ kind: 'official' }, { apiKey: 'sk', serverApiKey: 'x' }),
-        ).toEqual({
+        expect(openAiServerConnection({ kind: 'official' }, { apiKey: 'sk' })).toEqual({
             baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
             apiKey: 'sk',
             custom: false,
         });
     });
 
-    it('gives a custom server only its own key, never the saved OpenAI key', () => {
+    it('gives a compatible server only its own key, never the saved OpenAI key', () => {
         expect(
             openAiServerConnection(
-                { kind: 'custom', baseUrl: 'http://localhost:8000/v1/', serverApiKey: 'local' },
+                { kind: 'compatible', baseUrl: 'http://localhost:8000/v1/', apiKey: 'local' },
                 { apiKey: 'sk' },
             ),
         ).toEqual({ baseUrl: 'http://localhost:8000/v1', apiKey: 'local', custom: true });
         expect(
             openAiServerConnection(
-                { kind: 'custom', baseUrl: 'http://localhost:8000/v1' },
+                { kind: 'compatible', baseUrl: 'http://localhost:8000/v1' },
                 { apiKey: 'sk' },
             ).apiKey,
         ).toBeUndefined();
     });
 
-    it('refuses a custom target that is really OpenAI or not a usable address', () => {
-        expect(() =>
-            openAiServerConnection(
-                { kind: 'custom', baseUrl: 'https://api.openai.com/v1', serverApiKey: 'k' },
-                {},
-            ),
-        ).toThrow("Cette URL n'est pas valide.");
-        expect(() => openAiServerConnection({ kind: 'custom', baseUrl: 'nope' }, {})).toThrow(
+    it('refuses a compatible target without a usable address', () => {
+        expect(() => openAiServerConnection({ kind: 'compatible', baseUrl: 'nope' }, {})).toThrow(
             "Cette URL n'est pas valide.",
         );
     });

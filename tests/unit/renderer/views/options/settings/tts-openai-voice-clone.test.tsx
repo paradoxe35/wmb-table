@@ -20,6 +20,8 @@ vi.mock('@renderer/hooks', async (importOriginal) => ({
 
 const { default: OpenAIConfig } =
     await import('@renderer/views/options/settings/tts-provider-openai');
+const { default: OpenAiCompatibleConfig } =
+    await import('@renderer/views/options/settings/tts-provider-openai-compatible');
 
 const LOCAL = 'http://127.0.0.1:8000/v1';
 const INFO = {
@@ -47,15 +49,25 @@ const api = {
     deleteClonedVoice: vi.fn(async () => undefined),
 };
 
-function renderConfig(openai: TtsProviderSettings) {
+let shown: 'openai' | 'openai-compatible' = 'openai';
+
+/** A config with an address is the OpenAI-compatible server's; one without is OpenAI's. */
+function renderConfig(cfg: TtsProviderSettings) {
     const onUpdate = vi.fn();
-    const settings = { providers: { openai } } as unknown as TtsSettings;
-    render(<OpenAIConfig settings={settings} info={INFO} onUpdate={onUpdate} />);
+    shown = cfg.baseUrl ? 'openai-compatible' : 'openai';
+    const settings = { providers: { [shown]: cfg } } as unknown as TtsSettings;
+    render(
+        shown === 'openai' ? (
+            <OpenAIConfig settings={settings} info={INFO} onUpdate={onUpdate} />
+        ) : (
+            <OpenAiCompatibleConfig settings={settings} onUpdate={onUpdate} />
+        ),
+    );
     return onUpdate;
 }
 
 const savedOpenAi = (onUpdate: ReturnType<typeof vi.fn>) =>
-    onUpdate.mock.calls.at(-1)![0].providers.openai as TtsProviderSettings;
+    onUpdate.mock.calls.at(-1)![0].providers[shown] as TtsProviderSettings;
 
 function wav(name: string): File {
     return new File([new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4])], name, { type: 'audio/wav' });
@@ -101,9 +113,9 @@ describe('cloned voices on a custom server', () => {
         await act(async () => {});
 
         expect(api.getOpenAiVoiceCloning).toHaveBeenCalledWith({
-            kind: 'custom',
+            kind: 'compatible',
             baseUrl: LOCAL,
-            serverApiKey: undefined,
+            apiKey: undefined,
         });
         expect(screen.queryByText(ADD)).toBeNull();
         expect(screen.queryByText('Voix clonées')).toBeNull();
@@ -111,7 +123,7 @@ describe('cloned voices on a custom server', () => {
 
     it('adds a voice in one step, with the permission box, when no consent is needed', async () => {
         api.getOpenAiVoiceCloning.mockResolvedValue(OPEN);
-        const onUpdate = renderConfig({ baseUrl: LOCAL, serverApiKey: 'k' });
+        const onUpdate = renderConfig({ baseUrl: LOCAL, apiKey: 'k' });
         await openDialog();
 
         expect(screen.queryByText('Enregistrement du consentement')).toBeNull();
@@ -129,7 +141,7 @@ describe('cloned voices on a custom server', () => {
         fireEvent.click(createButton());
 
         await waitFor(() => expect(api.cloneVoice).toHaveBeenCalledTimes(1));
-        expect(api.cloneVoice).toHaveBeenCalledWith('openai', {
+        expect(api.cloneVoice).toHaveBeenCalledWith('openai-compatible', {
             name: 'Voix de Papa',
             language: 'fr',
             audioBase64: Buffer.from([82, 73, 70, 70, 1, 2, 3, 4]).toString('base64'),
@@ -194,7 +206,7 @@ describe('cloned voices on a custom server', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Oui' }));
 
         await waitFor(() =>
-            expect(api.deleteClonedVoice).toHaveBeenCalledWith('openai', 'voice_1'),
+            expect(api.deleteClonedVoice).toHaveBeenCalledWith('openai-compatible', 'voice_1'),
         );
         await waitFor(() => expect(savedOpenAi(onUpdate)).toMatchObject({ voiceId: undefined }));
     });

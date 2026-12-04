@@ -13,9 +13,11 @@ import type {
 } from '@shared/tts.types';
 import { voiceLanguageCode } from '@shared/tts.types';
 import {
+    TTS_SERVER_ERRORS,
+    compatibleServerConnection,
+    compatibleServerLocality,
     customServerDefaultModel,
-    openAiTtsLocality,
-    resolveOpenAiTtsConnection,
+    officialOpenAiConnection,
     type OpenAiServerCatalog,
     type OpenAiTtsConnection,
 } from '@shared/openai-tts-server';
@@ -104,27 +106,40 @@ const SUPPORTED_LANGUAGES = [
     'af',
 ];
 
+export type OpenAiProviderKind = 'official' | 'compatible';
+
+/**
+ * OpenAI's speech API, read from api.openai.com (`official`) or from the reader's own
+ * OpenAI-compatible server (`compatible`). Each kind has its own saved settings and key.
+ */
 export class OpenAiProvider implements TtsProvider {
-    readonly type: TtsProviderType = 'openai';
+    readonly type: TtsProviderType;
+    private readonly kind: OpenAiProviderKind;
     private settings: TtsProviderSettings = {};
     private catalogCache: { key: string; catalog: OpenAiServerCatalog } | null = null;
 
+    constructor(kind: OpenAiProviderKind = 'official') {
+        this.kind = kind;
+        this.type = kind === 'official' ? 'openai' : 'openai-compatible';
+    }
+
     async getInfo(): Promise<TtsProviderInfo> {
-        const connection = this.connection();
-        const catalog = connection.custom ? this.cachedCatalog(connection) : null;
+        const connection = this.connectionFor(this.settings);
+        const catalog = connection?.custom ? this.cachedCatalog(connection) : null;
+        const official = this.kind === 'official';
         return {
-            type: 'openai',
-            locality: openAiTtsLocality(this.settings),
-            displayName: 'OpenAI TTS',
+            type: this.type,
+            locality: official ? 'remote' : compatibleServerLocality(this.settings),
+            displayName: official ? 'OpenAI TTS' : 'OpenAI-compatible TTS',
             supportedLanguages: SUPPORTED_LANGUAGES,
             supportsVoiceCloning: false,
             supportsStreaming: true,
-            voices: connection.custom ? (catalog?.voices ?? []) : officialVoices(),
-            defaultModel: connection.custom
-                ? customServerDefaultModel(catalog?.models ?? [])
-                : OFFICIAL_DEFAULT_MODEL,
-            availableModels: connection.custom ? (catalog?.models ?? []) : [...OPENAI_MODELS],
-            requiresApiKey: !connection.custom,
+            voices: official ? officialVoices() : (catalog?.voices ?? []),
+            defaultModel: official
+                ? OFFICIAL_DEFAULT_MODEL
+                : customServerDefaultModel(catalog?.models ?? []),
+            availableModels: official ? [...OPENAI_MODELS] : (catalog?.models ?? []),
+            requiresApiKey: official,
             requiresModelDownload: false,
         };
     }
@@ -133,24 +148,18 @@ export class OpenAiProvider implements TtsProvider {
         langCode: string,
         cfg?: TtsProviderSettings,
     ): Promise<TtsCompatibilityResult> {
-        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
+        const connection = this.connectionFor(cfg ?? this.settings);
+        if (!connection) return { supported: false, reason: 'not_configured' };
         if (connection.custom) return { supported: true };
-        if (!connection.apiKey) {
-            return { supported: false, reason: 'not_configured' };
-        }
-        const code = voiceLanguageCode(langCode);
-        if (!SUPPORTED_LANGUAGES.includes(code)) {
+        if (!connection.apiKey) return { supported: false, reason: 'not_configured' };
+        if (!SUPPORTED_LANGUAGES.includes(voiceLanguageCode(langCode))) {
             return { supported: false, reason: 'unsupported_language' };
         }
         return { supported: true };
     }
 
     async synthesize(request: TtsSynthesizeRequest): Promise<TtsSynthesizeResult> {
-        const connection = this.connection();
-        if (!connection.custom && !connection.apiKey) {
-            throw new Error("La clé API OpenAI n'est pas configurée.");
-        }
-
+        const connection = this.requireConnection();
         const { url, init } = speechRequest(connection, {
             model: await this.modelFor(connection, request.model),
             input: request.text,
@@ -184,7 +193,7 @@ export class OpenAiProvider implements TtsProvider {
     }
 
     async cloneVoice(request: TtsVoiceCloneRequest): Promise<TtsVoiceCloneResult> {
-        const voiceId = await createClonedVoice(this.connection(), {
+        const voiceId = await createClonedVoice(this.requireConnection(), {
             name: request.name,
             language: request.language ?? 'en',
             sample: {
@@ -199,13 +208,13 @@ export class OpenAiProvider implements TtsProvider {
     }
 
     async listClonedVoices(): Promise<TtsVoice[]> {
-        const connection = this.connection();
+        const connection = this.requireConnection();
         if (!connection.custom) return this.settings.clonedVoices ?? [];
         return listClonedVoices(connection);
     }
 
     async deleteClonedVoice(voiceId: string): Promise<void> {
-        await deleteClonedVoice(this.connection(), voiceId);
+        await deleteClonedVoice(this.requireConnection(), voiceId);
         this.catalogCache = null;
     }
 
@@ -213,8 +222,8 @@ export class OpenAiProvider implements TtsProvider {
         langCode: string,
         cfg?: TtsProviderSettings,
     ): Promise<Partial<TtsProviderSettings> | null> {
-        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
-        if (!connection.custom) return null;
+        const connection = this.connectionFor(cfg ?? this.settings);
+        if (!connection?.custom) return null;
         const voices = (await this.catalogOrNull(connection))?.voices ?? [];
         const language = voiceLanguageCode(langCode);
         if (cfg?.voiceId && !speaksOtherLanguages(voices, cfg.voiceId, language)) return null;
@@ -224,14 +233,14 @@ export class OpenAiProvider implements TtsProvider {
 
     /** Custom servers pick their default model from their list, so it belongs in the key. */
     async cacheModelKey(cfg?: TtsProviderSettings): Promise<string> {
-        const connection = resolveOpenAiTtsConnection(cfg ?? this.settings);
-        if (!connection.custom) return cfg?.model ?? '';
+        const connection = this.connectionFor(cfg ?? this.settings);
+        if (!connection?.custom) return cfg?.model ?? '';
         return `${await this.modelFor(connection, cfg?.model)}@${connection.baseUrl}`;
     }
 
     async effectiveVoiceId(voiceId: string | undefined, language: string) {
-        const connection = this.connection();
-        if (voiceId || !connection.custom) return voiceId;
+        const connection = this.connectionFor(this.settings);
+        if (voiceId || !connection?.custom) return voiceId;
         return this.voiceFor(connection, undefined, language);
     }
 
@@ -244,11 +253,22 @@ export class OpenAiProvider implements TtsProvider {
     }
 
     dispose(): void {
-        log.info('OpenAI TTS provider disposed');
+        log.info(`${this.type} TTS provider disposed`);
     }
 
-    private connection(): OpenAiTtsConnection {
-        return resolveOpenAiTtsConnection(this.settings);
+    private connectionFor(cfg: TtsProviderSettings): OpenAiTtsConnection | null {
+        return this.kind === 'official'
+            ? officialOpenAiConnection(cfg)
+            : compatibleServerConnection(cfg);
+    }
+
+    private requireConnection(): OpenAiTtsConnection {
+        const connection = this.connectionFor(this.settings);
+        if (!connection) throw new Error(TTS_SERVER_ERRORS.notConfigured);
+        if (!connection.custom && !connection.apiKey) {
+            throw new Error("La clé API OpenAI n'est pas configurée.");
+        }
+        return connection;
     }
 
     private async send(

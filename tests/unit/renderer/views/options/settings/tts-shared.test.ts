@@ -41,15 +41,22 @@ describe.each(UNITS)('sizes in %s', (language, kilo, mega, giga) => {
 describe('providerLocality', () => {
     const withOpenAi = (baseUrl?: string): TtsSettings => {
         const settings = createDefaultTtsSettings();
+        settings.providers['openai-compatible'] = { baseUrl };
         settings.providers.openai = { baseUrl };
         return settings;
     };
+    const compatible = (baseUrl?: string) =>
+        providerLocality(withOpenAi(baseUrl), 'openai-compatible');
 
-    it('follows the OpenAI server address', () => {
-        expect(providerLocality(withOpenAi(), 'openai')).toBe('remote');
-        expect(providerLocality(withOpenAi('http://localhost:8000/v1'), 'openai')).toBe('local');
-        expect(providerLocality(withOpenAi('http://192.168.0.11:8000'), 'openai')).toBe('local');
-        expect(providerLocality(withOpenAi('https://tts.example.org/v1'), 'openai')).toBe('remote');
+    it('follows the OpenAI-compatible server address', () => {
+        expect(compatible()).toBe('remote');
+        expect(compatible('http://localhost:8000/v1')).toBe('local');
+        expect(compatible('http://192.168.0.11:8000')).toBe('local');
+        expect(compatible('https://tts.example.org/v1')).toBe('remote');
+    });
+
+    it('keeps OpenAI TTS on the Internet', () => {
+        expect(providerLocality(withOpenAi('http://localhost:8000/v1'), 'openai')).toBe('remote');
     });
 
     it('keeps the catalog locality of the other providers', () => {
@@ -62,7 +69,6 @@ describe('providerLocality', () => {
 describe('changesProviderConnection', () => {
     it.each([
         [{ apiKey: 'sk' }, true],
-        [{ serverApiKey: 'k' }, true],
         [{ baseUrl: undefined }, true],
         [{ voiceId: 'nova' }, false],
     ])('%j -> %s', (openai, expected) => {

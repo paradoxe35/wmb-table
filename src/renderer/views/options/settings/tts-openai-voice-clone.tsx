@@ -104,7 +104,10 @@ function AudioFilePicker({
     );
 }
 
+type OpenAiProviderType = 'openai' | 'openai-compatible';
+
 interface AddClonedVoiceModalProps {
+    provider: OpenAiProviderType;
     open: boolean;
     support: VoiceCloningSupport;
     onClose: () => void;
@@ -112,6 +115,7 @@ interface AddClonedVoiceModalProps {
 }
 
 export function AddClonedVoiceModal({
+    provider,
     open,
     support,
     onClose,
@@ -152,7 +156,7 @@ export function AddClonedVoiceModal({
             const upload = await readUpload(sample);
             const consent =
                 support.consentRequired && consentClip ? await readUpload(consentClip) : undefined;
-            const { voiceId } = await window.api.tts.cloneVoice('openai', {
+            const { voiceId } = await window.api.tts.cloneVoice(provider, {
                 name: name.trim(),
                 language,
                 audioBase64: upload.audioBase64,
@@ -263,6 +267,7 @@ export function AddClonedVoiceModal({
 }
 
 interface ClonedVoicesSectionProps {
+    provider: OpenAiProviderType;
     support: VoiceCloningSupport;
     voices: TtsVoice[];
     onCreated: (voice: TtsVoice) => void;
@@ -271,6 +276,7 @@ interface ClonedVoicesSectionProps {
 
 /** Shown only when the server can clone voices. */
 export default function ClonedVoicesSection({
+    provider,
     support,
     voices,
     onCreated,
@@ -323,6 +329,7 @@ export default function ClonedVoicesSection({
                 {t('Ajouter une voix clonée')}
             </Button>
             <AddClonedVoiceModal
+                provider={provider}
                 open={adding}
                 support={support}
                 onClose={() => setAdding(false)}

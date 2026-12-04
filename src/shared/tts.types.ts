@@ -51,6 +51,12 @@ export const PROVIDER_CATALOG = {
         free: false,
         apiKeyUrl: 'https://platform.openai.com/api-keys',
     },
+    'openai-compatible': {
+        label: 'Serveur compatible OpenAI',
+        locality: 'local',
+        hint: 'Lit avec votre propre serveur de voix compatible OpenAI, par exemple auto-hébergé (Pocket TTS, Kokoro, Speaches…). Indiquez son adresse ci-dessous.',
+        free: false,
+    },
 } as const satisfies Record<string, TtsProviderMeta>;
 
 export type TtsProviderType = keyof typeof PROVIDER_CATALOG;
@@ -86,10 +92,8 @@ export interface TtsProviderInfo {
 export interface TtsProviderSettings {
     apiKey?: string;
     apiEndpoint?: string;
-    /** OpenAI only: an OpenAI-compatible server to read from instead of api.openai.com. */
+    /** OpenAI-compatible server only: its address, e.g. `http://localhost:8000/v1`. */
     baseUrl?: string;
-    /** OpenAI only: the key for `baseUrl`, kept apart so the OpenAI key never leaves OpenAI. */
-    serverApiKey?: string;
     /** OpenAI only: voices cloned on api.openai.com, which cannot list them. */
     clonedVoices?: TtsVoice[];
     model?: string;
@@ -597,6 +601,7 @@ export function createDefaultTtsSettings(): TtsSettings {
             sherpa: {},
             elevenlabs: {},
             openai: {},
+            'openai-compatible': {},
             edge: {},
             cartesia: {},
         },

@@ -616,12 +616,6 @@ const pt: Record<string, string> = {
     'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.':
         'O servidor de voz não encontra este modelo ou esta voz. Verifique-os nas configurações de Leitura em voz alta.',
     'Le serveur de voix a répondu : {{detail}}': 'O servidor de voz respondeu: {{detail}}',
-    "L'adresse d'OpenAI, ou celle d'un serveur compatible OpenAI, par exemple sur votre ordinateur.":
-        'O endereço da OpenAI, ou o de um servidor compatível com a OpenAI, por exemplo no seu computador.',
-    'Rétablir la valeur par défaut': 'Restaurar o padrão',
-    'Clé API du serveur': 'Chave de API do servidor',
-    "Facultative : laissez vide si votre serveur n'en demande pas. Votre clé OpenAI n'est jamais envoyée à ce serveur.":
-        'Opcional: deixe em branco se o seu servidor não pedir uma. A sua chave da OpenAI nunca é enviada a este servidor.',
     'Connexion au serveur…': 'A ligar ao servidor…',
     'Le serveur répond : {{models}} modèle(s), {{voices}} voix.':
         'O servidor responde: {{models}} modelo(s), {{voices}} voz(es).',
@@ -653,6 +647,17 @@ const pt: Record<string, string> = {
         'Este servidor de voz não permite clonar vozes.',
     "Le clonage de voix n'est pas activé pour ce compte OpenAI.":
         'A clonagem de voz não está ativada para esta conta da OpenAI.',
+    'Serveur compatible OpenAI': 'Servidor compatível com OpenAI',
+    'Lit avec votre propre serveur de voix compatible OpenAI, par exemple auto-hébergé (Pocket TTS, Kokoro, Speaches…). Indiquez son adresse ci-dessous.':
+        'Lê com o seu próprio servidor de voz compatível com OpenAI, por exemplo auto-hospedado (Pocket TTS, Kokoro, Speaches…). Indique o endereço abaixo.',
+    "L'adresse de votre serveur de voix compatible OpenAI, qui se termine en général par /v1.":
+        'O endereço do seu servidor de voz compatível com OpenAI, que normalmente termina em /v1.',
+    "Facultative : laissez vide si votre serveur n'en demande pas.":
+        'Opcional: deixe em branco se o seu servidor não pedir uma.',
+    "Indiquez l'adresse de votre serveur de voix pour commencer, par exemple {{example}}.":
+        'Indique o endereço do seu servidor de voz para começar, por exemplo {{example}}.',
+    "Le serveur compatible OpenAI n'est pas configuré. Indiquez son adresse dans les paramètres de Lecture audio.":
+        'O servidor compatível com OpenAI não está configurado. Indique o endereço nas configurações de Leitura em voz alta.',
     'Le service de voix Edge est momentanément surchargé. Réessayez dans un instant.':
         'O serviço de voz do Edge está sobrecarregado no momento. Tente novamente em instantes.',
     'Connexion internet indisponible. Vérifiez votre connexion et réessayez.':

@@ -23,8 +23,8 @@ async function providerFor(
     cfg: Record<string, string> = {},
 ) {
     server = await startMockTtsServer(options);
-    const provider = new OpenAiProvider();
-    provider.setConfig({ apiKey: 'sk-official-never-sent', baseUrl: server.baseUrl, ...cfg });
+    const provider = new OpenAiProvider('compatible');
+    provider.setConfig({ baseUrl: server.baseUrl, ...cfg });
     return provider;
 }
 
@@ -94,7 +94,7 @@ describe('OpenAI voice against an OpenAI-compatible server', () => {
     it('sends the server key when the server asks for one', async () => {
         const provider = await providerFor(
             { apiKey: 'server-secret' },
-            { serverApiKey: 'server-secret', voiceId: 'fr_anne', model: 'pocket-tts' },
+            { apiKey: 'server-secret', voiceId: 'fr_anne', model: 'pocket-tts' },
         );
         await provider.synthesize({ text: 'Bonjour.', language: 'fr' });
         const catalog = await provider.listServerCatalog({
@@ -107,7 +107,6 @@ describe('OpenAI voice against an OpenAI-compatible server', () => {
         expect(server!.requests.every((r) => r.authorization === 'Bearer server-secret')).toBe(
             true,
         );
-        expect(JSON.stringify(server!.requests)).not.toContain('sk-official-never-sent');
     });
 
     it('explains a missing or wrong server key', async () => {
@@ -244,10 +243,10 @@ describe('cloned voices on an OpenAI-compatible server', () => {
         expect(catalog.voices.filter((v) => !v.isCloned)).toHaveLength(3);
     });
 
-    it('sends the server key, never the OpenAI key, when cloning', async () => {
+    it('sends the server key when cloning', async () => {
         const provider = await providerFor(
             { cloning: 'open', apiKey: 'server-secret' },
-            { serverApiKey: 'server-secret' },
+            { apiKey: 'server-secret' },
         );
         await provider.cloneVoice({
             name: 'A',
@@ -257,6 +256,5 @@ describe('cloned voices on an OpenAI-compatible server', () => {
         expect(server!.requests.every((r) => r.authorization === 'Bearer server-secret')).toBe(
             true,
         );
-        expect(JSON.stringify(server!.requests)).not.toContain('sk-official-never-sent');
     });
 });

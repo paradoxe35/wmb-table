@@ -24,9 +24,9 @@ export function useOpenAiServerCatalog(baseUrl: string, apiKey: string | undefin
         setState((current) => ({ ...current, status: 'loading', error: undefined }));
         try {
             const catalog = await window.api.tts.listOpenAiServerCatalog({
-                kind: 'custom',
+                kind: 'compatible',
                 baseUrl,
-                serverApiKey: apiKey,
+                apiKey,
             });
             if (request === latestRequestRef.current) setState({ status: 'ready', catalog });
         } catch (error) {

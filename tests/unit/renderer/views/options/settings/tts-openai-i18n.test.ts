@@ -6,11 +6,12 @@ import es from '@shared/i18n/locales/es';
 import pt from '@shared/i18n/locales/pt';
 import sw from '@shared/i18n/locales/sw';
 import { TTS_SERVER_ERRORS, TTS_SERVER_REPLY_KEY } from '@shared/openai-tts-server';
+import { PROVIDER_CATALOG } from '@shared/tts.types';
 
 const settingsDir = resolve(__dirname, '../../../../../../src/renderer/views/options/settings');
 const FILES = [
     'tts-provider-openai.tsx',
-    'tts-openai-server-fields.tsx',
+    'tts-provider-openai-compatible.tsx',
     'tts-openai-voice-clone.tsx',
 ];
 const LITERAL_KEY = /\bt\(\s*(['"])((?:\\.|(?!\1).)+)\1/g;
@@ -25,12 +26,15 @@ describe('OpenAI voice settings translations', () => {
             ...FILES.flatMap((file) => keysIn(readFileSync(join(settingsDir, file), 'utf8'))),
             ...Object.values(TTS_SERVER_ERRORS),
             TTS_SERVER_REPLY_KEY,
+            PROVIDER_CATALOG['openai-compatible'].label,
+            PROVIDER_CATALOG['openai-compatible'].hint,
         ]),
     ];
 
     it('finds the keys it checks', () => {
-        expect(keys).toContain('Rétablir la valeur par défaut');
-        expect(keys).toContain('Clé API du serveur');
+        expect(keys).toContain('Ajouter une voix clonée');
+        expect(keys).toContain("Facultative : laissez vide si votre serveur n'en demande pas.");
+        expect(keys).toContain('Serveur compatible OpenAI');
     });
 
     it.each([

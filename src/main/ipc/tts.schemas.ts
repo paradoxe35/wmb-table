@@ -27,9 +27,9 @@ export const openAiServerTargetSchema: z.ZodType<OpenAiServerTarget> = z.discrim
     [
         z.strictObject({ kind: z.literal('official') }),
         z.strictObject({
-            kind: z.literal('custom'),
+            kind: z.literal('compatible'),
             baseUrl: httpBaseUrlSchema,
-            serverApiKey: z.string().max(MAX_KEY_LENGTH).optional(),
+            apiKey: z.string().max(MAX_KEY_LENGTH).optional(),
         }),
     ],
 );

@@ -31,6 +31,7 @@ La aplicación puede usar:
 - Cartesia TTS
 - ElevenLabs TTS
 - OpenAI TTS
+- Servidor compatible con OpenAI: su propio servidor de voz, por ejemplo autoalojado (Pocket TTS, Kokoro, Speaches…). Indique su dirección, por ejemplo `http://localhost:8000/v1`, y una clave API solo si el servidor la pide. Su clave de OpenAI nunca se envía a este servidor.
 
 `Edge TTS (Microsoft)` ya está disponible y es útil si usted quiere muchas voces y muchos idiomas sin crear una cuenta.
 

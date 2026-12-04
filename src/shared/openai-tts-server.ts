@@ -7,11 +7,10 @@ import {
 } from './ai-provider-input';
 
 export const OPENAI_TTS_DEFAULT_BASE_URL = 'https://api.openai.com/v1';
-const OPENAI_ORIGIN = 'https://api.openai.com';
 const CUSTOM_SERVER_FALLBACK_MODEL = 'tts-1';
 const SPEECH_PATH = /\/audio\/speech\/*$/i;
 
-/** Where the OpenAI voice reads from, and the only key that may travel there. */
+/** Where a voice reads from, and the only key that travels there. */
 export interface OpenAiTtsConnection {
     baseUrl: string;
     apiKey?: string;
@@ -59,42 +58,7 @@ export function normalizeOpenAiTtsBaseUrl(raw: string | undefined): BaseUrlCheck
     return normalizeBaseUrl(check.url.replace(SPEECH_PATH, ''));
 }
 
-function isOfficialServer(url: string): boolean {
-    const parsed = new URL(url);
-    const path = parsed.pathname.toLowerCase();
-    return parsed.origin === OPENAI_ORIGIN && ['/', '/v1'].includes(path);
-}
-
-/**
- * Which server the settings ask about. The OpenAI key is never sent by the renderer: main reads
- * the saved one, so no caller can pair it with a custom address.
- */
-export type OpenAiServerTarget =
-    { kind: 'official' } | { kind: 'custom'; baseUrl: string; serverApiKey?: string };
-
-export function openAiServerConnection(
-    target: OpenAiServerTarget,
-    saved: TtsProviderSettings,
-): OpenAiTtsConnection {
-    if (target.kind === 'official') return resolveOpenAiTtsConnection({ apiKey: saved.apiKey });
-    const connection = resolveOpenAiTtsConnection(target);
-    if (!connection.custom) {
-        throw new Error("Cette URL n'est pas valide.");
-    }
-    return connection;
-}
-
-export const TTS_CLONE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-
-/**
- * The official key goes to api.openai.com only; a custom server gets its own key, or none.
- * An unusable saved address falls back to the official server rather than guessing.
- */
-export function resolveOpenAiTtsConnection(cfg: TtsProviderSettings): OpenAiTtsConnection {
-    const check = normalizeOpenAiTtsBaseUrl(cfg.baseUrl);
-    if (check.ok && !isOfficialServer(check.url)) {
-        return { baseUrl: check.url, apiKey: normalizeApiKey(cfg.serverApiKey), custom: true };
-    }
+export function officialOpenAiConnection(cfg: TtsProviderSettings): OpenAiTtsConnection {
     return {
         baseUrl: OPENAI_TTS_DEFAULT_BASE_URL,
         apiKey: normalizeApiKey(cfg.apiKey),
@@ -102,9 +66,35 @@ export function resolveOpenAiTtsConnection(cfg: TtsProviderSettings): OpenAiTtsC
     };
 }
 
-export function openAiTtsLocality(cfg: TtsProviderSettings): TtsProviderLocality {
-    const connection = resolveOpenAiTtsConnection(cfg);
-    return connection.custom && isLocalNetworkBaseUrl(connection.baseUrl) ? 'local' : 'remote';
+/** Null until a usable address is saved: the provider is not configured yet. */
+export function compatibleServerConnection(cfg: TtsProviderSettings): OpenAiTtsConnection | null {
+    const check = normalizeOpenAiTtsBaseUrl(cfg.baseUrl);
+    if (!check.ok) return null;
+    return { baseUrl: check.url, apiKey: normalizeApiKey(cfg.apiKey), custom: true };
+}
+
+/**
+ * Which server the settings ask about. The OpenAI key is never sent by the renderer: main reads
+ * the saved one, so no caller can pair it with another server's address.
+ */
+export type OpenAiServerTarget =
+    { kind: 'official' } | { kind: 'compatible'; baseUrl: string; apiKey?: string };
+
+export function openAiServerConnection(
+    target: OpenAiServerTarget,
+    savedOfficial: TtsProviderSettings,
+): OpenAiTtsConnection {
+    if (target.kind === 'official') return officialOpenAiConnection(savedOfficial);
+    const connection = compatibleServerConnection(target);
+    if (!connection) throw new Error("Cette URL n'est pas valide.");
+    return connection;
+}
+
+export const TTS_CLONE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export function compatibleServerLocality(cfg: TtsProviderSettings): TtsProviderLocality {
+    const connection = compatibleServerConnection(cfg);
+    return connection && isLocalNetworkBaseUrl(connection.baseUrl) ? 'local' : 'remote';
 }
 
 export function customServerDefaultModel(listedModels: readonly string[]): string {
@@ -120,6 +110,8 @@ export const TTS_SERVER_ERRORS = {
         'Le serveur de voix ne trouve pas ce modèle ou cette voix. Vérifiez-les dans les paramètres de Lecture audio.',
     cloningUnsupported: 'Ce serveur de voix ne permet pas de cloner des voix.',
     cloningNotEnabled: "Le clonage de voix n'est pas activé pour ce compte OpenAI.",
+    notConfigured:
+        "Le serveur compatible OpenAI n'est pas configuré. Indiquez son adresse dans les paramètres de Lecture audio.",
 } as const;
 
 /** Prefix of a server's own error text; the renderer shows it with `TTS_SERVER_REPLY_KEY`. */
