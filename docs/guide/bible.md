@@ -20,9 +20,9 @@ Le chapitre s’ouvre ensuite dans la lecture.
 
 ## Votre première Bible
 
-Les Bibles ne sont pas incluses dans l’installation : l’application les télécharge. Au premier lancement, dès que vous avez choisi la langue de votre bibliothèque, elle télécharge la version principale de cette langue, par exemple Louis Segond en français ou King James en anglais. L’avancement s’affiche dans l’onglet `Bible`. Quand la langue n’a aucune Bible, elle télécharge la King James.
+Les Bibles ne sont pas incluses dans l’installation. Tant qu’aucune version de la langue de votre bibliothèque n’est téléchargée, l’onglet `Bible` propose la première version de cette langue, par exemple Louis Segond en français ou King James en anglais. Quand la langue n’a aucune Bible, il propose la King James. Un clic la télécharge, un cercle montre l’avancement, et l’application l’utilise dès qu’elle est prête.
 
-Tant qu’aucune version de la langue de votre bibliothèque n’est téléchargée, l’onglet `Bible` montre un bouton avec le nom d’une version de cette langue. Un clic la télécharge, et l’application l’utilise dès qu’elle est prête. Une Bible d’une autre langue ne la remplace pas. Sans connexion internet, la liste des versions s’affiche dès que vous êtes connecté.
+La même proposition apparaît dans un onglet de chapitre, dans la recherche biblique et dans le choix des références d’une note. Une Bible d’une autre langue ne la remplace pas. Sans connexion internet, la liste des versions s’affiche dès que vous êtes connecté.
 
 ## Changer de version biblique
 

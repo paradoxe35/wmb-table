@@ -94,10 +94,6 @@ function placeBible(fileName: string, verses = FRENCH_VERSES): void {
     writeBible(join(dataDir, 'bibles', fileName), verses);
 }
 
-function removeBible(fileName: string): void {
-    rmSync(join(dataDir, 'bibles', fileName));
-}
-
 async function setUp(options: { language: string; selection?: string | null; online?: boolean }) {
     config.contentLanguage = options.language;
     config.selection = options.selection ?? null;
@@ -134,99 +130,91 @@ afterEach(async () => {
     rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
-describe('a fresh install', () => {
-    it('claims the library language default once, then downloads and activates it', async () => {
+describe('a new profile', () => {
+    it('downloads nothing on its own and lists the library language first version first', async () => {
         const { bibleService } = await launch({ language: 'fr' });
 
-        expect(await call(BibleChannels.claimFirstDownload)).toBe('lsg');
-        expect(config.selection).toBe('lsg');
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-
-        await call(BibleChannels.downloadVersion, 'lsg');
-
-        expect(bibleService.getActiveVersion()?.abbreviation).toBe('lsg');
-        expect(sendToRendererMock).toHaveBeenCalledWith(
-            expect.anything(),
-            PushChannels.bibleDownloaded,
-            { abbreviation: 'lsg' },
-        );
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-    });
-
-    it('claims KJV for English', async () => {
-        await launch({ language: 'en' });
-
-        expect(await call(BibleChannels.claimFirstDownload)).toBe('kjv');
-    });
-
-    it('claims KJV when the index has no Bible for the library language', async () => {
-        await launch({ language: 'sw' });
-
-        expect(await call(BibleChannels.claimFirstDownload)).toBe('kjv');
-    });
-
-    it('does not claim again on the next launch when the download never finished', async () => {
-        await launch({ language: 'fr' });
-        expect(await call(BibleChannels.claimFirstDownload)).toBe('lsg');
-
-        vi.resetModules();
-        handlers.clear();
-        await launch({ language: 'fr', selection: config.selection });
-
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-        const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
-        expect(versions[0]).toMatchObject({ abbreviation: 'lsg', available: false });
-    });
-
-    it('does not download again after the user removed the Bible', async () => {
-        const { database, bibleService } = await launch({ language: 'fr' });
-        await call(BibleChannels.claimFirstDownload);
-        await call(BibleChannels.downloadVersion, 'lsg');
-        bibleService.closeBibleDb();
-        removeBible('bible.fr-lsg.sqlite');
-
-        database.switchBibleLanguage('fr');
-
-        expect(bibleService.getActiveVersion()).toBeNull();
-        expect(config.selection).toBe('lsg');
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-    });
-
-    it('offline, lists nothing and claims nothing until the index arrives', async () => {
-        await launch({ language: 'fr', online: false });
-
-        expect(await call(BibleChannels.getVersions)).toEqual([]);
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-
-        githubDownloadMock.mockImplementation(async () => Response.json(RELEASE_INDEX));
-        await call(BibleChannels.refreshIndex);
-
-        expect(await call(BibleChannels.claimFirstDownload)).toBe('lsg');
-    });
-});
-
-describe('a user of the bundled Bibles', () => {
-    it('keeps LSG selected and is offered LSG first when its file is gone', async () => {
-        const { bibleService } = await launch({ language: 'fr', selection: 'lsg' });
-
-        expect(bibleService.getActiveVersion()).toBeNull();
-        expect(config.selection).toBe('lsg');
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
         const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
         expect(versions.map((version) => [version.abbreviation, version.available])).toEqual([
             ['lsg', false],
             ['darby', false],
         ]);
         expect(versions[0]).not.toHaveProperty('type');
+        expect(bibleService.getActiveVersion()).toBeNull();
     });
 
-    it('gets LSG back as the active Bible once downloaded', async () => {
-        const { bibleService } = await launch({ language: 'fr', selection: 'lsg' });
+    it('opens the version the user downloads', async () => {
+        const { bibleService } = await launch({ language: 'fr' });
 
         await call(BibleChannels.downloadVersion, 'lsg');
 
         expect(bibleService.getActiveVersion()?.abbreviation).toBe('lsg');
         expect(config.selection).toBe('lsg');
+        expect(sendToRendererMock).toHaveBeenCalledWith(
+            expect.anything(),
+            PushChannels.bibleDownloaded,
+            { abbreviation: 'lsg' },
+        );
+    });
+
+    it('proposes King James when the index has no Bible for the library language', async () => {
+        await launch({ language: 'sw' });
+
+        const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
+        expect(versions.map((version) => version.abbreviation)).toEqual(['kjv']);
+    });
+
+    it('reads King James when the library language has no Bible and King James is downloaded', async () => {
+        placeBible('bible.en-kjv.sqlite', ENGLISH_VERSES);
+        const { bibleService } = await launch({ language: 'sw' });
+
+        expect(bibleService.getActiveVersion()?.abbreviation).toBe('kjv');
+    });
+
+    it('lists nothing offline before the index ever arrived', async () => {
+        await launch({ language: 'fr', online: false });
+
+        expect(await call(BibleChannels.getVersions)).toEqual([]);
+        expect(await call(BibleChannels.isIndexCurrent)).toBe(false);
+
+        githubDownloadMock.mockImplementation(async () => Response.json(RELEASE_INDEX));
+        await call(BibleChannels.refreshIndex);
+
+        expect(await call(BibleChannels.isIndexCurrent)).toBe(true);
+    });
+});
+
+describe('downloads finishing', () => {
+    it('opens a version when two downloads of the language finished together', async () => {
+        const { bibleService } = await launch({ language: 'fr' });
+        placeBible('bible.fr-lsg.sqlite');
+        placeBible('bible.fr-darby.sqlite');
+
+        await call(BibleChannels.downloadVersion, 'darby');
+
+        expect(bibleService.getActiveVersion()?.abbreviation).toBe('lsg');
+    });
+
+    it('does not open a download of the language the user just left', async () => {
+        const { database, bibleService } = await launch({ language: 'fr' });
+        config.contentLanguage = 'en';
+        database.switchBibleLanguage('en');
+
+        await call(BibleChannels.downloadVersion, 'lsg');
+
+        expect(bibleService.getActiveVersion()).toBeNull();
+        const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
+        expect(versions.map((version) => version.abbreviation)).toEqual(['kjv', 'asv']);
+    });
+});
+
+describe('a user of the bundled Bibles', () => {
+    it('is offered LSG first when its file is gone', async () => {
+        const { bibleService } = await launch({ language: 'fr', selection: 'lsg' });
+
+        expect(bibleService.getActiveVersion()).toBeNull();
+        const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
+        expect(versions[0]).toMatchObject({ abbreviation: 'lsg', available: false });
     });
 
     it('keeps reading another downloaded version of the language', async () => {
@@ -237,16 +225,6 @@ describe('a user of the bundled Bibles', () => {
         database.switchBibleLanguage('fr');
 
         expect(bibleService.getActiveVersion()?.abbreviation).toBe('darby');
-        expect(config.selection).toBe('darby');
-    });
-
-    it('is offered its library language, not KJV, when KJV was only a fallback', async () => {
-        const { bibleService } = await launch({ language: 'es', selection: 'kjv' });
-
-        expect(bibleService.getActiveVersion()).toBeNull();
-        expect(await call(BibleChannels.claimFirstDownload)).toBeNull();
-        const versions = await call<BibleVersionInfo[]>(BibleChannels.getVersions);
-        expect(versions.map((version) => version.abbreviation)).toEqual(['rv1909']);
     });
 
     it('does not read a downloaded Bible of another language', async () => {

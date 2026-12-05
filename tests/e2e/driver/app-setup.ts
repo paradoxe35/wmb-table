@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { GITHUB_RELEASE_DOWNLOAD_BASE } from '@shared/constants';
 import type { AppProcess } from './app-process';
 import type { CdpSession } from './cdp';
 
@@ -117,6 +118,42 @@ function seedBookPack(app: AppProcess, options: AppSetupOptions, language: strin
     return true;
 }
 
+interface BibleIndexEntry {
+    langCode: string;
+    abbreviation: string;
+    fileName: string;
+}
+
+/**
+ * Bibles are never downloaded by the app on its own; the run seeds the one the Bible tab offers
+ * for the library language (King James without one), cached once like the language packs.
+ */
+async function seedBible(
+    app: AppProcess,
+    options: Pick<AppSetupOptions, 'cacheDir'>,
+    language: string,
+): Promise<void> {
+    const response = await fetch(`${GITHUB_RELEASE_DOWNLOAD_BASE}/bible-index.json`);
+    if (!response.ok) throw new Error(`Bible index download failed: HTTP ${response.status}`);
+    const index = (await response.json()) as BibleIndexEntry[];
+    const version =
+        index.find((entry) => entry.langCode === language) ??
+        index.find((entry) => entry.abbreviation === 'kjv');
+    if (!version) throw new Error(`No Bible for "${language}" in the release index`);
+
+    const cached = join(options.cacheDir, version.fileName);
+    if (!existsSync(cached)) {
+        mkdirSync(options.cacheDir, { recursive: true });
+        const file = await fetch(`${GITHUB_RELEASE_DOWNLOAD_BASE}/${version.fileName}`);
+        if (!file.ok) throw new Error(`Bible download failed: HTTP ${file.status}`);
+        writeFileSync(`${cached}.part`, Buffer.from(await file.arrayBuffer()));
+        renameSync(`${cached}.part`, cached);
+    }
+    const biblesDir = join(app.appDataDir, 'databases', 'bibles');
+    mkdirSync(biblesDir, { recursive: true });
+    copyFileSync(cached, join(biblesDir, version.fileName));
+}
+
 /** Lists the models like the settings page does, which is also how the app learns their limits. */
 async function configureMockProvider(cdp: CdpSession, options: AppSetupOptions): Promise<void> {
     const provider = {
@@ -152,6 +189,7 @@ export async function setUpApp(
     const languageCode = await installLanguagePack(cdp, app, options);
     const bookPackSeeded = seedBookPack(app, options, 'en');
     if (languageCode !== 'en') seedBookPack(app, options, languageCode);
+    await seedBible(app, options, languageCode);
     await cdp.evaluate(snoozeFeatureReminders());
     await cdp.evaluate(`(async () => {
         await window.api.app.setUiLanguage('fr');
@@ -161,10 +199,6 @@ export async function setUpApp(
     })()`);
     await configureMockProvider(cdp, options);
     await cdp.reload();
-    await cdp.waitFor(
-        'window.api.bible.getActiveVersion()',
-        'the Bible the app downloads for the library language',
-        600_000,
-    );
+    await cdp.waitFor('window.api.bible.getActiveVersion()', 'the seeded Bible');
     return { languageCode, bookPackSeeded };
 }

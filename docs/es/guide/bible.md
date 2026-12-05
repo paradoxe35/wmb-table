@@ -16,9 +16,9 @@ La Biblia se abre desde la pestaña `Biblia` del panel derecho.
 
 ## Su primera Biblia
 
-Las Biblias no vienen en el instalador: la aplicación las descarga. En el primer inicio, en cuanto ha elegido el idioma de su biblioteca, descarga la versión principal de ese idioma, por ejemplo Louis Segond en francés o King James en inglés. El avance se muestra en la pestaña `Biblia`. Cuando el idioma no tiene ninguna Biblia, descarga la King James.
+Las Biblias no vienen en el instalador. Mientras no haya ninguna versión descargada del idioma de su biblioteca, la pestaña `Biblia` propone la primera versión de ese idioma, por ejemplo Louis Segond en francés o King James en inglés. Cuando el idioma no tiene ninguna Biblia, propone la King James. Un clic la descarga, un círculo muestra el avance, y la aplicación la usa en cuanto está lista.
 
-Mientras no haya ninguna versión descargada del idioma de su biblioteca, la pestaña `Biblia` muestra un botón con el nombre de una versión de ese idioma. Un clic la descarga, y la aplicación la usa en cuanto está lista. Una Biblia de otro idioma no la sustituye. Sin conexión a internet, la lista de versiones aparece en cuanto se conecta.
+La misma propuesta aparece en una pestaña de capítulo, en la búsqueda bíblica y en la elección de referencias de una nota. Una Biblia de otro idioma no la sustituye. Sin conexión a internet, la lista de versiones aparece en cuanto se conecta.
 
 ## Cambiar la versión bíblica
 

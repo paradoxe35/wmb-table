@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Progress, Result, Space, Tooltip } from 'antd';
+import { Button, Result, Space, Tooltip } from 'antd';
 import {
     CloudDownloadOutlined,
     LeftOutlined,
@@ -52,37 +52,37 @@ import {
 } from '@shared/tts.types';
 import { useAppStore } from '@renderer/stores';
 import { useBibleStore } from '@renderer/stores/bible.store';
-import { startBibleDownload } from '@renderer/hooks/use-bible-versions';
+import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
+import { DownloadVersionButton } from '@renderer/components/layout/sidebar-bible-browser';
 
 // ---------------------------------------------------------------------------
 // Version not downloaded (like the book view's missing pack)
 // ---------------------------------------------------------------------------
 
-function BibleVersionMissing({ abbreviation }: { abbreviation: string }) {
+function BibleVersionMissing({ version }: { version: BibleVersionInfo | null }) {
     const { t } = useTranslation();
-    const progress = useBibleStore((s) => s.downloadProgress[abbreviation]);
-    const isDownloading = progress != null;
+    const { downloadProgress, handleDownload } = useBibleVersions();
+    const canDownload = useBibleStore((s) => s.indexCurrent) && version !== null;
 
     return (
         <Result
             icon={<CloudDownloadOutlined />}
             title={t('Cette version de la Bible n’est pas téléchargée')}
-            subTitle={t('Téléchargez-la pour lire ce chapitre.')}
+            subTitle={
+                canDownload
+                    ? t('Téléchargez-la pour lire ce chapitre.')
+                    : t('La liste des Bibles se charge dès que vous êtes connecté à internet.')
+            }
             extra={
-                <Button
-                    type="primary"
-                    disabled={isDownloading}
-                    icon={
-                        isDownloading ? (
-                            <Progress type="circle" size={14} percent={progress} showInfo={false} />
-                        ) : (
-                            <CloudDownloadOutlined />
-                        )
-                    }
-                    onClick={() => startBibleDownload(abbreviation)}
-                >
-                    {t('Télécharger')}
-                </Button>
+                canDownload && (
+                    <div style={{ display: 'inline-flex', width: 240 }}>
+                        <DownloadVersionButton
+                            version={version}
+                            progress={downloadProgress[version.abbreviation]}
+                            onDownload={handleDownload}
+                        />
+                    </div>
+                )
             }
         />
     );
@@ -356,8 +356,8 @@ export default function BibleDocumentView() {
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const listedBibleVersions = useBibleStore((s) => s.versions);
-    const [allBibleVersions, setAllBibleVersions] = useState<BibleVersionInfo[]>(
-        cachedBibleVersions ?? [],
+    const [allBibleVersions, setAllBibleVersions] = useState<BibleVersionInfo[] | null>(
+        cachedBibleVersions,
     );
 
     const bookCode = activeTab?.bibleBook;
@@ -372,15 +372,21 @@ export default function BibleDocumentView() {
             return null;
         }
 
+        if (activeBibleVersion?.abbreviation === bibleVersionAbbreviation) {
+            return activeBibleVersion;
+        }
+
         return (
-            allBibleVersions.find((version) => version.abbreviation === bibleVersionAbbreviation) ??
-            (activeBibleVersion?.abbreviation === bibleVersionAbbreviation
-                ? activeBibleVersion
-                : null)
+            allBibleVersions?.find(
+                (version) => version.abbreviation === bibleVersionAbbreviation,
+            ) ?? null
         );
     }, [activeBibleVersion, allBibleVersions, bibleVersionAbbreviation]);
 
-    const versionMissing = activeTabVersion?.available === false;
+    const versionMissing =
+        !!bibleVersionAbbreviation &&
+        allBibleVersions !== null &&
+        activeTabVersion?.available !== true;
 
     const bibleLang =
         activeTabVersion?.langCode ?? activeBibleVersion?.langCode ?? contentLanguage ?? '';
@@ -508,7 +514,7 @@ export default function BibleDocumentView() {
     if (versionMissing) {
         return (
             <div className="mock-browser-content">
-                <BibleVersionMissing abbreviation={bibleVersionAbbreviation} />
+                <BibleVersionMissing version={activeTabVersion} />
             </div>
         );
     }

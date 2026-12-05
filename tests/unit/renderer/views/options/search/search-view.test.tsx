@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@renderer/i18n';
 import { useAppStore, useSearchStore } from '@renderer/stores';
+import { useBibleStore } from '@renderer/stores/bible.store';
 import Search from '@renderer/views/options/search/search-view';
 import { LOUIS_SEGOND, bibleResult, bookHit, bookResult, createApi } from './search-fixtures';
 
@@ -251,20 +252,32 @@ describe('Bible corpus', () => {
 
     it('says when no Bible is installed and does not search', async () => {
         useAppStore.setState({ activeBibleVersion: null });
+        useBibleStore.setState({ versions: [], indexCurrent: false });
         setCorpus('bible');
         render(<Search />);
         searchFor('Esprit');
 
-        expect(await screen.findByText('Aucune Bible disponible pour cette langue')).toBeTruthy();
+        expect(
+            await screen.findByText(
+                'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+            ),
+        ).toBeTruthy();
         await new Promise((resolve) => setTimeout(resolve, 150));
         expect(api.bible.search).not.toHaveBeenCalled();
     });
 
-    it('treats a Bible that is not downloaded as missing', async () => {
-        useAppStore.setState({ activeBibleVersion: { ...LOUIS_SEGOND, available: false } });
+    it('offers the download of the library language Bible', async () => {
+        const missing = { ...LOUIS_SEGOND, available: false };
+        useAppStore.setState({ activeBibleVersion: null });
+        useBibleStore.setState({ versions: [missing], indexCurrent: true, downloadProgress: {} });
         setCorpus('bible');
         render(<Search />);
-        expect(screen.getByText('Aucune Bible disponible pour cette langue')).toBeTruthy();
+        expect(
+            screen.getByText('Téléchargez une version de la Bible pour cette langue.'),
+        ).toBeTruthy();
+
+        fireEvent.click(screen.getByText(LOUIS_SEGOND.name));
+        expect(api.bible.downloadVersion).toHaveBeenCalledWith('LSG');
     });
 
     it('pages through the verses', async () => {

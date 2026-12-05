@@ -12,7 +12,7 @@ import { normalizeBibleAbbreviation } from '@shared/types';
 const BIBLE_INDEX_FILE = 'bible-index.json';
 const READONLY_SQLITE_MMAP_SIZE = 64 * 1024 * 1024;
 const READONLY_SQLITE_CACHE_SIZE = -4000;
-const FALLBACK_BIBLE_LANGUAGE = 'en';
+const FALLBACK_BIBLE_ABBREVIATION = 'kjv';
 
 // Cache the remote index fetch for 24 hours to avoid unnecessary network requests
 const remoteIndexCache = new SimpleCache<BibleVersion[]>('bible-index', 24 * 60 * 60 * 1000);
@@ -62,6 +62,11 @@ async function fetchRemoteIndexFromRelease(): Promise<BibleVersion[]> {
     return ((await response.json()) as BibleVersion[]).map(normalizeBibleVersion);
 }
 
+/** True while the index is a fresh fetch, not a stale copy or one cached by an older release. */
+export function isBibleIndexCurrent(): boolean {
+    return remoteIndexCache.get() !== null;
+}
+
 /** The cached release index, stale or not; empty until it has been fetched once. */
 export function loadBibleIndex(): BibleVersion[] {
     if (bibleIndex) return bibleIndex;
@@ -108,29 +113,20 @@ export function getBibleVersionsForLanguage(langCode: string): BibleVersion[] {
 }
 
 /**
- * The Bible follows the library language. English stands in only when the index has no version
+ * The Bible follows the library language. King James stands in only when the index has no version
  * of that language; a downloaded Bible of another language never does.
  */
-export function resolveBibleLanguage(index: BibleVersion[], langCode: string): string | null {
-    if (index.some((version) => version.langCode === langCode)) {
-        return langCode;
-    }
-    if (index.some((version) => version.langCode === FALLBACK_BIBLE_LANGUAGE)) {
-        return FALLBACK_BIBLE_LANGUAGE;
-    }
-    return null;
-}
-
 export function resolveBibleVersionsForDisplay(
     index: BibleVersion[],
     langCode: string,
 ): BibleVersion[] {
-    const bibleLanguage = resolveBibleLanguage(index, langCode);
-    return bibleLanguage ? getVersionsForLanguageFromIndex(index, bibleLanguage) : [];
-}
-
-export function getBibleLanguage(langCode: string): string | null {
-    return resolveBibleLanguage(loadBibleIndex(), langCode);
+    const versions = getVersionsForLanguageFromIndex(index, langCode);
+    if (versions.length > 0) {
+        return versions;
+    }
+    return index
+        .map(normalizeBibleVersion)
+        .filter((version) => version.abbreviation === FALLBACK_BIBLE_ABBREVIATION);
 }
 
 export function getBibleVersionsForResolvedLanguage(langCode: string): BibleVersion[] {
@@ -139,20 +135,6 @@ export function getBibleVersionsForResolvedLanguage(langCode: string): BibleVers
 
 function getAvailableBibleVersionsForResolvedLanguage(langCode: string): BibleVersion[] {
     return getBibleVersionsForResolvedLanguage(langCode).filter(isBibleAvailable);
-}
-
-/**
- * A fresh install has no Bible selected and none downloaded: it gets the first version of its
- * Bible language, which the index lists as that language's default.
- */
-export function getFirstBibleToDownload(
-    langCode: string,
-    selectedAbbreviation: string | null,
-): BibleVersion | null {
-    if (selectedAbbreviation || loadBibleIndex().some(isBibleAvailable)) {
-        return null;
-    }
-    return getBibleVersionsForResolvedLanguage(langCode)[0] ?? null;
 }
 
 export function getBibleVersionToAutoActivateAfterDownload(

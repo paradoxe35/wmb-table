@@ -103,13 +103,10 @@ describe('the Bible language rule', () => {
         ]);
     });
 
-    it('shows English when the index has no version of the library language', async () => {
+    it('shows King James alone when the index has no version of the library language', async () => {
         const { resolveBibleVersionsForDisplay } = await loadService();
 
-        expect(abbreviations(resolveBibleVersionsForDisplay(RELEASE_INDEX, 'sw'))).toEqual([
-            'kjv',
-            'asv',
-        ]);
+        expect(abbreviations(resolveBibleVersionsForDisplay(RELEASE_INDEX, 'sw'))).toEqual(['kjv']);
     });
 
     it('shows nothing when the index is unavailable', async () => {
@@ -118,7 +115,7 @@ describe('the Bible language rule', () => {
         expect(resolveBibleVersionsForDisplay([], 'fr')).toEqual([]);
     });
 
-    it('shows nothing when the index has neither the library language nor English', async () => {
+    it('shows nothing when the index has neither the library language nor King James', async () => {
         const { resolveBibleVersionsForDisplay } = await loadService();
 
         expect(resolveBibleVersionsForDisplay([RV], 'fr')).toEqual([]);
@@ -130,12 +127,30 @@ describe('the Bible language rule', () => {
         const service = await loadService();
 
         expect(abbreviations(service.getBibleVersionsForResolvedLanguage('es'))).toEqual(['rv']);
-        expect(service.getBibleLanguage('es')).toBe('es');
-        expect(service.getBibleLanguage('sw')).toBe('en');
     });
 });
 
 describe('the remote index', () => {
+    it('is current only after a fresh fetch', async () => {
+        cacheIndex('bible-index', [LSG], false);
+        githubDownloadMock.mockRejectedValue(new TypeError('fetch failed'));
+        const { refreshRemoteIndex, isBibleIndexCurrent } = await loadService();
+
+        await refreshRemoteIndex();
+        expect(isBibleIndexCurrent()).toBe(false);
+
+        githubDownloadMock.mockResolvedValue(Response.json([LSG]));
+        await refreshRemoteIndex();
+        expect(isBibleIndexCurrent()).toBe(true);
+    });
+
+    it('is not current when only the index of an older release is cached', async () => {
+        cacheIndex('bible-remote-index', [DARBY]);
+        const { isBibleIndexCurrent } = await loadService();
+
+        expect(isBibleIndexCurrent()).toBe(false);
+    });
+
     it('is empty before it was ever fetched', async () => {
         const { loadBibleIndex } = await loadService();
 
@@ -284,11 +299,18 @@ describe('the active Bible', () => {
         expect(getResolvedBibleVersionForLanguage('es', 'lsg')).toBeNull();
     });
 
-    it('opens English when the library language has no Bible in the index', async () => {
+    it('opens King James when the library language has no Bible in the index', async () => {
+        download(KJV, ASV);
+        const { switchBibleForLanguage } = await loadService();
+
+        expect(switchBibleForLanguage('sw', 'asv')?.abbreviation).toBe('kjv');
+    });
+
+    it('opens nothing for that language while King James is not downloaded', async () => {
         download(ASV);
         const { switchBibleForLanguage } = await loadService();
 
-        expect(switchBibleForLanguage('sw', null)?.abbreviation).toBe('asv');
+        expect(switchBibleForLanguage('sw', null)).toBeNull();
     });
 
     it('activates a download that is the only downloaded version of the Bible language', async () => {
@@ -312,48 +334,10 @@ describe('the active Bible', () => {
         expect(getBibleVersionToAutoActivateAfterDownload('fr', 'kjv')).toBeNull();
     });
 
-    it('activates English for a library language without a Bible', async () => {
+    it('activates King James for a library language without a Bible', async () => {
         download(KJV);
         const { getBibleVersionToAutoActivateAfterDownload } = await loadService();
 
         expect(getBibleVersionToAutoActivateAfterDownload('sw', 'kjv')?.abbreviation).toBe('kjv');
-    });
-});
-
-describe('the first Bible download', () => {
-    it('is the default version of the library language on a fresh install', async () => {
-        cacheIndex('bible-index', RELEASE_INDEX);
-        const { getFirstBibleToDownload } = await loadService();
-
-        expect(getFirstBibleToDownload('fr', null)?.abbreviation).toBe('lsg');
-        expect(getFirstBibleToDownload('en', null)?.abbreviation).toBe('kjv');
-    });
-
-    it('is KJV when the library language has no Bible in the index', async () => {
-        cacheIndex('bible-index', RELEASE_INDEX);
-        const { getFirstBibleToDownload } = await loadService();
-
-        expect(getFirstBibleToDownload('sw', null)?.abbreviation).toBe('kjv');
-    });
-
-    it('is skipped for a user who already selected a Bible', async () => {
-        cacheIndex('bible-index', RELEASE_INDEX);
-        const { getFirstBibleToDownload } = await loadService();
-
-        expect(getFirstBibleToDownload('fr', 'lsg')).toBeNull();
-    });
-
-    it('is skipped when any Bible is downloaded', async () => {
-        cacheIndex('bible-index', RELEASE_INDEX);
-        download(RV);
-        const { getFirstBibleToDownload } = await loadService();
-
-        expect(getFirstBibleToDownload('fr', null)).toBeNull();
-    });
-
-    it('waits for the index', async () => {
-        const { getFirstBibleToDownload } = await loadService();
-
-        expect(getFirstBibleToDownload('fr', null)).toBeNull();
     });
 });

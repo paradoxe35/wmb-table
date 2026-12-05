@@ -63,33 +63,23 @@ Examples:
 
 The index is fetched with `githubDownload` (`src/main/lib/github.ts`): through the public release URL without a token, so the API rate limit does not apply, and through the API with `MAIN_VITE_GITHUB_TOKEN` (private repository). It is cached for 24 hours under `bible-index`. When a fetch fails, the stale copy is used, then the `bible-remote-index` copy older releases cached (it lacks KJV and LSG, so it is only an offline fallback and is removed after the next fetch). Offline on a first launch the index is empty: no version is listed and the `Bible` tab says the list loads once online. The renderer asks again on the window `online` event.
 
-Each language's default version comes first in the index (`isDefault` in `scripts/bible-db/config.mjs`): KJV for English, LSG for French.
+Within a language the index follows the order of `scripts/bible-db/config.mjs`: KJV and LSG come first.
+
+`isBibleIndexCurrent` is true only after a fresh fetch. A stale copy or the old release's copy can list versions that are no longer right, so the screens below show the offline message instead of a download while it is not current.
 
 ## Bible Language
 
-The Bible follows the library language:
+The Bible follows the library language. When the index has no version of it, King James (`kjv`) stands in; a downloaded Bible of another language never does. `resolveBibleVersionsForDisplay` (`bible.service.ts`) applies the rule to the version list (`bible:getVersions`), the active Bible (`switchBibleForLanguage`, which closes the Bible of the previous language) and the activation after a download; the MCP server and the AI generation environment take the active version from it.
 
-1. The library language, when the index lists a version of it.
-2. Otherwise English.
-3. Otherwise none (empty or unavailable index).
+## Downloading a Bible
 
-A downloaded Bible of another language never stands in. When no version of the Bible language is downloaded, the active Bible is closed and the `Bible` tab offers the first version of that language to download. `resolveBibleLanguage` and `resolveBibleVersionsForDisplay` (`bible.service.ts`) apply the rule; the version list (`bible:getVersions`), the active Bible (`switchBibleForLanguage`), the activation after a download, the AI tools' default language (`ai-bible.repository.getBibleLanguage`), the MCP server and the generation environment all go through them. An explicit version or language asked by the AI is still served when it is downloaded.
+Nothing is downloaded on its own, as with the book packs. While no version of the Bible language is downloaded, the right column's `Bible` tab, the note references picker (`BibleContent`) and the Bible search show `NoBibleState`: the version picker's download button for the first version of the language (or `kjv`), with its progress ring. A Bible tab whose version is not downloaded, or not in the version list, shows a `Result` with that version's download button, like the book view's missing pack. Once a version of the language is downloaded, « Télécharger d'autres versions » offers the others, as before.
 
-Once a version of the Bible language is downloaded, the other versions of that language stay downloadable from « Télécharger d'autres versions ».
+After a download, the version becomes active when it is the only downloaded version of the Bible language; when no Bible is active at that point (two downloads finished together), the normal language resolution opens one. A download of a language the user has since left is not opened.
 
 ## Storage Location
 
 Every Bible is downloaded to `~/.wmb-table/databases/bibles/bible.{lang}-{abbr}.sqlite`.
-
-## First Download and Selection
-
-`activeBibleVersionAbbreviation` (configuration table) is the selected version.
-
-- **Fresh install**: no selection and no Bible file on disk. Once the index is in, the renderer (`useBibleSetup`) calls `bible:claimFirstDownload`. The main process picks the first version of the Bible language (`getFirstBibleToDownload`), stores it as the selection, then the renderer starts the usual download with its progress. Since the selection is stored first, the claim happens once: not again on the next launch, after a failed download, or after the file is removed.
-- **Existing users of 2.2.2 and older**: they always had a selection, since KJV was bundled and always resolved. When the selected file is gone (the bundled KJV and LSG), `switchBibleLanguage` keeps the selection instead of clearing it, nothing is downloaded on its own, and the `Bible` tab offers the first version of the language, which is LSG for French and KJV for English. The selection is replaced only when another version is opened.
-- A downloaded version becomes active when it is the only downloaded version of the Bible language.
-
-A Bible tab whose version is not downloaded shows a download prompt instead of an empty chapter.
 
 ## Version Switching
 
@@ -110,18 +100,18 @@ Verses saved in notes are **snapshots** — the full `BibleBook` object (id, boo
 
 ## IPC Channels
 
-| Channel                    | Args                                   | Returns              |
-| -------------------------- | -------------------------------------- | -------------------- |
-| `bible:getIndexes`         | none                                   | `BibleIndex`         |
-| `bible:getBooks`           | `BookRequest`                          | `BibleBook[]`        |
-| `bible:search`             | `query, pageNumber, testament?, mode?` | `BibleSearchResult`  |
-| `bible:getVersions`        | none                                   | `BibleVersionInfo[]` |
-| `bible:getAllVersions`     | none                                   | `BibleVersionInfo[]` |
-| `bible:getActiveVersion`   | none                                   | `BibleVersionInfo`   |
-| `bible:switchVersion`      | `abbreviation`                         | void                 |
-| `bible:downloadVersion`    | `abbreviation`                         | void                 |
-| `bible:refreshIndex`       | none                                   | `BibleVersionInfo[]` |
-| `bible:claimFirstDownload` | none                                   | `string \| null`     |
+| Channel                  | Args                                   | Returns              |
+| ------------------------ | -------------------------------------- | -------------------- |
+| `bible:getIndexes`       | none                                   | `BibleIndex`         |
+| `bible:getBooks`         | `BookRequest`                          | `BibleBook[]`        |
+| `bible:search`           | `query, pageNumber, testament?, mode?` | `BibleSearchResult`  |
+| `bible:getVersions`      | none                                   | `BibleVersionInfo[]` |
+| `bible:getAllVersions`   | none                                   | `BibleVersionInfo[]` |
+| `bible:getActiveVersion` | none                                   | `BibleVersionInfo`   |
+| `bible:switchVersion`    | `abbreviation`                         | void                 |
+| `bible:downloadVersion`  | `abbreviation`                         | void                 |
+| `bible:refreshIndex`     | none                                   | `BibleVersionInfo[]` |
+| `bible:isIndexCurrent`   | none                                   | `boolean`            |
 
 `mode` is `all` (default), `any` or `exact`; it is turned into an FTS5 query by `buildFtsMatchQuery` in `src/main/database/fts-query.ts`.
 

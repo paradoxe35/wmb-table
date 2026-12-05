@@ -63,7 +63,6 @@ vi.mock('@main/services/search.service', () => ({
 
 vi.mock('@main/database/repositories/ai-bible.repository', () => ({
     getAvailableVersions: vi.fn(),
-    getBibleLanguage: (languageCode: string) => languageCode,
     getPassage: vi.fn(),
     searchVerses: vi.fn(),
 }));

@@ -35,7 +35,7 @@ const ellipsisLabelStyle: CSSProperties = {
     whiteSpace: 'nowrap',
 };
 
-function DownloadVersionButton({
+export function DownloadVersionButton({
     version,
     progress,
     onDownload,
@@ -123,6 +123,30 @@ function CompactVersionSelector() {
             <BibleVersionsModal
                 open={versionsModalOpen}
                 onClose={() => setVersionsModalOpen(false)}
+            />
+        </div>
+    );
+}
+
+/** No Bible of the library language: the download it needs, or why it cannot be offered. */
+export function NoBibleState() {
+    const { t } = useTranslation();
+    const canDownload = useBibleStore((s) => s.indexCurrent && s.versions.length > 0);
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+            {canDownload && (
+                <div style={{ padding: '8px 10px 4px' }}>
+                    <CompactVersionSelector />
+                </div>
+            )}
+            <Empty
+                description={
+                    canDownload
+                        ? t('Téléchargez une version de la Bible pour cette langue.')
+                        : t('La liste des Bibles se charge dès que vous êtes connecté à internet.')
+                }
+                style={{ marginTop: '2rem' }}
             />
         </div>
     );
@@ -238,7 +262,6 @@ function ChapterView({ book, onBack }: { book: BookEntry; onBack: () => void }) 
 export default function SidebarBibleBrowser() {
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
-    const hasListedVersions = useBibleStore((s) => s.versions.length > 0);
     const [books, setBooks] = useState<BookEntry[]>([]);
     const [noBible, setNoBible] = useState(false);
     const [selectedBook, setSelectedBook] = useState<BookEntry | null>(null);
@@ -305,23 +328,7 @@ export default function SidebarBibleBrowser() {
     const { t } = useTranslation();
 
     if (noBible) {
-        return (
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-                <div style={{ padding: '8px 10px 4px' }}>
-                    <CompactVersionSelector />
-                </div>
-                <Empty
-                    description={
-                        hasListedVersions
-                            ? t('Téléchargez une version de la Bible pour cette langue.')
-                            : t(
-                                  'La liste des Bibles se charge dès que vous êtes connecté à internet.',
-                              )
-                    }
-                    style={{ marginTop: '2rem' }}
-                />
-            </div>
-        );
+        return <NoBibleState />;
     }
 
     const oldTestament = books.filter((b) => b.testament !== 'N');

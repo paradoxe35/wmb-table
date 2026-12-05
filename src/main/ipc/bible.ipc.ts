@@ -60,16 +60,8 @@ export function registerBibleHandlers(): void {
         return versions.map(toBibleVersionInfo);
     });
 
-    registerHandler(BibleChannels.claimFirstDownload, async () => {
-        const langCode = configRepo.getContentLanguage();
-        if (!langCode) return null;
-        const version = bibleService.getFirstBibleToDownload(
-            langCode,
-            configRepo.getActiveBibleVersionAbbreviation(),
-        );
-        if (!version) return null;
-        configRepo.setActiveBibleVersionAbbreviation(version.abbreviation);
-        return version.abbreviation;
+    registerHandler(BibleChannels.isIndexCurrent, async () => {
+        return bibleService.isBibleIndexCurrent();
     });
 
     registerHandler(BibleChannels.downloadVersion, async (event, abbreviation) => {
@@ -85,8 +77,9 @@ export function registerBibleHandlers(): void {
                 }
             });
 
+            const langCode = configRepo.getContentLanguage();
             const versionToActivate = bibleService.getBibleVersionToAutoActivateAfterDownload(
-                configRepo.getContentLanguage(),
+                langCode,
                 abbreviation,
             );
             if (versionToActivate) {
@@ -95,6 +88,8 @@ export function registerBibleHandlers(): void {
                 );
                 refreshBibleDrizzle();
                 configRepo.setActiveBibleVersionAbbreviation(activeVersion?.abbreviation ?? null);
+            } else if (langCode && !bibleService.getActiveVersion()) {
+                switchBibleLanguage(langCode);
             }
 
             if (win && !win.isDestroyed()) {

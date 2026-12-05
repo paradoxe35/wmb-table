@@ -132,8 +132,6 @@ export const fakeBibleService = {
     getAllBibleVersions: () => FIXTURE_VERSIONS,
     getBibleVersionsForLanguage: (langCode: string) =>
         FIXTURE_VERSIONS.filter((version) => version.langCode === langCode),
-    getBibleLanguage: (langCode: string) =>
-        FIXTURE_VERSIONS.some((version) => version.langCode === langCode) ? langCode : 'en',
     resolveBiblePath,
     isBibleAvailable,
     getActiveVersion: () =>

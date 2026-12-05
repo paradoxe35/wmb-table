@@ -56,11 +56,6 @@ export function resolveBibleVersion(
     };
 }
 
-/** The language Bibles are read in for this library language (see `resolveBibleLanguage`). */
-export function getBibleLanguage(languageCode: string): string {
-    return bibleService.getBibleLanguage(languageCode) ?? languageCode;
-}
-
 function installedBibleLanguages(): string[] {
     const languages = bibleService
         .getAllBibleVersions()

@@ -35,7 +35,7 @@ Wmb Table is a free desktop app for Windows, macOS and Linux to read and study t
 
 **Bible**
 
-- The Bible of your library language is downloaded on the first launch (King James Version in English, Louis Segond in French). Other versions in that language can be downloaded from the Bible tab.
+- The Bible is downloaded in your library language from the Bible tab (King James Version in English, Louis Segond in French), then other versions of that language.
 
 **Study tools**
 

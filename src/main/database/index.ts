@@ -88,18 +88,15 @@ export function initializeDatabase(): void {
 
 /**
  * Switch the Bible DB to match the given language. Updates the Drizzle wrapper.
- * While no version of that language is downloaded, the selected one is kept, so the user is
- * not taken for a new one and offered the automatic first download.
  */
 export function switchBibleLanguage(langCode: string): void {
+    const activeBibleVersionAbbreviation = configRepo.getActiveBibleVersionAbbreviation();
     const activeVersion = bibleService.switchBibleForLanguage(
         langCode,
-        configRepo.getActiveBibleVersionAbbreviation(),
+        activeBibleVersionAbbreviation,
     );
     refreshBibleDrizzle();
-    if (activeVersion) {
-        configRepo.setActiveBibleVersionAbbreviation(activeVersion.abbreviation);
-    }
+    configRepo.setActiveBibleVersionAbbreviation(activeVersion?.abbreviation ?? null);
 }
 
 /**

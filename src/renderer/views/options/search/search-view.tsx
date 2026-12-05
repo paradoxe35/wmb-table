@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Empty } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { Suggestions } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
+import { NoBibleState } from '@renderer/components/layout/sidebar-bible-browser';
 import SearchInput from './search-input';
 import SearchResultList from './search-result-list';
 import BibleSearchResults from './bible-search-results';
@@ -59,10 +59,7 @@ export default function Search() {
                 <SearchInput onSearch={onSearch} loading={loading} suggestions={suggestions} />
             </div>
             {corpus === 'bible' && !bibleAvailable ? (
-                <Empty
-                    description={t('Aucune Bible disponible pour cette langue')}
-                    style={{ marginTop: '2rem' }}
-                />
+                <NoBibleState />
             ) : (
                 <CorpusResults results={results} onPageChange={onPageChange} />
             )}

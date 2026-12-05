@@ -18,9 +18,9 @@ The path is simple:
 
 ## Your first Bible
 
-Bibles are not part of the installer: the app downloads them. On the first launch, as soon as you have chosen your library language, it downloads the main version of that language, for example the King James Version in English or Louis Segond in French. The progress shows in the `Bible` tab. When the language has no Bible, it downloads the King James Version.
+Bibles are not part of the installer. While no version of your library language is downloaded, the `Bible` tab offers the first version of that language, for example the King James Version in English or Louis Segond in French. When the language has no Bible, it offers the King James Version. One click downloads it, a circle shows the progress, and the app uses it as soon as it is ready.
 
-While no version of your library language is downloaded, the `Bible` tab shows a button with the name of a version in that language. One click downloads it, and the app uses it as soon as it is ready. A Bible in another language does not stand in for it. Without an internet connection, the list of versions shows once you are connected.
+The same offer shows in a chapter tab, in the Bible search and in the note references picker. A Bible in another language does not stand in for it. Without an internet connection, the list of versions shows once you are connected.
 
 ## Changing Bible version
 

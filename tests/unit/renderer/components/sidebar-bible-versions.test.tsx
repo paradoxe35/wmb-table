@@ -47,9 +47,13 @@ let bibleApi: {
     getVersions: ReturnType<typeof vi.fn>;
 };
 
-function setLibrary(active: BibleVersionInfo | null, versions: BibleVersionInfo[]): void {
+function setLibrary(
+    active: BibleVersionInfo | null,
+    versions: BibleVersionInfo[],
+    indexCurrent = true,
+): void {
     useAppStore.setState({ contentLanguage: 'fr', activeBibleVersion: active });
-    useBibleStore.setState({ versions, downloadProgress: {} });
+    useBibleStore.setState({ versions, indexCurrent, downloadProgress: {} });
 }
 
 function finishDownload(abbreviation: string): void {
@@ -159,8 +163,26 @@ describe('the Bible tab without a downloaded Bible', () => {
         expect(button?.querySelector('.ant-progress')).toBeTruthy();
     });
 
+    it('proposes King James when the library language has no Bible', async () => {
+        setLibrary(null, [{ ...KJV, available: false }]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+        fireEvent.click(screen.getByText(KJV.name));
+
+        expect(bibleApi.downloadVersion).toHaveBeenCalledWith('KJV');
+    });
+
+    it('offers no download from an index cached by an older release, which may be wrong', async () => {
+        setLibrary(null, [DARBY, MARTIN], false);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+        expect(screen.queryByText(DARBY.name)).toBeNull();
+    });
+
     it('says the list loads once online when the index is unavailable', async () => {
-        setLibrary(null, []);
+        setLibrary(null, [], false);
         render(<SidebarBibleBrowser />);
         await screen.findByText(
             'La liste des Bibles se charge dès que vous êtes connecté à internet.',
