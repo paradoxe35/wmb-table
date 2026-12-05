@@ -132,6 +132,12 @@ export const fakeBibleService = {
     getAllBibleVersions: () => FIXTURE_VERSIONS,
     getBibleVersionsForLanguage: (langCode: string) =>
         FIXTURE_VERSIONS.filter((version) => version.langCode === langCode),
+    getBibleVersionsForResolvedLanguage: (langCode: string) => {
+        const versions = FIXTURE_VERSIONS.filter((version) => version.langCode === langCode);
+        return versions.length > 0
+            ? versions
+            : FIXTURE_VERSIONS.filter((version) => version.abbreviation === 'kjv');
+    },
     resolveBiblePath,
     isBibleAvailable,
     getActiveVersion: () =>

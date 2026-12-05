@@ -105,14 +105,51 @@ describe('a Bible installed without its sermon language', () => {
         ).toBe(1);
     });
 
-    it('explains a language whose Bible is not downloaded', async () => {
-        expect(await tools().getBibleVersions.execute({ languageCode: 'es' })).toEqual({
-            error: 'No Bible versions available for language "es". Bibles are installed for: fr, en.',
-        });
+    it('gives the same download hint for a language whose Bible is not downloaded', async () => {
+        const error =
+            'No Bible is downloaded for language "es". Tell the user they can download one from the Bible tab (suggested: Reina Valera). Bibles are downloaded for: fr, en.';
+        expect(await tools().getBibleVersions.execute({ languageCode: 'es' })).toEqual({ error });
         expect((await passage({ bookCode: '43N', chapter: '3', languageCode: 'es' })).error).toBe(
-            'No Bible found for language "es". Use getBibleVersions to find available versions.',
+            error,
         );
-        expect((await search({ query: 'amor', languageCode: 'es' })).error).toContain('"es"');
+        expect((await search({ query: 'amor', languageCode: 'es' })).error).toBe(error);
+    });
+
+    it('suggests King James for a language missing from the index', async () => {
+        const error =
+            'No Bible is downloaded for language "de". Tell the user they can download one from the Bible tab (suggested: King James). Bibles are downloaded for: fr, en.';
+        expect(await tools().getBibleVersions.execute({ languageCode: 'de' })).toEqual({ error });
+        expect((await passage({ bookCode: '43N', chapter: '3', languageCode: 'de' })).error).toBe(
+            error,
+        );
+    });
+
+    it('gives the same download hint when no Bible is downloaded at all', async () => {
+        removeBibleFixture();
+        try {
+            const error =
+                'No Bible is downloaded for language "fr". Tell the user they can download one from the Bible tab (suggested: Louis Segond).';
+            expect(await tools().getBibleVersions.execute({})).toEqual({ error });
+            expect((await passage({ bookCode: '43N', chapter: '3' })).error).toBe(error);
+            expect((await search({ query: 'amour' })).error).toBe(error);
+        } finally {
+            createBibleFixture();
+        }
+    });
+
+    it('says a known abbreviation is not downloaded yet', async () => {
+        expect(
+            (await passage({ bookCode: '43N', chapter: '3', bibleVersionAbbreviation: 'rv' }))
+                .error,
+        ).toBe(
+            'The Bible "rv" (Reina Valera) is available but not downloaded. Tell the user they can download it from the Bible tab.',
+        );
+    });
+
+    it('keeps the lookup hint for an unknown abbreviation', async () => {
+        expect((await search({ query: 'amour', bibleVersionAbbreviation: 'xyz' })).error).toBe(
+            'No Bible found for abbreviation "xyz". Use getBibleVersions to find available versions.',
+        );
     });
 });
 

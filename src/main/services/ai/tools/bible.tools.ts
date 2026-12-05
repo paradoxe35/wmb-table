@@ -93,7 +93,10 @@ function resolveRequestedVersion(
     if (request.abbreviation) {
         return (
             aiBibleRepo.resolveBibleVersion(request.abbreviation, languageCode) ?? {
-                error: `No Bible found for abbreviation "${request.abbreviation}". Use getBibleVersions to find available versions.`,
+                error: aiBibleRepo.describeMissingBible({
+                    abbreviation: request.abbreviation,
+                    languageCode,
+                }),
             }
         );
     }
@@ -107,7 +110,7 @@ function resolveRequestedVersion(
 
     return (
         aiBibleRepo.resolveBibleVersion(undefined, languageCode) ?? {
-            error: `No Bible found for language "${languageCode}". Use getBibleVersions to find available versions.`,
+            error: aiBibleRepo.describeMissingBible({ languageCode }),
         }
     );
 }
