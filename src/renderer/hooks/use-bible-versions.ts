@@ -13,13 +13,17 @@ export interface BibleVersionState {
     handleDownload: (abbreviation: string) => void;
 }
 
+export function startBibleDownload(abbreviation: string): void {
+    useBibleStore.getState().startDownload(abbreviation);
+    void window.api.bible.downloadVersion(abbreviation).catch(() => {});
+}
+
 export function useBibleVersions(): BibleVersionState {
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
     const setActiveBibleVersion = useAppStore((s) => s.setActiveBibleVersion);
     const activeVersion = activeBibleVersion?.abbreviation;
     const versions = useBibleStore((s) => s.versions);
     const downloadProgress = useBibleStore((s) => s.downloadProgress);
-    const startDownload = useBibleStore((s) => s.startDownload);
     const setVersions = useBibleStore((s) => s.setVersions);
 
     const handleSwitch = useCallback(
@@ -30,14 +34,6 @@ export function useBibleVersions(): BibleVersionState {
             setVersions(await window.api.bible.getVersions());
         },
         [setActiveBibleVersion, setVersions],
-    );
-
-    const handleDownload = useCallback(
-        (abbreviation: string) => {
-            startDownload(abbreviation);
-            void window.api.bible.downloadVersion(abbreviation).catch(() => {});
-        },
-        [startDownload],
     );
 
     const { installed, downloadable } = useMemo(() => {
@@ -60,6 +56,6 @@ export function useBibleVersions(): BibleVersionState {
         downloadable,
         downloadProgress,
         handleSwitch,
-        handleDownload,
+        handleDownload: startBibleDownload,
     };
 }

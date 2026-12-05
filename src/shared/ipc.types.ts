@@ -196,6 +196,7 @@ export const BibleChannels = {
     switchVersion: 'bible:switchVersion',
     downloadVersion: 'bible:downloadVersion',
     refreshIndex: 'bible:refreshIndex',
+    claimFirstDownload: 'bible:claimFirstDownload',
 } as const;
 
 export const SubjectChannels = {
@@ -512,6 +513,7 @@ export interface InvokeChannelMap {
     [BibleChannels.switchVersion]: { args: [string]; return: void };
     [BibleChannels.downloadVersion]: { args: [string]; return: void };
     [BibleChannels.refreshIndex]: { args: []; return: BibleVersionInfo[] };
+    [BibleChannels.claimFirstDownload]: { args: []; return: string | null };
 
     // Subjects
     [SubjectChannels.getAll]: { args: []; return: SubjectDocument[] };

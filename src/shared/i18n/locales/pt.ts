@@ -945,6 +945,12 @@ const pt: Record<string, string> = {
 
     // ── Bible content ──
     'Aucune Bible disponible pour cette langue': 'Nenhuma Bíblia disponível para este idioma',
+    'Téléchargez une version de la Bible pour cette langue.':
+        'Baixe uma versão da Bíblia para este idioma.',
+    'La liste des Bibles se charge dès que vous êtes connecté à internet.':
+        'A lista de Bíblias carrega assim que você se conectar à internet.',
+    'Cette version de la Bible n’est pas téléchargée': 'Esta versão da Bíblia não foi baixada',
+    'Téléchargez-la pour lire ce chapitre.': 'Baixe-a para ler este capítulo.',
     'Aucune version biblique active disponible.': 'Nenhuma versão bíblica ativa disponível.',
     Ancien: 'Antigo',
     Testament: 'Testamento',

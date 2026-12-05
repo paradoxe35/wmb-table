@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getInstalledLanguagesMock = vi.fn(() => ['fr', 'en']);
 const getAvailableVersionsMock = vi.fn();
 const resolveBibleVersionMock = vi.fn();
+const getBibleLanguageMock = vi.fn((languageCode: string) => languageCode);
 const getPassageMock = vi.fn();
 const searchVersesMock = vi.fn();
 const subjectExistsMock = vi.fn(() => true);
@@ -19,6 +20,7 @@ vi.mock('@main/database/repositories/subjects.repository', () => ({
 
 vi.mock('@main/database/repositories/ai-bible.repository', () => ({
     getAvailableVersions: getAvailableVersionsMock,
+    getBibleLanguage: getBibleLanguageMock,
     resolveBibleVersion: resolveBibleVersionMock,
     getPassage: getPassageMock,
     searchVerses: searchVersesMock,
@@ -30,6 +32,49 @@ describe('bible.tools', () => {
         getInstalledLanguagesMock.mockReturnValue(['fr', 'en']);
         subjectExistsMock.mockReturnValue(true);
         createSubjectItemMock.mockReturnValue({ id: 'item-1' });
+        getBibleLanguageMock.mockImplementation((languageCode: string) => languageCode);
+    });
+
+    describe('the default Bible language', () => {
+        beforeEach(() => {
+            getBibleLanguageMock.mockImplementation((languageCode: string) =>
+                languageCode === 'sw' ? 'en' : languageCode,
+            );
+            getAvailableVersionsMock.mockReturnValue([]);
+            resolveBibleVersionMock.mockReturnValue(null);
+        });
+
+        it('lists the English versions for a library language without a Bible', async () => {
+            const { buildBibleTools } = await import('@main/services/ai/tools/bible.tools');
+            await buildBibleTools('sw').getBibleVersions.execute({});
+
+            expect(getAvailableVersionsMock).toHaveBeenCalledWith('en');
+        });
+
+        it('reads English for a library language without a Bible', async () => {
+            const { buildBibleTools } = await import('@main/services/ai/tools/bible.tools');
+            await buildBibleTools('sw').getBiblePassage.execute({ bookCode: '43N', chapter: '3' });
+
+            expect(resolveBibleVersionMock).toHaveBeenCalledWith(undefined, 'en');
+        });
+
+        it('keeps a language the model asks for', async () => {
+            const { buildBibleTools } = await import('@main/services/ai/tools/bible.tools');
+            await buildBibleTools('sw').getBiblePassage.execute({
+                bookCode: '43N',
+                chapter: '3',
+                languageCode: 'sw',
+            });
+
+            expect(resolveBibleVersionMock).toHaveBeenCalledWith(undefined, 'sw');
+        });
+
+        it('reads nothing at build time, before the database is open', async () => {
+            const { buildBibleTools } = await import('@main/services/ai/tools/bible.tools');
+            buildBibleTools('sw');
+
+            expect(getBibleLanguageMock).not.toHaveBeenCalled();
+        });
     });
 
     it('returns only clean bible version fields', async () => {

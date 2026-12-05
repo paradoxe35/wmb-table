@@ -18,6 +18,12 @@ Le chapitre s’ouvre ensuite dans la lecture.
 
 <DocScreenshot src="/screenshots/fr/fr-bible-book-browser.png" alt="Navigation de la Bible par testament, livre et chapitre" width="1440" height="900" />
 
+## Votre première Bible
+
+Les Bibles ne sont pas incluses dans l’installation : l’application les télécharge. Au premier lancement, dès que vous avez choisi la langue de votre bibliothèque, elle télécharge la version principale de cette langue, par exemple Louis Segond en français ou King James en anglais. L’avancement s’affiche dans l’onglet `Bible`. Quand la langue n’a aucune Bible, elle télécharge la King James.
+
+Tant qu’aucune version de la langue de votre bibliothèque n’est téléchargée, l’onglet `Bible` montre un bouton avec le nom d’une version de cette langue. Un clic la télécharge, et l’application l’utilise dès qu’elle est prête. Une Bible d’une autre langue ne la remplace pas. Sans connexion internet, la liste des versions s’affiche dès que vous êtes connecté.
+
 ## Changer de version biblique
 
 Wmb Table peut afficher plusieurs versions bibliques.
@@ -26,7 +32,7 @@ En haut de l’onglet `Bible`, la liste montre les versions installées. Choisis
 
 ## Télécharger d’autres versions
 
-Certaines versions bibliques ne sont pas encore présentes sur votre ordinateur au départ.
+Une fois une version installée, vous pouvez en télécharger d’autres de la même langue.
 
 Sous la liste des versions, cliquez sur `Télécharger d’autres versions`.
 
@@ -43,8 +49,6 @@ Ensuite :
 3. à la fin, cliquez sur `Utiliser cette version`, ou choisissez-la plus tard dans la liste
 
 Quand toutes les versions sont installées, la fenêtre l’indique et le bouton disparaît de l’onglet `Bible`.
-
-Si la Bible active n’est pas dans la langue de votre bibliothèque, l’onglet propose à la place un bouton avec le nom d’une version de cette langue. Un clic la télécharge. Quand c’est la première version de cette langue, l’application l’utilise dès qu’elle est prête.
 
 ## Rechercher un verset
 

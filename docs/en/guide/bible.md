@@ -16,6 +16,12 @@ The path is simple:
 
 <DocScreenshot src="/screenshots/en/en-bible-book-browser.png" alt="Bible navigation by testament, book, and chapter" width="1440" height="900" />
 
+## Your first Bible
+
+Bibles are not part of the installer: the app downloads them. On the first launch, as soon as you have chosen your library language, it downloads the main version of that language, for example the King James Version in English or Louis Segond in French. The progress shows in the `Bible` tab. When the language has no Bible, it downloads the King James Version.
+
+While no version of your library language is downloaded, the `Bible` tab shows a button with the name of a version in that language. One click downloads it, and the app uses it as soon as it is ready. A Bible in another language does not stand in for it. Without an internet connection, the list of versions shows once you are connected.
+
 ## Changing Bible version
 
 Wmb Table can show more than one Bible version.
@@ -24,7 +30,7 @@ At the top of the `Bible` tab, the list shows the installed versions. Choose one
 
 ## Downloading other versions
 
-Some Bible versions are not yet stored on your computer at first.
+Once a version is installed, you can download others in the same language.
 
 Under the version list, click `Download other versions`.
 
@@ -41,8 +47,6 @@ Then:
 3. when it is done, click `Use this version`, or pick it later in the list
 
 When every version is installed, the window says so and the button leaves the `Bible` tab.
-
-If the active Bible is not in your library language, the tab shows instead a button with the name of a version in that language. One click downloads it. When it is the first version in that language, the app uses it as soon as it is ready.
 
 ## Searching for a verse
 

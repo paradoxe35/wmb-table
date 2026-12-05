@@ -14,6 +14,12 @@ La Biblia se abre desde la pestaña `Biblia` del panel derecho.
 
 <DocScreenshot src="/screenshots/es/es-bible-book-browser.png" alt="Navegación de la Biblia por testamento, libro y capítulo" width="1440" height="900" />
 
+## Su primera Biblia
+
+Las Biblias no vienen en el instalador: la aplicación las descarga. En el primer inicio, en cuanto ha elegido el idioma de su biblioteca, descarga la versión principal de ese idioma, por ejemplo Louis Segond en francés o King James en inglés. El avance se muestra en la pestaña `Biblia`. Cuando el idioma no tiene ninguna Biblia, descarga la King James.
+
+Mientras no haya ninguna versión descargada del idioma de su biblioteca, la pestaña `Biblia` muestra un botón con el nombre de una versión de ese idioma. Un clic la descarga, y la aplicación la usa en cuanto está lista. Una Biblia de otro idioma no la sustituye. Sin conexión a internet, la lista de versiones aparece en cuanto se conecta.
+
 ## Cambiar la versión bíblica
 
 Wmb Table puede mostrar más de una versión bíblica.
@@ -22,7 +28,7 @@ Arriba de la pestaña `Biblia`, la lista muestra las versiones instaladas. Elija
 
 ## Descargar otras versiones
 
-Algunas versiones bíblicas no están todavía en su ordenador.
+Con una versión instalada, puede descargar otras del mismo idioma.
 
 Debajo de la lista de versiones, pulse `Descargar otras versiones`.
 
@@ -39,8 +45,6 @@ Después:
 3. al terminar, pulse `Usar esta versión`, o elíjala más tarde en la lista
 
 Cuando todas las versiones están instaladas, la ventana lo indica y el botón desaparece de la pestaña `Biblia`.
-
-Si la Biblia activa no está en el idioma de su biblioteca, la pestaña muestra en su lugar un botón con el nombre de una versión de ese idioma. Un clic la descarga. Si es la primera versión de ese idioma, la aplicación la usa en cuanto está lista.
 
 ## Buscar un versículo
 

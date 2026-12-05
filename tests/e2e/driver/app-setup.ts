@@ -161,5 +161,10 @@ export async function setUpApp(
     })()`);
     await configureMockProvider(cdp, options);
     await cdp.reload();
+    await cdp.waitFor(
+        'window.api.bible.getActiveVersion()',
+        'the Bible the app downloads for the library language',
+        600_000,
+    );
     return { languageCode, bookPackSeeded };
 }

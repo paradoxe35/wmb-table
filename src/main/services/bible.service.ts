@@ -1,6 +1,5 @@
-import { app } from 'electron';
 import { join } from 'node:path';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import Database from 'better-sqlite3';
 import log from 'electron-log';
@@ -13,16 +12,18 @@ import { normalizeBibleAbbreviation } from '@shared/types';
 const BIBLE_INDEX_FILE = 'bible-index.json';
 const READONLY_SQLITE_MMAP_SIZE = 64 * 1024 * 1024;
 const READONLY_SQLITE_CACHE_SIZE = -4000;
+const FALLBACK_BIBLE_LANGUAGE = 'en';
 
 // Cache the remote index fetch for 24 hours to avoid unnecessary network requests
-const remoteIndexCache = new SimpleCache<BibleVersion[]>('bible-remote-index', 24 * 60 * 60 * 1000);
+const remoteIndexCache = new SimpleCache<BibleVersion[]>('bible-index', 24 * 60 * 60 * 1000);
+// Cached before KJV and LSG moved to the release, so it lacks them: only an offline fallback.
+const legacyRemoteIndexCache = new SimpleCache<BibleVersion[]>('bible-remote-index');
 
 export interface BibleVersion {
     langCode: string;
     abbreviation: string;
     name: string;
     fileName: string;
-    type: 'local' | 'remote';
 }
 
 let bibleIndex: BibleVersion[] | null = null;
@@ -31,86 +32,23 @@ let activeVersion: BibleVersion | null = null;
 
 function normalizeBibleVersion(version: BibleVersion): BibleVersion {
     return {
-        ...version,
+        langCode: version.langCode,
         abbreviation: normalizeBibleAbbreviation(version.abbreviation),
+        name: version.name,
+        fileName: version.fileName,
     };
-}
-
-function getResourceDir(): string {
-    if (app.isPackaged) {
-        return join(process.resourcesPath, 'database');
-    }
-    return join(__dirname, '../../resources/database');
 }
 
 function getBibleDataDir(): string {
     return join(getDatabaseDir(), 'bibles');
 }
 
-/**
- * Load the local (bundled) bible-index.json.
- */
-function loadLocalIndex(): BibleVersion[] {
-    const indexPath = join(getResourceDir(), BIBLE_INDEX_FILE);
-    if (!existsSync(indexPath)) {
-        log.warn('bible-index.json not found at', indexPath);
-        return [];
-    }
-    return (JSON.parse(readFileSync(indexPath, 'utf-8')) as BibleVersion[]).map(
-        normalizeBibleVersion,
-    );
-}
-
-/**
- * Merge local and remote indexes.
- * Local entries are authoritative — remote entries only add new versions (by abbreviation).
- */
-function mergeIndexes(local: BibleVersion[], remote: BibleVersion[]): BibleVersion[] {
-    const seen = new Set(local.map((version) => version.abbreviation));
-    const merged = [...local];
-    for (const remoteVersion of remote.map(normalizeBibleVersion)) {
-        if (!seen.has(remoteVersion.abbreviation)) {
-            merged.push({ ...remoteVersion, type: 'remote' });
-            seen.add(remoteVersion.abbreviation);
-        }
-    }
-    return merged;
-}
-
 function getVersionsForLanguageFromIndex(index: BibleVersion[], langCode: string): BibleVersion[] {
     return index.filter((version) => version.langCode === langCode).map(normalizeBibleVersion);
 }
 
-function dedupeBibleVersions(versions: BibleVersion[]): BibleVersion[] {
-    const seen = new Set<string>();
-    const deduped: BibleVersion[] = [];
-
-    for (const version of versions) {
-        const normalized = normalizeBibleVersion(version);
-        if (seen.has(normalized.abbreviation)) {
-            continue;
-        }
-        seen.add(normalized.abbreviation);
-        deduped.push(normalized);
-    }
-
-    return deduped;
-}
-
-function mergeLocalAndRemoteIndex(remoteVersions: BibleVersion[] = []): BibleVersion[] {
-    return mergeIndexes(loadLocalIndex(), remoteVersions);
-}
-
-function getCachedRemoteVersions(options: { allowStale?: boolean } = {}): BibleVersion[] {
-    const { allowStale = false } = options;
-    const cached =
-        remoteIndexCache.get() ?? (allowStale ? remoteIndexCache.getStale() : null) ?? [];
-
-    return cached.map(normalizeBibleVersion);
-}
-
-function updateBibleIndex(remoteVersions: BibleVersion[] = []): BibleVersion[] {
-    bibleIndex = mergeLocalAndRemoteIndex(remoteVersions);
+function updateBibleIndex(versions: BibleVersion[]): BibleVersion[] {
+    bibleIndex = versions.map(normalizeBibleVersion);
     return bibleIndex;
 }
 
@@ -124,15 +62,21 @@ async function fetchRemoteIndexFromRelease(): Promise<BibleVersion[]> {
     return ((await response.json()) as BibleVersion[]).map(normalizeBibleVersion);
 }
 
+/** The cached release index, stale or not; empty until it has been fetched once. */
 export function loadBibleIndex(): BibleVersion[] {
     if (bibleIndex) return bibleIndex;
 
-    return updateBibleIndex(getCachedRemoteVersions({ allowStale: true }));
+    return updateBibleIndex(
+        remoteIndexCache.get() ??
+            remoteIndexCache.getStale() ??
+            legacyRemoteIndexCache.getStale() ??
+            [],
+    );
 }
 
 /**
- * Fetch the remote bible-index.json from GitHub release, cache it, and merge into the index.
- * Returns the updated merged index. Non-blocking — call and forget on startup if desired.
+ * Fetch bible-index.json from the GitHub release and cache it for 24 hours.
+ * Offline, the last fetched index is kept; before any fetch the index is empty.
  */
 export async function refreshRemoteIndex(
     options: { force?: boolean } = {},
@@ -144,6 +88,7 @@ export async function refreshRemoteIndex(
         }
 
         const remoteVersions = await remoteIndexCache.getOrFetch(fetchRemoteIndexFromRelease);
+        legacyRemoteIndexCache.remove();
         log.info(`Cached remote bible index (${remoteVersions.length} versions)`);
         return updateBibleIndex(remoteVersions);
     } catch (err) {
@@ -162,62 +107,52 @@ export function getBibleVersionsForLanguage(langCode: string): BibleVersion[] {
         .map(normalizeBibleVersion);
 }
 
+/**
+ * The Bible follows the library language. English stands in only when the index has no version
+ * of that language; a downloaded Bible of another language never does.
+ */
+export function resolveBibleLanguage(index: BibleVersion[], langCode: string): string | null {
+    if (index.some((version) => version.langCode === langCode)) {
+        return langCode;
+    }
+    if (index.some((version) => version.langCode === FALLBACK_BIBLE_LANGUAGE)) {
+        return FALLBACK_BIBLE_LANGUAGE;
+    }
+    return null;
+}
+
 export function resolveBibleVersionsForDisplay(
     index: BibleVersion[],
     langCode: string,
-    isAvailable: (version: BibleVersion) => boolean,
 ): BibleVersion[] {
-    const requestedVersions = getVersionsForLanguageFromIndex(index, langCode);
-    if (requestedVersions.some(isAvailable)) {
-        return requestedVersions;
-    }
+    const bibleLanguage = resolveBibleLanguage(index, langCode);
+    return bibleLanguage ? getVersionsForLanguageFromIndex(index, bibleLanguage) : [];
+}
 
-    const fallbackAvailableVersion =
-        (langCode !== 'en'
-            ? getVersionsForLanguageFromIndex(index, 'en').find(isAvailable)
-            : undefined) ?? index.find(isAvailable);
-
-    if (fallbackAvailableVersion) {
-        const fallbackAvailableVersions = getVersionsForLanguageFromIndex(
-            index,
-            fallbackAvailableVersion.langCode,
-        ).filter(isAvailable);
-        if (requestedVersions.length > 0 && fallbackAvailableVersion.langCode !== langCode) {
-            return dedupeBibleVersions([...fallbackAvailableVersions, ...requestedVersions]);
-        }
-        return fallbackAvailableVersions;
-    }
-
-    if (requestedVersions.length > 0) {
-        return requestedVersions;
-    }
-
-    if (langCode !== 'en') {
-        const englishVersions = getVersionsForLanguageFromIndex(index, 'en');
-        if (englishVersions.length > 0) {
-            return englishVersions;
-        }
-    }
-
-    const [firstVersion] = index;
-    return firstVersion ? getVersionsForLanguageFromIndex(index, firstVersion.langCode) : [];
+export function getBibleLanguage(langCode: string): string | null {
+    return resolveBibleLanguage(loadBibleIndex(), langCode);
 }
 
 export function getBibleVersionsForResolvedLanguage(langCode: string): BibleVersion[] {
-    return resolveBibleVersionsForDisplay(loadBibleIndex(), langCode, isBibleAvailable);
+    return resolveBibleVersionsForDisplay(loadBibleIndex(), langCode);
 }
 
-export function getDefaultBibleVersion(langCode: string): BibleVersion | null {
-    const versions = getBibleVersionsForLanguage(langCode).filter(isBibleAvailable);
-    return versions.length > 0 ? versions[0] : null;
+function getAvailableBibleVersionsForResolvedLanguage(langCode: string): BibleVersion[] {
+    return getBibleVersionsForResolvedLanguage(langCode).filter(isBibleAvailable);
 }
 
-export function hasAvailableBibleVersionForLanguage(langCode: string): boolean {
-    return getBibleVersionsForLanguage(langCode).some(isBibleAvailable);
-}
-
-export function getAvailableBibleVersionsForLanguage(langCode: string): BibleVersion[] {
-    return getBibleVersionsForLanguage(langCode).filter(isBibleAvailable);
+/**
+ * A fresh install has no Bible selected and none downloaded: it gets the first version of its
+ * Bible language, which the index lists as that language's default.
+ */
+export function getFirstBibleToDownload(
+    langCode: string,
+    selectedAbbreviation: string | null,
+): BibleVersion | null {
+    if (selectedAbbreviation || loadBibleIndex().some(isBibleAvailable)) {
+        return null;
+    }
+    return getBibleVersionsForResolvedLanguage(langCode)[0] ?? null;
 }
 
 export function getBibleVersionToAutoActivateAfterDownload(
@@ -229,15 +164,11 @@ export function getBibleVersionToAutoActivateAfterDownload(
     }
 
     const downloadedVersion = findBibleVersion(abbreviation);
-    if (
-        !downloadedVersion ||
-        downloadedVersion.langCode !== langCode ||
-        !isBibleAvailable(downloadedVersion)
-    ) {
+    if (!downloadedVersion || !isBibleAvailable(downloadedVersion)) {
         return null;
     }
 
-    const availableVersions = getAvailableBibleVersionsForLanguage(langCode);
+    const availableVersions = getAvailableBibleVersionsForResolvedLanguage(langCode);
     if (availableVersions.length !== 1) {
         return null;
     }
@@ -247,15 +178,8 @@ export function getBibleVersionToAutoActivateAfterDownload(
         : null;
 }
 
-/**
- * Resolve the file path for a Bible version.
- * Local: bundled in resources/database/
- * Remote: downloaded to ~/.wmb-table/databases/bibles/
- */
+/** Bibles are downloaded to ~/.wmb-table/databases/bibles/. */
 export function resolveBiblePath(version: BibleVersion): string {
-    if (version.type === 'local') {
-        return join(getResourceDir(), version.fileName);
-    }
     return join(getBibleDataDir(), version.fileName);
 }
 
@@ -329,31 +253,8 @@ function resolveBibleVersionForLanguage(
     preferredAbbreviation?: string | null,
 ): BibleVersion | null {
     const preferred = normalizeBibleAbbreviation(preferredAbbreviation);
-
-    const pickForLanguage = (candidateLang: string): BibleVersion | null => {
-        const versions = getBibleVersionsForLanguage(candidateLang).filter(isBibleAvailable);
-        if (versions.length === 0) {
-            return null;
-        }
-
-        if (preferred) {
-            const preferredVersion = versions.find(
-                (version) => normalizeBibleAbbreviation(version.abbreviation) === preferred,
-            );
-            if (preferredVersion) {
-                return preferredVersion;
-            }
-        }
-
-        return versions[0];
-    };
-
-    return (
-        pickForLanguage(langCode) ??
-        (langCode !== 'en' ? pickForLanguage('en') : null) ??
-        loadBibleIndex().find(isBibleAvailable) ??
-        null
-    );
+    const versions = getAvailableBibleVersionsForResolvedLanguage(langCode);
+    return versions.find((version) => version.abbreviation === preferred) ?? versions[0] ?? null;
 }
 
 export function getResolvedBibleVersionForLanguage(
@@ -369,7 +270,8 @@ export function switchBibleForLanguage(
 ): BibleVersion | null {
     const version = resolveBibleVersionForLanguage(langCode, preferredAbbreviation);
     if (!version) {
-        log.warn(`No Bible version available for language '${langCode}' or any fallback`);
+        log.warn(`No Bible version downloaded for language '${langCode}'`);
+        closeBibleDb();
         return null;
     }
 
@@ -432,7 +334,7 @@ export function withBibleDb<T>(
 }
 
 /**
- * Download a remote Bible version from GitHub release.
+ * Download a Bible version from the GitHub release.
  */
 export async function downloadBibleVersion(
     abbreviation: string,
@@ -442,10 +344,6 @@ export async function downloadBibleVersion(
     const version = loadBibleIndex().find((v) => v.abbreviation === normalized);
     if (!version) {
         throw new Error(`Bible version '${abbreviation}' not found in index`);
-    }
-
-    if (version.type !== 'remote') {
-        throw new Error(`Bible version '${abbreviation}' is local, not remote`);
     }
 
     // Skip download if already available on disk
@@ -499,11 +397,9 @@ export function getActiveVersion(): BibleVersion | null {
 }
 
 export function closeBibleDb(): void {
-    if (activeBibleDb) {
-        activeBibleDb.close();
-        activeBibleDb = null;
-        activeVersion = null;
-    }
+    activeBibleDb?.close();
+    activeBibleDb = null;
+    activeVersion = null;
 }
 
 // For testing: allow injecting a database

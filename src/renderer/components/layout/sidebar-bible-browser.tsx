@@ -12,6 +12,7 @@ import {
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
 import { useAppStore } from '@renderer/stores';
+import { useBibleStore } from '@renderer/stores/bible.store';
 import ContainerScrollY from '../container-scroll-y';
 import BibleVersionsModal from './bible-versions-modal';
 import { interactiveProps } from '@renderer/utils/interactive';
@@ -68,7 +69,6 @@ function DownloadVersionButton({
 
 function CompactVersionSelector() {
     const { t } = useTranslation();
-    const contentLanguage = useAppStore((s) => s.contentLanguage);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
     const [versionsModalOpen, setVersionsModalOpen] = useState(false);
     const {
@@ -86,14 +86,8 @@ function CompactVersionSelector() {
 
     if (versions.length === 0) return null;
 
-    const activeLanguageMatchesContent =
-        !!contentLanguage && activeBibleVersion?.langCode === contentLanguage;
-    const downloadableForContentLanguage = contentLanguage
-        ? downloadable.filter((version) => version.langCode === contentLanguage)
-        : downloadable;
-    const suggestedDownload = activeLanguageMatchesContent
-        ? null
-        : (downloadableForContentLanguage[0] ?? downloadable[0]);
+    const activeLanguageMatchesBible = activeBibleVersion?.langCode === versions[0].langCode;
+    const suggestedDownload = activeLanguageMatchesBible ? null : downloadable[0];
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -114,7 +108,7 @@ function CompactVersionSelector() {
                     onDownload={handleDownload}
                 />
             )}
-            {!suggestedDownload && activeLanguageMatchesContent && downloadable.length > 0 && (
+            {!suggestedDownload && activeLanguageMatchesBible && downloadable.length > 0 && (
                 <Button
                     size="small"
                     type="dashed"
@@ -244,6 +238,7 @@ function ChapterView({ book, onBack }: { book: BookEntry; onBack: () => void }) 
 export default function SidebarBibleBrowser() {
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
+    const hasListedVersions = useBibleStore((s) => s.versions.length > 0);
     const [books, setBooks] = useState<BookEntry[]>([]);
     const [noBible, setNoBible] = useState(false);
     const [selectedBook, setSelectedBook] = useState<BookEntry | null>(null);
@@ -311,10 +306,21 @@ export default function SidebarBibleBrowser() {
 
     if (noBible) {
         return (
-            <Empty
-                description={t('Aucune Bible disponible pour cette langue')}
-                style={{ marginTop: '2rem' }}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+                <div style={{ padding: '8px 10px 4px' }}>
+                    <CompactVersionSelector />
+                </div>
+                <Empty
+                    description={
+                        hasListedVersions
+                            ? t('Téléchargez une version de la Bible pour cette langue.')
+                            : t(
+                                  'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+                              )
+                    }
+                    style={{ marginTop: '2rem' }}
+                />
+            </div>
         );
     }
 

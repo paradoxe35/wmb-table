@@ -88,7 +88,8 @@ function resolveRequestedVersion(
     request: VersionRequest,
     defaults: VersionDefaults,
 ): aiBibleRepo.ResolvedBibleVersion | { error: string } {
-    const languageCode = request.languageCode ?? defaults.languageCode;
+    const languageCode =
+        request.languageCode ?? aiBibleRepo.getBibleLanguage(defaults.languageCode);
 
     if (request.abbreviation) {
         return (
@@ -244,7 +245,7 @@ export function buildBibleTools(
             inputSchema: z.object({ languageCode: z.string().optional() }),
             execute: async ({ languageCode }) => {
                 const versions = aiBibleRepo.getAvailableVersions(
-                    languageCode ?? defaultContentLanguage,
+                    languageCode ?? aiBibleRepo.getBibleLanguage(defaultContentLanguage),
                 );
                 if ('error' in versions) {
                     return versions;

@@ -3,6 +3,7 @@ import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { BibleDownloadedEvent } from '@shared/types';
+import { startBibleDownload } from '@renderer/hooks/use-bible-versions';
 import { buildDownloadErrorMessage } from '@renderer/lib/download-feedback';
 import { useAppStore } from '@renderer/stores';
 import { useBibleStore } from '@renderer/stores/bible.store';
@@ -32,8 +33,8 @@ function showDownloadFailedMessage(t: TFunction, abbreviation: string, error: un
 }
 
 /**
- * Top-level Bible hook: version refresh and download IPC listeners.
- * Called once in App — not from each Bible selector.
+ * Top-level Bible hook: version refresh, the first download of a fresh install and download
+ * IPC listeners. Called once in App — not from each Bible selector.
  */
 export function useBibleSetup(): void {
     const { t } = useTranslation();
@@ -71,6 +72,26 @@ export function useBibleSetup(): void {
         [setVersions],
     );
 
+    const syncWithRemoteIndex = useCallback(
+        async (expectedLanguage: string): Promise<void> => {
+            await refreshRemoteBibleIndex();
+            const [nextActiveVersion] = await Promise.all([
+                window.api.bible.getActiveVersion(),
+                refresh(expectedLanguage),
+            ]);
+            if (contentLanguageRef.current !== expectedLanguage) {
+                return;
+            }
+            setActiveBibleVersion(nextActiveVersion);
+
+            const firstDownload = await window.api.bible.claimFirstDownload();
+            if (firstDownload) {
+                startBibleDownload(firstDownload);
+            }
+        },
+        [refresh, setActiveBibleVersion],
+    );
+
     useEffect(() => {
         const expectedLanguage = contentLanguage;
         if (!expectedLanguage) {
@@ -79,10 +100,18 @@ export function useBibleSetup(): void {
         }
 
         void refresh(expectedLanguage);
-        void refreshRemoteBibleIndex().then(() => {
-            void refresh(expectedLanguage);
-        });
-    }, [contentLanguage, refresh, setVersions]);
+        void syncWithRemoteIndex(expectedLanguage);
+    }, [contentLanguage, refresh, setVersions, syncWithRemoteIndex]);
+
+    useEffect(() => {
+        const onOnline = () => {
+            if (contentLanguageRef.current) {
+                void syncWithRemoteIndex(contentLanguageRef.current);
+            }
+        };
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, [syncWithRemoteIndex]);
 
     useEffect(() => {
         const unsubscribeProgress = window.api.on.bibleDownloadProgress((progress) => {

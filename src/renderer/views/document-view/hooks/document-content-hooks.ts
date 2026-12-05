@@ -230,12 +230,13 @@ export function useBibleChapterContent(
     book?: string,
     chapter?: string,
     versionAbbreviation?: string,
+    enabled = true,
 ) {
     const [verses, setVerses] = useState<BibleBook[]>([]);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!book || !chapter) {
+        if (!book || !chapter || !enabled) {
             setVerses([]);
             setLoading(false);
             return;
@@ -261,7 +262,7 @@ export function useBibleChapterContent(
             })
             .then((nextVerses) => {
                 if (cancelled) return;
-                boundedSet(bibleCache, cacheKey, nextVerses);
+                if (nextVerses.length > 0) boundedSet(bibleCache, cacheKey, nextVerses);
                 setVerses(nextVerses);
             })
             .catch(() => {
@@ -274,7 +275,7 @@ export function useBibleChapterContent(
         return () => {
             cancelled = true;
         };
-    }, [book, chapter, versionAbbreviation]);
+    }, [book, chapter, versionAbbreviation, enabled]);
 
     return { verses, loading };
 }

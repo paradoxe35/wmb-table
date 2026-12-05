@@ -6,7 +6,6 @@ export const LOUIS_SEGOND: BibleVersionInfo = {
     langCode: 'fr',
     abbreviation: 'LSG',
     name: 'Louis Segond',
-    type: 'local',
     available: true,
 };
 

@@ -868,7 +868,6 @@ export interface BibleVersionInfo {
     langCode: string;
     abbreviation: string;
     name: string;
-    type: 'local' | 'remote';
     available: boolean;
 }
 

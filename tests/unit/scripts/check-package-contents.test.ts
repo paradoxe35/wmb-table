@@ -78,7 +78,6 @@ const BUILT_APP = ['package.json', 'out/main/index.js', 'node_modules/zod/packag
 const BUNDLED_RESOURCES = [
     'database/data.sqlite',
     'database/books.sqlite',
-    'database/bible-index.json',
     'drizzle',
     'tts-normalize/tts_normalize.wasm',
     'tts-normalize/manifest.json',
@@ -154,11 +153,21 @@ describe('checkPackageContents', () => {
             BUNDLED_RESOURCES.filter((resource) => !resource.startsWith('database/')),
         );
         const { problems } = await checkPackageContents(dir);
-        expect(problems[0].missing).toEqual([
-            'database/data.sqlite',
-            'database/books.sqlite',
+        expect(problems[0].missing).toEqual(['database/data.sqlite', 'database/books.sqlite']);
+    });
+
+    it('reports a Bible bundled beside the databases', async () => {
+        await seedPackagedApp(BUILT_APP, [
+            ...BUNDLED_RESOURCES,
             'database/bible-index.json',
+            'database/bible.fr-lsg.sqlite',
         ]);
+        const { problems } = await checkPackageContents(dir);
+        expect(problems[0].bibles).toEqual([
+            'database/bible-index.json',
+            'database/bible.fr-lsg.sqlite',
+        ]);
+        expect(problems[0].missing).toEqual([]);
     });
 
     it('reports a package that ships without the speech text normalizer', async () => {

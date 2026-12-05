@@ -942,6 +942,12 @@ const sw: Record<string, string> = {
 
     // ── Bible content ──
     'Aucune Bible disponible pour cette langue': 'Hakuna Biblia inayopatikana kwa lugha hii',
+    'Téléchargez une version de la Bible pour cette langue.':
+        'Pakua toleo la Biblia kwa lugha hii.',
+    'La liste des Bibles se charge dès que vous êtes connecté à internet.':
+        'Orodha ya Biblia itapakia mara tu utakapounganishwa na intaneti.',
+    'Cette version de la Bible n’est pas téléchargée': 'Toleo hili la Biblia halijapakuliwa',
+    'Téléchargez-la pour lire ce chapitre.': 'Lipakue ili usome sura hii.',
     'Aucune version biblique active disponible.':
         'Hakuna toleo la Biblia linalotumika linalopatikana.',
     Ancien: 'Kale',

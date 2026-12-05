@@ -2,7 +2,7 @@
 
 ## Overview
 
-The app supports multiple Bible versions per language. Each Bible is a standalone SQLite file opened read-only. Only one Bible is active at a time.
+The app supports multiple Bible versions per language. Each Bible is a standalone SQLite file opened read-only. Only one Bible is active at a time. No Bible ships with the installer: every version is downloaded from the GitHub release.
 
 ## Database Schema
 
@@ -45,9 +45,7 @@ Examples:
 
 ## Version Index
 
-### Local index
-
-`resources/database/bible-index.json` lists bundled Bibles:
+`bible-index.json` on the GitHub release lists every version:
 
 ```json
 [
@@ -56,27 +54,42 @@ Examples:
         "abbreviation": "lsg",
         "name": "Louis Segond",
         "fileName": "bible.fr-lsg.sqlite",
-        "type": "local"
+        "type": "remote"
     }
 ]
 ```
 
-### Remote index
+`type` is always `remote`; the app ignores it (releases up to 2.2.2 merged it with a bundled index in which KJV and LSG were `local` and won over the remote entries).
 
-Fetched from GitHub releases and cached at `userData/databases/bibles/bible-index.remote.json`. Remote versions are downloaded on demand.
+The index is fetched with `githubDownload` (`src/main/lib/github.ts`): through the public release URL without a token, so the API rate limit does not apply, and through the API with `MAIN_VITE_GITHUB_TOKEN` (private repository). It is cached for 24 hours under `bible-index`. When a fetch fails, the stale copy is used, then the `bible-remote-index` copy older releases cached (it lacks KJV and LSG, so it is only an offline fallback and is removed after the next fetch). Offline on a first launch the index is empty: no version is listed and the `Bible` tab says the list loads once online. The renderer asks again on the window `online` event.
 
-### Merge logic
+Each language's default version comes first in the index (`isDefault` in `scripts/bible-db/config.mjs`): KJV for English, LSG for French.
 
-- Local entries are authoritative (override remote by abbreviation)
-- Remote entries only add new versions
-- Remote entries always get `type: "remote"`
+## Bible Language
 
-## Storage Locations
+The Bible follows the library language:
 
-| Type   | Path                                                       |
-| ------ | ---------------------------------------------------------- |
-| Local  | `resources/database/bible.{lang}-{abbr}.sqlite`            |
-| Remote | `~/.wmb-table/databases/bibles/bible.{lang}-{abbr}.sqlite` |
+1. The library language, when the index lists a version of it.
+2. Otherwise English.
+3. Otherwise none (empty or unavailable index).
+
+A downloaded Bible of another language never stands in. When no version of the Bible language is downloaded, the active Bible is closed and the `Bible` tab offers the first version of that language to download. `resolveBibleLanguage` and `resolveBibleVersionsForDisplay` (`bible.service.ts`) apply the rule; the version list (`bible:getVersions`), the active Bible (`switchBibleForLanguage`), the activation after a download, the AI tools' default language (`ai-bible.repository.getBibleLanguage`), the MCP server and the generation environment all go through them. An explicit version or language asked by the AI is still served when it is downloaded.
+
+Once a version of the Bible language is downloaded, the other versions of that language stay downloadable from « Télécharger d'autres versions ».
+
+## Storage Location
+
+Every Bible is downloaded to `~/.wmb-table/databases/bibles/bible.{lang}-{abbr}.sqlite`.
+
+## First Download and Selection
+
+`activeBibleVersionAbbreviation` (configuration table) is the selected version.
+
+- **Fresh install**: no selection and no Bible file on disk. Once the index is in, the renderer (`useBibleSetup`) calls `bible:claimFirstDownload`. The main process picks the first version of the Bible language (`getFirstBibleToDownload`), stores it as the selection, then the renderer starts the usual download with its progress. Since the selection is stored first, the claim happens once: not again on the next launch, after a failed download, or after the file is removed.
+- **Existing users of 2.2.2 and older**: they always had a selection, since KJV was bundled and always resolved. When the selected file is gone (the bundled KJV and LSG), `switchBibleLanguage` keeps the selection instead of clearing it, nothing is downloaded on its own, and the `Bible` tab offers the first version of the language, which is LSG for French and KJV for English. The selection is replaced only when another version is opened.
+- A downloaded version becomes active when it is the only downloaded version of the Bible language.
+
+A Bible tab whose version is not downloaded shows a download prompt instead of an empty chapter.
 
 ## Version Switching
 
@@ -85,11 +98,7 @@ Fetched from GitHub releases and cached at `userData/databases/bibles/bible-inde
 3. Service closes current Bible DB, opens new one (read-only, mmap 256MB)
 4. `bible-version-changed` event fires, UI reloads book index
 
-Fallback order for `switchBibleForLanguage(langCode)`:
-
-1. First available version for requested language
-2. English (`en`) fallback
-3. First available version of any language
+`switchBibleForLanguage(langCode, selected)` opens the selected version when it is downloaded, else the first downloaded version of the Bible language, else nothing.
 
 ## Note Bible References
 
@@ -101,17 +110,18 @@ Verses saved in notes are **snapshots** — the full `BibleBook` object (id, boo
 
 ## IPC Channels
 
-| Channel                  | Args                                   | Returns              |
-| ------------------------ | -------------------------------------- | -------------------- |
-| `bible:getIndexes`       | none                                   | `BibleIndex`         |
-| `bible:getBooks`         | `BookRequest`                          | `BibleBook[]`        |
-| `bible:search`           | `query, pageNumber, testament?, mode?` | `BibleSearchResult`  |
-| `bible:getVersions`      | none                                   | `BibleVersionInfo[]` |
-| `bible:getAllVersions`   | none                                   | `BibleVersionInfo[]` |
-| `bible:getActiveVersion` | none                                   | `BibleVersionInfo`   |
-| `bible:switchVersion`    | `abbreviation`                         | void                 |
-| `bible:downloadVersion`  | `abbreviation`                         | void                 |
-| `bible:refreshIndex`     | none                                   | `BibleVersionInfo[]` |
+| Channel                    | Args                                   | Returns              |
+| -------------------------- | -------------------------------------- | -------------------- |
+| `bible:getIndexes`         | none                                   | `BibleIndex`         |
+| `bible:getBooks`           | `BookRequest`                          | `BibleBook[]`        |
+| `bible:search`             | `query, pageNumber, testament?, mode?` | `BibleSearchResult`  |
+| `bible:getVersions`        | none                                   | `BibleVersionInfo[]` |
+| `bible:getAllVersions`     | none                                   | `BibleVersionInfo[]` |
+| `bible:getActiveVersion`   | none                                   | `BibleVersionInfo`   |
+| `bible:switchVersion`      | `abbreviation`                         | void                 |
+| `bible:downloadVersion`    | `abbreviation`                         | void                 |
+| `bible:refreshIndex`       | none                                   | `BibleVersionInfo[]` |
+| `bible:claimFirstDownload` | none                                   | `string \| null`     |
 
 `mode` is `all` (default), `any` or `exact`; it is turned into an FTS5 query by `buildFtsMatchQuery` in `src/main/database/fts-query.ts`.
 
@@ -132,4 +142,4 @@ A Bible SQLite file must contain:
 
 See `src/main/database/bible-schema.ts` for the exact SQL.
 
-Add an entry to `bible-index.json` (local) or the remote index, then the app will pick it up automatically.
+Build it with `scripts/build-bible-db.mjs` and publish it with `mirror-to-github-release.sh` (see `dev-docs/data-and-packs.md`); the app lists it once it reads the new index.

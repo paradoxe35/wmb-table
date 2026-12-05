@@ -117,7 +117,6 @@ describe('registerBibleHandlers', () => {
             langCode: 'es',
             name: 'RV',
             fileName: 'es-rv.sqlite',
-            type: 'remote',
         });
         switchBibleVersionMock.mockReturnValue({
             abbreviation: 'es-rv',

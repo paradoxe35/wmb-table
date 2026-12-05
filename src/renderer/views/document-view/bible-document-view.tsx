@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Space, Tooltip } from 'antd';
-import { LeftOutlined, NumberOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Progress, Result, Space, Tooltip } from 'antd';
+import {
+    CloudDownloadOutlined,
+    LeftOutlined,
+    NumberOutlined,
+    RightOutlined,
+    SearchOutlined,
+} from '@ant-design/icons';
 import {
     useDocumentTabsStore,
     useSearchStore,
@@ -45,6 +51,42 @@ import {
     getLanguageLabelNative,
 } from '@shared/tts.types';
 import { useAppStore } from '@renderer/stores';
+import { useBibleStore } from '@renderer/stores/bible.store';
+import { startBibleDownload } from '@renderer/hooks/use-bible-versions';
+
+// ---------------------------------------------------------------------------
+// Version not downloaded (like the book view's missing pack)
+// ---------------------------------------------------------------------------
+
+function BibleVersionMissing({ abbreviation }: { abbreviation: string }) {
+    const { t } = useTranslation();
+    const progress = useBibleStore((s) => s.downloadProgress[abbreviation]);
+    const isDownloading = progress != null;
+
+    return (
+        <Result
+            icon={<CloudDownloadOutlined />}
+            title={t('Cette version de la Bible n’est pas téléchargée')}
+            subTitle={t('Téléchargez-la pour lire ce chapitre.')}
+            extra={
+                <Button
+                    type="primary"
+                    disabled={isDownloading}
+                    icon={
+                        isDownloading ? (
+                            <Progress type="circle" size={14} percent={progress} showInfo={false} />
+                        ) : (
+                            <CloudDownloadOutlined />
+                        )
+                    }
+                    onClick={() => startBibleDownload(abbreviation)}
+                >
+                    {t('Télécharger')}
+                </Button>
+            }
+        />
+    );
+}
 
 // ---------------------------------------------------------------------------
 // Content header (inside body, like SermonContentHeader)
@@ -313,6 +355,7 @@ export default function BibleDocumentView() {
     const activeTabKey = useDocumentTabsStore(selectActiveTabKey);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
     const contentLanguage = useAppStore((s) => s.contentLanguage);
+    const listedBibleVersions = useBibleStore((s) => s.versions);
     const [allBibleVersions, setAllBibleVersions] = useState<BibleVersionInfo[]>(
         cachedBibleVersions ?? [],
     );
@@ -337,6 +380,8 @@ export default function BibleDocumentView() {
         );
     }, [activeBibleVersion, allBibleVersions, bibleVersionAbbreviation]);
 
+    const versionMissing = activeTabVersion?.available === false;
+
     const bibleLang =
         activeTabVersion?.langCode ?? activeBibleVersion?.langCode ?? contentLanguage ?? '';
 
@@ -344,6 +389,7 @@ export default function BibleDocumentView() {
         bookCode,
         chapter,
         bibleVersionAbbreviation,
+        !versionMissing,
     );
 
     const loading = chapterLoading && verses.length === 0;
@@ -361,15 +407,11 @@ export default function BibleDocumentView() {
     );
 
     useEffect(() => {
-        if (cachedBibleVersions) {
-            return;
-        }
-
         window.api.bible.getAllVersions().then((versions) => {
             cachedBibleVersions = versions;
             setAllBibleVersions(versions);
         });
-    }, []);
+    }, [listedBibleVersions]);
     useReferenceNavigation(containerRef, {
         contentReady: verses.length > 0 && !loading,
         documentIdentity: activeDocumentIdentity,
@@ -462,6 +504,14 @@ export default function BibleDocumentView() {
         verses,
     );
     const { highlightsByParagraph } = useDocumentHighlights(activeDocumentIdentity ?? undefined);
+
+    if (versionMissing) {
+        return (
+            <div className="mock-browser-content">
+                <BibleVersionMissing abbreviation={bibleVersionAbbreviation} />
+            </div>
+        );
+    }
 
     return (
         <DocumentBody
