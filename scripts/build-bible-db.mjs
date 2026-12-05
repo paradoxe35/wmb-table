@@ -11,21 +11,27 @@
  *   node scripts/build-bible-db.mjs --missing        # Build only the versions the release lacks
  */
 
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     CONCURRENCY,
     OUTPUT_DIR,
+    VERSION_BLUEPRINTS,
     RELEASE_DOWNLOAD_BASE,
     SUPPORTED_LANGUAGES_DB_PATH,
 } from './bible-db/config.mjs';
 import {
     fetchSourceBibleData,
+    findMissingVersions,
     insertIntoIndex,
     resolveVersionCatalog,
     toIndexEntry,
 } from './bible-db/catalog.mjs';
-import { openOrCreateDatabase, syncBibleDatabase } from './bible-db/sqlite.mjs';
+import {
+    findBibleFileProblems,
+    openOrCreateDatabase,
+    syncBibleDatabase,
+} from './bible-db/sqlite.mjs';
 
 const INDEX_FILE = 'bible-index.json';
 
@@ -118,20 +124,22 @@ async function isOnRelease(fileName) {
     return response.ok;
 }
 
-// Versions the release index does not list and whose file is not on the release.
-async function findMissingVersions(versions, releaseIndex) {
-    const listed = new Set(releaseIndex.map((entry) => entry.abbreviation));
-    const missing = [];
-    for (const version of versions.filter((candidate) => !listed.has(candidate.abbreviation))) {
-        if (await isOnRelease(version.fileName)) {
-            console.log(
-                `  ${version.abbreviation}: ${version.fileName} is on the release but not in the index, left alone`,
-            );
-            continue;
-        }
-        missing.push(version);
+// Checks a release file the index does not list; the copy is deleted so the mirror never uploads it.
+async function checkReleaseFile(blueprint) {
+    mkdirSync(OUTPUT_DIR, { recursive: true });
+    const path = join(OUTPUT_DIR, `${blueprint.fileName}.release`);
+    const response = await fetch(
+        `${RELEASE_DOWNLOAD_BASE}/${encodeURIComponent(blueprint.fileName)}`,
+    );
+    if (!response.ok) {
+        return [`download failed: HTTP ${response.status}`];
     }
-    return missing;
+    writeFileSync(path, Buffer.from(await response.arrayBuffer()));
+    try {
+        return findBibleFileProblems(path);
+    } finally {
+        rmSync(path, { force: true });
+    }
 }
 
 function writeBuildManifest(indexPath, versions, skippedLanguages, skippedVersions) {
@@ -192,20 +200,44 @@ if (missingFlag && versionArgs.length > 0) {
 }
 
 const releaseIndex = missingFlag ? await fetchReleaseIndex() : null;
-const versionsToBuild = releaseIndex
-    ? await findMissingVersions(versions, releaseIndex)
-    : versionArgs.length > 0
-      ? versionArgs.map((abbreviation) => {
-            const version = versionMap.get(abbreviation);
-            if (!version) {
-                console.error(
-                    `Error: Unknown version '${abbreviation}'. Use --list to see available versions.`,
-                );
-                process.exit(1);
-            }
-            return version;
-        })
-      : versions;
+const reused = [];
+let versionsToBuild = versions;
+if (releaseIndex) {
+    const { toReuse, toBuild } = await findMissingVersions(
+        VERSION_BLUEPRINTS,
+        versions,
+        releaseIndex,
+        isOnRelease,
+    );
+    versionsToBuild = toBuild;
+    for (const blueprint of toReuse) {
+        const problems = await checkReleaseFile(blueprint);
+        if (problems.length === 0) {
+            console.log(`  ${blueprint.abbreviation}: release file checked, listed as it is`);
+            reused.push(blueprint);
+        } else if (versionMap.has(blueprint.abbreviation)) {
+            console.log(
+                `  ${blueprint.abbreviation}: release file rejected (${problems.join('; ')}), rebuilt; publish it with --force-push-bible`,
+            );
+            versionsToBuild.push(versionMap.get(blueprint.abbreviation));
+        } else {
+            console.log(
+                `  ${blueprint.abbreviation}: release file rejected (${problems.join('; ')}) and no complete source, left unlisted`,
+            );
+        }
+    }
+} else if (versionArgs.length > 0) {
+    versionsToBuild = versionArgs.map((abbreviation) => {
+        const version = versionMap.get(abbreviation);
+        if (!version) {
+            console.error(
+                `Error: Unknown version '${abbreviation}'. Use --list to see available versions.`,
+            );
+            process.exit(1);
+        }
+        return version;
+    });
+}
 
 console.log(`Processing ${versionsToBuild.length} versions (${CONCURRENCY} in parallel)...`);
 const { built, unchanged, errors, succeeded } = await runParallel(versionsToBuild, forceFlag);
@@ -217,7 +249,13 @@ console.log(
 console.log(`${'='.repeat(60)}`);
 
 if (releaseIndex) {
-    writeIndex(insertIntoIndex(releaseIndex, succeeded));
+    const added = new Set([...reused, ...succeeded].map((version) => version.abbreviation));
+    writeIndex(
+        insertIntoIndex(
+            releaseIndex,
+            VERSION_BLUEPRINTS.filter((blueprint) => added.has(blueprint.abbreviation)),
+        ),
+    );
 } else {
     writeIndex(versions.map(toIndexEntry));
     writeBuildManifest(

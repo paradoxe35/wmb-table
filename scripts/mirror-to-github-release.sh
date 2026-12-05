@@ -661,13 +661,7 @@ else
     echo "=== Bible database files ==="
 
     if [ -d "$BIBLE_DIR" ]; then
-        # Always re-upload bible-index.json (it changes when versions are added/removed)
-        INDEX_FILE="$BIBLE_DIR/bible-index.json"
-        if [ -f "$INDEX_FILE" ]; then
-            if delete_release_asset_by_name "bible-index.json"; then
-                upload_file "$INDEX_FILE" "application/json" || true
-            fi
-        fi
+        failed_before_bibles=$failed
 
         if [ "$FORCE_PUSH_BIBLE" -eq 1 ]; then
             echo "  Force push enabled for Bible SQLite assets."
@@ -679,6 +673,16 @@ else
                 upload_file "$bible_file" || true
             fi
         done
+
+        # The app caches the index for a day, so it must never list a file the release lacks.
+        INDEX_FILE="$BIBLE_DIR/bible-index.json"
+        if [ -f "$INDEX_FILE" ]; then
+            if [ "$failed" -ne "$failed_before_bibles" ]; then
+                echo "  KEEP bible-index.json: a Bible file failed, the index is not replaced"
+            elif delete_release_asset_by_name "bible-index.json"; then
+                upload_file "$INDEX_FILE" "application/json" || true
+            fi
+        fi
     else
         echo "  No Bible files found in $BIBLE_DIR"
         echo "  Run: node scripts/build-bible-db.mjs"

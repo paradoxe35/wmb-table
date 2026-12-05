@@ -13,7 +13,6 @@ function buildResolvedVersion(blueprint, candidate) {
         langCode: blueprint.langCode,
         name: blueprint.name,
         fileName: blueprint.fileName,
-        isDefault: blueprint.isDefault === true,
         source: candidate.source,
         sourceVersionId: candidate.id,
     };
@@ -63,17 +62,6 @@ async function resolveBlueprint(blueprint, helloaoTranslationsById) {
     };
 }
 
-// The default version of a language comes first, because the app picks the first one it lists.
-export function compareCatalogVersions(left, right) {
-    if (left.langCode !== right.langCode) {
-        return left.langCode.localeCompare(right.langCode);
-    }
-    if (Boolean(left.isDefault) !== Boolean(right.isDefault)) {
-        return left.isDefault ? -1 : 1;
-    }
-    return left.abbreviation.localeCompare(right.abbreviation);
-}
-
 export function toIndexEntry(version) {
     return {
         langCode: version.langCode,
@@ -84,17 +72,43 @@ export function toIndexEntry(version) {
     };
 }
 
-// Existing entries keep their order and content; each new version goes where the catalog sorts it.
+// Existing entries keep their order and content; a new version goes after those of its language.
 export function insertIntoIndex(releaseIndex, versions) {
     const entries = [...releaseIndex];
-    const sortKeys = [...releaseIndex];
     for (const version of versions) {
-        const at = sortKeys.findIndex((key) => compareCatalogVersions(version, key) < 0);
-        const index = at === -1 ? entries.length : at;
-        entries.splice(index, 0, toIndexEntry(version));
-        sortKeys.splice(index, 0, version);
+        const lastOfLanguage = entries.findLastIndex(
+            (entry) => entry.langCode === version.langCode,
+        );
+        const nextLanguage = entries.findIndex(
+            (entry) => entry.langCode.localeCompare(version.langCode) > 0,
+        );
+        const at = lastOfLanguage !== -1 ? lastOfLanguage + 1 : nextLanguage;
+        entries.splice(at === -1 ? entries.length : at, 0, toIndexEntry(version));
     }
     return entries;
+}
+
+/**
+ * Configured versions the release index does not list: a file already on the release is reused
+ * once it passes validation, any other is built from its resolved source.
+ */
+export async function findMissingVersions(blueprints, resolvedVersions, releaseIndex, isOnRelease) {
+    const listed = new Set(releaseIndex.map((entry) => entry.abbreviation));
+    const resolved = new Map(resolvedVersions.map((version) => [version.abbreviation, version]));
+    const toReuse = [];
+    const toBuild = [];
+    for (const blueprint of blueprints.filter((candidate) => !listed.has(candidate.abbreviation))) {
+        if (await isOnRelease(blueprint.fileName)) {
+            toReuse.push(blueprint);
+        } else if (resolved.has(blueprint.abbreviation)) {
+            toBuild.push(resolved.get(blueprint.abbreviation));
+        } else {
+            console.log(
+                `  ${blueprint.abbreviation}: no complete source and no release file, skipped`,
+            );
+        }
+    }
+    return { toReuse, toBuild };
 }
 
 export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
@@ -126,7 +140,7 @@ export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
         .sort((left, right) => left.localeCompare(right));
 
     return {
-        versions: versions.sort(compareCatalogVersions),
+        versions: versions.sort((left, right) => left.langCode.localeCompare(right.langCode)),
         skippedLanguages,
         skippedVersions,
     };

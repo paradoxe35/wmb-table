@@ -1,5 +1,6 @@
 import { existsSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { CANONICAL_BOOK_CHAPTERS } from './config.mjs';
 
 function createSchema(db) {
     db.exec(`
@@ -161,4 +162,40 @@ export function syncBibleDatabase(db, sourceData) {
         deleted,
         finalVerseCount,
     };
+}
+
+/**
+ * What keeps a Bible file from being listed: integrity, or a canonical book or chapter missing.
+ * Extra books are fine, and one chapter less covers the Hebrew numbering of Joel and Malachi.
+ */
+export function findBibleFileProblems(dbPath) {
+    const db = new DatabaseSync(dbPath, { readOnly: true });
+    try {
+        return findOpenBibleProblems(db);
+    } catch (error) {
+        return [`not a readable Bible database: ${error.message}`];
+    } finally {
+        db.close();
+    }
+}
+
+function findOpenBibleProblems(db) {
+    const integrity = db.prepare('PRAGMA quick_check(1)').get();
+    if (Object.values(integrity)[0] !== 'ok') {
+        return ['the integrity check fails'];
+    }
+    const chaptersByBook = new Map(
+        db
+            .prepare(
+                'SELECT book, COUNT(DISTINCT chapter) AS chapters FROM bible_verses GROUP BY book',
+            )
+            .all()
+            .map((row) => [Number.parseInt(row.book, 10), row.chapters]),
+    );
+    return CANONICAL_BOOK_CHAPTERS.flatMap((expected, index) => {
+        const chapters = chaptersByBook.get(index + 1) ?? 0;
+        return chapters < expected - 1
+            ? [`book ${index + 1} has ${chapters} of ${expected} chapters`]
+            : [];
+    });
 }

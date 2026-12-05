@@ -94,14 +94,14 @@ python3 -I scripts/books-pdf-layer/build.py --languages fr --force
 
 ## Bibles
 
-No Bible ships with the app. `scripts/build-bible-db.mjs` builds Bible databases from the sources configured in `scripts/bible-db/` into `build/bibles/`, with the `bible-index.json` the app reads from the release. A language's default version (`isDefault` in `scripts/bible-db/config.mjs`: KJV, LSG) comes first in the index, and the app downloads the first version of the library language on a fresh install.
+No Bible ships with the app. `scripts/build-bible-db.mjs` builds Bible databases from the sources configured in `scripts/bible-db/` into `build/bibles/`, with the `bible-index.json` the app reads from the release. Within a language the index follows the order of `scripts/bible-db/config.mjs`, so KJV and LSG come first; the `Bible` tab offers the first version of the library language.
 
 ```bash
 node scripts/build-bible-db.mjs --list
 node scripts/build-bible-db.mjs kjv darby
 ```
 
-To add versions without touching the ones already published, `--missing` builds only the versions the release index does not list and whose file is not on the release. It writes the release index with the new entries inserted where the catalogue sorts them; the other entries keep their order and content. Then `--bibles-only` uploads the new files and the index, skips files already on the release and deletes nothing else:
+To add versions without touching the ones already published, `--missing` handles the configured versions the release index does not list. A file already on the release is downloaded and checked (integrity, every canonical book and chapter; extra books and the Hebrew numbering of Joel and Malachi are fine): it is listed as it is when it passes, rebuilt from a complete source when it does not, and left unlisted otherwise. Other versions are built. The release index is written with the new entries after the existing ones of their language; the other entries keep their order and content. Then `--bibles-only` uploads the files first and replaces the index only when every file upload succeeded, skips files already on the release and deletes nothing else. A rebuilt file that replaces a rejected release file needs `--force-push-bible`:
 
 ```bash
 node scripts/build-bible-db.mjs --missing

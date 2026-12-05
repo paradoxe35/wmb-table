@@ -14,6 +14,12 @@ export const CONCURRENCY = 5;
 export const USER_AGENT = 'wmb-table-bible-builder/2.0';
 export const CANONICAL_BOOK_COUNT = 66;
 export const CANONICAL_CHAPTER_COUNT = 1189;
+// Chapters of each canonical book, Genesis to Revelation.
+export const CANONICAL_BOOK_CHAPTERS = [
+    50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52,
+    5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5,
+    3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22,
+];
 
 export const VERSION_BLUEPRINTS = [
     {
@@ -21,7 +27,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fr',
         name: 'Louis Segond',
         fileName: 'bible.fr-lsg.sqlite',
-        isDefault: true,
         sourceCandidates: [
             { source: 'getbible', id: 'ls1910' },
             { source: 'helloao', id: 'fra_lsg' },
@@ -56,7 +61,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'en',
         name: 'King James Version',
         fileName: 'bible.en-kjv.sqlite',
-        isDefault: true,
         sourceCandidates: [
             { source: 'getbible', id: 'kjv' },
             { source: 'helloao', id: 'eng_kjv' },
@@ -117,13 +121,6 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'elberfelder1905' }],
     },
     {
-        abbreviation: 'luther1912',
-        langCode: 'de',
-        name: 'Lutherbibel (1912)',
-        fileName: 'bible.de-luther1912.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'deu_l12' }],
-    },
-    {
         abbreviation: 'luther1545',
         langCode: 'de',
         name: 'Luther (1545)',
@@ -131,18 +128,18 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'luther1545' }],
     },
     {
-        abbreviation: 'sse',
-        langCode: 'es',
-        name: 'Sagradas Escrituras (1569)',
-        fileName: 'bible.es-sse.sqlite',
-        sourceCandidates: [{ source: 'getbible', id: 'sse' }],
+        abbreviation: 'luther1912',
+        langCode: 'de',
+        name: 'Lutherbibel (1912)',
+        fileName: 'bible.de-luther1912.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'deu_l12' }],
     },
     {
-        abbreviation: 'rv1909',
+        abbreviation: 'onbv',
         langCode: 'es',
-        name: 'Reina-Valera (1909)',
-        fileName: 'bible.es-rv1909.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'spa_r09' }],
+        name: 'Open Nueva Biblia Viva',
+        fileName: 'bible.es-onbv.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'spa_onbv' }],
     },
     {
         abbreviation: 'rv1858',
@@ -152,11 +149,18 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'rv1858' }],
     },
     {
-        abbreviation: 'onbv',
+        abbreviation: 'rv1909',
         langCode: 'es',
-        name: 'Open Nueva Biblia Viva',
-        fileName: 'bible.es-onbv.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'spa_onbv' }],
+        name: 'Reina-Valera (1909)',
+        fileName: 'bible.es-rv1909.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'spa_r09' }],
+    },
+    {
+        abbreviation: 'sse',
+        langCode: 'es',
+        name: 'Sagradas Escrituras (1569)',
+        fileName: 'bible.es-sse.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'sse' }],
     },
     {
         abbreviation: 'finnish1776',
@@ -218,7 +222,10 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ja',
         name: 'Kougo-yaku',
         fileName: 'bible.ja-kougo.sqlite',
-        sourceCandidates: [{ source: 'getbible', id: 'japkougo' }],
+        sourceCandidates: [
+            { source: 'getbible', id: 'japkougo' },
+            { source: 'helloao', id: 'jpn_kou' },
+        ],
     },
     {
         abbreviation: 'korean',
@@ -235,6 +242,13 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'mg1865' }],
     },
     {
+        abbreviation: 'commonlanguage',
+        langCode: 'mya',
+        name: 'Common Language Bible',
+        fileName: 'bible.mya-commonlanguage.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'mya_ojv' }],
+    },
+    {
         abbreviation: 'judson',
         langCode: 'mya',
         name: 'Judson (1835)',
@@ -245,13 +259,6 @@ export const VERSION_BLUEPRINTS = [
         ],
     },
     {
-        abbreviation: 'commonlanguage',
-        langCode: 'mya',
-        name: 'Common Language Bible',
-        fileName: 'bible.mya-commonlanguage.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'mya_ojv' }],
-    },
-    {
         abbreviation: 'ndebele',
         langCode: 'nde',
         name: 'Ndebele Bible',
@@ -260,6 +267,13 @@ export const VERSION_BLUEPRINTS = [
             { source: 'getbible', id: 'ndebele' },
             { source: 'helloao', id: 'nde_bib' },
         ],
+    },
+    {
+        abbreviation: 'dutch1917',
+        langCode: 'nl',
+        name: 'De Heilige Schrift (1917)',
+        fileName: 'bible.nl-dutch1917.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'nld_' }],
     },
     {
         abbreviation: 'canisius',
@@ -274,13 +288,6 @@ export const VERSION_BLUEPRINTS = [
         name: 'Staten Vertaling',
         fileName: 'bible.nl-statenvertaling.sqlite',
         sourceCandidates: [{ source: 'getbible', id: 'statenvertaling' }],
-    },
-    {
-        abbreviation: 'dutch1917',
-        langCode: 'nl',
-        name: 'De Heilige Schrift (1917)',
-        fileName: 'bible.nl-dutch1917.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'nld_' }],
     },
     {
         abbreviation: 'bibelselskap',
@@ -321,18 +328,18 @@ export const VERSION_BLUEPRINTS = [
         ],
     },
     {
-        abbreviation: 'worldportuguese',
-        langCode: 'pt',
-        name: 'Biblia Portuguesa Mundial',
-        fileName: 'bible.pt-worldportuguese.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'por_bsl' }],
-    },
-    {
         abbreviation: 'portugueseonbv',
         langCode: 'pt',
         name: 'Open Nova Biblia Viva',
         fileName: 'bible.pt-onbv.sqlite',
         sourceCandidates: [{ source: 'helloao', id: 'por_onbv' }],
+    },
+    {
+        abbreviation: 'worldportuguese',
+        langCode: 'pt',
+        name: 'Biblia Portuguesa Mundial',
+        fileName: 'bible.pt-worldportuguese.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'por_bsl' }],
     },
     {
         abbreviation: 'synodal',
@@ -355,13 +362,6 @@ export const VERSION_BLUEPRINTS = [
         ],
     },
     {
-        abbreviation: 'srkdekavski',
-        langCode: 'sr',
-        name: 'Danicic-Karadzic',
-        fileName: 'bible.sr-dkekavski.sqlite',
-        sourceCandidates: [{ source: 'getbible', id: 'srkdekavski' }],
-    },
-    {
         abbreviation: 'serbian1865',
         langCode: 'sr',
         name: 'Sveto Pismo ili Biblija (1865)',
@@ -374,6 +374,13 @@ export const VERSION_BLUEPRINTS = [
         name: 'Open Novi srpski prevod (Cyrillic)',
         fileName: 'bible.sr-onspc.sqlite',
         sourceCandidates: [{ source: 'helloao', id: 'srp_onspc' }],
+    },
+    {
+        abbreviation: 'srkdekavski',
+        langCode: 'sr',
+        name: 'Danicic-Karadzic',
+        fileName: 'bible.sr-dkekavski.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'srkdekavski' }],
     },
     {
         abbreviation: 'swedish',
@@ -407,6 +414,13 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'tagalog' }],
     },
     {
+        abbreviation: 'kulish',
+        langCode: 'ua',
+        name: 'Kulish and Puluj',
+        fileName: 'bible.ua-kulish.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'ukr_pan' }],
+    },
+    {
         abbreviation: 'ukrogienko',
         langCode: 'ua',
         name: 'Ivan Ogienko',
@@ -414,11 +428,11 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'ukrogienko' }],
     },
     {
-        abbreviation: 'kulish',
-        langCode: 'ua',
-        name: 'Kulish and Puluj',
-        fileName: 'bible.ua-kulish.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'ukr_pan' }],
+        abbreviation: 'vcb',
+        langCode: 'vi',
+        name: 'Vietnamese Contemporary Bible',
+        fileName: 'bible.vi-vcb.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'vie_vcb' }],
     },
     {
         abbreviation: 'vietnamese',
@@ -429,13 +443,6 @@ export const VERSION_BLUEPRINTS = [
             { source: 'getbible', id: 'vietnamese' },
             { source: 'helloao', id: 'vie_1934' },
         ],
-    },
-    {
-        abbreviation: 'vcb',
-        langCode: 'vi',
-        name: 'Vietnamese Contemporary Bible',
-        fileName: 'bible.vi-vcb.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'vie_vcb' }],
     },
     {
         abbreviation: 'chiunl',
@@ -459,18 +466,18 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'getbible', id: 'cut' }],
     },
     {
-        abbreviation: 'ben-ocv',
-        langCode: 'ben',
-        name: 'Open Bengali Contemporary Version',
-        fileName: 'bible.ben-ocv.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'ben_ocv' }],
-    },
-    {
         abbreviation: 'ben-irv',
         langCode: 'ben',
         name: 'Bengali IRV',
         fileName: 'bible.ben-irv.sqlite',
         sourceCandidates: [{ source: 'helloao', id: 'ben_irv' }],
+    },
+    {
+        abbreviation: 'ben-ocv',
+        langCode: 'ben',
+        name: 'Open Bengali Contemporary Version',
+        fileName: 'bible.ben-ocv.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'ben_ocv' }],
     },
     {
         abbreviation: 'ceb-ocb',
@@ -515,18 +522,18 @@ export const VERSION_BLUEPRINTS = [
         sourceCandidates: [{ source: 'helloao', id: 'ron_btf' }],
     },
     {
-        abbreviation: 'twi-asa',
-        langCode: 'twi',
-        name: 'Asante Twi Bible',
-        fileName: 'bible.twi-asa.sqlite',
-        sourceCandidates: [{ source: 'helloao', id: 'twi_asa' }],
-    },
-    {
         abbreviation: 'twi-aka',
         langCode: 'twi',
         name: 'Akuapem Twi Nkwa Asɛm',
         fileName: 'bible.twi-aka.sqlite',
         sourceCandidates: [{ source: 'helloao', id: 'twi_aka' }],
+    },
+    {
+        abbreviation: 'twi-asa',
+        langCode: 'twi',
+        name: 'Asante Twi Bible',
+        fileName: 'bible.twi-asa.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'twi_asa' }],
     },
     {
         abbreviation: 'urd-irv',
