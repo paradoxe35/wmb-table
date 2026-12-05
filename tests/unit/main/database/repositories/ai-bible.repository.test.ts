@@ -10,8 +10,13 @@ vi.mock(
     async () => (await import('../../../../helpers/bible-fixture')).fakeBibleService,
 );
 
-const { searchVerses, getPassage, getAvailableVersions, resolveBibleVersion } =
-    await import('@main/database/repositories/ai-bible.repository');
+const {
+    searchVerses,
+    getPassage,
+    getAvailableVersions,
+    resolveBibleVersion,
+    describeMissingBible,
+} = await import('@main/database/repositories/ai-bible.repository');
 
 type SearchOutcome = ReturnType<typeof searchVerses>;
 
@@ -163,10 +168,36 @@ describe('version resolution', () => {
         expect(resolveBibleVersion('rv')).toBeNull();
     });
 
-    it('lists the languages that do have a Bible when one is missing', () => {
+    it('suggests the version to download and lists the languages that do have a Bible', () => {
         expect(getAvailableVersions('es')).toEqual({
-            error: 'No Bible versions available for language "es". Bibles are installed for: fr, en.',
+            error: 'No Bible is downloaded for language "es". Tell the user they can download one from the Bible tab (suggested: Reina Valera). Bibles are downloaded for: fr, en.',
         });
+    });
+
+    it('suggests King James for a language missing from the index', () => {
+        expect(getAvailableVersions('de')).toEqual({
+            error: 'No Bible is downloaded for language "de". Tell the user they can download one from the Bible tab (suggested: King James). Bibles are downloaded for: fr, en.',
+        });
+    });
+
+    it('suggests a version without a language hint when no Bible is downloaded', () => {
+        removeBibleFixture();
+        try {
+            expect(getAvailableVersions('fr')).toEqual({
+                error: 'No Bible is downloaded for language "fr". Tell the user they can download one from the Bible tab (suggested: Louis Segond).',
+            });
+        } finally {
+            createBibleFixture();
+        }
+    });
+
+    it('tells a known but not downloaded abbreviation from an unknown one', () => {
+        expect(describeMissingBible({ abbreviation: 'RV', languageCode: 'fr' })).toBe(
+            'The Bible "RV" (Reina Valera) is available but not downloaded. Tell the user they can download it from the Bible tab.',
+        );
+        expect(describeMissingBible({ abbreviation: 'xyz', languageCode: 'fr' })).toBe(
+            'No Bible found for abbreviation "xyz". Use getBibleVersions to find available versions.',
+        );
     });
 
     it('searches the English Bible by language', () => {

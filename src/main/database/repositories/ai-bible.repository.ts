@@ -64,6 +64,26 @@ function installedBibleLanguages(): string[] {
     return [...new Set(languages)];
 }
 
+export function describeMissingBible(request: {
+    abbreviation?: string;
+    languageCode: string;
+}): string {
+    const { abbreviation, languageCode } = request;
+    if (abbreviation) {
+        const abbr = normalizeBibleAbbreviation(abbreviation);
+        const version = bibleService.getAllBibleVersions().find((v) => v.abbreviation === abbr);
+        return version
+            ? `The Bible "${abbreviation}" (${version.name}) is available but not downloaded. Tell the user they can download it from the Bible tab.`
+            : `No Bible found for abbreviation "${abbreviation}". Use getBibleVersions to find available versions.`;
+    }
+
+    const [suggested] = bibleService.getBibleVersionsForResolvedLanguage(languageCode);
+    const suggestion = suggested ? ` (suggested: ${suggested.name})` : '';
+    const installed = installedBibleLanguages();
+    const hint = installed.length > 0 ? ` Bibles are downloaded for: ${installed.join(', ')}.` : '';
+    return `No Bible is downloaded for language "${languageCode}". Tell the user they can download one from the Bible tab${suggestion}.${hint}`;
+}
+
 export function getAvailableVersions(languageCode: string) {
     const versions = bibleService
         .getBibleVersionsForLanguage(languageCode)
@@ -75,12 +95,7 @@ export function getAvailableVersions(languageCode: string) {
         }));
 
     if (versions.length === 0) {
-        const installed = installedBibleLanguages();
-        const hint =
-            installed.length > 0
-                ? `Bibles are installed for: ${installed.join(', ')}.`
-                : 'No Bible is installed.';
-        return { error: `No Bible versions available for language "${languageCode}". ${hint}` };
+        return { error: describeMissingBible({ languageCode }) };
     }
     return versions;
 }
