@@ -40,9 +40,13 @@ export function useBibleSetup(): void {
     const contentLanguage = useAppStore((s) => s.contentLanguage);
     const setActiveBibleVersion = useAppStore((s) => s.setActiveBibleVersion);
     const setVersions = useBibleStore((s) => s.setVersions);
+    const setIndexCurrent = useBibleStore((s) => s.setIndexCurrent);
+    const setIndexLoading = useBibleStore((s) => s.setIndexLoading);
+    const indexRefreshRequest = useBibleStore((s) => s.indexRefreshRequest);
     const updateDownload = useBibleStore((s) => s.updateDownload);
     const clearDownload = useBibleStore((s) => s.clearDownload);
     const requestIdRef = useRef(0);
+    const activeRequestIdRef = useRef(0);
     const contentLanguageRef = useRef<string | null>(contentLanguage);
     contentLanguageRef.current = contentLanguage;
 
@@ -59,7 +63,10 @@ export function useBibleSetup(): void {
                 return;
             }
 
-            const nextVersions = await window.api.bible.getVersions();
+            const [nextVersions, indexCurrent] = await Promise.all([
+                window.api.bible.getVersions(),
+                window.api.bible.isIndexCurrent(),
+            ]);
             if (
                 requestId !== requestIdRef.current ||
                 contentLanguageRef.current !== expectedLanguage
@@ -67,8 +74,40 @@ export function useBibleSetup(): void {
                 return;
             }
             setVersions(nextVersions);
+            setIndexCurrent(indexCurrent);
         },
-        [setVersions],
+        [setIndexCurrent, setVersions],
+    );
+
+    // A slower answer must not undo a version set after it was asked for.
+    const loadActiveVersion = useCallback(
+        async (expectedLanguage: string | null): Promise<void> => {
+            const requestId = ++activeRequestIdRef.current;
+            const previous = useAppStore.getState().activeBibleVersion;
+            const nextActiveVersion = await window.api.bible.getActiveVersion();
+            if (
+                requestId !== activeRequestIdRef.current ||
+                contentLanguageRef.current !== expectedLanguage ||
+                useAppStore.getState().activeBibleVersion !== previous
+            ) {
+                return;
+            }
+            setActiveBibleVersion(nextActiveVersion);
+        },
+        [setActiveBibleVersion],
+    );
+
+    const syncWithRemoteIndex = useCallback(
+        async (expectedLanguage: string): Promise<void> => {
+            setIndexLoading(true);
+            try {
+                await refreshRemoteBibleIndex();
+                await Promise.all([loadActiveVersion(expectedLanguage), refresh(expectedLanguage)]);
+            } finally {
+                setIndexLoading(false);
+            }
+        },
+        [loadActiveVersion, refresh, setIndexLoading],
     );
 
     useEffect(() => {
@@ -79,10 +118,24 @@ export function useBibleSetup(): void {
         }
 
         void refresh(expectedLanguage);
-        void refreshRemoteBibleIndex().then(() => {
-            void refresh(expectedLanguage);
-        });
-    }, [contentLanguage, refresh, setVersions]);
+        void syncWithRemoteIndex(expectedLanguage);
+    }, [contentLanguage, refresh, setVersions, syncWithRemoteIndex]);
+
+    useEffect(() => {
+        if (indexRefreshRequest > 0 && contentLanguageRef.current) {
+            void syncWithRemoteIndex(contentLanguageRef.current);
+        }
+    }, [indexRefreshRequest, syncWithRemoteIndex]);
+
+    useEffect(() => {
+        const onOnline = () => {
+            if (contentLanguageRef.current) {
+                void syncWithRemoteIndex(contentLanguageRef.current);
+            }
+        };
+        window.addEventListener('online', onOnline);
+        return () => window.removeEventListener('online', onOnline);
+    }, [syncWithRemoteIndex]);
 
     useEffect(() => {
         const unsubscribeProgress = window.api.on.bibleDownloadProgress((progress) => {
@@ -92,13 +145,7 @@ export function useBibleSetup(): void {
             async ({ abbreviation }: BibleDownloadedEvent) => {
                 clearDownload(abbreviation);
                 const expectedLanguage = contentLanguageRef.current;
-                const [nextActiveVersion] = await Promise.all([
-                    window.api.bible.getActiveVersion(),
-                    refresh(expectedLanguage),
-                ]);
-                if (contentLanguageRef.current === expectedLanguage) {
-                    setActiveBibleVersion(nextActiveVersion);
-                }
+                await Promise.all([loadActiveVersion(expectedLanguage), refresh(expectedLanguage)]);
             },
         );
         const unsubscribeFailed = window.api.on.bibleDownloadFailed(({ abbreviation, error }) => {
@@ -111,5 +158,13 @@ export function useBibleSetup(): void {
             unsubscribeDownloaded();
             unsubscribeFailed();
         };
-    }, [clearDownload, refresh, setActiveBibleVersion, t, updateDownload]);
+    }, [clearDownload, loadActiveVersion, refresh, t, updateDownload]);
+}
+
+/** A screen that offers a Bible download asks once for the index when it has none to trust. */
+export function useBibleIndexRefreshOnMount(): void {
+    useEffect(() => {
+        const { indexCurrent, requestIndexRefresh } = useBibleStore.getState();
+        if (!indexCurrent) requestIndexRefresh();
+    }, []);
 }

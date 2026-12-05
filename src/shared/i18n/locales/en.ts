@@ -958,7 +958,14 @@ const en: Record<string, string> = {
     'Trouvé dans {{count}} versets': 'Found in {{count}} verses',
 
     // ── Bible content ──
-    'Aucune Bible disponible pour cette langue': 'No Bible available for this language',
+    'Cette version n’est plus proposée au téléchargement.':
+        'This version is no longer offered for download.',
+    'Téléchargez une version de la Bible pour cette langue.':
+        'Download a Bible version for this language.',
+    'La liste des Bibles se charge dès que vous êtes connecté à internet.':
+        'The list of Bibles loads as soon as you are connected to the internet.',
+    'Cette version de la Bible n’est pas téléchargée': 'This Bible version is not downloaded',
+    'Téléchargez-la pour lire ce chapitre.': 'Download it to read this chapter.',
     'Aucune version biblique active disponible.': 'No active Bible version is available.',
     Ancien: 'Old',
     Testament: 'Testament',

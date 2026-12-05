@@ -6,7 +6,6 @@ export const LOUIS_SEGOND: BibleVersionInfo = {
     langCode: 'fr',
     abbreviation: 'LSG',
     name: 'Louis Segond',
-    type: 'local',
     available: true,
 };
 
@@ -155,6 +154,7 @@ export function createApi() {
         },
         bible: {
             search: vi.fn(async (query: string) => bibleResult(query)),
+            downloadVersion: vi.fn(() => new Promise(() => undefined)),
         },
         books: {
             search: vi.fn(async (_lang: string | null, query: string) => bookResult(query)),

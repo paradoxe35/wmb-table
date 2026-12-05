@@ -16,28 +16,24 @@ const LSG: BibleVersionInfo = {
     langCode: 'fr',
     abbreviation: 'LSG',
     name: 'Louis Segond 1910',
-    type: 'local',
     available: true,
 };
 const DARBY: BibleVersionInfo = {
     langCode: 'fr',
     abbreviation: 'DARBY',
     name: 'Darby',
-    type: 'remote',
     available: false,
 };
 const MARTIN: BibleVersionInfo = {
     langCode: 'fr',
     abbreviation: 'MARTIN',
     name: 'Martin 1744',
-    type: 'remote',
     available: false,
 };
 const KJV: BibleVersionInfo = {
     langCode: 'en',
     abbreviation: 'KJV',
     name: 'King James Version',
-    type: 'local',
     available: true,
 };
 
@@ -51,9 +47,19 @@ let bibleApi: {
     getVersions: ReturnType<typeof vi.fn>;
 };
 
-function setLibrary(active: BibleVersionInfo, versions: BibleVersionInfo[]): void {
+function setLibrary(
+    active: BibleVersionInfo | null,
+    versions: BibleVersionInfo[],
+    indexCurrent = true,
+): void {
     useAppStore.setState({ contentLanguage: 'fr', activeBibleVersion: active });
-    useBibleStore.setState({ versions, downloadProgress: {} });
+    useBibleStore.setState({
+        versions,
+        indexCurrent,
+        indexLoading: false,
+        indexRefreshRequest: 0,
+        downloadProgress: {},
+    });
 }
 
 function finishDownload(abbreviation: string): void {
@@ -117,12 +123,132 @@ describe('the Bible tab version buttons', () => {
     });
 
     it('keeps the single suggested download when the active Bible is in another language', async () => {
-        setLibrary(KJV, [KJV, DARBY, MARTIN]);
+        setLibrary(KJV, [DARBY, MARTIN]);
         render(<SidebarBibleBrowser />);
         fireEvent.click(await screen.findByText(DARBY.name));
         expect(screen.queryByText(OTHER_VERSIONS)).toBeNull();
         expect(screen.queryByText(MARTIN.name)).toBeNull();
         expect(bibleApi.downloadVersion).toHaveBeenCalledWith('DARBY');
+    });
+
+    it('offers the English other versions when English stands in for the library language', async () => {
+        setLibrary(KJV, [KJV, { ...DARBY, langCode: 'en', name: 'World English Bible' }]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(OTHER_VERSIONS);
+        expect(screen.queryByText('World English Bible')).toBeNull();
+    });
+});
+
+describe('the Bible tab without a downloaded Bible', () => {
+    const MISSING_LSG = { ...LSG, available: false };
+
+    beforeEach(() => {
+        bibleApi.getIndexes.mockResolvedValue({});
+    });
+
+    it('suggests the first version of the library language and asks to download one', async () => {
+        setLibrary(null, [MISSING_LSG, DARBY, MARTIN]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+        expect(screen.queryByText(DARBY.name)).toBeNull();
+        expect(screen.queryByText(OTHER_VERSIONS)).toBeNull();
+
+        fireEvent.click(screen.getByText(MISSING_LSG.name));
+
+        expect(bibleApi.downloadVersion).toHaveBeenCalledWith('LSG');
+        expect(useBibleStore.getState().downloadProgress).toEqual({ LSG: 0 });
+    });
+
+    it('shows the download progress on the suggested version', async () => {
+        setLibrary(null, [MISSING_LSG, DARBY]);
+        useBibleStore.getState().startDownload('LSG');
+        useBibleStore.getState().updateDownload('LSG', 35);
+        render(<SidebarBibleBrowser />);
+        const button = (await screen.findByText(MISSING_LSG.name)).closest('button');
+        expect(button?.disabled).toBe(true);
+        expect(button?.querySelector('.ant-progress')).toBeTruthy();
+    });
+
+    it('proposes King James when the library language has no Bible', async () => {
+        setLibrary(null, [{ ...KJV, available: false }]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+        fireEvent.click(screen.getByText(KJV.name));
+
+        expect(bibleApi.downloadVersion).toHaveBeenCalledWith('KJV');
+    });
+
+    it('offers no download from an index cached by an older release, which may be wrong', async () => {
+        setLibrary(null, [DARBY, MARTIN], false);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+        expect(screen.queryByText(DARBY.name)).toBeNull();
+    });
+
+    it('shows nothing while the first index is being fetched', async () => {
+        setLibrary(null, [], false);
+        useBibleStore.setState({ indexLoading: true });
+        render(<SidebarBibleBrowser />);
+        await waitFor(() => expect(bibleApi.getIndexes).toHaveBeenCalled());
+        await act(async () => {});
+
+        expect(
+            screen.queryByText(
+                'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+            ),
+        ).toBeNull();
+        act(() => useBibleStore.setState({ indexLoading: false }));
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+    });
+
+    it('asks once for the index when it has none to trust', async () => {
+        setLibrary(null, [], false);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(1);
+    });
+
+    it('does not ask for the index when it can be trusted', async () => {
+        setLibrary(null, [MISSING_LSG, DARBY]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(0);
+    });
+
+    it('says the list loads once online when the index is unavailable', async () => {
+        setLibrary(null, [], false);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('still offers the other versions after the first download', async () => {
+        setLibrary(null, [MISSING_LSG, DARBY, MARTIN]);
+        render(<SidebarBibleBrowser />);
+        fireEvent.click(await screen.findByText(MISSING_LSG.name));
+
+        bibleApi.getIndexes.mockResolvedValue({
+            Genèse: { book: '01O', testament: 'O', chapters: '1,2' },
+        });
+        finishDownload('LSG');
+        act(() => useAppStore.setState({ activeBibleVersion: LSG }));
+
+        await screen.findByText('Genèse');
+        await openVersionsModal();
+        const names = [...modal().querySelectorAll('.bible-versions-modal__row')].map(
+            (row) => row.textContent,
+        );
+        expect(names).toEqual(['DarbyTélécharger', 'Martin 1744Télécharger']);
     });
 });
 
@@ -232,6 +358,8 @@ describe('the Bible versions modal', () => {
             'Télécharger',
             'Actif',
             'Téléchargement de {{name}}',
+            'Téléchargez une version de la Bible pour cette langue.',
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
         ];
         expect(keys.filter((key) => !(locale as Record<string, string>)[key])).toEqual([]);
     });

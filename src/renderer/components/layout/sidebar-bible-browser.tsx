@@ -11,7 +11,9 @@ import {
 } from '@shared/types';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
+import { useBibleIndexRefreshOnMount } from '@renderer/hooks/use-bible-setup';
 import { useAppStore } from '@renderer/stores';
+import { useBibleStore } from '@renderer/stores/bible.store';
 import ContainerScrollY from '../container-scroll-y';
 import BibleVersionsModal from './bible-versions-modal';
 import { interactiveProps } from '@renderer/utils/interactive';
@@ -34,7 +36,7 @@ const ellipsisLabelStyle: CSSProperties = {
     whiteSpace: 'nowrap',
 };
 
-function DownloadVersionButton({
+export function DownloadVersionButton({
     version,
     progress,
     onDownload,
@@ -68,7 +70,6 @@ function DownloadVersionButton({
 
 function CompactVersionSelector() {
     const { t } = useTranslation();
-    const contentLanguage = useAppStore((s) => s.contentLanguage);
     const activeBibleVersion = useAppStore((s) => s.activeBibleVersion);
     const [versionsModalOpen, setVersionsModalOpen] = useState(false);
     const {
@@ -86,14 +87,8 @@ function CompactVersionSelector() {
 
     if (versions.length === 0) return null;
 
-    const activeLanguageMatchesContent =
-        !!contentLanguage && activeBibleVersion?.langCode === contentLanguage;
-    const downloadableForContentLanguage = contentLanguage
-        ? downloadable.filter((version) => version.langCode === contentLanguage)
-        : downloadable;
-    const suggestedDownload = activeLanguageMatchesContent
-        ? null
-        : (downloadableForContentLanguage[0] ?? downloadable[0]);
+    const activeLanguageMatchesBible = activeBibleVersion?.langCode === versions[0].langCode;
+    const suggestedDownload = activeLanguageMatchesBible ? null : downloadable[0];
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -114,7 +109,7 @@ function CompactVersionSelector() {
                     onDownload={handleDownload}
                 />
             )}
-            {!suggestedDownload && activeLanguageMatchesContent && downloadable.length > 0 && (
+            {!suggestedDownload && activeLanguageMatchesBible && downloadable.length > 0 && (
                 <Button
                     size="small"
                     type="dashed"
@@ -129,6 +124,34 @@ function CompactVersionSelector() {
             <BibleVersionsModal
                 open={versionsModalOpen}
                 onClose={() => setVersionsModalOpen(false)}
+            />
+        </div>
+    );
+}
+
+/** No Bible of the library language: the download it needs, or why it cannot be offered. */
+export function NoBibleState() {
+    const { t } = useTranslation();
+    const canDownload = useBibleStore((s) => s.indexCurrent && s.versions.length > 0);
+    const indexLoading = useBibleStore((s) => s.indexLoading);
+    useBibleIndexRefreshOnMount();
+
+    if (!canDownload && indexLoading) return null;
+
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+            {canDownload && (
+                <div style={{ padding: '8px 10px 4px' }}>
+                    <CompactVersionSelector />
+                </div>
+            )}
+            <Empty
+                description={
+                    canDownload
+                        ? t('Téléchargez une version de la Bible pour cette langue.')
+                        : t('La liste des Bibles se charge dès que vous êtes connecté à internet.')
+                }
+                style={{ marginTop: '2rem' }}
             />
         </div>
     );
@@ -310,12 +333,7 @@ export default function SidebarBibleBrowser() {
     const { t } = useTranslation();
 
     if (noBible) {
-        return (
-            <Empty
-                description={t('Aucune Bible disponible pour cette langue')}
-                style={{ marginTop: '2rem' }}
-            />
-        );
+        return <NoBibleState />;
     }
 
     const oldTestament = books.filter((b) => b.testament !== 'N');

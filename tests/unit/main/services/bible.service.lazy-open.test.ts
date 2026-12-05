@@ -32,20 +32,6 @@ vi.mock('better-sqlite3', () => ({
 vi.mock('node:fs', () => ({
     existsSync: vi.fn(() => true),
     mkdirSync: vi.fn(),
-    readFileSync: vi.fn((path: string) => {
-        if (path.endsWith('bible-index.json')) {
-            return JSON.stringify([
-                {
-                    langCode: 'en',
-                    abbreviation: 'kjv',
-                    name: 'KJV',
-                    fileName: 'kjv.sqlite',
-                    type: 'local',
-                },
-            ]);
-        }
-        return '[]';
-    }),
     writeFileSync: vi.fn(),
 }));
 
@@ -70,10 +56,10 @@ vi.mock('@main/lib/resumable-download', () => ({
 vi.mock('@main/lib/simple-cache', () => ({
     SimpleCache: class {
         get() {
-            return null;
+            return this.getStale();
         }
         getStale() {
-            return null;
+            return [{ langCode: 'en', abbreviation: 'kjv', name: 'KJV', fileName: 'kjv.sqlite' }];
         }
         set() {
             return;

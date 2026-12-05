@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@renderer/i18n';
 import type { BibleBook } from '@shared/types';
 import { useAppStore } from '@renderer/stores/app.store';
+import { useBibleStore } from '@renderer/stores/bible.store';
 import { BibleContent } from '@renderer/views/options/bible/bible-content';
 
 const verse: BibleBook = {
@@ -42,5 +43,25 @@ describe('the Bible picker of note references', () => {
         fireEvent.click(await screen.findByText(verse.content));
         expect(onClick).toHaveBeenCalledWith('verse-1');
         expect(screen.queryByRole('button', { name: /sujet/i })).toBeNull();
+    });
+
+    it('offers the download of the library language Bible when none is downloaded', async () => {
+        const api = window.api as unknown as {
+            bible: { getIndexes: ReturnType<typeof vi.fn>; downloadVersion?: unknown };
+        };
+        api.bible.getIndexes.mockResolvedValue({});
+        api.bible.downloadVersion = vi.fn(() => new Promise(() => undefined));
+        useBibleStore.setState({
+            indexCurrent: true,
+            downloadProgress: {},
+            versions: [
+                { langCode: 'fr', abbreviation: 'lsg', name: 'Louis Segond', available: false },
+            ],
+        });
+        render(<BibleContent />);
+
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+        fireEvent.click(screen.getByText('Louis Segond'));
+        expect(api.bible.downloadVersion).toHaveBeenCalledWith('lsg');
     });
 });

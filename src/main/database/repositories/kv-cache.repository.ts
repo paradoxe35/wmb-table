@@ -6,9 +6,8 @@ export function get<T>(key: string): T | null {
     const row = getDb().select().from(kvCache).where(eq(kvCache.key, key)).get();
     if (!row) return null;
 
-    // Check expiration
+    // An expired value stays for getStale, the offline fallback, until it is set again.
     if (row.expiresAt && Date.now() > row.expiresAt) {
-        getDb().delete(kvCache).where(eq(kvCache.key, key)).run();
         return null;
     }
 

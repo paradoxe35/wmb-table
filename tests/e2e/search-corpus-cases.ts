@@ -54,7 +54,7 @@ async function search(ctx: CaseContext, text: string): Promise<void> {
 const readResults = (ctx: CaseContext) =>
     ctx.page.evaluate<{ rows: number; noBible: boolean; packHint: boolean; summary: string }>(`({
         rows: document.querySelectorAll('.search-snippet-row').length,
-        noBible: document.body.innerText.includes('Aucune Bible disponible'),
+        noBible: document.body.innerText.includes('Téléchargez une version de la Bible'),
         packHint: document.body.innerText.includes('Texte des livres non téléchargé'),
         summary: document.querySelector('.option-page-layout .mt-2.flex-center')?.innerText ?? '',
     })`);

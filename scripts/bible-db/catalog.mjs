@@ -13,7 +13,6 @@ function buildResolvedVersion(blueprint, candidate) {
         langCode: blueprint.langCode,
         name: blueprint.name,
         fileName: blueprint.fileName,
-        distribution: blueprint.distribution,
         source: candidate.source,
         sourceVersionId: candidate.id,
     };
@@ -63,6 +62,55 @@ async function resolveBlueprint(blueprint, helloaoTranslationsById) {
     };
 }
 
+export function toIndexEntry(version) {
+    return {
+        langCode: version.langCode,
+        abbreviation: version.abbreviation,
+        name: version.name,
+        fileName: version.fileName,
+        type: 'remote',
+    };
+}
+
+// Existing entries keep their order and content; a new version goes after those of its language.
+export function insertIntoIndex(releaseIndex, versions) {
+    const entries = [...releaseIndex];
+    for (const version of versions) {
+        const lastOfLanguage = entries.findLastIndex(
+            (entry) => entry.langCode === version.langCode,
+        );
+        const nextLanguage = entries.findIndex(
+            (entry) => entry.langCode.localeCompare(version.langCode) > 0,
+        );
+        const at = lastOfLanguage !== -1 ? lastOfLanguage + 1 : nextLanguage;
+        entries.splice(at === -1 ? entries.length : at, 0, toIndexEntry(version));
+    }
+    return entries;
+}
+
+/**
+ * Configured versions the release index does not list: a file already on the release is reused
+ * once it passes validation, any other is built from its resolved source.
+ */
+export async function findMissingVersions(blueprints, resolvedVersions, releaseIndex, isOnRelease) {
+    const listed = new Set(releaseIndex.map((entry) => entry.abbreviation));
+    const resolved = new Map(resolvedVersions.map((version) => [version.abbreviation, version]));
+    const toReuse = [];
+    const toBuild = [];
+    for (const blueprint of blueprints.filter((candidate) => !listed.has(candidate.abbreviation))) {
+        if (await isOnRelease(blueprint.fileName)) {
+            toReuse.push(blueprint);
+        } else if (resolved.has(blueprint.abbreviation)) {
+            toBuild.push(resolved.get(blueprint.abbreviation));
+        } else {
+            console.log(
+                `  ${blueprint.abbreviation}: no complete source and no release file, skipped`,
+            );
+        }
+    }
+    return { toReuse, toBuild };
+}
+
 export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
     const supportedLanguages = new Set(readSupportedLanguageCodes(supportedLanguagesDbPath));
     const helloaoTranslations = await fetchHelloaoTranslationCatalog();
@@ -92,11 +140,7 @@ export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
         .sort((left, right) => left.localeCompare(right));
 
     return {
-        versions: versions.sort((left, right) =>
-            left.langCode === right.langCode
-                ? left.abbreviation.localeCompare(right.abbreviation)
-                : left.langCode.localeCompare(right.langCode),
-        ),
+        versions: versions.sort((left, right) => left.langCode.localeCompare(right.langCode)),
         skippedLanguages,
         skippedVersions,
     };

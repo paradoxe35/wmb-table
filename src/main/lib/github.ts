@@ -154,14 +154,22 @@ export async function resolveGitHubDownloadRequest(
 }
 
 /**
- * Download a GitHub release asset by file name (works for private repos).
+ * Download a GitHub release asset by file name.
  *
+ * Without a token, the public release URL is used, which the API rate limit does not cover.
+ * With a token (works for private repos):
  * 1. Resolves the asset ID via the GitHub API
  * 2. Requests the asset with `Accept: application/octet-stream` + auth
  * 3. GitHub returns a 302 redirect to a pre-signed S3 URL
  * 4. Downloads from S3 WITHOUT auth headers (S3 rejects them)
  */
 export async function githubDownload(fileName: string): Promise<Response> {
+    if (!GITHUB_TOKEN) {
+        return fetch(getGitHubReleaseAssetUrl(fileName), {
+            headers: { 'User-Agent': 'wmb-table' },
+        });
+    }
+
     const apiResponse = await getGitHubAssetRedirectResponse(fileName);
 
     // Step 2: Follow redirect to S3 without auth headers

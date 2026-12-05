@@ -6,13 +6,20 @@ const ROOT_DIR = join(__dirname, '..', '..');
 
 export const GETBIBLE_BASE_URL = 'https://api.getbible.net/v2';
 export const HELLOAO_BASE_URL = 'https://bible.helloao.org/api';
-export const LOCAL_DIR = join(ROOT_DIR, 'resources', 'database');
-export const REMOTE_DIR = join(ROOT_DIR, 'build', 'bibles');
+export const OUTPUT_DIR = join(ROOT_DIR, 'build', 'bibles');
+export const RELEASE_DOWNLOAD_BASE =
+    'https://github.com/paradoxe35/wmb-table/releases/download/v1.0.0';
 export const SUPPORTED_LANGUAGES_DB_PATH = join(ROOT_DIR, 'resources', 'database', 'data.sqlite');
 export const CONCURRENCY = 5;
 export const USER_AGENT = 'wmb-table-bible-builder/2.0';
 export const CANONICAL_BOOK_COUNT = 66;
 export const CANONICAL_CHAPTER_COUNT = 1189;
+// Chapters of each canonical book, Genesis to Revelation.
+export const CANONICAL_BOOK_CHAPTERS = [
+    50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52,
+    5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5,
+    3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22,
+];
 
 export const VERSION_BLUEPRINTS = [
     {
@@ -20,7 +27,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fr',
         name: 'Louis Segond',
         fileName: 'bible.fr-lsg.sqlite',
-        distribution: 'local',
         sourceCandidates: [
             { source: 'getbible', id: 'ls1910' },
             { source: 'helloao', id: 'fra_lsg' },
@@ -31,7 +37,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fr',
         name: 'Bible Darby',
         fileName: 'bible.fr-darby.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'darby' },
             { source: 'helloao', id: 'fra_jnd' },
@@ -42,7 +47,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fr',
         name: 'Martin (1744)',
         fileName: 'bible.fr-martin.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'martin' }],
     },
     {
@@ -50,7 +54,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fr',
         name: 'Ostervald',
         fileName: 'bible.fr-ostervald.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'fra_ost' }],
     },
     {
@@ -58,7 +61,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'en',
         name: 'King James Version',
         fileName: 'bible.en-kjv.sqlite',
-        distribution: 'local',
         sourceCandidates: [
             { source: 'getbible', id: 'kjv' },
             { source: 'helloao', id: 'eng_kjv' },
@@ -69,7 +71,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'en',
         name: 'American Standard Version',
         fileName: 'bible.en-asv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'asv' },
             { source: 'helloao', id: 'eng_asv' },
@@ -80,7 +81,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'en',
         name: 'Bible in Basic English',
         fileName: 'bible.en-bbe.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'basicenglish' },
             { source: 'helloao', id: 'eng_bbe' },
@@ -91,7 +91,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'en',
         name: 'World English Bible',
         fileName: 'bible.en-web.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ENGWEBP' }],
     },
     {
@@ -99,7 +98,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'cs',
         name: 'Czech BKR',
         fileName: 'bible.cs-bkr.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'bkr' },
             { source: 'helloao', id: 'ces_bkr' },
@@ -110,7 +108,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'de',
         name: 'Elberfelder (1871)',
         fileName: 'bible.de-elberfelder.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'elberfelder' },
             { source: 'helloao', id: 'deu_elo' },
@@ -121,63 +118,55 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'de',
         name: 'Elberfelder (1905)',
         fileName: 'bible.de-elberfelder1905.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'elberfelder1905' }],
-    },
-    {
-        abbreviation: 'luther1912',
-        langCode: 'de',
-        name: 'Lutherbibel (1912)',
-        fileName: 'bible.de-luther1912.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'deu_l12' }],
     },
     {
         abbreviation: 'luther1545',
         langCode: 'de',
         name: 'Luther (1545)',
         fileName: 'bible.de-luther1545.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'luther1545' }],
     },
     {
-        abbreviation: 'sse',
-        langCode: 'es',
-        name: 'Sagradas Escrituras (1569)',
-        fileName: 'bible.es-sse.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'getbible', id: 'sse' }],
-    },
-    {
-        abbreviation: 'rv1909',
-        langCode: 'es',
-        name: 'Reina-Valera (1909)',
-        fileName: 'bible.es-rv1909.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'spa_r09' }],
-    },
-    {
-        abbreviation: 'rv1858',
-        langCode: 'es',
-        name: 'Reina Valera NT (1858)',
-        fileName: 'bible.es-rv1858.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'getbible', id: 'rv1858' }],
+        abbreviation: 'luther1912',
+        langCode: 'de',
+        name: 'Lutherbibel (1912)',
+        fileName: 'bible.de-luther1912.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'deu_l12' }],
     },
     {
         abbreviation: 'onbv',
         langCode: 'es',
         name: 'Open Nueva Biblia Viva',
         fileName: 'bible.es-onbv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'spa_onbv' }],
+    },
+    {
+        abbreviation: 'rv1858',
+        langCode: 'es',
+        name: 'Reina Valera NT (1858)',
+        fileName: 'bible.es-rv1858.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'rv1858' }],
+    },
+    {
+        abbreviation: 'rv1909',
+        langCode: 'es',
+        name: 'Reina-Valera (1909)',
+        fileName: 'bible.es-rv1909.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'spa_r09' }],
+    },
+    {
+        abbreviation: 'sse',
+        langCode: 'es',
+        name: 'Sagradas Escrituras (1569)',
+        fileName: 'bible.es-sse.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'sse' }],
     },
     {
         abbreviation: 'finnish1776',
         langCode: 'fin',
         name: 'Finnish Bible (1776)',
         fileName: 'bible.fin-1776.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'finnish1776' }],
     },
     {
@@ -185,7 +174,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'fin',
         name: 'Pyha Raamattu (1933/1938)',
         fileName: 'bible.fin-pyharaamattu.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'pyharaamattu1933' }],
     },
     {
@@ -193,7 +181,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'hr',
         name: 'Croatian Bible',
         fileName: 'bible.hr-croatia.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'croatia' }],
     },
     {
@@ -201,7 +188,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'hu',
         name: 'Hungarian Karoli',
         fileName: 'bible.hu-karoli.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'karoli' }],
     },
     {
@@ -209,7 +195,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'it',
         name: 'Giovanni Diodati (1649)',
         fileName: 'bible.it-giovanni.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'giovanni' },
             { source: 'helloao', id: 'ita_dio' },
@@ -220,7 +205,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'it',
         name: 'Riveduta (1927)',
         fileName: 'bible.it-riveduta.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'riveduta' },
             { source: 'helloao', id: 'ita_riv' },
@@ -231,7 +215,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ja',
         name: 'Meiji Bungo',
         fileName: 'bible.ja-bungo.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'japbungo' }],
     },
     {
@@ -239,15 +222,16 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ja',
         name: 'Kougo-yaku',
         fileName: 'bible.ja-kougo.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'getbible', id: 'japkougo' }],
+        sourceCandidates: [
+            { source: 'getbible', id: 'japkougo' },
+            { source: 'helloao', id: 'jpn_kou' },
+        ],
     },
     {
         abbreviation: 'korean',
         langCode: 'ko',
         name: 'Korean Bible',
         fileName: 'bible.ko-korean.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'korean' }],
     },
     {
@@ -255,45 +239,47 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'mg',
         name: 'Baiboly Malagasy (1865)',
         fileName: 'bible.mg-1865.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'mg1865' }],
-    },
-    {
-        abbreviation: 'judson',
-        langCode: 'mya',
-        name: 'Judson (1835)',
-        fileName: 'bible.mya-judson.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [
-            { source: 'getbible', id: 'judson' },
-            { source: 'helloao', id: 'mya_jvb' },
-        ],
     },
     {
         abbreviation: 'commonlanguage',
         langCode: 'mya',
         name: 'Common Language Bible',
         fileName: 'bible.mya-commonlanguage.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'mya_ojv' }],
+    },
+    {
+        abbreviation: 'judson',
+        langCode: 'mya',
+        name: 'Judson (1835)',
+        fileName: 'bible.mya-judson.sqlite',
+        sourceCandidates: [
+            { source: 'getbible', id: 'judson' },
+            { source: 'helloao', id: 'mya_jvb' },
+        ],
     },
     {
         abbreviation: 'ndebele',
         langCode: 'nde',
         name: 'Ndebele Bible',
         fileName: 'bible.nde-ndebele.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'ndebele' },
             { source: 'helloao', id: 'nde_bib' },
         ],
     },
     {
+        abbreviation: 'dutch1917',
+        langCode: 'nl',
+        name: 'De Heilige Schrift (1917)',
+        fileName: 'bible.nl-dutch1917.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'nld_' }],
+    },
+    {
         abbreviation: 'canisius',
         langCode: 'nl',
         name: 'Petrus Canisius',
         fileName: 'bible.nl-canisius.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'canisius' }],
     },
     {
@@ -301,23 +287,13 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'nl',
         name: 'Staten Vertaling',
         fileName: 'bible.nl-statenvertaling.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'statenvertaling' }],
-    },
-    {
-        abbreviation: 'dutch1917',
-        langCode: 'nl',
-        name: 'De Heilige Schrift (1917)',
-        fileName: 'bible.nl-dutch1917.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'nld_' }],
     },
     {
         abbreviation: 'bibelselskap',
         langCode: 'nn',
         name: 'Det Norsk Bibelselskap (1930)',
         fileName: 'bible.nn-bibelselskap.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'bibelselskap' }],
     },
     {
@@ -325,7 +301,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'nn',
         name: 'Studentmallagsbibelen (1921)',
         fileName: 'bible.nn-norsmb.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'norsmb' }],
     },
     {
@@ -333,7 +308,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'pl',
         name: 'Biblia Gdanska (1881)',
         fileName: 'bible.pl-gdanska.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'polgdanska' }],
     },
     {
@@ -341,7 +315,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'pt',
         name: 'Almeida Atualizada',
         fileName: 'bible.pt-almeida.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'almeida' }],
     },
     {
@@ -349,34 +322,30 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'pt',
         name: 'Biblia Livre',
         fileName: 'bible.pt-livre.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'livre' },
             { source: 'helloao', id: 'por_blj' },
         ],
     },
     {
-        abbreviation: 'worldportuguese',
-        langCode: 'pt',
-        name: 'Biblia Portuguesa Mundial',
-        fileName: 'bible.pt-worldportuguese.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'por_bsl' }],
-    },
-    {
         abbreviation: 'portugueseonbv',
         langCode: 'pt',
         name: 'Open Nova Biblia Viva',
         fileName: 'bible.pt-onbv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'por_onbv' }],
+    },
+    {
+        abbreviation: 'worldportuguese',
+        langCode: 'pt',
+        name: 'Biblia Portuguesa Mundial',
+        fileName: 'bible.pt-worldportuguese.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'por_bsl' }],
     },
     {
         abbreviation: 'synodal',
         langCode: 'ru',
         name: 'Synodal Translation (1876)',
         fileName: 'bible.ru-synodal.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'synodal' },
             { source: 'helloao', id: 'rus_syn' },
@@ -387,26 +356,16 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'sna',
         name: 'Shona Bible',
         fileName: 'bible.sna-shona.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'shona' },
             { source: 'helloao', id: 'sna_bib' },
         ],
     },
     {
-        abbreviation: 'srkdekavski',
-        langCode: 'sr',
-        name: 'Danicic-Karadzic',
-        fileName: 'bible.sr-dkekavski.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'getbible', id: 'srkdekavski' }],
-    },
-    {
         abbreviation: 'serbian1865',
         langCode: 'sr',
         name: 'Sveto Pismo ili Biblija (1865)',
         fileName: 'bible.sr-1865.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'srp_865' }],
     },
     {
@@ -414,15 +373,20 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'sr',
         name: 'Open Novi srpski prevod (Cyrillic)',
         fileName: 'bible.sr-onspc.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'srp_onspc' }],
+    },
+    {
+        abbreviation: 'srkdekavski',
+        langCode: 'sr',
+        name: 'Danicic-Karadzic',
+        fileName: 'bible.sr-dkekavski.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'srkdekavski' }],
     },
     {
         abbreviation: 'swedish',
         langCode: 'sv',
         name: 'Swedish (1917)',
         fileName: 'bible.sv-1917.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'swedish' }],
     },
     {
@@ -430,7 +394,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'sw',
         name: 'Swahili Bible',
         fileName: 'bible.sw-swahili.sqlite',
-        distribution: 'remote',
         sourceCandidates: [
             { source: 'getbible', id: 'swahili' },
             { source: 'helloao', id: 'swh_bib' },
@@ -441,7 +404,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'sw',
         name: 'Toleo Wazi Neno',
         fileName: 'bible.sw-onmm.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'swh_onmm' }],
     },
     {
@@ -449,50 +411,44 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'tl',
         name: 'Ang Dating Biblia (1905)',
         fileName: 'bible.tl-tagalog.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'tagalog' }],
-    },
-    {
-        abbreviation: 'ukrogienko',
-        langCode: 'ua',
-        name: 'Ivan Ogienko',
-        fileName: 'bible.ua-ogienko.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'getbible', id: 'ukrogienko' }],
     },
     {
         abbreviation: 'kulish',
         langCode: 'ua',
         name: 'Kulish and Puluj',
         fileName: 'bible.ua-kulish.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ukr_pan' }],
     },
     {
-        abbreviation: 'vietnamese',
-        langCode: 'vi',
-        name: 'Vietnamese (1934)',
-        fileName: 'bible.vi-1934.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [
-            { source: 'getbible', id: 'vietnamese' },
-            { source: 'helloao', id: 'vie_1934' },
-        ],
+        abbreviation: 'ukrogienko',
+        langCode: 'ua',
+        name: 'Ivan Ogienko',
+        fileName: 'bible.ua-ogienko.sqlite',
+        sourceCandidates: [{ source: 'getbible', id: 'ukrogienko' }],
     },
     {
         abbreviation: 'vcb',
         langCode: 'vi',
         name: 'Vietnamese Contemporary Bible',
         fileName: 'bible.vi-vcb.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'vie_vcb' }],
+    },
+    {
+        abbreviation: 'vietnamese',
+        langCode: 'vi',
+        name: 'Vietnamese (1934)',
+        fileName: 'bible.vi-1934.sqlite',
+        sourceCandidates: [
+            { source: 'getbible', id: 'vietnamese' },
+            { source: 'helloao', id: 'vie_1934' },
+        ],
     },
     {
         abbreviation: 'chiunl',
         langCode: 'zh',
         name: 'Chinese Wenli Union',
         fileName: 'bible.zh-chiunl.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'chiunl' }],
     },
     {
@@ -500,7 +456,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'zh',
         name: 'Chinese Union Simplified',
         fileName: 'bible.zh-cus.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'cus' }],
     },
     {
@@ -508,31 +463,27 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'zho',
         name: 'Chinese Union Traditional',
         fileName: 'bible.zho-cut.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'getbible', id: 'cut' }],
-    },
-    {
-        abbreviation: 'ben-ocv',
-        langCode: 'ben',
-        name: 'Open Bengali Contemporary Version',
-        fileName: 'bible.ben-ocv.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'ben_ocv' }],
     },
     {
         abbreviation: 'ben-irv',
         langCode: 'ben',
         name: 'Bengali IRV',
         fileName: 'bible.ben-irv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ben_irv' }],
+    },
+    {
+        abbreviation: 'ben-ocv',
+        langCode: 'ben',
+        name: 'Open Bengali Contemporary Version',
+        fileName: 'bible.ben-ocv.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'ben_ocv' }],
     },
     {
         abbreviation: 'ceb-ocb',
         langCode: 'ceb',
         name: 'Open Cebuano Bible',
         fileName: 'bible.ceb-ocb.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ceb_ocb' }],
     },
     {
@@ -540,7 +491,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ewe',
         name: 'Ewe Bible',
         fileName: 'bible.ewe-bib.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ewe_bib' }],
     },
     {
@@ -548,7 +498,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'lug',
         name: 'Luganda Bible',
         fileName: 'bible.lug-bib.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'lug_bib' }],
     },
     {
@@ -556,7 +505,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'nya',
         name: 'Chichewa Bible',
         fileName: 'bible.nya-bib.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'nya_bib' }],
     },
     {
@@ -564,7 +512,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'pa',
         name: 'Punjabi IRV',
         fileName: 'bible.pa-irv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'pan_irv' }],
     },
     {
@@ -572,31 +519,27 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ro',
         name: 'Romanian BTF Bible',
         fileName: 'bible.ro-btf.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'ron_btf' }],
-    },
-    {
-        abbreviation: 'twi-asa',
-        langCode: 'twi',
-        name: 'Asante Twi Bible',
-        fileName: 'bible.twi-asa.sqlite',
-        distribution: 'remote',
-        sourceCandidates: [{ source: 'helloao', id: 'twi_asa' }],
     },
     {
         abbreviation: 'twi-aka',
         langCode: 'twi',
         name: 'Akuapem Twi Nkwa Asɛm',
         fileName: 'bible.twi-aka.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'twi_aka' }],
+    },
+    {
+        abbreviation: 'twi-asa',
+        langCode: 'twi',
+        name: 'Asante Twi Bible',
+        fileName: 'bible.twi-asa.sqlite',
+        sourceCandidates: [{ source: 'helloao', id: 'twi_asa' }],
     },
     {
         abbreviation: 'urd-irv',
         langCode: 'ur',
         name: 'Urdu IRV Bible',
         fileName: 'bible.ur-irv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'urd_irv' }],
     },
     {
@@ -604,7 +547,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'ur',
         name: 'Open Urdu Contemporary Version',
         fileName: 'bible.ur-oucv.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'urd_oucv' }],
     },
     {
@@ -612,7 +554,6 @@ export const VERSION_BLUEPRINTS = [
         langCode: 'yor',
         name: 'Yoruba Bible',
         fileName: 'bible.yor-bib.sqlite',
-        distribution: 'remote',
         sourceCandidates: [{ source: 'helloao', id: 'yor_bib' }],
     },
 ];

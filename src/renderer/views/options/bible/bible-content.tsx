@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Collapse, Empty, List, Space, Spin, Typography } from 'antd';
+import { Button, Collapse, List, Space, Spin, Typography } from 'antd';
 import { LoadingOutlined } from '@ant-design/icons';
 import type { BibleBook, BibleIndex, BibleIndexValue } from '@shared/types';
 import { useAppStore } from '@renderer/stores';
+import { NoBibleState } from '@renderer/components/layout/sidebar-bible-browser';
 
 // ---------------------------------------------------------------------------
 // Bible content (book browsing)
@@ -42,12 +43,7 @@ export function BibleContent({ onClick }: { onClick?: (id: string) => void }) {
     }, [loadIndex, activeBibleVersion]);
 
     if (noBible) {
-        return (
-            <Empty
-                description={t('Aucune Bible disponible pour cette langue')}
-                style={{ marginTop: '2rem' }}
-            />
-        );
+        return <NoBibleState />;
     }
 
     const testamentKeys = Object.keys(bibleIndex);

@@ -192,6 +192,7 @@ const api = {
         downloadVersion: (abbreviation: string) =>
             invoke(BibleChannels.downloadVersion, abbreviation),
         refreshIndex: () => invoke(BibleChannels.refreshIndex),
+        isIndexCurrent: () => invoke(BibleChannels.isIndexCurrent),
     },
 
     subjects: {

@@ -1,7 +1,8 @@
 /**
  * Fails when a packaged app.asar holds anything besides the built app, when it ships build
- * tooling, when better-sqlite3 ships binaries for other platforms, or when the bundled
- * databases or speech text normalizer shipped beside it (extraResources) are missing.
+ * tooling, when better-sqlite3 ships binaries for other platforms, when the bundled
+ * databases or speech text normalizer shipped beside it (extraResources) are missing, or when
+ * a Bible is bundled (Bibles are downloaded from the release).
  *
  * electron-builder silently falls back to packaging the whole project directory when a
  * platform-level `files` list contains only exclusions, which shipped src/, tests/, docs/
@@ -19,12 +20,12 @@ const BUILD_TOOL_PATH =
 const REQUIRED_RESOURCES = [
     'database/data.sqlite',
     'database/books.sqlite',
-    'database/bible-index.json',
     'drizzle',
     'tts-normalize/tts_normalize.wasm',
     'tts-normalize/manifest.json',
 ];
 const BETTER_SQLITE_PREBUILDS = 'app.asar.unpacked/node_modules/better-sqlite3/prebuilds';
+const BIBLE_FILE_NAME = /^bible[.-]/;
 
 export function findForbiddenEntries(entryPaths) {
     return entryPaths.filter((entryPath) => {
@@ -81,6 +82,13 @@ export async function findMissingResources(resourcesDir) {
     return REQUIRED_RESOURCES.filter((_, index) => !present[index]);
 }
 
+export async function findBundledBibles(resourcesDir) {
+    const databaseDir = path.join(resourcesDir, 'database');
+    if (!(await pathExists(databaseDir))) return [];
+    const names = await fs.readdir(databaseDir);
+    return names.filter((name) => BIBLE_FILE_NAME.test(name)).map((name) => `database/${name}`);
+}
+
 // afterPack keeps only this build's binary; none or several means the pruning broke.
 export async function findBetterSqlitePrebuilds(resourcesDir) {
     const prebuildsDir = path.join(resourcesDir, BETTER_SQLITE_PREBUILDS);
@@ -100,8 +108,9 @@ export async function checkPackageContents(releaseDir) {
         const missing = await findMissingResources(path.dirname(archive));
         const prebuilds = await findBetterSqlitePrebuilds(path.dirname(archive));
         const prebuildsProblem = prebuilds !== null && prebuilds.length !== 1 ? prebuilds : null;
-        if (forbidden.length > 0 || missing.length > 0 || prebuildsProblem) {
-            problems.push({ archive, forbidden, missing, prebuilds: prebuildsProblem });
+        const bibles = await findBundledBibles(path.dirname(archive));
+        if (forbidden.length > 0 || missing.length > 0 || prebuildsProblem || bibles.length > 0) {
+            problems.push({ archive, forbidden, missing, prebuilds: prebuildsProblem, bibles });
         }
     }
     return { archives, problems };
@@ -111,7 +120,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const releaseDir = process.argv[2] ?? 'release';
     const { archives, problems } = await checkPackageContents(releaseDir);
 
-    for (const { archive, forbidden, missing, prebuilds } of problems) {
+    for (const { archive, forbidden, missing, prebuilds, bibles } of problems) {
         if (forbidden.length > 0) {
             console.error(
                 `${archive} contains ${forbidden.length} forbidden entries, for example:`,
@@ -119,6 +128,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             for (const entry of forbidden.slice(0, 20)) console.error(`  ${entry}`);
         }
         for (const resource of missing) console.error(`${archive}: missing resource ${resource}`);
+        for (const bible of bibles) console.error(`${archive}: bundled Bible ${bible}`);
         if (prebuilds) {
             console.error(
                 `${archive}: expected one better-sqlite3 prebuild, found ${prebuilds.length}: ${prebuilds.join(', ')}`,

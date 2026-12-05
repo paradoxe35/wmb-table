@@ -4,7 +4,7 @@ import { registerHandler, sendToRenderer } from './ipc-bridge';
 import * as bibleRepo from '@main/database/repositories/bible.repository';
 import * as bibleService from '@main/services/bible.service';
 import * as configRepo from '@main/database/repositories/config.repository';
-import { refreshBibleDrizzle } from '@main/database/index';
+import { refreshBibleDrizzle, switchBibleLanguage } from '@main/database/index';
 import type { BibleVersionInfo } from '@shared/types';
 
 function toBibleVersionInfo(v: bibleService.BibleVersion): BibleVersionInfo {
@@ -12,7 +12,6 @@ function toBibleVersionInfo(v: bibleService.BibleVersion): BibleVersionInfo {
         langCode: v.langCode,
         abbreviation: v.abbreviation,
         name: v.name,
-        type: v.type,
         available: bibleService.isBibleAvailable(v),
     };
 }
@@ -54,7 +53,15 @@ export function registerBibleHandlers(): void {
 
     registerHandler(BibleChannels.refreshIndex, async () => {
         const versions = await bibleService.refreshRemoteIndex();
+        const langCode = configRepo.getContentLanguage();
+        if (langCode && !bibleService.getActiveVersion()) {
+            switchBibleLanguage(langCode);
+        }
         return versions.map(toBibleVersionInfo);
+    });
+
+    registerHandler(BibleChannels.isIndexCurrent, async () => {
+        return bibleService.isBibleIndexCurrent();
     });
 
     registerHandler(BibleChannels.downloadVersion, async (event, abbreviation) => {
@@ -70,8 +77,9 @@ export function registerBibleHandlers(): void {
                 }
             });
 
+            const langCode = configRepo.getContentLanguage();
             const versionToActivate = bibleService.getBibleVersionToAutoActivateAfterDownload(
-                configRepo.getContentLanguage(),
+                langCode,
                 abbreviation,
             );
             if (versionToActivate) {
@@ -80,6 +88,8 @@ export function registerBibleHandlers(): void {
                 );
                 refreshBibleDrizzle();
                 configRepo.setActiveBibleVersionAbbreviation(activeVersion?.abbreviation ?? null);
+            } else if (langCode && !bibleService.getActiveVersion()) {
+                switchBibleLanguage(langCode);
             }
 
             if (win && !win.isDestroyed()) {

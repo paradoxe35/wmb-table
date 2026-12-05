@@ -81,7 +81,7 @@ export function initializeDatabase(): void {
     initializeReferenceDb();
     initializeBooksDb();
 
-    // Bible database (read-only, bundled per language)
+    // Bible database (read-only, downloaded per language)
     const contentLanguage = configRepo.getContentLanguage();
     if (contentLanguage) switchBibleLanguage(contentLanguage);
 }

@@ -64,25 +64,22 @@ export const FIXTURE_VERSIONS: BibleVersion[] = [
         abbreviation: 'lsg',
         name: 'Louis Segond',
         fileName: 'fr-lsg.sqlite',
-        type: 'remote',
     },
     {
         langCode: 'en',
         abbreviation: 'kjv',
         name: 'King James',
         fileName: 'en-kjv.sqlite',
-        type: 'remote',
     },
     {
         langCode: 'es',
         abbreviation: 'rv',
         name: 'Reina Valera',
         fileName: 'es-rv.sqlite',
-        type: 'remote',
     },
 ];
 
-function writeBible(path: string, verses: FixtureVerse[]): void {
+export function writeBible(path: string, verses: FixtureVerse[]): void {
     const db = new Database(path);
     db.exec(`CREATE TABLE bible_verses (
         id TEXT PRIMARY KEY NOT NULL, book_name TEXT NOT NULL, book TEXT NOT NULL,
