@@ -107,7 +107,7 @@ Then upload them with `mirror-to-github-release.sh`. See [`specs/bible.md`](../s
 
 `pnpm catalog:sherpa` rebuilds `resources/tts/sherpa-catalog.json` from the sherpa-onnx release and the MMS voices.
 
-The catalogue offers fewer voices than it lists (`src/main/services/tts/sherpa-catalog.ts`): engines that need a recording, voices whose phoneme table drops sounds of their language, half-precision twins, and weak voices (MMS, the CSS10 Coqui builds, `vits-ljs`, `vits-vctk`, `vits-melo-tts-en`) wherever their language has another voice. An installed voice that is no longer offered stays usable and is marked not recommended.
+The catalogue offers fewer voices than it lists (`src/main/services/tts/sherpa-catalog.ts`): engines that need a recording, voices whose phoneme table drops sounds of their language, half-precision twins, and weak voices (the CSS10 Coqui builds, `vits-ljs`, `vits-vctk`, `vits-melo-tts-en`) wherever their language has another voice. MMS voices are always offered, after the other voices of their language. An installed voice that is no longer offered stays usable and is marked not recommended.
 
 ## Speech text normalizer
 

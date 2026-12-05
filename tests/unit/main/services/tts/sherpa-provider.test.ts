@@ -107,13 +107,12 @@ describe('SherpaProvider text sent to the engine', () => {
 });
 
 describe('SherpaProvider with a hidden voice already installed', () => {
-    const HIDDEN = ['vits-coqui-fr-css10', 'mms-fra'];
+    const HIDDEN = ['vits-coqui-fr-css10', 'vits-ljs'];
     const listed = (name: string) =>
         new SherpaProvider().getAvailableModels().find((model) => model.modelName === name);
 
     beforeEach(() => {
-        install('vits-coqui-fr-css10');
-        install('mms-fra', ['model.onnx', 'tokens.txt']);
+        for (const name of HIDDEN) install(name);
     });
 
     it('lists it as installed and not recommended', () => {
@@ -129,7 +128,7 @@ describe('SherpaProvider with a hidden voice already installed', () => {
         expect(voices.map((voice) => voice.id)).toEqual(
             expect.arrayContaining(HIDDEN.map((name) => sherpaVoiceId(name))),
         );
-        expect((await speak('mms-fra', '2 ans', 'fr')).text).toBe('deux ans');
+        expect((await speak('vits-coqui-fr-css10', '2 ans', 'fr')).text).toBe('deux ans');
     });
 
     it('deletes it', async () => {

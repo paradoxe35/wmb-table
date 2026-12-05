@@ -61,22 +61,31 @@ describe('the weak voices of the offered Sherpa catalog', () => {
             'vits-coqui-es-css10',
             'vits-coqui-fi-css10',
             'vits-coqui-nl-css10',
-            'vits-mms-fra',
-            'mms-fra',
-            'mms-eng',
-            'mms-swh',
         ]) {
             expect(names.has(hidden), hidden).toBe(false);
         }
     });
 
-    it('offers no MMS voice for French, English, Spanish, Portuguese, German or Swahili', () => {
-        for (const code of ['fr', 'en', 'es', 'pt', 'de', 'sw']) {
-            expect(forLanguage(code).length, code).toBeGreaterThan(0);
+    it('offers MMS after the other voices of languages that have better ones', () => {
+        for (const code of ['fr', 'en', 'es', 'pt', 'de', 'sw', 'bn', 'gu']) {
+            const engines = forLanguage(code).map((entry) => entry.engine);
+            const firstMms = engines.indexOf('mms');
+
+            expect(firstMms, code).toBeGreaterThan(0);
             expect(
-                forLanguage(code).filter((entry) => entry.engine === 'mms'),
+                engines.slice(firstMms).every((engine) => engine === 'mms'),
                 code,
-            ).toEqual([]);
+            ).toBe(true);
+        }
+        for (const name of [
+            'vits-mms-fra',
+            'mms-fra',
+            'mms-eng',
+            'mms-swh',
+            'mms-ben',
+            'mms-guj',
+        ]) {
+            expect(offeredNames().has(name), name).toBe(true);
         }
     });
 
@@ -87,15 +96,16 @@ describe('the weak voices of the offered Sherpa catalog', () => {
 
     it('still names a hidden voice a reader already installed', () => {
         expect(findCatalogModelByModelName('vits-coqui-fr-css10')?.engine).toBe('coqui');
-        expect(findCatalogModelByModelName('mms-fra')?.engine).toBe('mms');
     });
 
-    it('lists the john voice after every other English voice', () => {
+    it('lists the john voice after every other English voice, then MMS', () => {
         const english = forLanguage('en').map((entry) => entry.modelName);
 
-        expect(english.slice(-2)).toEqual([
+        expect(english.slice(-4)).toEqual([
             'vits-piper-en_US-john-medium',
             'vits-piper-en_US-john-medium-int8',
+            'vits-mms-eng',
+            'mms-eng',
         ]);
     });
 });
