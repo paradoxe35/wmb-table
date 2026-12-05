@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import * as yauzl from 'yauzl';
 import log from 'electron-log';
 import { getGitHubReleaseAssetUrl, resolveGitHubDownloadRequest } from './github';
+import { formatErrorWithCause } from './network-retry';
 import { downloadResumableFile } from './resumable-download';
 
 export type PackSourceType = 'primary' | 'github';
@@ -78,7 +79,10 @@ export async function downloadPackArchive(
         });
         return { archivePath: primaryArchivePath, sourceType: 'primary', sourceUrl: primaryUrl };
     } catch (error) {
-        log.warn(`[${logTag}] Primary download error, trying fallback:`, error);
+        log.warn(
+            `[${logTag}] Primary download error, trying fallback:`,
+            formatErrorWithCause(error),
+        );
     }
 
     const githubArchivePath = getTempPath('github');

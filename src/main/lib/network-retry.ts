@@ -81,6 +81,20 @@ function hasRetryableSyscall(error: unknown): boolean {
     return false;
 }
 
+/** Node's fetch only says "fetch failed"; the reason, e.g. ENOTFOUND, is in `cause`. */
+export function formatErrorWithCause(error: unknown): string {
+    if (!(error instanceof Error)) return String(error);
+
+    const text = `${error.name}: ${error.message}`;
+    const cause = error.cause as { code?: unknown; message?: unknown } | undefined;
+    if (!cause) return text;
+
+    const details = [cause.code, cause.message].filter(
+        (value) => typeof value === 'string' && value,
+    );
+    return `${text} (cause: ${details.length ? details.join(' ') : String(cause)})`;
+}
+
 export function isRetryableError(error: unknown): boolean {
     if (error instanceof RetryableError) return true;
     if (error instanceof HttpStatusError) return isRetryableStatus(error.status);

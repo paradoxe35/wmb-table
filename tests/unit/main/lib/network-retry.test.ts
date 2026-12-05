@@ -8,6 +8,7 @@ import {
     HttpStatusError,
     RetryableError,
     fetchWithRetry,
+    formatErrorWithCause,
     isRetryableError,
     isRetryableStatus,
     retryNetworkCall,
@@ -231,5 +232,30 @@ describe('fetchWithRetry', () => {
 
         await expect(pending.then((r) => r.status)).resolves.toBe(200);
         expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('formatErrorWithCause', () => {
+    it('adds the code and message of the cause Node hides behind "fetch failed"', () => {
+        const error = Object.assign(new TypeError('fetch failed'), {
+            cause: Object.assign(new Error('getaddrinfo ENOTFOUND github.com'), {
+                code: 'ENOTFOUND',
+            }),
+        });
+
+        expect(formatErrorWithCause(error)).toBe(
+            'TypeError: fetch failed (cause: ENOTFOUND getaddrinfo ENOTFOUND github.com)',
+        );
+    });
+
+    it('keeps an error without a cause as it is', () => {
+        expect(formatErrorWithCause(new Error('Failed to fetch release: 502'))).toBe(
+            'Error: Failed to fetch release: 502',
+        );
+    });
+
+    it('formats a value that is not an Error', () => {
+        expect(formatErrorWithCause('offline')).toBe('offline');
+        expect(formatErrorWithCause(undefined)).toBe('undefined');
     });
 });
