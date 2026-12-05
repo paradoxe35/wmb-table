@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SherpaCatalogEntry } from './sherpa-catalog';
-import { isPlayableEntry, withoutRedundantHalfPrecision } from './sherpa-catalog';
+import { normalizeLanguageCode } from '@shared/tts.types';
+import {
+    isPlayableEntry,
+    normalizeLangCodes,
+    withLastResortVoicesLast,
+    withoutRedundantHalfPrecision,
+    withoutWeakVoicesWhereBetterExist,
+} from './sherpa-catalog';
 import { getRemoteCatalogEntries } from './sherpa-catalog-remote';
 import { getTtsResourceDir } from '@main/lib/app-paths';
 
@@ -31,12 +38,16 @@ function knownModels(): SherpaCatalogEntry[] {
     return entries;
 }
 
-/** The models worth putting in front of a reader: those that play, once per voice. */
+/**
+ * The models worth putting in front of a reader: those that play, once per voice, without the
+ * weak ones where their language has better, the best first.
+ */
 function offeredModels(): SherpaCatalogEntry[] {
     const remote = getRemoteCatalogEntries();
     if (offered && offered.remoteCount === remote.length) return offered.entries;
 
-    const entries = withoutRedundantHalfPrecision(knownModels().filter(isPlayableEntry));
+    const playable = withoutRedundantHalfPrecision(knownModels().filter(isPlayableEntry));
+    const entries = withLastResortVoicesLast(withoutWeakVoicesWhereBetterExist(playable));
 
     offered = { entries, remoteCount: remote.length };
     return entries;
@@ -49,4 +60,21 @@ export function getAllCatalogModels(): SherpaCatalogEntry[] {
 /** Searches every model, so one already installed keeps its name once no longer offered. */
 export function findCatalogModelByModelName(modelName: string): SherpaCatalogEntry | undefined {
     return knownModels().find((m) => m.modelName === modelName);
+}
+
+/** The languages a model reads, from the catalog, else from its name. */
+export function getModelLangCodes(modelName: string): string[] {
+    if (modelName.startsWith('mms-')) return [normalizeLanguageCode(modelName.slice(4))];
+    const entry = findCatalogModelByModelName(modelName);
+    if (entry) {
+        return normalizeLangCodes(entry.langCode);
+    }
+    const parts = modelName.split('-');
+    if (parts.length >= 3) {
+        const langPart = parts[2].split('_')[0];
+        if (langPart.length === 2 || langPart.length === 3) {
+            return [normalizeLanguageCode(langPart)];
+        }
+    }
+    return ['en'];
 }

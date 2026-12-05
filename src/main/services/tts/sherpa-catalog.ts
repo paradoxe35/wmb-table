@@ -40,10 +40,37 @@ const VOICES_MISSING_PHONEMES = [
     'vits-piper-vi_VN-vivos-x_low',
 ];
 
+/**
+ * Voices that read worse than any other voice of their language: the CSS10 Coqui builds spell
+ * raw characters with no phonemizer, and these early single-speaker builds were superseded.
+ * Each is offered only where its language has nothing else.
+ */
+const WEAK_VOICES = ['vits-ljs', 'vits-vctk', 'vits-melo-tts-en'];
+const RAW_CHARACTER_VOICE = /^vits-coqui-[a-z]+-css10$/;
+
+/**
+ * Voices that play, but sound worse than the rest of their language: offered last, followed
+ * by every MMS voice, which spells raw characters with no phonemizer.
+ */
+const LAST_RESORT_VOICES = ['vits-piper-en_US-john-medium'];
+
+/** The voice itself or one of its builds (`-int8`, `-fp16`). */
+function isVoice(modelName: string, voices: readonly string[]): boolean {
+    return voices.some((voice) => modelName === voice || modelName.startsWith(`${voice}-`));
+}
+
 function isMissingPhonemes(modelName: string): boolean {
-    return VOICES_MISSING_PHONEMES.some(
-        (voice) => modelName === voice || modelName.startsWith(`${voice}-`),
-    );
+    return isVoice(modelName, VOICES_MISSING_PHONEMES);
+}
+
+function isWeakVoice(entry: SherpaCatalogEntry): boolean {
+    return isVoice(entry.modelName, WEAK_VOICES) || RAW_CHARACTER_VOICE.test(entry.modelName);
+}
+
+/** 0 for a voice offered in catalog order, higher the later it is offered. */
+function lastResortRank(entry: SherpaCatalogEntry): number {
+    if (entry.engine === 'mms') return 2;
+    return isVoice(entry.modelName, LAST_RESORT_VOICES) ? 1 : 0;
 }
 
 export function isPlayableEntry(entry: SherpaCatalogEntry): boolean {
@@ -72,6 +99,31 @@ export function withoutRedundantHalfPrecision(entries: SherpaCatalogEntry[]): Sh
             !entry.modelName.endsWith(HALF_PRECISION_SUFFIX) ||
             !names.has(entry.modelName.slice(0, -HALF_PRECISION_SUFFIX.length)),
     );
+}
+
+/** Drops each weak voice whose languages all have another voice among `entries`. */
+export function withoutWeakVoicesWhereBetterExist(
+    entries: SherpaCatalogEntry[],
+): SherpaCatalogEntry[] {
+    const servedWell = new Set(
+        entries
+            .filter((entry) => !isWeakVoice(entry))
+            .flatMap((entry) => normalizeLangCodes(entry.langCode)),
+    );
+
+    return entries.filter(
+        (entry) =>
+            !isWeakVoice(entry) ||
+            !normalizeLangCodes(entry.langCode).every((code) => servedWell.has(code)),
+    );
+}
+
+/**
+ * The same voices, the last-resort ones moved to the end, MMS after the rest, so nothing picks
+ * them first.
+ */
+export function withLastResortVoicesLast(entries: SherpaCatalogEntry[]): SherpaCatalogEntry[] {
+    return [...entries].sort((a, b) => lastResortRank(a) - lastResortRank(b));
 }
 
 /** Fold a catalog entry's codes to ISO 639-1 so they compare against app language codes. */

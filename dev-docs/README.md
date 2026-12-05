@@ -44,7 +44,7 @@ src/
   preload/     the `window.api` bridge
   renderer/    React UI: views, components, zustand stores, i18n, styles
   shared/      code and types used by both sides (search tokenizing, book markup and citations, links)
-resources/     bundled files: reference databases, Bibles, icons, TTS catalogue
+resources/     bundled files: reference databases, Bibles, icons, TTS catalogue, speech text normalizer
 drizzle/       migrations of the user database
 scripts/       build, data and release tooling (see Data and packs)
 tests/         unit, integration and e2e tests (see Testing and release)

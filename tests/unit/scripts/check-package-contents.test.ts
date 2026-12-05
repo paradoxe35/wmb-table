@@ -80,6 +80,8 @@ const BUNDLED_RESOURCES = [
     'database/books.sqlite',
     'database/bible-index.json',
     'drizzle',
+    'tts-normalize/tts_normalize.wasm',
+    'tts-normalize/manifest.json',
 ];
 
 describe('findForbiddenEntries', () => {
@@ -147,12 +149,27 @@ describe('checkPackageContents', () => {
     });
 
     it('reports bundled databases missing from the resources folder', async () => {
-        await seedPackagedApp(BUILT_APP, ['drizzle']);
+        await seedPackagedApp(
+            BUILT_APP,
+            BUNDLED_RESOURCES.filter((resource) => !resource.startsWith('database/')),
+        );
         const { problems } = await checkPackageContents(dir);
         expect(problems[0].missing).toEqual([
             'database/data.sqlite',
             'database/books.sqlite',
             'database/bible-index.json',
+        ]);
+    });
+
+    it('reports a package that ships without the speech text normalizer', async () => {
+        await seedPackagedApp(
+            BUILT_APP,
+            BUNDLED_RESOURCES.filter((resource) => !resource.startsWith('tts-normalize/')),
+        );
+        const { problems } = await checkPackageContents(dir);
+        expect(problems[0].missing).toEqual([
+            'tts-normalize/tts_normalize.wasm',
+            'tts-normalize/manifest.json',
         ]);
     });
 

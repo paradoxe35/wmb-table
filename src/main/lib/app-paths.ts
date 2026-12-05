@@ -61,3 +61,10 @@ export function getTtsResourceDir(): string {
     }
     return join(__dirname, '../../resources/tts');
 }
+
+export function getTtsNormalizerDir(): string {
+    if (app.isPackaged) {
+        return join(process.resourcesPath, 'tts-normalize');
+    }
+    return join(__dirname, '../../resources/tts-normalize');
+}

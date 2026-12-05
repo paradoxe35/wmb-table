@@ -11,10 +11,11 @@ import { startMockLlmServer } from './mock-llm/server';
 /**
  * Live check of follow reading with a real voice: while the document is read aloud, the highlighted
  * sentence must stay inside the visible area. Uses the offline Sherpa voice (downloaded once into
- * the cache folder); `--voice edge` uses Edge TTS, which rate-limits repeated runs.
- * `--voice browser` uses the system voices, when the machine has any. `--only pause` runs just the
- * pause and resume checks. Not part of `pnpm test:e2e`. Run after `pnpm build`:
- * node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts [--voice sherpa] [--only pause] [--gap 0]
+ * the cache folder; `--sherpa-voice <model>` picks which); `--voice edge` uses Edge TTS, which
+ * rate-limits repeated runs. `--voice browser` uses the system voices, when the machine has any.
+ * `--only pause` runs just the pause and resume checks. Not part of `pnpm test:e2e`. Run after
+ * `pnpm build`: node --import ./scripts/ts-aliases.mjs tests/e2e/follow-reading-run.ts
+ * [--voice sherpa] [--sherpa-voice <model>] [--only pause] [--gap 0]
  */
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -131,19 +132,34 @@ class FollowReadingRun {
         await sleep(300);
     }
 
-    /** Downloads the smallest French Sherpa voice once and keeps it in the cache folder. */
-    async installSherpaVoice(appDataDir: string, cacheDir: string): Promise<void> {
+    /**
+     * Downloads `voice`, or the smallest recommended French Sherpa voice, once, keeps it in the
+     * cache folder and reads with it.
+     */
+    async installSherpaVoice(appDataDir: string, cacheDir: string, voice?: string): Promise<void> {
         const cachedModels = join(cacheDir, 'tts-models');
         const appModels = join(appDataDir, 'tts-models');
         if (existsSync(cachedModels)) cpSync(cachedModels, appModels, { recursive: true });
         const modelName = await this.cdp.evaluate<string>(
             `(async () => {
+                const wanted = ${JSON.stringify(voice ?? null)};
                 const models = await window.api.tts.getProviderModels('sherpa');
-                const [smallest] = models
-                    .filter((m) => m.langCode.includes('fr'))
+                const [chosen] = models
+                    .filter((m) => wanted
+                        ? m.modelName === wanted
+                        : !m.notRecommended && m.langCode.some((code) => code.split('-')[0] === 'fr'))
                     .sort((a, b) => (a.filesizeMb ?? 1e9) - (b.filesizeMb ?? 1e9));
-                if (!smallest.installed) await window.api.tts.downloadModel('sherpa', smallest.modelName);
-                return smallest.modelName;
+                if (!chosen) {
+                    throw new Error(wanted
+                        ? 'Unknown Sherpa voice: ' + wanted
+                        : 'No recommended French Sherpa voice in the catalog');
+                }
+                if (!chosen.installed) await window.api.tts.downloadModel('sherpa', chosen.modelName);
+                const { providers } = await window.api.tts.getSettings();
+                await window.api.tts.updateSettings({
+                    providers: { ...providers, sherpa: { ...providers.sherpa, model: chosen.modelName, voiceId: '' } },
+                });
+                return chosen.modelName;
             })()`,
             600_000,
         );
@@ -560,6 +576,7 @@ async function main(): Promise<void> {
             out: { type: 'string' },
             'cache-dir': { type: 'string' },
             voice: { type: 'string', default: 'sherpa' },
+            'sherpa-voice': { type: 'string' },
             only: { type: 'string' },
             gap: { type: 'string', default: '300' },
         },
@@ -580,7 +597,9 @@ async function main(): Promise<void> {
             languageCode: 'fr',
         });
         run = new FollowReadingRun(cdp, outDir);
-        if (values.voice === 'sherpa') await run.installSherpaVoice(app.appDataDir, cacheDir);
+        if (values.voice === 'sherpa') {
+            await run.installSherpaVoice(app.appDataDir, cacheDir, values['sherpa-voice']);
+        }
         await run.setViewport(1024, 560);
         await run.prepare(values.voice ?? 'sherpa', Number(values.gap));
 

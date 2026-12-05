@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import log from 'electron-log';
@@ -9,6 +8,7 @@ import { PushChannels } from '@shared/ipc.types';
 import { getTtsDemoText } from '@shared/tts-demo-texts';
 import type { TtsProvider } from './provider';
 import { TtsCache } from './tts-cache';
+import { buildCacheKey } from './tts-cache-key';
 import { disposeSilenceTrimming } from './silence';
 import type { CacheHit } from './tts-cache';
 import { OpenAiProvider } from './openai.provider';
@@ -26,7 +26,6 @@ import {
     type TtsSegment,
     type TtsSynthesizeResult,
     type TtsPlaybackStatus,
-    type TtsCacheKey,
     type TtsModelInfo,
     type TtsVoice,
     type TtsVoiceCloneRequest,
@@ -43,9 +42,6 @@ const pLimit = resolveDefaultExport(pLimitModule);
 
 /** A prepared playback segment is always a disk cache reference. */
 type PreparedSegment = CacheHit;
-
-/** Bump when audio processing changes, to supersede cached segments. */
-const AUDIO_PIPELINE_VERSION = 'sherpa-language-v2';
 
 function getReferenceVoiceMimeType(fileName: string): string {
     switch (extname(fileName).toLowerCase()) {
@@ -607,14 +603,15 @@ export class TtsService {
         const cfg = s.providers[providerType];
         // Synthesize at 1.0x — speed is applied in the renderer via playbackRate
         // so the user gets instant live feedback when adjusting the slider.
-        const cacheKey = this.buildCacheKey(
-            providerType,
-            segment.text,
-            this.currentLanguage,
-            cfg?.voiceId ?? '',
-            (await provider.cacheModelKey?.(cfg, this.currentLanguage)) ?? cfg?.model ?? '',
-            1,
-        );
+        const cacheKey = buildCacheKey({
+            provider: providerType,
+            pipelineVersion: provider.audioPipelineVersion?.(),
+            text: segment.text,
+            language: this.currentLanguage,
+            voiceId: cfg?.voiceId ?? '',
+            model: (await provider.cacheModelKey?.(cfg, this.currentLanguage)) ?? cfg?.model ?? '',
+            rate: 1,
+        });
 
         const hit = await this.cache.lookup(cacheKey);
         if (hit) return hit;
@@ -640,28 +637,6 @@ export class TtsService {
             audioUrl: `tts-cache://file/${relativePath}`,
             mimeType: hit.mimeType,
             ...(queued ? { queued: true } : {}),
-        };
-    }
-
-    private buildCacheKey(
-        provider: TtsProviderType,
-        text: string,
-        language: string,
-        voiceId: string,
-        model: string,
-        rate: number,
-    ): TtsCacheKey {
-        const hash = createHash('sha256')
-            .update(`${AUDIO_PIPELINE_VERSION}:${text}`)
-            .digest('hex')
-            .substring(0, 16);
-        return {
-            provider,
-            model,
-            voiceId: voiceId || 'default',
-            language,
-            rate,
-            textHash: hash,
         };
     }
 

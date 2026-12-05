@@ -1,7 +1,7 @@
 /**
  * Fails when a packaged app.asar holds anything besides the built app, when it ships build
  * tooling, when better-sqlite3 ships binaries for other platforms, or when the bundled
- * databases shipped beside it (extraResources) are missing.
+ * databases or speech text normalizer shipped beside it (extraResources) are missing.
  *
  * electron-builder silently falls back to packaging the whole project directory when a
  * platform-level `files` list contains only exclusions, which shipped src/, tests/, docs/
@@ -21,6 +21,8 @@ const REQUIRED_RESOURCES = [
     'database/books.sqlite',
     'database/bible-index.json',
     'drizzle',
+    'tts-normalize/tts_normalize.wasm',
+    'tts-normalize/manifest.json',
 ];
 const BETTER_SQLITE_PREBUILDS = 'app.asar.unpacked/node_modules/better-sqlite3/prebuilds';
 

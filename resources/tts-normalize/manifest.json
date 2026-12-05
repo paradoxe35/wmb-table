@@ -1,0 +1,6 @@
+{
+    "version": "0.1.3",
+    "source": "https://github.com/paradoxe35/pocket-tts-server/releases/download/v0.1.3/tts-normalize-wasm-0.1.3.tar.gz",
+    "sha256": "6e20c966f2d1621a83a1ca072db6058b4997fb689b76d3e17147a1d09521a8d1",
+    "wasmSha256": "5826bd51e64cf87bb5f999f9b4958a4a54371093301c94bbeb312b8819a1e65c"
+}
