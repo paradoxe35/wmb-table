@@ -13,7 +13,7 @@ function buildResolvedVersion(blueprint, candidate) {
         langCode: blueprint.langCode,
         name: blueprint.name,
         fileName: blueprint.fileName,
-        distribution: blueprint.distribution,
+        isDefault: blueprint.isDefault === true,
         source: candidate.source,
         sourceVersionId: candidate.id,
     };
@@ -63,6 +63,40 @@ async function resolveBlueprint(blueprint, helloaoTranslationsById) {
     };
 }
 
+// The default version of a language comes first, because the app picks the first one it lists.
+export function compareCatalogVersions(left, right) {
+    if (left.langCode !== right.langCode) {
+        return left.langCode.localeCompare(right.langCode);
+    }
+    if (Boolean(left.isDefault) !== Boolean(right.isDefault)) {
+        return left.isDefault ? -1 : 1;
+    }
+    return left.abbreviation.localeCompare(right.abbreviation);
+}
+
+export function toIndexEntry(version) {
+    return {
+        langCode: version.langCode,
+        abbreviation: version.abbreviation,
+        name: version.name,
+        fileName: version.fileName,
+        type: 'remote',
+    };
+}
+
+// Existing entries keep their order and content; each new version goes where the catalog sorts it.
+export function insertIntoIndex(releaseIndex, versions) {
+    const entries = [...releaseIndex];
+    const sortKeys = [...releaseIndex];
+    for (const version of versions) {
+        const at = sortKeys.findIndex((key) => compareCatalogVersions(version, key) < 0);
+        const index = at === -1 ? entries.length : at;
+        entries.splice(index, 0, toIndexEntry(version));
+        sortKeys.splice(index, 0, version);
+    }
+    return entries;
+}
+
 export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
     const supportedLanguages = new Set(readSupportedLanguageCodes(supportedLanguagesDbPath));
     const helloaoTranslations = await fetchHelloaoTranslationCatalog();
@@ -92,11 +126,7 @@ export async function resolveVersionCatalog({ supportedLanguagesDbPath }) {
         .sort((left, right) => left.localeCompare(right));
 
     return {
-        versions: versions.sort((left, right) =>
-            left.langCode === right.langCode
-                ? left.abbreviation.localeCompare(right.abbreviation)
-                : left.langCode.localeCompare(right.langCode),
-        ),
+        versions: versions.sort(compareCatalogVersions),
         skippedLanguages,
         skippedVersions,
     };

@@ -9,10 +9,11 @@ UPLOAD_API="https://uploads.github.com"
 FORCE_PUSH_BIBLE=0
 FORCE_PUSH_BOOKS=0
 FORCE_PUSH_LANGUAGES=0
+BIBLES_ONLY=0
 DRY_RUN=0
 DOWNLOAD_DIR=""
 EMPTY_BOOK_PACK_SIZE="0.00 MB"
-USAGE="Usage: $0 [--force-push-bible] [--force-push-books] [--force-push-languages] [--dry-run] [--download-dir=DIR]"
+USAGE="Usage: $0 [--force-push-bible] [--force-push-books] [--force-push-languages] [--bibles-only] [--dry-run] [--download-dir=DIR]"
 
 for arg in "$@"; do
     case "$arg" in
@@ -24,6 +25,9 @@ for arg in "$@"; do
             ;;
         --force-push-languages)
             FORCE_PUSH_LANGUAGES=1
+            ;;
+        --bibles-only)
+            BIBLES_ONLY=1
             ;;
         --dry-run)
             DRY_RUN=1
@@ -38,6 +42,11 @@ for arg in "$@"; do
             ;;
     esac
 done
+
+if [ "$BIBLES_ONLY" -eq 1 ] && [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
+    echo "ERROR: --bibles-only and --force-push-languages cannot be combined" >&2
+    exit 1
+fi
 
 # Packs in a directory the caller chose, or fetched by a dry run, are kept so a later run reuses them.
 KEEP_LANGUAGE_DOWNLOADS=0
@@ -573,69 +582,76 @@ replace_language_pack() {
 
 # --- Download and upload language index files --------------------------------
 
-echo ""
-echo "=== Language index files ==="
-
-LANG_JSON=$(node scripts/extract-language-files.mjs 2>/dev/null)
-LANG_COUNT=$(echo "$LANG_JSON" | jq length)
-
-echo "Found $LANG_COUNT languages in data.sqlite"
-echo ""
-
-for i in $(seq 0 $((LANG_COUNT - 1))); do
-    FILE_NAME=$(echo "$LANG_JSON" | jq -r ".[$i].fileName")
-    URL=$(echo "$LANG_JSON" | jq -r ".[$i].url")
-    CODE=$(echo "$LANG_JSON" | jq -r ".[$i].code")
-
-    echo "[$((i + 1))/$LANG_COUNT] $CODE ($FILE_NAME)"
-    if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
-        replace_language_pack "$CODE" "$FILE_NAME" "$URL"
-    else
-        mirror_remote_file "$FILE_NAME" "$URL"
-    fi
-done
-
-if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
+if [ "$BIBLES_ONLY" -eq 1 ]; then
     echo ""
-    echo "Language packs:"
-    printf '%s\n' "${LANGUAGE_REPORT[@]}" | column -t -s $'\t'
+    echo "Sermon and book packs are left alone with --bibles-only."
+else
+    echo ""
+    echo "=== Language index files ==="
+
+    LANG_JSON=$(node scripts/extract-language-files.mjs 2>/dev/null)
+    LANG_COUNT=$(echo "$LANG_JSON" | jq length)
+
+    echo "Found $LANG_COUNT languages in data.sqlite"
+    echo ""
+
+    for i in $(seq 0 $((LANG_COUNT - 1))); do
+        FILE_NAME=$(echo "$LANG_JSON" | jq -r ".[$i].fileName")
+        URL=$(echo "$LANG_JSON" | jq -r ".[$i].url")
+        CODE=$(echo "$LANG_JSON" | jq -r ".[$i].code")
+
+        echo "[$((i + 1))/$LANG_COUNT] $CODE ($FILE_NAME)"
+        if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
+            replace_language_pack "$CODE" "$FILE_NAME" "$URL"
+        else
+            mirror_remote_file "$FILE_NAME" "$URL"
+        fi
+    done
+
+    if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
+        echo ""
+        echo "Language packs:"
+        printf '%s\n' "${LANGUAGE_REPORT[@]}" | column -t -s $'\t'
+    fi
 fi
 
 if [ "$FORCE_PUSH_LANGUAGES" -eq 1 ]; then
     echo ""
     echo "Book and Bible assets are left alone with --force-push-languages."
 else
-    # --- Download and upload book text packs -------------------------------------
+    if [ "$BIBLES_ONLY" -eq 0 ]; then
+        # --- Download and upload book text packs -------------------------------------
 
-    echo ""
-    echo "=== Book text packs ==="
+        echo ""
+        echo "=== Book text packs ==="
 
-    BOOKS_JSON=$(node scripts/extract-language-files.mjs --books 2>/dev/null)
-    BOOKS_COUNT=$(echo "$BOOKS_JSON" | jq length)
+        BOOKS_JSON=$(node scripts/extract-language-files.mjs --books 2>/dev/null)
+        BOOKS_COUNT=$(echo "$BOOKS_JSON" | jq length)
 
-    echo "Found $BOOKS_COUNT book text packs in books.sqlite"
-    if [ "$FORCE_PUSH_BOOKS" -eq 1 ]; then
-        echo "  Force push enabled for book text packs."
-    fi
-    echo ""
-
-    for i in $(seq 0 $((BOOKS_COUNT - 1))); do
-        FILE_NAME=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileName")
-        URL=$(echo "$BOOKS_JSON" | jq -r ".[$i].url")
-        CODE=$(echo "$BOOKS_JSON" | jq -r ".[$i].code")
-        FILE_SIZE=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileSize")
-
-        echo "[$((i + 1))/$BOOKS_COUNT] $CODE ($FILE_NAME, $FILE_SIZE)"
-
-        # Upstream lists these at 0.00 MB: the zip holds an index with no segments, so no text.
-        if [ "$FILE_SIZE" = "$EMPTY_BOOK_PACK_SIZE" ]; then
-            echo "  SKIP (empty pack upstream)"
-            ((skipped++)) || true
-            continue
+        echo "Found $BOOKS_COUNT book text packs in books.sqlite"
+        if [ "$FORCE_PUSH_BOOKS" -eq 1 ]; then
+            echo "  Force push enabled for book text packs."
         fi
+        echo ""
 
-        mirror_remote_file "$FILE_NAME" "$URL" "$FORCE_PUSH_BOOKS"
-    done
+        for i in $(seq 0 $((BOOKS_COUNT - 1))); do
+            FILE_NAME=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileName")
+            URL=$(echo "$BOOKS_JSON" | jq -r ".[$i].url")
+            CODE=$(echo "$BOOKS_JSON" | jq -r ".[$i].code")
+            FILE_SIZE=$(echo "$BOOKS_JSON" | jq -r ".[$i].fileSize")
+
+            echo "[$((i + 1))/$BOOKS_COUNT] $CODE ($FILE_NAME, $FILE_SIZE)"
+
+            # Upstream lists these at 0.00 MB: the zip holds an index with no segments, so no text.
+            if [ "$FILE_SIZE" = "$EMPTY_BOOK_PACK_SIZE" ]; then
+                echo "  SKIP (empty pack upstream)"
+                ((skipped++)) || true
+                continue
+            fi
+
+            mirror_remote_file "$FILE_NAME" "$URL" "$FORCE_PUSH_BOOKS"
+        done
+    fi
 
     # --- Upload Bible database files ---------------------------------------------
 

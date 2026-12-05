@@ -8,35 +8,34 @@
  *   node scripts/build-bible-db.mjs --force          # Delete & rebuild all from scratch
  *   node scripts/build-bible-db.mjs --force darby    # Force rebuild specific versions
  *   node scripts/build-bible-db.mjs --list           # List resolved versions
+ *   node scripts/build-bible-db.mjs --missing        # Build only the versions the release lacks
  */
 
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
     CONCURRENCY,
-    LOCAL_DIR,
-    REMOTE_DIR,
+    OUTPUT_DIR,
+    RELEASE_DOWNLOAD_BASE,
     SUPPORTED_LANGUAGES_DB_PATH,
 } from './bible-db/config.mjs';
-import { fetchSourceBibleData, resolveVersionCatalog } from './bible-db/catalog.mjs';
+import {
+    fetchSourceBibleData,
+    insertIntoIndex,
+    resolveVersionCatalog,
+    toIndexEntry,
+} from './bible-db/catalog.mjs';
 import { openOrCreateDatabase, syncBibleDatabase } from './bible-db/sqlite.mjs';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const LOCAL_INDEX_PATH = join(__dirname, '..', 'resources', 'database', 'bible-index.json');
-
-function outputDir(config) {
-    return config.distribution === 'local' ? LOCAL_DIR : REMOTE_DIR;
-}
+const INDEX_FILE = 'bible-index.json';
 
 async function buildVersion(config, force) {
-    const dir = outputDir(config);
-    mkdirSync(dir, { recursive: true });
-    const dbPath = join(dir, config.fileName);
+    mkdirSync(OUTPUT_DIR, { recursive: true });
+    const dbPath = join(OUTPUT_DIR, config.fileName);
     const label = `${config.name} (${config.abbreviation})`;
 
     console.log(`\n${'─'.repeat(60)}`);
-    console.log(`  ${label} [${config.distribution}] [${config.source}]`);
+    console.log(`  ${label} [${config.source}]`);
     console.log(`${'─'.repeat(60)}`);
 
     const sourceData = await fetchSourceBibleData(config);
@@ -81,33 +80,58 @@ async function runParallel(versions, force) {
     let built = 0;
     let unchanged = 0;
     let errors = 0;
+    const succeeded = [];
 
     for (let index = 0; index < versions.length; index += CONCURRENCY) {
         const batch = versions.slice(index, index + CONCURRENCY);
         const results = await Promise.all(batch.map((config) => buildVersion(config, force)));
-        for (const result of results) {
+        results.forEach((result, position) => {
             if (result === 'built') built++;
             else if (result === 'unchanged') unchanged++;
             else errors++;
-        }
+            if (result !== 'error') succeeded.push(batch[position]);
+        });
     }
 
-    return { built, unchanged, errors };
+    return { built, unchanged, errors, succeeded };
 }
 
-function writeIndex(indexPath, versions, distribution) {
-    const entries = versions
-        .filter((version) => version.distribution === distribution)
-        .map((version) => ({
-            langCode: version.langCode,
-            abbreviation: version.abbreviation,
-            name: version.name,
-            fileName: version.fileName,
-            type: distribution,
-        }));
-
+function writeIndex(entries) {
+    const indexPath = join(OUTPUT_DIR, INDEX_FILE);
+    mkdirSync(OUTPUT_DIR, { recursive: true });
     writeFileSync(indexPath, JSON.stringify(entries, null, 4) + '\n');
-    console.log(`\n${distribution} index: ${indexPath} (${entries.length} versions)`);
+    console.log(`\nindex: ${indexPath} (${entries.length} versions)`);
+}
+
+async function fetchReleaseIndex() {
+    const response = await fetch(`${RELEASE_DOWNLOAD_BASE}/${INDEX_FILE}`);
+    if (!response.ok) {
+        throw new Error(`Could not fetch the release ${INDEX_FILE}: HTTP ${response.status}`);
+    }
+    return response.json();
+}
+
+async function isOnRelease(fileName) {
+    const response = await fetch(`${RELEASE_DOWNLOAD_BASE}/${encodeURIComponent(fileName)}`, {
+        method: 'HEAD',
+    });
+    return response.ok;
+}
+
+// Versions the release index does not list and whose file is not on the release.
+async function findMissingVersions(versions, releaseIndex) {
+    const listed = new Set(releaseIndex.map((entry) => entry.abbreviation));
+    const missing = [];
+    for (const version of versions.filter((candidate) => !listed.has(candidate.abbreviation))) {
+        if (await isOnRelease(version.fileName)) {
+            console.log(
+                `  ${version.abbreviation}: ${version.fileName} is on the release but not in the index, left alone`,
+            );
+            continue;
+        }
+        missing.push(version);
+    }
+    return missing;
 }
 
 function writeBuildManifest(indexPath, versions, skippedLanguages, skippedVersions) {
@@ -118,7 +142,6 @@ function writeBuildManifest(indexPath, versions, skippedLanguages, skippedVersio
             abbreviation: version.abbreviation,
             name: version.name,
             fileName: version.fileName,
-            distribution: version.distribution,
             source: version.source,
             sourceVersionId: version.sourceVersionId,
         })),
@@ -132,6 +155,7 @@ function writeBuildManifest(indexPath, versions, skippedLanguages, skippedVersio
 
 const args = process.argv.slice(2);
 const listFlag = args.includes('--list');
+const missingFlag = args.includes('--missing');
 const forceFlag = args.includes('--force');
 const versionArgs = args.filter((arg) => !arg.startsWith('--'));
 
@@ -144,7 +168,7 @@ if (listFlag) {
     console.log('Available versions:');
     for (const version of versions) {
         console.log(
-            `  ${version.abbreviation.padEnd(18)} ${version.name.padEnd(38)} (${version.langCode}) [${version.distribution}] [${version.source}]`,
+            `  ${version.abbreviation.padEnd(18)} ${version.name.padEnd(38)} (${version.langCode}) [${version.source}]`,
         );
     }
 
@@ -162,22 +186,29 @@ if (listFlag) {
     process.exit(0);
 }
 
-const versionsToBuild =
-    versionArgs.length > 0
-        ? versionArgs.map((abbreviation) => {
-              const version = versionMap.get(abbreviation);
-              if (!version) {
-                  console.error(
-                      `Error: Unknown version '${abbreviation}'. Use --list to see available versions.`,
-                  );
-                  process.exit(1);
-              }
-              return version;
-          })
-        : versions;
+if (missingFlag && versionArgs.length > 0) {
+    console.error('Error: --missing picks the versions itself; do not name versions with it.');
+    process.exit(1);
+}
+
+const releaseIndex = missingFlag ? await fetchReleaseIndex() : null;
+const versionsToBuild = releaseIndex
+    ? await findMissingVersions(versions, releaseIndex)
+    : versionArgs.length > 0
+      ? versionArgs.map((abbreviation) => {
+            const version = versionMap.get(abbreviation);
+            if (!version) {
+                console.error(
+                    `Error: Unknown version '${abbreviation}'. Use --list to see available versions.`,
+                );
+                process.exit(1);
+            }
+            return version;
+        })
+      : versions;
 
 console.log(`Processing ${versionsToBuild.length} versions (${CONCURRENCY} in parallel)...`);
-const { built, unchanged, errors } = await runParallel(versionsToBuild, forceFlag);
+const { built, unchanged, errors, succeeded } = await runParallel(versionsToBuild, forceFlag);
 
 console.log(`\n${'='.repeat(60)}`);
 console.log(
@@ -185,14 +216,17 @@ console.log(
 );
 console.log(`${'='.repeat(60)}`);
 
-writeIndex(LOCAL_INDEX_PATH, versions, 'local');
-writeIndex(join(REMOTE_DIR, 'bible-index.json'), versions, 'remote');
-writeBuildManifest(
-    join(REMOTE_DIR, 'bible-build-manifest.json'),
-    versions,
-    skippedLanguages,
-    skippedVersions,
-);
+if (releaseIndex) {
+    writeIndex(insertIntoIndex(releaseIndex, succeeded));
+} else {
+    writeIndex(versions.map(toIndexEntry));
+    writeBuildManifest(
+        join(OUTPUT_DIR, 'bible-build-manifest.json'),
+        versions,
+        skippedLanguages,
+        skippedVersions,
+    );
+}
 
 if (skippedLanguages.length > 0) {
     console.log(`\nNo free Bible version resolved for: ${skippedLanguages.join(', ')}`);
