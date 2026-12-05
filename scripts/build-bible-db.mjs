@@ -201,6 +201,7 @@ if (missingFlag && versionArgs.length > 0) {
 
 const releaseIndex = missingFlag ? await fetchReleaseIndex() : null;
 const reused = [];
+const replacements = new Set();
 let versionsToBuild = versions;
 if (releaseIndex) {
     const { toReuse, toBuild } = await findMissingVersions(
@@ -217,9 +218,10 @@ if (releaseIndex) {
             reused.push(blueprint);
         } else if (versionMap.has(blueprint.abbreviation)) {
             console.log(
-                `  ${blueprint.abbreviation}: release file rejected (${problems.join('; ')}), rebuilt; publish it with --force-push-bible`,
+                `  ${blueprint.abbreviation}: release file rejected (${problems.join('; ')}), rebuilt but not listed; publish it with --force-push-bible, then run --missing again`,
             );
             versionsToBuild.push(versionMap.get(blueprint.abbreviation));
+            replacements.add(blueprint.abbreviation);
         } else {
             console.log(
                 `  ${blueprint.abbreviation}: release file rejected (${problems.join('; ')}) and no complete source, left unlisted`,
@@ -249,7 +251,11 @@ console.log(
 console.log(`${'='.repeat(60)}`);
 
 if (releaseIndex) {
-    const added = new Set([...reused, ...succeeded].map((version) => version.abbreviation));
+    const added = new Set(
+        [...reused, ...succeeded]
+            .map((version) => version.abbreviation)
+            .filter((abbreviation) => !replacements.has(abbreviation)),
+    );
     writeIndex(
         insertIntoIndex(
             releaseIndex,
@@ -257,7 +263,16 @@ if (releaseIndex) {
         ),
     );
 } else {
-    writeIndex(versions.map(toIndexEntry));
+    const builtVersions = new Set(succeeded.map((version) => version.abbreviation));
+    const listed = [];
+    for (const version of versions) {
+        if (builtVersions.has(version.abbreviation) || (await isOnRelease(version.fileName))) {
+            listed.push(version);
+        } else {
+            console.log(`  ${version.abbreviation}: not built and not on the release, not listed`);
+        }
+    }
+    writeIndex(listed.map(toIndexEntry));
     writeBuildManifest(
         join(OUTPUT_DIR, 'bible-build-manifest.json'),
         versions,
