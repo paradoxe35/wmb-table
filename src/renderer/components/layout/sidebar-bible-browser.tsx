@@ -36,6 +36,11 @@ const ellipsisLabelStyle: CSSProperties = {
     whiteSpace: 'nowrap',
 };
 
+const centeredEllipsisLabelStyle: CSSProperties = {
+    ...ellipsisLabelStyle,
+    flex: '0 1 auto',
+};
+
 export function DownloadVersionButton({
     version,
     progress,
@@ -63,7 +68,7 @@ export function DownloadVersionButton({
             style={ellipsisButtonStyle}
             title={version.name}
         >
-            <span style={ellipsisLabelStyle}>{version.name}</span>
+            <span style={centeredEllipsisLabelStyle}>{version.name}</span>
         </Button>
     );
 }
