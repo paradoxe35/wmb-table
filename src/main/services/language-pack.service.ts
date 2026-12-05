@@ -9,6 +9,7 @@ import * as refRepo from '../database/repositories/reference.repository';
 import * as languageSourcesRepo from '../database/repositories/language-sources.repository';
 import { getIndexesDir } from '@main/lib/app-paths';
 import { getGitHubReleaseAssetUrl, githubHead } from '@main/lib/github';
+import { formatErrorWithCause } from '@main/lib/network-retry';
 import {
     downloadPackArchive,
     extractZip,
@@ -281,7 +282,10 @@ async function refreshInstalledLanguageUpdate(
         });
         return updateAvailable;
     } catch (error) {
-        log.warn(`[language-pack] Update check failed for "${langCode}"`, error);
+        log.warn(
+            `[language-pack] Update check failed for "${langCode}"`,
+            formatErrorWithCause(error),
+        );
         return stored?.updateAvailable ?? false;
     }
 }

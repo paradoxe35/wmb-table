@@ -1,3 +1,4 @@
+import log from 'electron-log';
 import {
     GITHUB_OWNER as DEFAULT_GITHUB_OWNER,
     GITHUB_REPO as DEFAULT_GITHUB_REPO,
@@ -60,11 +61,34 @@ export interface GitHubDownloadRequest {
 // would point update checks at the deleted asset until the app restarts.
 const RELEASE_ASSETS_TTL_MS = 10 * 60 * 1000;
 
-let releaseAssetsCache: { assets: Promise<GitHubAsset[]>; fetchedAt: number } | null = null;
+let releaseAssetsCache: { assets: Promise<GitHubAsset[] | null>; fetchedAt: number } | null = null;
 
-async function fetchReleaseAssets(): Promise<GitHubAsset[]> {
+let tokenRejected = false;
+
+function isTokenRejected(res: Response): boolean {
+    if (!GITHUB_TOKEN) return false;
+    if (res.status === 401) return true;
+    return (
+        res.status === 403 &&
+        res.headers.get('x-ratelimit-remaining') !== '0' &&
+        !res.headers.has('retry-after')
+    );
+}
+
+function rejectToken(status: number): void {
+    if (tokenRejected) return;
+    tokenRejected = true;
+    log.warn(`GitHub rejected the token (${status}), using the public release URLs instead`);
+}
+
+/** Null when GitHub rejected the token. */
+async function fetchReleaseAssets(): Promise<GitHubAsset[] | null> {
     const url = `${GITHUB_API_BASE}/repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_RELEASE_TAG}`;
     const res = await githubFetch(url);
+    if (isTokenRejected(res)) {
+        rejectToken(res.status);
+        return null;
+    }
     if (!res.ok) {
         throw new Error(`Failed to fetch release: ${res.status}`);
     }
@@ -73,7 +97,7 @@ async function fetchReleaseAssets(): Promise<GitHubAsset[]> {
 }
 
 /** Concurrent callers share one request; a failed request is not kept. */
-function getReleaseAssets(): Promise<GitHubAsset[]> {
+function getReleaseAssets(): Promise<GitHubAsset[] | null> {
     if (releaseAssetsCache && Date.now() - releaseAssetsCache.fetchedAt < RELEASE_ASSETS_TTL_MS) {
         return releaseAssetsCache.assets;
     }
@@ -96,11 +120,15 @@ export function getGitHubReleaseAssetUrl(fileName: string): string {
 
 async function getReleaseAsset(fileName: string): Promise<GitHubAsset | null> {
     const assets = await getReleaseAssets();
-    return assets.find((asset) => asset.name === fileName) ?? null;
+    return assets?.find((asset) => asset.name === fileName) ?? null;
 }
 
-async function getGitHubAssetRedirectResponse(fileName: string): Promise<Response> {
+/** Null when GitHub rejected the token, so the caller uses the public release URL. */
+async function getGitHubAssetRedirectResponse(fileName: string): Promise<Response | null> {
+    if (tokenRejected) return null;
+
     const asset = await getReleaseAsset(fileName);
+    if (tokenRejected) return null;
     if (!asset) {
         return new Response(null, { status: 404, statusText: `Asset "${fileName}" not found` });
     }
@@ -113,7 +141,12 @@ async function getGitHubAssetRedirectResponse(fileName: string): Promise<Respons
         headers.set('Authorization', `Bearer ${GITHUB_TOKEN}`);
     }
 
-    return fetch(asset.url, { headers, redirect: 'manual' });
+    const response = await fetch(asset.url, { headers, redirect: 'manual' });
+    if (isTokenRejected(response)) {
+        rejectToken(response.status);
+        return null;
+    }
+    return response;
 }
 
 export async function resolveGitHubDownloadRequest(
@@ -124,6 +157,9 @@ export async function resolveGitHubDownloadRequest(
     }
 
     const apiResponse = await getGitHubAssetRedirectResponse(fileName);
+    if (!apiResponse) {
+        return { url: getGitHubReleaseAssetUrl(fileName) };
+    }
     if (apiResponse.status === 302 || apiResponse.status === 307) {
         const downloadUrl = apiResponse.headers.get('location');
         if (!downloadUrl) {
@@ -156,7 +192,8 @@ export async function resolveGitHubDownloadRequest(
 /**
  * Download a GitHub release asset by file name.
  *
- * Without a token, the public release URL is used, which the API rate limit does not cover.
+ * Without a token, or once GitHub rejects it, the public release URL is used, which the API rate
+ * limit does not cover.
  * With a token (works for private repos):
  * 1. Resolves the asset ID via the GitHub API
  * 2. Requests the asset with `Accept: application/octet-stream` + auth
@@ -164,13 +201,12 @@ export async function resolveGitHubDownloadRequest(
  * 4. Downloads from S3 WITHOUT auth headers (S3 rejects them)
  */
 export async function githubDownload(fileName: string): Promise<Response> {
-    if (!GITHUB_TOKEN) {
+    const apiResponse = GITHUB_TOKEN ? await getGitHubAssetRedirectResponse(fileName) : null;
+    if (!apiResponse) {
         return fetch(getGitHubReleaseAssetUrl(fileName), {
             headers: { 'User-Agent': 'wmb-table' },
         });
     }
-
-    const apiResponse = await getGitHubAssetRedirectResponse(fileName);
 
     // Step 2: Follow redirect to S3 without auth headers
     if (apiResponse.status === 302 || apiResponse.status === 307) {
@@ -192,6 +228,12 @@ export async function githubDownload(fileName: string): Promise<Response> {
 
 export async function githubHead(fileName: string): Promise<Response> {
     const apiResponse = await getGitHubAssetRedirectResponse(fileName);
+    if (!apiResponse) {
+        return fetch(getGitHubReleaseAssetUrl(fileName), {
+            method: 'HEAD',
+            headers: { 'User-Agent': 'wmb-table' },
+        });
+    }
 
     if (apiResponse.status === 302 || apiResponse.status === 307) {
         const downloadUrl = apiResponse.headers.get('location');

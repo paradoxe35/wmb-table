@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const warnMock = vi.hoisted(() => vi.fn());
+vi.mock('electron-log', () => ({ default: { warn: warnMock } }));
+
+const PUBLIC_URL =
+    'https://github.com/paradoxe35/wmb-table/releases/download/v1.0.0/bible-index.json';
+
 describe('githubHead', () => {
     let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -125,9 +131,7 @@ describe('githubDownload', () => {
         const response = await githubDownload('bible-index.json');
 
         expect(await response.json()).toEqual([{ abbreviation: 'lsg' }]);
-        expect(requestedUrls()).toEqual([
-            'https://github.com/paradoxe35/wmb-table/releases/download/v1.0.0/bible-index.json',
-        ]);
+        expect(requestedUrls()).toEqual([PUBLIC_URL]);
         expect(requestHeaders(0).has('Authorization')).toBe(false);
     });
 
@@ -145,5 +149,119 @@ describe('githubDownload', () => {
         ]);
         expect(requestHeaders(1).get('Authorization')).toBe('Bearer secret');
         expect(requestHeaders(2).has('Authorization')).toBe(false);
+    });
+});
+
+describe('a token GitHub rejects', () => {
+    let listingResponse: () => Response;
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.resetModules();
+        warnMock.mockClear();
+        vi.stubEnv('MAIN_VITE_GITHUB_TOKEN', 'expired');
+        fetchMock = vi.fn(async (input: string | URL) => {
+            const url = String(input);
+            if (url.includes('/releases/tags/')) return listingResponse();
+            if (url === PUBLIC_URL) return Response.json([{ abbreviation: 'lsg' }]);
+            return new Response(null, { status: 500 });
+        });
+        globalThis.fetch = fetchMock as typeof fetch;
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    function requestedUrls(): string[] {
+        return fetchMock.mock.calls.map(([url]) => String(url));
+    }
+
+    it('falls back to the public release URL and warns once', async () => {
+        listingResponse = () => Response.json({ message: 'Bad credentials' }, { status: 401 });
+        const github = await import('@main/lib/github');
+
+        const download = await github.githubDownload('bible-index.json');
+        const head = await github.githubHead('bible-index.json');
+        const request = await github.resolveGitHubDownloadRequest('bible-index.json');
+
+        expect(await download.json()).toEqual([{ abbreviation: 'lsg' }]);
+        expect(head.ok).toBe(true);
+        expect(request).toEqual({ url: PUBLIC_URL });
+        expect(requestedUrls()).toEqual([
+            'https://api.github.com/repos/paradoxe35/wmb-table/releases/tags/v1.0.0',
+            PUBLIC_URL,
+            PUBLIC_URL,
+        ]);
+        expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: 'HEAD' });
+        expect(new Headers(fetchMock.mock.calls[1][1]?.headers).has('Authorization')).toBe(false);
+        expect(warnMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back on a 403 that is not a rate limit', async () => {
+        listingResponse = () => new Response(null, { status: 403 });
+        const { resolveGitHubDownloadRequest } = await import('@main/lib/github');
+
+        expect(await resolveGitHubDownloadRequest('bible-index.json')).toEqual({ url: PUBLIC_URL });
+        expect(warnMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not fall back on a rate limit, since the token is still good', async () => {
+        listingResponse = () =>
+            new Response(null, { status: 403, headers: { 'x-ratelimit-remaining': '0' } });
+        const { githubDownload } = await import('@main/lib/github');
+
+        await expect(githubDownload('bible-index.json')).rejects.toThrow(
+            'Failed to fetch release: 403',
+        );
+        expect(requestedUrls()).not.toContain(PUBLIC_URL);
+        expect(warnMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('resolveGitHubDownloadRequest', () => {
+    beforeEach(() => {
+        vi.resetModules();
+        warnMock.mockClear();
+        globalThis.fetch = vi.fn(async (input: string | URL) => {
+            const url = String(input);
+            if (url.includes('/releases/tags/')) {
+                return Response.json({
+                    assets: [
+                        {
+                            id: 7,
+                            name: 'bible-index.json',
+                            url: 'https://api.github.test/assets/7',
+                        },
+                    ],
+                });
+            }
+            return new Response(null, {
+                status: 302,
+                headers: { Location: 'https://objects.github.test/bible-index.json' },
+            });
+        }) as typeof fetch;
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('returns the public release URL without a token', async () => {
+        vi.stubEnv('MAIN_VITE_GITHUB_TOKEN', '');
+        const { resolveGitHubDownloadRequest } = await import('@main/lib/github');
+
+        expect(await resolveGitHubDownloadRequest('bible-index.json')).toEqual({ url: PUBLIC_URL });
+        expect(globalThis.fetch).not.toHaveBeenCalled();
+    });
+
+    it('returns the signed URL GitHub redirects to with a valid token', async () => {
+        vi.stubEnv('MAIN_VITE_GITHUB_TOKEN', 'secret');
+        const { resolveGitHubDownloadRequest } = await import('@main/lib/github');
+
+        expect(await resolveGitHubDownloadRequest('bible-index.json')).toEqual({
+            url: 'https://objects.github.test/bible-index.json',
+        });
+        expect(warnMock).not.toHaveBeenCalled();
     });
 });

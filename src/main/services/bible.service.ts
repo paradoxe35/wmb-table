@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import log from 'electron-log';
 import { getDatabaseDir } from '@main/lib/app-paths';
 import { githubDownload, resolveGitHubDownloadRequest } from '@main/lib/github';
+import { formatErrorWithCause } from '@main/lib/network-retry';
 import { downloadResumableFile, replaceFileAtomically } from '@main/lib/resumable-download';
 import { SimpleCache } from '@main/lib/simple-cache';
 import { normalizeBibleAbbreviation } from '@shared/types';
@@ -86,7 +87,7 @@ export async function refreshRemoteIndex(): Promise<BibleVersion[]> {
         legacyRemoteIndexCache.remove();
         return updateBibleIndex(remoteVersions);
     } catch (err) {
-        log.warn('Failed to refresh remote bible index:', err);
+        log.warn('Failed to refresh remote bible index:', formatErrorWithCause(err));
         return loadBibleIndex();
     }
 }
