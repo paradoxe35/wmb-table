@@ -53,6 +53,7 @@ import {
 import { useAppStore } from '@renderer/stores';
 import { useBibleStore } from '@renderer/stores/bible.store';
 import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
+import { useBibleIndexRefreshOnMount } from '@renderer/hooks/use-bible-setup';
 import { DownloadVersionButton } from '@renderer/components/layout/sidebar-bible-browser';
 
 // ---------------------------------------------------------------------------
@@ -62,17 +63,22 @@ import { DownloadVersionButton } from '@renderer/components/layout/sidebar-bible
 function BibleVersionMissing({ version }: { version: BibleVersionInfo | null }) {
     const { t } = useTranslation();
     const { downloadProgress, handleDownload } = useBibleVersions();
-    const canDownload = useBibleStore((s) => s.indexCurrent) && version !== null;
+    const indexCurrent = useBibleStore((s) => s.indexCurrent);
+    const indexLoading = useBibleStore((s) => s.indexLoading);
+    const canDownload = indexCurrent && version !== null;
+    useBibleIndexRefreshOnMount();
+
+    let subTitle: string | undefined;
+    if (canDownload) subTitle = t('Téléchargez-la pour lire ce chapitre.');
+    else if (indexCurrent) subTitle = t('Cette version n’est plus proposée au téléchargement.');
+    else if (!indexLoading)
+        subTitle = t('La liste des Bibles se charge dès que vous êtes connecté à internet.');
 
     return (
         <Result
             icon={<CloudDownloadOutlined />}
             title={t('Cette version de la Bible n’est pas téléchargée')}
-            subTitle={
-                canDownload
-                    ? t('Téléchargez-la pour lire ce chapitre.')
-                    : t('La liste des Bibles se charge dès que vous êtes connecté à internet.')
-            }
+            subTitle={subTitle}
             extra={
                 canDownload && (
                     <div style={{ display: 'inline-flex', width: 240 }}>

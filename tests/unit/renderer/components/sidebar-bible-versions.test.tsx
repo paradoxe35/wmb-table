@@ -53,7 +53,13 @@ function setLibrary(
     indexCurrent = true,
 ): void {
     useAppStore.setState({ contentLanguage: 'fr', activeBibleVersion: active });
-    useBibleStore.setState({ versions, indexCurrent, downloadProgress: {} });
+    useBibleStore.setState({
+        versions,
+        indexCurrent,
+        indexLoading: false,
+        indexRefreshRequest: 0,
+        downloadProgress: {},
+    });
 }
 
 function finishDownload(abbreviation: string): void {
@@ -179,6 +185,42 @@ describe('the Bible tab without a downloaded Bible', () => {
             'La liste des Bibles se charge dès que vous êtes connecté à internet.',
         );
         expect(screen.queryByText(DARBY.name)).toBeNull();
+    });
+
+    it('shows nothing while the first index is being fetched', async () => {
+        setLibrary(null, [], false);
+        useBibleStore.setState({ indexLoading: true });
+        render(<SidebarBibleBrowser />);
+        await waitFor(() => expect(bibleApi.getIndexes).toHaveBeenCalled());
+        await act(async () => {});
+
+        expect(
+            screen.queryByText(
+                'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+            ),
+        ).toBeNull();
+        act(() => useBibleStore.setState({ indexLoading: false }));
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+    });
+
+    it('asks once for the index when it has none to trust', async () => {
+        setLibrary(null, [], false);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText(
+            'La liste des Bibles se charge dès que vous êtes connecté à internet.',
+        );
+
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(1);
+    });
+
+    it('does not ask for the index when it can be trusted', async () => {
+        setLibrary(null, [MISSING_LSG, DARBY]);
+        render(<SidebarBibleBrowser />);
+        await screen.findByText('Téléchargez une version de la Bible pour cette langue.');
+
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(0);
     });
 
     it('says the list loads once online when the index is unavailable', async () => {

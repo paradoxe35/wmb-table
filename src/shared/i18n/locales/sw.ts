@@ -941,7 +941,8 @@ const sw: Record<string, string> = {
     'Trouvé dans {{count}} versets': 'Imepatikana katika mistari {{count}}',
 
     // ── Bible content ──
-    'Aucune Bible disponible pour cette langue': 'Hakuna Biblia inayopatikana kwa lugha hii',
+    'Cette version n’est plus proposée au téléchargement.':
+        'Toleo hili halipatikani tena kwa kupakuliwa.',
     'Téléchargez une version de la Bible pour cette langue.':
         'Pakua toleo la Biblia kwa lugha hii.',
     'La liste des Bibles se charge dès que vous êtes connecté à internet.':

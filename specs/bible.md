@@ -65,7 +65,7 @@ The index is fetched with `githubDownload` (`src/main/lib/github.ts`): through t
 
 Within a language the index follows the order of `scripts/bible-db/config.mjs`: KJV and LSG come first.
 
-`isBibleIndexCurrent` is true only after a fresh fetch. A stale copy or the old release's copy can list versions that are no longer right, so the screens below show the offline message instead of a download while it is not current.
+`isBibleIndexCurrent` is false only while no index was fetched or only the old release's copy is cached: that copy lacks KJV and LSG, so the screens below show the offline message instead of a download, and ask once for the index when they open. A stale copy of the current index is trusted; offline its download fails with the usual error. Nothing is shown while the first fetch is in flight.
 
 ## Bible Language
 

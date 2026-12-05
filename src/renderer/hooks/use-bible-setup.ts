@@ -41,6 +41,8 @@ export function useBibleSetup(): void {
     const setActiveBibleVersion = useAppStore((s) => s.setActiveBibleVersion);
     const setVersions = useBibleStore((s) => s.setVersions);
     const setIndexCurrent = useBibleStore((s) => s.setIndexCurrent);
+    const setIndexLoading = useBibleStore((s) => s.setIndexLoading);
+    const indexRefreshRequest = useBibleStore((s) => s.indexRefreshRequest);
     const updateDownload = useBibleStore((s) => s.updateDownload);
     const clearDownload = useBibleStore((s) => s.clearDownload);
     const requestIdRef = useRef(0);
@@ -97,10 +99,15 @@ export function useBibleSetup(): void {
 
     const syncWithRemoteIndex = useCallback(
         async (expectedLanguage: string): Promise<void> => {
-            await refreshRemoteBibleIndex();
-            await Promise.all([loadActiveVersion(expectedLanguage), refresh(expectedLanguage)]);
+            setIndexLoading(true);
+            try {
+                await refreshRemoteBibleIndex();
+                await Promise.all([loadActiveVersion(expectedLanguage), refresh(expectedLanguage)]);
+            } finally {
+                setIndexLoading(false);
+            }
         },
-        [loadActiveVersion, refresh],
+        [loadActiveVersion, refresh, setIndexLoading],
     );
 
     useEffect(() => {
@@ -113,6 +120,12 @@ export function useBibleSetup(): void {
         void refresh(expectedLanguage);
         void syncWithRemoteIndex(expectedLanguage);
     }, [contentLanguage, refresh, setVersions, syncWithRemoteIndex]);
+
+    useEffect(() => {
+        if (indexRefreshRequest > 0 && contentLanguageRef.current) {
+            void syncWithRemoteIndex(contentLanguageRef.current);
+        }
+    }, [indexRefreshRequest, syncWithRemoteIndex]);
 
     useEffect(() => {
         const onOnline = () => {
@@ -146,4 +159,12 @@ export function useBibleSetup(): void {
             unsubscribeFailed();
         };
     }, [clearDownload, loadActiveVersion, refresh, t, updateDownload]);
+}
+
+/** A screen that offers a Bible download asks once for the index when it has none to trust. */
+export function useBibleIndexRefreshOnMount(): void {
+    useEffect(() => {
+        const { indexCurrent, requestIndexRefresh } = useBibleStore.getState();
+        if (!indexCurrent) requestIndexRefresh();
+    }, []);
 }

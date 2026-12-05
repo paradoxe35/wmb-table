@@ -71,7 +71,13 @@ beforeEach(() => {
         tts: { stopPlayback: vi.fn(async () => undefined) },
     };
     useAppStore.setState({ contentLanguage: 'fr', mainView: 'document', activeBibleVersion: null });
-    useBibleStore.setState({ versions: [LSG], indexCurrent: true, downloadProgress: {} });
+    useBibleStore.setState({
+        versions: [LSG],
+        indexCurrent: true,
+        indexLoading: false,
+        indexRefreshRequest: 0,
+        downloadProgress: {},
+    });
 });
 
 afterEach(() => {
@@ -101,19 +107,31 @@ describe('a Bible tab whose version is not downloaded', () => {
         expect(screen.queryByText(NOT_DOWNLOADED)).toBeNull();
     });
 
-    it('treats a version missing from the list as not downloaded', async () => {
+    it('says a version missing from the current list is no longer offered', async () => {
         allVersions = [];
         renderTab();
 
         await screen.findByText(NOT_DOWNLOADED);
+        screen.getByText('Cette version n’est plus proposée au téléchargement.');
+        expect(screen.queryByRole('button', { name: /Louis Segond/ })).toBeNull();
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(0);
     });
 
-    it('offers no download while the list comes from an old or stale index', async () => {
+    it('offers no download while the list comes from an older release cache', async () => {
         useBibleStore.setState({ indexCurrent: false });
         renderTab();
 
         await screen.findByText(OFFLINE);
         expect(screen.queryByRole('button', { name: /Louis Segond/ })).toBeNull();
+        expect(useBibleStore.getState().indexRefreshRequest).toBe(1);
+    });
+
+    it('shows no offline text while the index is being fetched', async () => {
+        useBibleStore.setState({ indexCurrent: false, indexLoading: true });
+        renderTab();
+
+        await screen.findByText(NOT_DOWNLOADED);
+        expect(screen.queryByText(OFFLINE)).toBeNull();
     });
 
     it('reads the active version even before the list is fresh', async () => {

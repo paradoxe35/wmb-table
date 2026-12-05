@@ -11,6 +11,7 @@ import {
 } from '@shared/types';
 import { useOpenDocumentRequest } from '@renderer/hooks';
 import { useBibleVersions } from '@renderer/hooks/use-bible-versions';
+import { useBibleIndexRefreshOnMount } from '@renderer/hooks/use-bible-setup';
 import { useAppStore } from '@renderer/stores';
 import { useBibleStore } from '@renderer/stores/bible.store';
 import ContainerScrollY from '../container-scroll-y';
@@ -132,6 +133,10 @@ function CompactVersionSelector() {
 export function NoBibleState() {
     const { t } = useTranslation();
     const canDownload = useBibleStore((s) => s.indexCurrent && s.versions.length > 0);
+    const indexLoading = useBibleStore((s) => s.indexLoading);
+    useBibleIndexRefreshOnMount();
+
+    if (!canDownload && indexLoading) return null;
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>

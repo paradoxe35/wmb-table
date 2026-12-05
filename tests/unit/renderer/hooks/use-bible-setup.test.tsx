@@ -22,12 +22,16 @@ const bible = {
     downloadVersion: vi.fn(),
 };
 const unsubscribe = () => {};
+let onDownloaded: (event: { abbreviation: string }) => Promise<void> = async () => {};
 Object.assign(window, {
     api: {
         bible,
         on: {
             bibleDownloadProgress: () => unsubscribe,
-            bibleDownloaded: () => unsubscribe,
+            bibleDownloaded: (handler: typeof onDownloaded) => {
+                onDownloaded = handler;
+                return unsubscribe;
+            },
             bibleDownloadFailed: () => unsubscribe,
         },
     },
@@ -45,7 +49,13 @@ function setUp() {
 beforeEach(() => {
     vi.clearAllMocks();
     bible.isIndexCurrent.mockResolvedValue(true);
-    useBibleStore.setState({ versions: [], indexCurrent: false, downloadProgress: {} });
+    useBibleStore.setState({
+        versions: [],
+        indexCurrent: false,
+        indexLoading: false,
+        indexRefreshRequest: 0,
+        downloadProgress: {},
+    });
 });
 
 describe('the Bible setup', () => {
@@ -99,5 +109,39 @@ describe('the Bible setup', () => {
         await act(async () => answer(null));
 
         expect(useAppStore.getState().activeBibleVersion).toEqual(DARBY);
+    });
+
+    it('shows the index as loading while it is fetched', async () => {
+        let finish: (versions: BibleVersionInfo[]) => void = () => {};
+        bible.refreshIndex.mockImplementationOnce(
+            () => new Promise((resolve) => (finish = resolve)),
+        );
+        setUp();
+
+        await waitFor(() => expect(useBibleStore.getState().indexLoading).toBe(true));
+        await act(async () => finish([LSG]));
+
+        await waitFor(() => expect(useBibleStore.getState().indexLoading).toBe(false));
+        expect(useBibleStore.getState().indexCurrent).toBe(true);
+    });
+
+    it('fetches the index again when a screen asks for it', async () => {
+        setUp();
+        await waitFor(() => expect(bible.refreshIndex).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(useBibleStore.getState().indexLoading).toBe(false));
+
+        act(() => useBibleStore.getState().requestIndexRefresh());
+
+        await waitFor(() => expect(bible.refreshIndex).toHaveBeenCalledTimes(2));
+    });
+
+    it('keeps the index state right after a download', async () => {
+        setUp();
+        await waitFor(() => expect(useBibleStore.getState().indexCurrent).toBe(true));
+
+        await act(() => onDownloaded({ abbreviation: 'lsg' }));
+
+        expect(useBibleStore.getState().indexCurrent).toBe(true);
+        expect(useBibleStore.getState().versions).toEqual([LSG]);
     });
 });

@@ -946,7 +946,8 @@ const es: Record<string, string> = {
     'Trouvé dans {{count}} versets': 'Encontrado en {{count}} versículos',
 
     // ── Bible content ──
-    'Aucune Bible disponible pour cette langue': 'No hay Biblia disponible para este idioma',
+    'Cette version n’est plus proposée au téléchargement.':
+        'Esta versión ya no se ofrece para descargar.',
     'Téléchargez une version de la Bible pour cette langue.':
         'Descargue una versión de la Biblia para este idioma.',
     'La liste des Bibles se charge dès que vous êtes connecté à internet.':

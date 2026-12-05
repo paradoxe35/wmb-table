@@ -59,42 +59,31 @@ async function fetchRemoteIndexFromRelease(): Promise<BibleVersion[]> {
         throw new Error(`Failed to fetch remote bible index: ${response.status}`);
     }
 
-    return ((await response.json()) as BibleVersion[]).map(normalizeBibleVersion);
+    const versions = ((await response.json()) as BibleVersion[]).map(normalizeBibleVersion);
+    log.info(`Fetched remote bible index (${versions.length} versions)`);
+    return versions;
 }
 
-/** True while the index is a fresh fetch, not a stale copy or one cached by an older release. */
+/** False while the index is missing or only the one an older release cached, which lacks KJV and LSG. */
 export function isBibleIndexCurrent(): boolean {
-    return remoteIndexCache.get() !== null;
+    return remoteIndexCache.getStale() !== null;
 }
 
 /** The cached release index, stale or not; empty until it has been fetched once. */
 export function loadBibleIndex(): BibleVersion[] {
     if (bibleIndex) return bibleIndex;
 
-    return updateBibleIndex(
-        remoteIndexCache.get() ??
-            remoteIndexCache.getStale() ??
-            legacyRemoteIndexCache.getStale() ??
-            [],
-    );
+    return updateBibleIndex(remoteIndexCache.getStale() ?? legacyRemoteIndexCache.getStale() ?? []);
 }
 
 /**
  * Fetch bible-index.json from the GitHub release and cache it for 24 hours.
  * Offline, the last fetched index is kept; before any fetch the index is empty.
  */
-export async function refreshRemoteIndex(
-    options: { force?: boolean } = {},
-): Promise<BibleVersion[]> {
-    const { force = false } = options;
+export async function refreshRemoteIndex(): Promise<BibleVersion[]> {
     try {
-        if (force) {
-            remoteIndexCache.remove();
-        }
-
         const remoteVersions = await remoteIndexCache.getOrFetch(fetchRemoteIndexFromRelease);
         legacyRemoteIndexCache.remove();
-        log.info(`Cached remote bible index (${remoteVersions.length} versions)`);
         return updateBibleIndex(remoteVersions);
     } catch (err) {
         log.warn('Failed to refresh remote bible index:', err);

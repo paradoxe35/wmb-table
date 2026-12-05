@@ -56,10 +56,10 @@ vi.mock('@main/lib/resumable-download', () => ({
 vi.mock('@main/lib/simple-cache', () => ({
     SimpleCache: class {
         get() {
-            return [{ langCode: 'en', abbreviation: 'kjv', name: 'KJV', fileName: 'kjv.sqlite' }];
+            return this.getStale();
         }
         getStale() {
-            return null;
+            return [{ langCode: 'en', abbreviation: 'kjv', name: 'KJV', fileName: 'kjv.sqlite' }];
         }
         set() {
             return;

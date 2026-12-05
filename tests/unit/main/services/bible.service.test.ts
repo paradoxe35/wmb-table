@@ -131,15 +131,14 @@ describe('the Bible language rule', () => {
 });
 
 describe('the remote index', () => {
-    it('is current only after a fresh fetch', async () => {
-        cacheIndex('bible-index', [LSG], false);
+    it('can be trusted from a stale copy, but not before any fetch', async () => {
         githubDownloadMock.mockRejectedValue(new TypeError('fetch failed'));
         const { refreshRemoteIndex, isBibleIndexCurrent } = await loadService();
 
         await refreshRemoteIndex();
         expect(isBibleIndexCurrent()).toBe(false);
 
-        githubDownloadMock.mockResolvedValue(Response.json([LSG]));
+        cacheIndex('bible-index', [LSG], false);
         await refreshRemoteIndex();
         expect(isBibleIndexCurrent()).toBe(true);
     });
